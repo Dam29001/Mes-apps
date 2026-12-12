@@ -421,7 +421,7 @@ html{scroll-behavior:smooth}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../shared/shim.js"></script>
-<script src="medallion.js"></script>
+<script src="statues.js"></script>
 <script>window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="IMG"&&/avatars\//.test(t.src)){const f=document.createElement("span");f.className="avt";f.textContent=t.dataset.initials || t.src.split("/").pop().slice(0,2).toUpperCase();t.replaceWith(f);}},true);</script>
 <script>
 {
@@ -710,7 +710,7 @@ function renderAccueil(st){
     const title = wodName(w0);
     hero = `<article class="stage"><div class="hero live">
       <img src="avatars/${AVF[w0] || 'atlas'}.webp" alt="" fetchpriority="high">
-      ${AVF[w0] ? `<button class="expand" data-portrait="${w0 === 'metis3' ? 'metis' : w0}" aria-label="Médaillon 3D de ${esc(title)}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/></svg>3D</button>` : ""}
+      ${AVF[w0] ? `<button class="expand" data-portrait="${w0 === 'metis3' ? 'metis' : w0}" aria-label="Avatar de ${esc(title)}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/></svg>${roster.includes(w0) || w0==="metis3" ? "3D" : "Avatar"}</button>` : ""}
       <div class="in">
         <div class="k">${nd.date === t ? "Séance du jour" : "Prochaine séance"}</div>
         <h2 class="${title.length > 7 ? "long" : ""}">${esc(title)}</h2>
@@ -746,6 +746,7 @@ function renderAccueil(st){
   <div class="sect headline"><b>Semaine ${w}${PHASE(w) ? " · " + esc(PHASE(w)) : ""}</b><button data-goto="programme">${doneDays}/${wkDays.length} jours validés ${icon("chev")}</button></div>
   <div class="days">${days}</div>${dayPanel}
   <div class="sect headline"><b>Panthéon</b><button data-goto="gods">Tout voir ${icon("chev")}</button></div>
+  <button class="open-roster" data-portrait="${roster.includes(S.prof?.avatar) ? S.prof.avatar : "metis"}"><span>${roster.map(k=>av(k)).join("")}</span>Statues 3D ${icon("chev")}</button>
   <div class="gallery">${featured.map(k => `<button class="bust" data-focus-god="${k}">${avImg(k)}<span>${esc(G[k].n)}</span></button>`).join("")}</div>
   <div class="sect headline"><b>Ma progression</b></div>
   <div class="tiles" style="margin-bottom:12px">
@@ -850,7 +851,7 @@ function progWeeks(){
           <span class="cap"><span class="nm">${esc(wodName(s.wod))}</span><span class="dt">${esc(WD[dObj(s.date).getDay()] + " " + ddmm(s.date))}${lab ? " · " + esc(lab.replace("Hell Day ", "J").replace("Hell Week · jour ", "J")) : ""}</span></span>
           ${stt === "done" ? `<span class="st">${icon("check","ic s")}</span>` : stt === "miss" ? '<span class="st w">à noter</span>' : stt === "today" ? '<span class="st or">auj.</span>' : stt === "skip" ? '<span class="st q">pas faite</span>' : ""}</button>`; }).join("")}</div></section>`; }).join("");
 }
-function godDetail(k){ return `<div class="gdet" id="gdet"><div class="ghead"><h3>${esc(G[k].n)}</h3><button data-portrait="${k === 'metis3' ? 'metis' : k}">Médaillon 3D ${icon("chev")}</button></div>${exPanel(k, null)}</div>`; }
+function godDetail(k){ return `<div class="gdet" id="gdet"><div class="ghead"><h3>${esc(G[k].n)}</h3><button data-portrait="${k === 'metis3' ? 'metis' : k}">${roster.includes(k) || k==="metis3" ? "Statue 3D" : "Avatar"} ${icon("chev")}</button></div>${exPanel(k, null)}</div>`; }
 function cardGrid(keys, active) {
   const at = active ? keys.indexOf(UI.open) : -1;
   const after = at < 0 ? -1 : Math.min(at + 1 - at % 2, keys.length - 1);
@@ -895,30 +896,62 @@ const picker = document.createElement("dialog");
 picker.className = "picker";
 picker.setAttribute("aria-labelledby","picker-title");
 document.body.append(picker);
+const roster=["metis","zeus","athena"];
+const titles={metis:["Métis","Déesse de la sagesse"],zeus:["Zeus","Roi de l’Olympe"],athena:["Athéna","Déesse de la stratégie"]};
+const closeControl='<button class="icon-btn" data-dismiss aria-label="Fermer">×</button>';
+picker.addEventListener("close",()=>{
+  window.unmountStatue?.();
+  picker.classList.remove("arena");
+  picker.replaceChildren();
+});
+function selectHero(key){
+  if(!pantheon.includes(key)) return;
+  window.unmountStatue?.();
+  const st=stats(), level=st.lv.L, title=titles[key];
+  const selected=S.prof?.avatar===key;
+  const index=roster.indexOf(key);
+  const progress=(st.total-st.lv.from)/(st.lv.to-st.lv.from);
+  picker.classList.add("arena");
+  picker.innerHTML=`
+    <div class="arena-bar"><div class="rank"><span>${level}</span></div>
+    <div class="xp-bar"><div><b>${esc(subOf(level).r.n)}</b><span>${fmtN(st.total)} / ${fmtN(st.lv.to)} pts</span></div><i><b style="width:${100*progress}%"></b></i></div>${closeControl}</div>
+    <div class="exhibit">
+      <div class="identity"><h2 id="picker-title">${esc(title?.[0]||G[key].n)}</h2>
+      <span>${esc(title?.[1]||G[key].cat)}</span></div>
+      <div class="studio">${avImg(key)}</div>
+      <button class="side left" data-portrait="${roster[(index+2)%3]}" aria-label="Statue précédente">${icon("chev","ic")}</button>
+      <button class="side right" data-portrait="${roster[(index+1)%3]}" aria-label="Statue suivante">${icon("chev","ic")}</button>
+      <div class="statue-controls" hidden><button data-turn aria-label="Faire pivoter de 90 degrés">↻ 90°</button><button data-zoom>Buste</button></div>
+      <span class="stance" aria-live="polite">${title ? "Chargement…" : "Portrait"}</span>
+    </div>
+    <div class="choose">
+      <div class="lineup">${roster.map(k=>`<button class="face" data-portrait="${k}" aria-label="${titles[k][0]}" aria-pressed="${k===key}">${avImg(k)}</button>`).join("")}
+      <button class="all-faces" data-all-faces aria-label="Tous les portraits"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>Tous</span></button></div>
+      <button class="btn gold block" data-pick="${key}" ${selected?"disabled":""}>${selected?"Avatar équipé":"Équiper "+esc(title?.[0]||G[key].n)}</button><p role="alert"></p>
+    </div>`;
+  if(!picker.open)picker.showModal();
+  picker.scrollTop=0;
+  if(title && window.mountStatue)window.mountStatue(picker.querySelector(".studio"),key);
+  else picker.querySelector(".stance").textContent="Portrait";
+}
+
 document.addEventListener("click", async e => {
   if(e.target.closest("[data-current-week]")){
     UI.progView = "wk"; UI.open = null; renderProgramme();
     $("pw"+curWeek())?.scrollIntoView({block:"start",behavior:RM()?"instant":"smooth"});
   }
   const portrait = e.target.closest("[data-portrait]");
-  if(portrait){
-    const key = portrait.dataset.portrait;
-    if(!pantheon.includes(key)) return;
-    picker.innerHTML = `<header><h2 id="picker-title">${esc(G[key].n)}</h2><button class="icon-btn" data-dismiss aria-label="Fermer">×</button></header>
-      <div class="studio">${avImg(key)}</div>
-      <button class="turn" hidden>Retourner le médaillon</button>
-      <button class="btn gold block" data-pick="${key}">Choisir comme avatar</button><p role="alert"></p>`;
-    picker.showModal(); picker.scrollTop=0;
-    window.mountMedallion?.(picker, G[key].n);
-    return;
-  }
-  if(e.target.closest("[data-avatar-edit]")){
+  if (picker.dataset.busy && e.target.closest(".picker") && !e.target.closest("[data-dismiss]")) return;
+  if(portrait) return selectHero(portrait.dataset.portrait);
+  if(e.target.closest("[data-avatar-edit]")) return selectHero(S.prof?.avatar || subOf(stats().lv.L)?.g || "zeus");
+  if(e.target.closest("[data-all-faces]")){
+    window.unmountStatue?.();picker.classList.remove("arena");
     const chosen = S.prof?.avatar || "";
     picker.innerHTML = `<header><h2 id="picker-title">Mon avatar</h2><button class="icon-btn" data-dismiss aria-label="Fermer">×</button></header>
       <button class="auto" data-pick="" aria-pressed="${!chosen}">Suivre mon niveau ${!chosen ? "✓" : ""}</button>
-      <div class="faces">${pantheon.map(k=>`<button data-pick="${k}" aria-pressed="${chosen===k}">${av(k)}<span>${esc(G[k].n)}</span></button>`).join("")}</div>
+      <div class="faces">${pantheon.map(k=>`<button data-portrait="${k}" aria-pressed="${chosen===k}">${av(k)}<span>${esc(G[k].n)}</span></button>`).join("")}</div>
       <p role="alert"></p>`;
-    picker.showModal(); picker.scrollTop=0;
+    if(!picker.open)picker.showModal(); picker.scrollTop=0;
   }
   if(e.target.closest("[data-dismiss]")) picker.close();
   const pick = e.target.closest("[data-pick]");
@@ -936,7 +969,7 @@ document.addEventListener("click", async e => {
     if(typeof current.name === "string") next.name = current.name;
     if(typeof current.pseudo === "string") next.pseudo = current.pseudo;
     S.prof=next; picker.close(); render(); toast("Avatar enregistré");
-  } catch { picker.querySelector("p").textContent="Avatar non enregistré. Vérifie ta connexion."; }
+  } catch { const msg=picker.querySelector("[role=alert]"); if(msg) msg.textContent="Avatar non enregistré. Vérifie ta connexion."; else toast("Avatar non enregistré."); }
   finally { delete picker.dataset.busy; }
 });
 
