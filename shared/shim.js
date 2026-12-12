@@ -177,9 +177,13 @@
       var s = (await sb.auth.getSession()).data.session;
       var res;
       try {
-        res = await fetch(SUPA_URL + "/functions/v1/ask", { method: "POST", signal: opts.signal,
-          headers: { "Content-Type": "application/json", Authorization: "Bearer " + (s && s.access_token), apikey: SUPA_KEY },
-          body: JSON.stringify({ app: APP, contents: contents, tools: decl }) });
+        var names = ["Ask", "ask"];
+        for (var n = 0; n < names.length; n++) {
+          res = await fetch(SUPA_URL + "/functions/v1/" + names[n], { method: "POST", signal: opts.signal,
+            headers: { "Content-Type": "application/json", Authorization: "Bearer " + (s && s.access_token), apikey: SUPA_KEY },
+            body: JSON.stringify({ app: APP, contents: contents, tools: decl }) });
+          if (res.status !== 404) break;
+        }
       } catch (e) { throw err(e && e.name === "AbortError" ? "cancelled" : "error", String(e)); }
       if (!res.ok) throw err(res.status === 429 ? "rate_limited" : res.status === 403 ? "not_granted" : "error", "http " + res.status);
       var j = await res.json(), parts = (j.content && j.content.parts) || [];
