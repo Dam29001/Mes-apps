@@ -458,9 +458,9 @@ const G = {
   aph:{n:"Aphrodite",cat:"Combo",pts:405,lad:[50,40,30,20,10],ex:[["","burpees"],["","squats"],["","situps"]],pb:"19:54",gh:"51:20"},
   hera:{n:"Hera",cat:"Run",pts:160,r:5,ex:[[40,"jumps"],["repos 60 s"],["400 m","run"],["repos 60 s"]],pb:"20:44",gh:"22:29",
     alt:[[40,"jumps"],["repos 60 s"],[50,"jj"],[50,"froggers"],["repos 60 s"]],alt2:"400 m = 50 jumping jacks + 50 froggers : remplacement donné par l'app Freeletics en 2x2 (2015)."},
-  metis:{n:"Metis",cat:"Cardio",pts:96,lad:[10,25,10],ex:[["","burpees"],["","climbers"],["","highjumps"]],pb:"04:12",gh:"07:23",src:"Échelle 10-25-10 de chaque exercice, comme la fiche Freeletics actuelle (même total de 135 répétitions)."},
-  metis3:{n:"3× Metis",cat:"Cardio",pts:288,lad:[10,25,10],sch:"Metis 3 fois de suite",ex:[["","burpees",0,0,3],["","climbers",0,0,3],["","highjumps",0,0,3]],pb:"11:47",gh:"11:47",src:"Metis 3 fois de suite, sans pause imposée."},
-  ares:{n:"Ares",cat:"Combo",pts:128,r:5,ex:[[7,"pullups"],[7,"jackknives"],["2 × 40 m","sprint"],["repos 60 s"]],pull:1,pb:"14:44",gh:"16:33",src:"Version 2014 avec jackknives. La version Freeletics actuelle utilise des sit-ups.",
+  metis:{n:"Métis",cat:"Cardio",pts:96,lad:[10,25,10],ex:[["","burpees"],["","climbers"],["","highjumps"]],pb:"04:12",gh:"07:23",src:"Échelle 10-25-10 de chaque exercice, comme la fiche Freeletics actuelle (même total de 135 répétitions)."},
+  metis3:{n:"3× Métis",cat:"Cardio",pts:288,lad:[10,25,10],sch:"Metis 3 fois de suite",ex:[["","burpees",0,0,3],["","climbers",0,0,3],["","highjumps",0,0,3]],pb:"11:47",gh:"11:47",src:"Metis 3 fois de suite, sans pause imposée."},
+  ares:{n:"Arès",cat:"Combo",pts:128,r:5,ex:[[7,"pullups"],[7,"jackknives"],["2 × 40 m","sprint"],["repos 60 s"]],pull:1,pb:"14:44",gh:"16:33",src:"Version 2014 avec jackknives. La version Freeletics actuelle utilise des sit-ups.",
     alt:[[7,"pullups"],[7,"jackknives"],[20,"highknees",0,1],["repos 60 s"]],alt2:"Sprints ≈ 20 high knees sprintés sur place : estimation (Freeletics utilisait des high knees et des jumps, sans chiffre publié)."},
   hades:{n:"Hades",cat:"Combo",pts:260,est:1,r:3,ex:[[25,"burpees"],[15,"pullups"],[15,"pushups"],[25,"burpees"],["2 × 40 m","sprint"]],pull:1,pb:null,gh:"39:20",
     alt:[[25,"burpees"],[15,"pullups"],[15,"pushups"],[25,"burpees"],[20,"highknees",0,1]],alt2:"Sprints ≈ 20 high knees sprintés sur place : estimation."},
@@ -487,7 +487,7 @@ const G = {
     alt:[[50,"jackknives",1],[100,"splitlunge",1],[100,"jj",5],[100,"climbers",5],[100,"splitlunge",1],[25,"burpeesqj",1]],alt2:"1er km = 50 jackknives + 100 split lunges, dernier km = 100 split lunges + 25 burpees squat jumps : remplacements de l'app Freeletics en 2x2 (2015)."}
 };
 const LIB = {
-  athena:{n:"Athena",cat:"Full body",f:1,fo:1,lad:[25,20,15,10,5],ex:[["","climbers"],["","situps"],["","squats"],["repos 25, 20, 15 puis 10 s entre les rounds"]]},
+  athena:{n:"Athéna",cat:"Full body",f:1,fo:1,lad:[25,20,15,10,5],ex:[["","climbers"],["","situps"],["","squats"],["repos 25, 20, 15 puis 10 s entre les rounds"]]},
   rhea:{n:"Rhea",cat:"Full body",f:1,fo:1,lad:[20,15,10],ex:[["","highknees"],["","crunches"],["","squats"]]},
   nyx:{n:"Nyx",cat:"Abdos",f:2,fo:1,lad:[10,25,10],ex:[["","situps"],["","leg raises"],["","standups"]]},
   krios:{n:"Krios",cat:"Full body",f:3,fo:1,eq:"barre de traction",pull:1,lad:[10,25,10],ex:[["","pullups"],["","squats"],["","situps"]]},
@@ -574,7 +574,7 @@ const AVF = { aph:"aphrodite", hera:"hera", metis:"metis", metis3:"metis", ares:
   dione:"dione", venus:"venus", artemis:"artemis", uranos:"uranos", hyperion:"hyperion", helios:"helios", kronos:"kronos", gaia:"gaia", atlas:"atlas", iris:"iris" };
 for (const k in LIB) if (!AVF[k]) AVF[k] = k;
 const AVT = { b50:"50", b500:"500", max:"MAX" };
-const avImg = w => AVF[w] ? `<img src="avatars/${AVF[w]}.webp" alt="" loading="lazy">` : `<span class="avt">${esc(AVT[w] || (G[w] ? G[w].n.slice(0,2) : "?"))}</span>`;
+const avImg = w => AVF[w] ? `<img src="portraits/${AVF[w]}.webp" alt="" loading="lazy">` : `<span class="avt">${esc(AVT[w] || (G[w] ? G[w].n.slice(0,2) : "?"))}</span>`;
 const pantheon = Object.keys(AVF).filter(k => k !== "metis3").sort((a,b) => G[a].n.localeCompare(G[b].n, "fr"));
 const av = (w, extra) => `<span class="av ${extra || ""}">${avImg(w)}${extra && extra.includes("done") ? `<span class="ok">${icon("check","ic")}</span>` : ""}</span>`;
 /* ---------- state ---------- */
@@ -702,15 +702,15 @@ function renderAccueil(st){
   if (!S.loaded) { el.innerHTML = `<div class="empty" id="loadMsg">Chargement de tes séances…</div>`; return; }
   const nd = nextDay();
   let hero = "";
-  if (!nd) hero = `<div class="hero"><img src="avatars/zeus.webp" alt=""><div class="in"><div class="k">Programme terminé</div><h2>Bravo</h2><div class="s">Garde 2 Gods par semaine pour ne pas reperdre le niveau.</div></div></div>`;
+  if (!nd) hero = `<div class="hero"><img src="portraits/zeus.webp" alt=""><div class="in"><div class="k">Programme terminé</div><h2>Bravo</h2><div class="s">Garde 2 Gods par semaine pour ne pas reperdre le niveau.</div></div></div>`;
   else {
     const todo = nd.wods.filter(w => !logFor(nd.date + "|" + w)), w0 = todo[0], d = dObj(nd.date), lab = dayLabel(nd);
     const others = nd.wods.filter(w => w !== w0);
     const g = G[w0], day = d.toLocaleDateString("fr-CH",{weekday:"long",day:"numeric",month:"long"});
     const title = wodName(w0);
     hero = `<article class="stage"><div class="hero live">
-      <img src="avatars/${AVF[w0] || 'atlas'}.webp" alt="" fetchpriority="high">
-      ${AVF[w0] ? `<button class="expand" data-portrait="${w0 === 'metis3' ? 'metis' : w0}" aria-label="Avatar de ${esc(title)}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/></svg>${roster.includes(w0) || w0==="metis3" ? "3D" : "Avatar"}</button>` : ""}
+      <img src="portraits/${AVF[w0] || 'atlas'}.webp" alt="" fetchpriority="high">
+      ${AVF[w0] ? `<button class="expand" data-portrait="${w0 === 'metis3' ? 'metis' : w0}" aria-label="Avatar de ${esc(title)}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Portrait</button>` : ""}
       <div class="in">
         <div class="k">${nd.date === t ? "Séance du jour" : "Prochaine séance"}</div>
         <h2 class="${title.length > 7 ? "long" : ""}">${esc(title)}</h2>
@@ -746,9 +746,9 @@ function renderAccueil(st){
   <div class="sect headline"><b>Semaine ${w}${PHASE(w) ? " · " + esc(PHASE(w)) : ""}</b><button data-goto="programme">${doneDays}/${wkDays.length} jours validés ${icon("chev")}</button></div>
   <div class="days">${days}</div>${dayPanel}
   <div class="sect headline"><b>Panthéon</b><button data-goto="gods">Tout voir ${icon("chev")}</button></div>
-  <button class="open-roster" data-portrait="${roster.includes(S.prof?.avatar) ? S.prof.avatar : "metis"}"><span>${roster.map(k=>av(k)).join("")}</span>Statues 3D ${icon("chev")}</button>
   <div class="gallery">${featured.map(k => `<button class="bust" data-focus-god="${k}">${avImg(k)}<span>${esc(G[k].n)}</span></button>`).join("")}</div>
   <div class="sect headline"><b>Ma progression</b></div>
+  ${levelGallery(st.lv.L)}
   <div class="tiles" style="margin-bottom:12px">
     <button class="tile" data-goto="progres" data-seg2="points"><div class="v">${st.lv.L}</div><div class="l">Niveau</div><div class="bar"><span style="width:${pct}%"></span></div></button>
     <button class="tile" data-goto="progres" data-seg2="records"><div class="v">${st.pbN}<small> /16</small></div><div class="l">PB battus</div><div class="bar"><span style="width:${st.pbN/16*100}%"></span></div></button>
@@ -851,7 +851,7 @@ function progWeeks(){
           <span class="cap"><span class="nm">${esc(wodName(s.wod))}</span><span class="dt">${esc(WD[dObj(s.date).getDay()] + " " + ddmm(s.date))}${lab ? " · " + esc(lab.replace("Hell Day ", "J").replace("Hell Week · jour ", "J")) : ""}</span></span>
           ${stt === "done" ? `<span class="st">${icon("check","ic s")}</span>` : stt === "miss" ? '<span class="st w">à noter</span>' : stt === "today" ? '<span class="st or">auj.</span>' : stt === "skip" ? '<span class="st q">pas faite</span>' : ""}</button>`; }).join("")}</div></section>`; }).join("");
 }
-function godDetail(k){ return `<div class="gdet" id="gdet"><div class="ghead"><h3>${esc(G[k].n)}</h3><button data-portrait="${k === 'metis3' ? 'metis' : k}">${roster.includes(k) || k==="metis3" ? "Statue 3D" : "Avatar"} ${icon("chev")}</button></div>${exPanel(k, null)}</div>`; }
+function godDetail(k){ return `<div class="gdet" id="gdet"><div class="ghead"><h3>${esc(G[k].n)}</h3><button data-portrait="${k === 'metis3' ? 'metis' : k}">Portrait ${icon("chev")}</button></div>${exPanel(k, null)}</div>`; }
 function cardGrid(keys, active) {
   const at = active ? keys.indexOf(UI.open) : -1;
   const after = at < 0 ? -1 : Math.min(at + 1 - at % 2, keys.length - 1);
@@ -865,10 +865,11 @@ function renderProgramme(){
     (UI.progView === "all" ? progSwitch() + `<div class="grid">${cardGrid(keys,S.view === "programme")}</div>` : progWeeks());
 }
 function galleryResults(){
-  const q = UI.query.trim().toLocaleLowerCase("fr"), f = UI.flame || 0;
+  const fold = text => text.toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  const q = fold(UI.query.trim()), f = UI.flame || 0;
   const keys = pantheon.filter(k => (UI.godsTab === "all" || !!G[k].nw === (UI.godsTab === "new"))
     && (!f || (f === 4 ? !G[k].f : G[k].f === f))
-    && G[k].n.toLocaleLowerCase("fr").includes(q))
+    && fold(G[k].n).includes(q))
     .sort((a,b) => Number(!!G[a].nos)-Number(!!G[b].nos));
   $("godCount").textContent = keys.length + (keys.length === 1 ? " God" : " Gods");
   $("godList").innerHTML = keys.length ? cardGrid(keys, S.view === "gods") : '<p class="empty">Aucun God trouvé.</p>';
@@ -896,22 +897,26 @@ const picker = document.createElement("dialog");
 picker.className = "picker";
 picker.setAttribute("aria-labelledby","picker-title");
 document.body.append(picker);
-const roster=["metis","zeus","athena"];
+const roster=["athena","metis","zeus"];
+function levelGallery(L){
+  const current=roster.find(k=>k===subOf(L).g) || roster.find(k=>SUBS.find(x=>x.g===k).L>L) || "zeus";
+  return `<button class="open-roster" data-statue="${current}"><span>${roster.map(k=>av(k)).join("")}</span>Statues des niveaux ${icon("chev")}</button>`;
+}
 const titles={metis:["Métis","Déesse de la sagesse"],zeus:["Zeus","Roi de l’Olympe"],athena:["Athéna","Déesse de la stratégie"]};
 const closeControl='<button class="icon-btn" data-dismiss aria-label="Fermer">×</button>';
 picker.addEventListener("close",()=>{
   window.unmountStatue?.();
-  picker.classList.remove("arena");
+  picker.classList.remove("arena","closeup");
   picker.replaceChildren();
 });
-function selectHero(key){
-  if(!pantheon.includes(key)) return;
+function showLevel(key){
+  if(!roster.includes(key)) return;
   window.unmountStatue?.();
   const st=stats(), level=st.lv.L, title=titles[key];
-  const selected=S.prof?.avatar===key;
+  const rank=SUBS.find(x=>x.g===key);
   const index=roster.indexOf(key);
   const progress=(st.total-st.lv.from)/(st.lv.to-st.lv.from);
-  picker.classList.add("arena");
+  picker.className="picker arena";
   picker.innerHTML=`
     <div class="arena-bar"><div class="rank"><span>${level}</span></div>
     <div class="xp-bar"><div><b>${esc(subOf(level).r.n)}</b><span>${fmtN(st.total)} / ${fmtN(st.lv.to)} pts</span></div><i><b style="width:${100*progress}%"></b></i></div>${closeControl}</div>
@@ -919,21 +924,65 @@ function selectHero(key){
       <div class="identity"><h2 id="picker-title">${esc(title?.[0]||G[key].n)}</h2>
       <span>${esc(title?.[1]||G[key].cat)}</span></div>
       <div class="studio">${avImg(key)}</div>
-      <button class="side left" data-portrait="${roster[(index+2)%3]}" aria-label="Statue précédente">${icon("chev","ic")}</button>
-      <button class="side right" data-portrait="${roster[(index+1)%3]}" aria-label="Statue suivante">${icon("chev","ic")}</button>
+      <button class="side left" data-statue="${roster[(index+2)%3]}" aria-label="Statue précédente">${icon("chev","ic")}</button>
+      <button class="side right" data-statue="${roster[(index+1)%3]}" aria-label="Statue suivante">${icon("chev","ic")}</button>
       <div class="statue-controls" hidden><button data-turn aria-label="Faire pivoter de 90 degrés">↻ 90°</button><button data-zoom>Buste</button></div>
       <span class="stance" aria-live="polite">${title ? "Chargement…" : "Portrait"}</span>
     </div>
     <div class="choose">
-      <div class="lineup">${roster.map(k=>`<button class="face" data-portrait="${k}" aria-label="${titles[k][0]}" aria-pressed="${k===key}">${avImg(k)}</button>`).join("")}
-      <button class="all-faces" data-all-faces aria-label="Tous les portraits"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>Tous</span></button></div>
-      <button class="btn gold block" data-pick="${key}" ${selected?"disabled":""}>${selected?"Avatar équipé":"Équiper "+esc(title?.[0]||G[key].n)}</button><p role="alert"></p>
+      <div class="lineup">${roster.map(k=>`<button class="face" data-statue="${k}" aria-label="${titles[k][0]}" aria-pressed="${k===key}">${avImg(k)}</button>`).join("")}
+      </div>
+      <div class="level-caption">Niveau ${rank.L} · ${esc(rank.r.n)} <span>${level>=rank.L ? "Atteint" : fmtN(need(rank.L)-st.total)+" pts restants"}</span></div>
     </div>`;
   if(!picker.open)picker.showModal();
+  else picker.querySelector("[data-dismiss]")?.focus({preventScroll:true});
   picker.scrollTop=0;
-  if(title && window.mountStatue)window.mountStatue(picker.querySelector(".studio"),key);
+  if(window.mountStatue)window.mountStatue(picker.querySelector(".studio"),key);
   else picker.querySelector(".stance").textContent="Portrait";
 }
+
+function selectHero(key){
+  if(!pantheon.includes(key))return;
+  window.unmountStatue?.();
+  const g=G[key],name=titles[key]?.[0]||g.n;
+  const order=[...roster,...pantheon.filter(k=>!roster.includes(k))];
+  const at=offset=>order[(order.indexOf(key)+offset+order.length)%order.length];
+  const chosen=S.prof?.avatar===key;
+  picker.className="picker closeup";
+  picker.innerHTML=`
+    <div class="portrait-art">
+      ${avImg(key)}
+      <div class="portrait-top"><button data-all-faces><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><path d="M1 1h5v5H1zM10 1h5v5h-5zM1 10h5v5H1zM10 10h5v5h-5z"/></svg> Tous les avatars</button>${closeControl}</div>
+      <button class="side left" data-portrait="${at(-1)}" aria-label="Portrait précédent">${icon("chev","ic")}</button>
+      <button class="side right" data-portrait="${at(1)}" aria-label="Portrait suivant">${icon("chev","ic")}</button>
+    </div>
+    <div class="portrait-info">
+      <h2 id="picker-title" aria-live="polite">${esc(name)}</h2>
+      <div>${flames(g,1)} ${esc(g.cat)}${g.f ? " · "+esc(LVL[g.f]) : ""}</div>
+    </div>
+    <div class="choose">
+      <div class="lineup">${[-2,-1,0,1,2].map(offset=>`<button class="face" data-portrait="${at(offset)}" aria-label="${esc(G[at(offset)].n)}" aria-pressed="${offset===0}">${avImg(at(offset))}</button>`).join("")}</div>
+      <button class="btn gold block" data-pick="${key}" ${chosen?"disabled":""}>${chosen?"Avatar équipé":"Équiper "+esc(name)}</button><p role="alert"></p>
+    </div>`;
+  if(!picker.open)picker.showModal();
+  else picker.querySelector("[data-dismiss]")?.focus({preventScroll:true});
+  picker.scrollTop=0;
+  const art=picker.querySelector(".portrait-art");
+  let origin;
+  art.onpointerdown=e=>{if(e.isPrimary&&!e.target.closest("button"))origin=e;};
+  art.onpointercancel=()=>{origin=null;};
+  art.onpointerup=e=>{
+    if(!origin||origin.pointerId!==e.pointerId)return;
+    const dx=e.clientX-origin.clientX,dy=e.clientY-origin.clientY;
+    origin=null;
+    if(!picker.dataset.busy && Math.abs(dx)>Math.max(40,Math.abs(dy)*1.4))selectHero(at(dx>0?-1:1));
+  };
+}
+picker.addEventListener("keydown",e=>{
+  if(e.key!=="ArrowLeft" && e.key!=="ArrowRight")return;
+  const btn=picker.querySelector(e.key==="ArrowLeft"?".side.left":".side.right");
+  if(btn){e.preventDefault();btn.click();picker.querySelector("[data-dismiss]")?.focus({preventScroll:true});}
+});
 
 document.addEventListener("click", async e => {
   if(e.target.closest("[data-current-week]")){
@@ -942,10 +991,12 @@ document.addEventListener("click", async e => {
   }
   const portrait = e.target.closest("[data-portrait]");
   if (picker.dataset.busy && e.target.closest(".picker") && !e.target.closest("[data-dismiss]")) return;
+  const statue=e.target.closest("[data-statue]");
+  if(statue)return showLevel(statue.dataset.statue);
   if(portrait) return selectHero(portrait.dataset.portrait);
   if(e.target.closest("[data-avatar-edit]")) return selectHero(S.prof?.avatar || subOf(stats().lv.L)?.g || "zeus");
   if(e.target.closest("[data-all-faces]")){
-    window.unmountStatue?.();picker.classList.remove("arena");
+    window.unmountStatue?.();picker.classList.remove("arena","closeup");
     const chosen = S.prof?.avatar || "";
     picker.innerHTML = `<header><h2 id="picker-title">Mon avatar</h2><button class="icon-btn" data-dismiss aria-label="Fermer">×</button></header>
       <button class="auto" data-pick="" aria-pressed="${!chosen}">Suivre mon niveau ${!chosen ? "✓" : ""}</button>
@@ -1009,7 +1060,7 @@ function renderProgres(st){
       MAXEX.map(([k, n, p, g]) => `<tr><td>${esc(n)}</td><td>${p}</td><td>${g}</td>${ml.map(l => { const v = +(l.vals||{})[k] || 0; return `<td style="${v > p ? "color:var(--gold);font-weight:500" : v > g ? "color:var(--brz)" : ""}">${v || "—"}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div><button class="btn gold block" data-max-new>Faire les tests</button></div>`; }
   else { const L = st.lv.L, cur = subOf(L), nx = nextSub(L), pct = (st.total - st.lv.from) / (st.lv.to - st.lv.from), C = 2 * Math.PI * 36, med = { or: 0, argent: 0, bronze: 0 };
     for (const w in G) { const b = best(w); const m = b ? medal(w, b.sec, true) : null; if (m) med[m]++; }
-    body = profileCard(st) + `
+    body = profileCard(st) + levelGallery(L) + `
       <div class="card"><div class="lvlegend"><span>Niveau ${L}</span><span>Niveau ${L + 1}${nx && nx.L === L + 1 ? " · " + esc(subName(nx)) : ""}</span></div><div class="lvbar" role="progressbar" aria-label="Progression vers le niveau ${L + 1}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct * 100)}"><span style="width:${pct * 100}%"></span></div><div class="lvlegend"><span>${esc(fmtN(st.lv.from))} pts</span><span>encore ${esc(fmtN(st.lv.to - st.total))} pts</span><span>${esc(fmtN(st.lv.to))} pts</span></div></div>
       <div class="card"><div class="medals"><div><b>Or ${med.or}</b><span>PB battus</span></div><div><b>Argent ${med.argent}</b><span>à 10 % du PB</span></div><div><b>Bronze ${med.bronze}</b><span>Ghost battus</span></div></div></div>
       <div class="sect"><b>Rangs et sous-rangs</b><span>un God par niveau</span></div>

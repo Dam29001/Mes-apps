@@ -103,7 +103,7 @@ button.day{color:var(--ink);cursor:pointer}
 html .ma-wrap{background:var(--bg);color:var(--ink)}
 html .ma-card{background:var(--s1);border-color:var(--line)}
 html .ma-card h2{font:normal 32px var(--god)}
-html .ma-card h2:before{content:"";display:block;height:168px;background:center top/contain no-repeat url(avatars/zeus.webp);mix-blend-mode:screen;mask:linear-gradient(#000 60%,transparent)}
+html .ma-card h2:before{content:"";display:block;height:168px;background:center top/contain no-repeat url(portraits/zeus.webp);mix-blend-mode:screen;mask:linear-gradient(#000 60%,transparent)}
 html .ma-card p{color:var(--ink2)}
 html .ma-card input{background:var(--s2);border-color:var(--line);color:var(--ink)}
 html .ma-card button,.picker button.gold{background:var(--gold);color:var(--on-gold)}
@@ -175,7 +175,7 @@ html .ma-msg{color:var(--err)}
 .studio:active{cursor:grabbing}
 .studio canvas,.studio img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
 .studio img{mix-blend-mode:lighten;mask-image:linear-gradient(transparent,black 10%,black 66%,transparent 98%);padding:0 8%}
-.exhibit .side{color:var(--gold);position:absolute;top:48%;display:grid;place-items:center;width:48px;height:52px;z-index:1}
+:is(.exhibit,.portrait-art) .side{color:var(--gold);position:absolute;top:48%;display:grid;place-items:center;width:48px;height:52px;z-index:1}
 .side.left{left:12px}
 .side.left svg{transform:rotate(180deg)}
 .side.right{right:12px}
@@ -189,10 +189,50 @@ html .ma-msg{color:var(--err)}
 .face[aria-pressed=true]{outline:1px solid #f0bc57;outline-offset:3px;border-color:var(--gold)}
 .face img{width:100%;height:100%;object-fit:cover}
 .face[aria-pressed=false] img{opacity:.69}
-.all-faces{display:grid;place-content:center;justify-items:center;gap:4px;color:var(--ink2);font-size:12px}
+
 .choose .btn{min-height:52px;letter-spacing:.2px}
 .choose .btn:disabled{opacity:1;background:#2c271d;color:#eac782}
 .choose p:empty{display:none}
 @media(max-height:720px){.arena-bar{padding:4px 12px}.choose{gap:12px;padding:8px 16px 12px}.identity{padding-top:4px}.choose .btn{min-height:44px}}
 @media(prefers-reduced-motion:no-preference){.identity,.studio img{animation:enter .24s var(--ease)}.xp-bar i b{animation:fill-rank .5s var(--ease);transform-origin:left}}
 @keyframes fill-rank{from{transform:scaleX(0)}}
+
+/* Portraits Blender des WOD */
+.hero>img,.banner>img,.bust img,.gcard img{filter:none;mix-blend-mode:normal}
+.hero>img{right:-7%;mask-image:linear-gradient(to right,transparent,#000 28%)}
+.hero::after{background:linear-gradient(0deg,var(--bg),transparent 25%),linear-gradient(90deg,var(--bg) 13%,rgba(11,11,12,.84) 34%,transparent 65%)}
+.hero .in,.banner .cap{text-shadow:0 1px 6px #000}
+.hero .k,.portrait-top button{letter-spacing:.02em}
+.hero .date{color:var(--ink)}
+.banner{height:clamp(190px,55vw,260px)}
+.banner>img{height:108%;right:-4%}
+.banner .cap{max-width:94%}
+.banner h2{font-size:clamp(32px,9vw,46px)}
+.banner::after{background:linear-gradient(0deg,var(--bg),transparent 38%),linear-gradient(90deg,var(--bg) 19%,#0b0b0cbd 38%,transparent 78%)}
+.bust img,.gcard img{mask-image:linear-gradient(black 74%,transparent 100%)}
+.gcard::after{background:linear-gradient(transparent 50%,var(--s1) 79%)}
+.level-caption{font-size:15px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
+.level-caption span{font-size:13px;color:var(--gold)}
+.picker.closeup{width:min(100%,490px);max-width:100%;max-height:100dvh;padding:0;border:none;background:#0b0b0c;isolation:isolate}
+.portrait-art{position:relative;aspect-ratio:1/1;width:min(100%,max(270px,100dvh - 212px));margin:auto;touch-action:pan-y pinch-zoom;overflow:hidden;isolation:isolate}
+.portrait-art>img{display:block;width:100%;mask-image:linear-gradient(black 61%,transparent 99%);user-select:none;pointer-events:none}
+.portrait-top{position:absolute;inset:0 0 auto;padding:12px 16px 32px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(#000c,transparent)}
+.portrait-top button{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--ink);background:#080808bc;border-radius:8px;height:44px;padding:0 12px;font-size:14px}
+.portrait-top .icon-btn{border-radius:50%;width:44px}
+.closeup .side{top:42%}
+.closeup .side.left{left:4px}
+.closeup .side.right{right:4px}
+.portrait-info{margin:-56px 0 4px;text-align:center;position:relative;text-shadow:0 2px 5px #000}
+.portrait-info h2{display:block;font:normal clamp(34px,10vw,48px)/1.1 var(--god);letter-spacing:-1px}
+.portrait-info>div{display:flex;align-items:center;gap:8px;justify-content:center;color:var(--ink2);font-size:14px;min-height:36px}
+.closeup .lineup button{width:clamp(42px,14vw,62px)}
+.closeup .lineup{gap:clamp(8px,3vw,14px)}
+@media(max-width:490px){.picker.closeup{border-radius:0}}
+@media(min-width:960px){.gcard::after{background:linear-gradient(90deg,var(--s1) 24%,transparent 82%),linear-gradient(transparent 60%,#0008)}}
+@media(prefers-reduced-motion:no-preference){
+ .portrait-art>img,.sheet.on .banner>img{animation:reveal-head .55s var(--ease)}
+ .portrait-info{animation:enter .34s var(--ease)}
+ .gcard img,.bust img{transition:transform .38s var(--ease)}
+ .gcard:is(:hover,[aria-expanded=true]) img,.bust:hover img{transform:scale(1.045)}
+}
+@keyframes reveal-head{from{transform:scale(1.09);opacity:.38}}
