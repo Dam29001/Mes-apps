@@ -387,18 +387,16 @@ const FAM = '';
 const EVSRC = {p: [], f: []}; let LOCALEV = [];
 let PEND = [], PVOLD = new Set();
 function mergeEv() { const seen = new Set(), out = []; PVOLD = new Set(PEND.map(x => x.spec.old).filter(Boolean)); [...EVSRC.p, ...EVSRC.f, ...LOCALEV, ...PEND.map(x => x.spec.neu).filter(Boolean)].forEach(e => { const id = e.title + '|' + e.s + '|' + e.tm; if (!seen.has(id)) { seen.add(id); out.push(e); } }); EVENTS = out; }
+let AGENDA_ON = false;
 function loadAgenda() {
-  if (!mcp) return;
-  const st = addD(T0.slice(0, 7) + '-01', -7) + 'T00:00:00', en = addD(T0, 75) + 'T00:00:00';
-  const input = {startTime: st, endTime: en, orderBy: 'startTime', pageSize: 250};
-  [['p', input], ['f', Object.assign({calendarId: FAM}, input)]].forEach(([key, inp]) => {
-    const onData = p => { EVSRC[key] = normEvents(p).map(e => Object.assign(e, {cal: key === 'f' ? FAM : 'primary', calName: key === 'f' ? 'Family' : 'personal'}, key === 'f' ? {cat: e.cat === 'rdv' ? 'fam' : e.cat} : {})); mergeEv(); EVT_AT = new Date(); render(); };
-    const onErr = () => { if (key === 'p') { EVT_AT = 'err'; render(); } };
-    try {
-      if (typeof mcp.watchTool === 'function') mcp.watchTool('Google Calendar', 'list_events', inp, ev => { if (ev && ev.type === 'data') onData(ev.result && ev.result.payload); else if (ev && ev.type === 'error') onErr(); }, {refetchInterval: 15 * 60 * 1000});
-      else mcp.callTool('Google Calendar', 'list_events', inp).then(r => onData(r && r.payload)).catch(onErr);
-    } catch(e) { onErr(); }
-  });
+  if (!db || AGENDA_ON) return; AGENDA_ON = true;
+  db.collection('calendar').onSnapshot(snap => {
+    snap.docs.filter(x => x.exists).forEach(x => {
+      const key = x.id === 'family' ? 'f' : 'p', d = x.data() || {};
+      EVSRC[key] = normEvents({events: d.events || []}).map(e => Object.assign(e, {cal: key === 'f' ? FAM : 'primary', calName: key === 'f' ? 'Family' : 'personal'}, key === 'f' ? {cat: e.cat === 'rdv' ? 'fam' : e.cat} : {}));
+    });
+    mergeEv(); EVT_AT = new Date(); render();
+  }, () => {});
 }
 
 // ---------- animations (même moteur que Health) ----------
