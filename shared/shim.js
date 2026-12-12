@@ -165,9 +165,44 @@
     return dbPromise;
   }
 
+  /* ---------- Chat (Gemini via la fonction Supabase "ask") : Household seulement ---------- */
+  async function sample(messages, opts) {
+    opts = opts || {};
+    var tools = opts.tools || [], map = {};
+    tools.forEach(function (t) { map[t.name] = t; });
+    var contents = messages.map(function (m) { return { role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] }; });
+    var decl = tools.map(function (t) { return { name: t.name, description: t.description, parameters: t.inputSchema }; });
+    var text = "";
+    for (var round = 0; round < 5; round++) {
+      var s = (await sb.auth.getSession()).data.session;
+      var res;
+      try {
+        res = await fetch(SUPA_URL + "/functions/v1/ask", { method: "POST", signal: opts.signal,
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + (s && s.access_token), apikey: SUPA_KEY },
+          body: JSON.stringify({ app: APP, contents: contents, tools: decl }) });
+      } catch (e) { throw err(e && e.name === "AbortError" ? "cancelled" : "error", String(e)); }
+      if (!res.ok) throw err(res.status === 429 ? "rate_limited" : res.status === 403 ? "not_granted" : "error", "http " + res.status);
+      var j = await res.json(), parts = (j.content && j.content.parts) || [];
+      parts.forEach(function (p) { if (p.text && !p.thought) text += (text && !/\s$/.test(text) ? " " : "") + p.text; });
+      if (opts.onText) opts.onText({ text: text });
+      var calls = parts.filter(function (p) { return p.functionCall; });
+      if (!calls.length) break;
+      contents.push({ role: "model", parts: parts });
+      var resp = [];
+      for (var i = 0; i < calls.length; i++) {
+        var fc = calls[i].functionCall, out;
+        try { out = await map[fc.name].execute(fc.args || {}, {}); } catch (e) { out = "Error: " + (e && e.message || e); }
+        resp.push({ functionResponse: { name: fc.name, response: { result: String(out) } } });
+      }
+      contents.push({ role: "user", parts: resp });
+    }
+    return { text: text };
+  }
+
   window.claude = {
     use: function (name) {
       if (name === "db") return getDb();
+      if (name === "sample" && APP === "household") return getDb().then(function () { return sample; });
       return Promise.reject(err("unavailable", "Fonction indisponible hors Claude : " + name));
     }
   };
