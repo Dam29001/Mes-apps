@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="fr" data-app="carnet">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Carnet voiture</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm everyday tool, French, one-thumb use at the pump
+   IDEA: a Material 3 Android app: the glovebox logbook made live
+   PICTURE: the month card and the fill-up list are the picture
+   COLOUR and TYPE: warm beige paper, forest-green ink and accents, amber for voyages; Roboto/system
+   LAYOUT: single column up to 560px, bottom navigation, full-screen sheets */
+:root{color-scheme:light;
+  --primary:#2F6B45;--on-primary:#FFFFFF;
+  --pc:#D6E8CF;--on-pc:#133222;
+  --sc:#DDE6D0;--on-sc:#1E3A2A;
+  --bg:#F3EDE1;--s1:#F8F4EB;--s2:#FCFAF4;--s3:#EDE6D6;--s4:#E4DAC6;
+  --ink:#1E3A2A;--ink2:#5C7062;--line:#DDD3C0;--outline:#8E8B78;
+  --voy:#8A5A00;--voyc:#F3DFB6;--on-voyc:#2B1700;
+  --err:#B3261E;--errc:#F9DEDA;--ok:#2E7D32;
+  --font:Roboto,"Google Sans",system-ui,-apple-system,sans-serif}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--font);overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{max-width:560px;margin:0 auto;padding:0 16px 112px}
+.top{display:flex;align-items:center;gap:8px;padding:16px 0 8px}
+.top h1{font-size:22px;font-weight:400;flex:1}
+.top small{display:block;font-size:12px;color:var(--ink2)}
+.sync{font-size:12px;color:var(--ink2);display:flex;align-items:center;gap:8px;padding:2px 0 8px;min-height:24px}
+.sync .dot{width:8px;height:8px;border-radius:50%;background:var(--outline);flex:none}
+.sync.ok .dot{background:var(--ok)}.sync.bad .dot{background:var(--err)}.sync.busy .dot{background:var(--primary);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.ic{width:24px;height:24px;fill:currentColor;flex:none}.ic.s{width:18px;height:18px}
+.icon-btn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:0;background:none;color:var(--ink2);cursor:pointer}
+.icon-btn:focus-visible,.btn:focus-visible,.chip:focus-visible,.nav button:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+.card{border-radius:16px;padding:16px 16px;margin:8px 0}
+.card.p{background:var(--pc);color:var(--on-pc)}.card.f{background:var(--s3)}.card.o{border:1px solid var(--line)}
+.lbl{font-size:12px;font-weight:500;opacity:.85}
+.big{font-size:32px;line-height:1.15;margin-top:2px}
+.sub{font-size:13px;opacity:.85;margin-top:2px}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.duo .card{margin:0}.duo .big{font-size:22px}
+.sect{font-size:14px;font-weight:500;color:var(--primary);margin:20px 0 8px;display:flex;justify-content:space-between;align-items:center}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.row:last-child{border-bottom:0}
+.av{width:40px;height:40px;border-radius:50%;background:var(--s3);display:grid;place-items:center;color:var(--ink2);flex:none}
+.row .t{flex:1}.row .h{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row .d{font-size:13px;color:var(--ink2)}
+.amt{font-size:15px;white-space:nowrap;text-align:right}.amt small{display:block;font-size:11px}
+.badge{font-size:11px;font-weight:500;padding:2px 8px;border-radius:8px;white-space:nowrap;display:inline-block}
+.badge.q{background:var(--sc);color:var(--on-sc)}.badge.v{background:var(--voyc);color:var(--on-voyc)}.badge.w{background:var(--errc);color:var(--err)}
+.btn{min-height:44px;padding:0 24px;border-radius:22px;border:0;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;white-space:nowrap}
+.btn.fill{background:var(--primary);color:var(--on-primary)}.btn.ton{background:var(--sc);color:var(--on-sc)}.btn.txt{background:none;color:var(--primary);padding:0 12px}.btn.out{background:none;border:1px solid var(--outline);color:var(--primary)}
+.btn.block{width:100%}.btn:disabled{opacity:.4;cursor:default}
+.btn.danger{color:var(--err)}
+.fab{position:fixed;right:max(16px,calc(50% - 264px));bottom:96px;height:56px;padding:0 20px 0 16px;border-radius:16px;border:0;background:var(--pc);color:var(--on-pc);display:flex;align-items:center;gap:8px;font-weight:500;box-shadow:0 3px 10px rgba(0,0,0,.25);cursor:pointer;z-index:5}
+.nav{position:fixed;left:0;right:0;bottom:0;height:80px;background:var(--s2);display:flex;justify-content:center;z-index:6;padding-bottom:env(safe-area-inset-bottom)}
+.nav div{display:flex;width:100%;max-width:560px;justify-content:space-around;align-items:center}
+.nav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:500;color:var(--ink2);width:80px;cursor:pointer}
+.nav .pill{width:64px;height:32px;border-radius:16px;display:grid;place-items:center}
+.nav button[aria-current=true]{color:var(--ink)}.nav button[aria-current=true] .pill{background:var(--sc);color:var(--on-sc)}
+.prog{height:8px;border-radius:4px;background:rgba(127,127,127,.25);overflow:hidden;margin:12px 0 8px}.prog>span{display:block;height:100%;background:var(--primary);border-radius:4px}
+.prog-l{display:flex;justify-content:space-between;font-size:12px;opacity:.9;gap:8px}
+.empty{font-size:14px;color:var(--ink2);background:var(--s2);border-radius:12px;padding:16px;margin:8px 0}
+.note{font-size:12px;color:var(--ink2);margin:12px 0}
+/* sheets */
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:20;overflow-y:auto;display:none}
+.sheet.open{display:block}
+.sheet .in{max-width:560px;margin:0 auto;padding:0 16px 40px}
+.sheet .bar{display:flex;align-items:center;gap:8px;padding:12px 0;position:sticky;top:0;background:var(--bg);z-index:2}
+.sheet .bar h2{font-size:20px;font-weight:400;flex:1}
+.shots{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:8px 0 12px}
+.shot{position:relative;border:1.5px dashed var(--outline);border-radius:16px;aspect-ratio:4/3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--ink2);font-size:13px;overflow:hidden;cursor:pointer;background:var(--s1)}
+.shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.shot.has{border-style:solid;border-color:var(--primary)}
+.shot .tag{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:2px 8px;border-radius:8px;z-index:1}
+.shot input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.shot .gal{position:absolute;top:6px;right:6px;z-index:2;display:flex;align-items:center;gap:4px;background:var(--s1);border:1px solid var(--primary);color:var(--primary);font:inherit;font-size:12px;font-weight:600;padding:4px 12px;border-radius:14px;cursor:pointer}
+.fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 8px;margin:16px 0 8px}
+.fl{position:relative}.fl.full{grid-column:1/-1}
+.fl label{position:absolute;top:-8px;left:10px;padding:0 4px;background:var(--bg);font-size:12px;color:var(--ink2);z-index:1}
+.fl input,.fl select,.fl textarea{width:100%;height:52px;border:1px solid var(--outline);border-radius:6px;background:transparent;padding:0 12px;font-size:16px}
+.fl textarea{height:76px;padding:12px;resize:vertical}
+.fl input:focus,.fl select:focus,.fl textarea:focus{outline:none;border:2px solid var(--primary)}
+.fl.warn input{border:2px solid var(--err)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.chip{min-height:36px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:none;font-size:14px;font-weight:500;color:var(--ink2);display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--sc);border-color:transparent;color:var(--on-sc)}
+.chip.v[aria-pressed=true]{background:var(--voyc);color:var(--on-voyc)}
+.info{display:flex;gap:8px;align-items:center;font-size:14px;background:var(--s2);border-radius:12px;padding:12px 12px;margin:12px 0}
+.info.bad{background:var(--errc);color:var(--err)}
+.msg{font-size:13px;margin:8px 0;color:var(--ink2);min-height:18px}
+.msg.bad{color:var(--err)}
+.actions{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}.actions .btn{flex:1}
+.task{display:flex;gap:8px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+.task:last-child{border-bottom:0}
+.task input[type=checkbox]{width:22px;height:22px;margin-top:2px;accent-color:var(--primary);flex:none}
+.task .t{flex:1}.task .h{font-size:15px}.task .d{font-size:12px;color:var(--ink2);line-height:1.4;margin-top:2px}
+.task.done .h{text-decoration:line-through;color:var(--ink2)}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.kv span:last-child{color:var(--ink2);text-align:right}
+.addrow{display:flex;gap:8px;margin-top:8px}.addrow input{flex:1;height:44px;border:1px solid var(--outline);border-radius:22px;padding:0 16px;background:transparent;font-size:16px}
+/* stats */
+.barrow{margin:12px 0}.barrow .top2{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;gap:8px}
+.hbar{height:10px;border-radius:5px;background:var(--s3);overflow:hidden;display:flex}.hbar span{display:block;height:100%}
+.cols{position:relative;display:flex;align-items:flex-end;gap:8px;height:150px;padding-top:20px;border-bottom:1px solid var(--line)}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--ink2);gap:4px}
+.col span{width:100%;max-width:44px;border-radius:6px 6px 0 0}
+.refl{position:absolute;left:0;right:0;border-top:2px dashed var(--outline)}
+.collbl{display:flex;gap:8px}.collbl div{flex:1;text-align:center;font-size:11px;color:var(--ink2);padding-top:4px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}
+th{font-weight:500;color:var(--ink2);font-size:12px}
+.scroll{overflow-x:auto}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:100px;background:#1E3A2A;color:#F3EDE1;padding:12px 16px;border-radius:6px;font-size:14px;z-index:40;max-width:92vw;display:none}
+.toast.on{display:block}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:50;display:none;align-items:center;justify-content:center;padding:24px}
+.dlg.on{display:flex}.dlg .box{background:var(--s3);border-radius:28px;padding:24px;max-width:340px;width:100%}
+.dlg h3{font-size:20px;font-weight:400;margin-bottom:12px}.dlg p{font-size:14px;color:var(--ink2)}
+.dlg .actions .btn{flex:none}.dlg .actions{justify-content:flex-end}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){.sync.busy .dot{animation:none}}
+/* ---------- animations (même moteur que Health) ---------- */
+@keyframes fxUp{from{opacity:0;transform:translateY(6px)}}
+@keyframes fxGrow{from{transform:scaleX(0)}}
+@keyframes fxPop{from{transform:scale(.8);opacity:.4}}
+@keyframes fxShake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@keyframes fxFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes fxZoom{from{transform:scale(1.12);opacity:.3}}
+@keyframes fxFlip{from{opacity:.3}}
+@keyframes fxShine{0%,70%{transform:translateX(-120%) skewX(-20deg)}100%{transform:translateX(320%) skewX(-20deg)}}
+@keyframes vtOutL{to{opacity:0;transform:translateX(-30px)}}@keyframes vtInL{from{opacity:0;transform:translateX(30px)}}
+@keyframes vtOutR{to{opacity:0;transform:translateX(30px)}}@keyframes vtInR{from{opacity:0;transform:translateX(-30px)}}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.28s;animation-timing-function:cubic-bezier(.2,.7,.2,1)}
+[data-dir=left]::view-transition-old(root){animation-name:vtOutL}[data-dir=left]::view-transition-new(root){animation-name:vtInL}
+[data-dir=right]::view-transition-old(root){animation-name:vtOutR}[data-dir=right]::view-transition-new(root){animation-name:vtInR}
+.nav{view-transition-name:nav}.fab{view-transition-name:fab}
+html{scroll-behavior:smooth}
+.anim [data-fx]{animation:fxUp .3s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(min(var(--fx-i,0),6) * 30ms)}
+.anim .bar span,.anim .bar i,.anim .prog>span,.anim .steps i.on{animation:fxGrow .9s cubic-bezier(.2,.7,.2,1) .2s both;transform-origin:left}
+.hero>img{animation:none}
+.anim .hero>img{animation:fxUp .32s cubic-bezier(.2,.7,.2,1) both}
+.btn,.chip,.tile,.seg button,.day,.md,.vc,.ck,.gbtn,.opt,.step,.lrow,.icon-btn{transition:transform .12s ease,background-color .2s,color .2s,border-color .2s,box-shadow .2s}
+.btn:active,.chip:active,.tile:active,.day:active,.md:active,.vc:active,.gbtn:active,.opt:active,.step:active,.icon-btn:active,.ck:active{transform:scale(.96)}
+.bar span,.bar i,.prog>span{transition:width .6s cubic-bezier(.2,.7,.2,1)}
+.nav .pill,.nav .pillx,.nav .px{transition:background-color .25s,transform .25s}
+
+.fx-pop{animation:fxPop .4s cubic-bezier(.2,.7,.2,1)}
+.fx-shake{animation:fxShake .4s ease}
+.fx-flip{animation:fxFlip .38s cubic-bezier(.2,.7,.2,1)}
+.fx-in{animation:fxUp .32s cubic-bezier(.2,.7,.2,1) both}
+.sheet{display:block!important;transform:translateY(100%);visibility:hidden;transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility 0s linear .32s}
+.sheet.open{transform:none;visibility:visible;transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+.toast{display:block!important;opacity:0;pointer-events:none;transform:translate(-50%,12px);transition:opacity .2s,transform .25s cubic-bezier(.2,.7,.2,1)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.go{position:relative}
+details[open]>.body{animation:fxUp .25s cubic-bezier(.2,.7,.2,1)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+
+.pchart{width:100%;height:auto;display:block;margin:8px 0 2px;overflow:visible}
+.pchart text{font:11px var(--font);fill:var(--ink2)}
+.leg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--ink2);margin-top:4px}.leg i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:4px}
+.eco{color:var(--ok);font-weight:500}.eco.neg{color:var(--err)}
+.bike{display:flex;align-items:center;gap:12px}.bike .ic{width:32px;height:32px;color:var(--primary)}
+.bike .t{flex:1}.bike .big{font-size:24px}
+.bdone{background:var(--pc);color:var(--on-pc)}
+.minif{display:flex;gap:8px;align-items:center;margin-top:8px}.minif input{height:40px;border:1px solid var(--outline);border-radius:8px;background:transparent;padding:0 12px;font-size:16px;flex:1}
+
+/* unslop (direction: tableau de bord et carnet de la boîte à gants) */
+:root{--mono:"Roboto Mono",ui-monospace,monospace;--hair:rgba(30,58,42,.08)}
+.big,.amt,.gv,.odo,td,.prog-l{font-variant-numeric:tabular-nums}
+.big,.amt,.gv,.odo{font-family:var(--mono)}
+.big{font-weight:500;letter-spacing:0}
+.top{padding:16px 0 4px}
+.lbl{opacity:1}.sub{opacity:1}
+.card.f{background:var(--s2);border:1px solid var(--hair)}
+.card.f .lbl,.card.f .sub{color:var(--ink2)}
+.card.o{border-color:var(--hair);background:var(--s2)}
+.voyn{color:var(--voy)}
+.row{border-bottom-color:var(--hair)}
+.av{border-radius:10px;background:var(--s1);color:var(--primary);width:36px;height:36px}
+.sect{color:var(--ink2);font-size:13px;margin:20px 0 8px}
+.mcard{background:var(--ink);color:#F3EDE1;border-radius:20px;padding:20px}
+.mcard .lbl,.mcard .sub{color:#B9C9B4}
+.mcard .big{font-size:36px;line-height:1.1;margin-top:4px}
+.mtop{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.gauge{flex:none;width:104px;text-align:center}
+.gauge svg{width:96px;height:60px;display:block;margin:0 auto}
+.gv{font-size:15px;margin-top:-4px}.gv small{font-size:11px;color:#B9C9B4}
+.odo{display:flex;gap:4px;align-items:center;margin-top:16px;font-size:15px}
+.odo span{background:#2A4A36;border-radius:4px;padding:4px 6px;line-height:1.2}
+.odo em{font-style:normal;font-family:var(--font);font-size:12px;color:#B9C9B4;margin-left:8px}
+.mauto{margin-top:8px}
+.toast{border-radius:12px}
+.gal .ic{width:16px;height:16px}
+.amt small,.badge{font-family:var(--font)}
+</style>
+<style>#sync,#syncBtn{display:none!important}</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20v-2z"/></symbol>
+ <symbol id="i-add" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></symbol>
+ <symbol id="i-close" viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></symbol>
+ <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></symbol>
+ <symbol id="i-camera" viewBox="0 0 24 24"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2 7.2 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3.2L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/></symbol>
+ <symbol id="i-fuel" viewBox="0 0 24 24"><path d="M19.8 7.2 16 3.5 15 4.6l2.1 2.1A2.5 2.5 0 0 0 18 11.5c.4 0 .7-.1 1-.2v7.2a1 1 0 0 1-2 0V14a2 2 0 0 0-2-2h-1V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v16h10v-7.5h1.5v5a2.5 2.5 0 0 0 5 0V9c0-.7-.3-1.3-.7-1.8zM12 10H6V5h6v5zm6 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></symbol>
+ <symbol id="i-car" viewBox="0 0 24 24"><path d="M18.9 6c-.2-.6-.8-1-1.4-1h-11c-.7 0-1.2.4-1.4 1L3 12v8c0 .6.4 1 1 1h1c.6 0 1-.4 1-1v-1h12v1c0 .6.4 1 1 1h1c.6 0 1-.4 1-1v-8l-2.1-6zM6.5 16a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm11 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM5 11l1.5-4.5h11L19 11H5z"/></symbol>
+ <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z"/></symbol>
+ <symbol id="i-sync" viewBox="0 0 24 24"><path d="M12 4V1L8 5l4 4V6a6 6 0 0 1 5.7 7.9l1.5 1.5A8 8 0 0 0 12 4zm0 14a6 6 0 0 1-5.7-7.9L4.8 8.6A8 8 0 0 0 12 20v3l4-4-4-4v3z"/></symbol>
+ <symbol id="i-chev" viewBox="0 0 24 24"><path d="M10 6 8.6 7.4 13.2 12l-4.6 4.6L10 18l6-6z"/></symbol>
+ <symbol id="i-spark" viewBox="0 0 24 24"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/></symbol>
+ <symbol id="i-bag" viewBox="0 0 24 24"><path d="M17 6h-2V3a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v3H7a2 2 0 0 0-2 2v11c0 1.1.9 2 2 2a1 1 0 0 0 2 0h6a1 1 0 0 0 2 0 2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm-6.5-2.5h3V6h-3V3.5z"/></symbol>
+ <symbol id="i-edit" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></symbol>
+ <symbol id="i-bike" viewBox="0 0 24 24"><path d="M15.5 5.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5 12a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 8.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7zm5.8-10 2.4-2.4.8.8a7 7 0 0 0 5 2.1V9a5 5 0 0 1-3.6-1.5l-1.9-1.9a2 2 0 0 0-1.4-.6 2 2 0 0 0-1.4.6L7.8 8.8a2 2 0 0 0 0 2.8L11 14v5h2v-6.2zM19 12a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 8.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></symbol>
+ <symbol id="i-del" viewBox="0 0 24 24"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="top">
+    <h1 id="title">Carnet voiture<small id="subtitle">Chargement…</small></h1>
+    <button class="icon-btn" id="syncBtn" aria-label="Synchroniser avec le vault" hidden><svg class="ic"><use href="#i-sync"/></svg></button>
+  </header>
+  <div class="sync" id="sync" hidden><span class="dot"></span><span id="syncTxt">Vault : pas encore synchronisé</span></div>
+
+  <main id="v-pleins"></main>
+  <main id="v-entretien" hidden></main>
+  <main id="v-stats" hidden></main>
+  <main id="v-voyages" hidden></main>
+</div>
+
+<button class="fab" id="fab"><svg class="ic"><use href="#i-camera"/></svg><span id="fabTxt">Nouveau plein</span></button>
+<nav class="nav"><div>
+  <button data-view="pleins" aria-current="true"><span class="pill"><svg class="ic"><use href="#i-fuel"/></svg></span>Pleins</button>
+  <button data-view="entretien" aria-current="false"><span class="pill"><svg class="ic"><use href="#i-wrench"/></svg></span>Entretien</button>
+  <button data-view="voyages" aria-current="false"><span class="pill"><svg class="ic"><use href="#i-bag"/></svg></span>Voyages</button>
+  <button data-view="stats" aria-current="false"><span class="pill"><svg class="ic"><use href="#i-chart"/></svg></span>Stats</button>
+</div></nav>
+
+<!-- Sheet: fill -->
+<section class="sheet" id="sh-fill" aria-label="Plein"><div class="in">
+  <div class="bar"><button class="icon-btn" data-close aria-label="Fermer"><svg class="ic"><use href="#i-close"/></svg></button><h2 id="fillTitle">Nouveau plein</h2>
+    <button class="icon-btn" id="fillDel" aria-label="Supprimer ce plein" hidden><svg class="ic"><use href="#i-del"/></svg></button></div>
+  <div class="shots">
+    <label class="shot" id="shotT"><svg class="ic"><use href="#i-camera"/></svg>Photo du ticket<input type="file" accept="image/*" capture="environment" id="inT"><span class="tag">Ticket</span></label>
+    <label class="shot" id="shotO"><svg class="ic"><use href="#i-camera"/></svg>Photo du compteur<input type="file" accept="image/*" capture="environment" id="inO"><span class="tag">Compteur</span></label>
+  </div>
+  <button class="btn ton block" id="readBtn" disabled><svg class="ic s"><use href="#i-spark"/></svg>Lire les photos</button>
+  <div class="msg" id="readMsg"></div>
+  <div class="fields">
+    <div class="fl full"><label for="fStation">Station</label><input id="fStation" autocomplete="off" placeholder="Migrol, Gurmels"></div>
+    <div class="fl"><label for="fDate">Date</label><input id="fDate" type="date"></div>
+    <div class="fl" id="flOdo"><label for="fOdo">Compteur (km)</label><input id="fOdo" inputmode="numeric" placeholder="118265"></div>
+    <div class="fl"><label for="fLit">Litres</label><input id="fLit" inputmode="decimal" placeholder="38.77"></div>
+    <div class="fl"><label for="fTotal">Total payé</label><input id="fTotal" inputmode="decimal" placeholder="69.01"></div>
+    <div class="fl"><label for="fDev">Devise</label><select id="fDev"><option>CHF</option><option>EUR</option></select></div>
+    <div class="fl" id="flRate" hidden><label for="fRate">1 € = … CHF</label><input id="fRate" inputmode="decimal" value="0.925"></div>
+  </div>
+  <div class="chips" role="group" aria-label="Plein complet ou partiel">
+    <button class="chip" data-complet="1" aria-pressed="true">Complet</button><button class="chip" data-complet="0" aria-pressed="false">Partiel</button></div>
+  <div class="chips" role="group" aria-label="Catégorie">
+    <button class="chip" data-cat="q" aria-pressed="true">Quotidien</button><button class="chip v" data-cat="v" aria-pressed="false"><svg class="ic s"><use href="#i-bag"/></svg>Voyage</button></div>
+  <div class="fields" id="voyFields" hidden>
+    <div class="fl full"><label for="fVoy">Nom du voyage</label><input id="fVoy" list="voyList" autocomplete="off" placeholder="Allemagne – Autriche"><datalist id="voyList"></datalist></div>
+  </div>
+  <div class="fields">
+    <div class="fl"><label for="fKmV">dont km de voyage</label><input id="fKmV" inputmode="numeric" value="0"></div>
+    <div class="fl"><label for="fNote">Note</label><input id="fNote" autocomplete="off"></div>
+  </div>
+  <div class="info" id="fillInfo"><svg class="ic"><use href="#i-car"/></svg><span id="fillInfoTxt">Entre le compteur et les litres.</span></div>
+  <button class="btn fill block" id="fillSave">Enregistrer</button>
+  <div class="msg" id="fillMsg"></div>
+</div></section>
+
+<!-- Sheet: fin de trajet (compteur B) -->
+<section class="sheet" id="sh-leg" aria-label="Fin de trajet"><div class="in">
+  <div class="bar"><button class="icon-btn" data-close aria-label="Fermer"><svg class="ic"><use href="#i-close"/></svg></button><h2 id="legTitle">Fin de trajet · compteur B</h2>
+    <button class="icon-btn" id="legDel" aria-label="Supprimer cette fin de trajet" hidden><svg class="ic"><use href="#i-del"/></svg></button></div>
+  <div class="shots" style="grid-template-columns:minmax(0,1fr)">
+    <label class="shot" id="shotB" style="aspect-ratio:16/7"><svg class="ic"><use href="#i-camera"/></svg>Photo du compteur (trajet B)<input type="file" accept="image/*" capture="environment" id="inB"><span class="tag">Trajet B</span></label>
+  </div>
+  <div class="chips" role="group" aria-label="Ce qui se termine">
+    <button class="chip v" data-legcat="v" aria-pressed="true"><svg class="ic s"><use href="#i-bag"/></svg>Voyage terminé</button><button class="chip" data-legcat="q" aria-pressed="false">Trajet quotidien terminé</button></div>
+  <button class="btn ton block" id="readLeg" disabled><svg class="ic s"><use href="#i-spark"/></svg>Lire la photo</button>
+  <div class="msg" id="legReadMsg"></div>
+  <div class="fields">
+    <div class="fl full" id="flLegVoy"><label for="lVoy">Nom du voyage</label><input id="lVoy" list="voyList" autocomplete="off" placeholder="Allemagne – Autriche"></div>
+    <div class="fl"><label for="lDate">Date</label><input id="lDate" type="date"></div>
+    <div class="fl"><label for="lKm">Trajet B (km)</label><input id="lKm" inputmode="decimal" placeholder="412.5"></div>
+    <div class="fl"><label for="lOdo">Compteur total (km)</label><input id="lOdo" inputmode="numeric"></div>
+    <div class="fl"><label for="lNote">Note</label><input id="lNote" autocomplete="off"></div>
+  </div>
+  <div class="info" id="legInfo"><svg class="ic"><use href="#i-car"/></svg><span id="legInfoTxt">Prends la photo du compteur B, puis « Lire la photo ».</span></div>
+  <button class="btn fill block" id="legSave">Enregistrer</button>
+  <div class="msg" id="legMsg"></div>
+  <p class="note">Trajet A = pleins d'essence (inchangé). Trajet B = un voyage ou un trajet quotidien : remets le compteur B à zéro au départ, scanne-le à l'arrivée.</p>
+</div></section>
+
+<!-- Sheet: vehicle -->
+<section class="sheet" id="sh-veh" aria-label="Véhicule"><div class="in">
+  <div class="bar"><button class="icon-btn" data-close aria-label="Retour"><svg class="ic"><use href="#i-back"/></svg></button><h2 id="vehTitle">Véhicule</h2>
+    <button class="icon-btn" id="vehEditBtn" aria-label="Modifier les infos"><svg class="ic"><use href="#i-edit"/></svg></button></div>
+  <div id="vehBody"></div>
+</div></section>
+
+<!-- Sheet: vehicle edit -->
+<section class="sheet" id="sh-vedit" aria-label="Infos véhicule"><div class="in">
+  <div class="bar"><button class="icon-btn" data-close aria-label="Fermer"><svg class="ic"><use href="#i-close"/></svg></button><h2>Infos véhicule</h2></div>
+  <div class="fields">
+    <div class="fl full"><label for="vModele">Modèle</label><input id="vModele" autocomplete="off"></div>
+    <div class="fl"><label for="vOdo">Compteur actuel (km)</label><input id="vOdo" inputmode="numeric"></div>
+    <div class="fl"><label for="vSrv">Prochain service à (km)</label><input id="vSrv" inputmode="numeric"></div>
+    <div class="fl"><label for="vSrvDate">ou avant le</label><input id="vSrvDate" type="date"></div>
+    <div class="fl"><label for="vLast">Dernier service le</label><input id="vLast" type="date"></div>
+  </div>
+  <button class="btn fill block" id="vSave">Enregistrer</button><div class="msg" id="vMsg"></div>
+</div></section>
+
+<!-- Sheet: history entry (garage) -->
+<section class="sheet" id="sh-hist" aria-label="Entretien"><div class="in">
+  <div class="bar"><button class="icon-btn" data-close aria-label="Fermer"><svg class="ic"><use href="#i-close"/></svg></button><h2 id="histTitle">Entretien fait</h2>
+    <button class="icon-btn" id="histDel" aria-label="Supprimer" hidden><svg class="ic"><use href="#i-del"/></svg></button></div>
+  <div class="shots" style="grid-template-columns:minmax(0,1fr)">
+    <label class="shot" id="shotI" style="aspect-ratio:16/7"><svg class="ic"><use href="#i-camera"/></svg>Photo de la facture (facultatif)<input type="file" accept="image/*" capture="environment" id="inI"><span class="tag">Facture</span></label>
+  </div>
+  <button class="btn ton block" id="readInv" disabled><svg class="ic s"><use href="#i-spark"/></svg>Lire la facture</button>
+  <div class="msg" id="invMsg"></div>
+  <div class="fields">
+    <div class="fl full"><label for="hVeh">Véhicule</label><select id="hVeh"></select></div>
+    <div class="fl"><label for="hDate">Date</label><input id="hDate" type="date"></div>
+    <div class="fl"><label for="hOdo">Compteur (km)</label><input id="hOdo" inputmode="numeric"></div>
+    <div class="fl full"><label for="hGarage">Garage</label><input id="hGarage" autocomplete="off"></div>
+    <div class="fl full"><label for="hWork">Travaux effectués</label><textarea id="hWork"></textarea></div>
+    <div class="fl"><label for="hChf">Montant CHF</label><input id="hChf" inputmode="decimal"></div>
+    <div class="fl"><label for="hNextKm">Prochain service (km)</label><input id="hNextKm" inputmode="numeric"></div>
+    <div class="fl full"><label for="hNextWork">À faire la prochaine fois</label><input id="hNextWork" autocomplete="off"></div>
+  </div>
+  <button class="btn fill block" id="histSave">Enregistrer</button><div class="msg" id="histMsg"></div>
+</div></section>
+
+<!-- Sheet: forecast settings -->
+<section class="sheet" id="sh-est" aria-label="Réglages de la prévision"><div class="in">
+  <div class="bar"><button class="icon-btn" data-close aria-label="Fermer"><svg class="ic"><use href="#i-close"/></svg></button><h2>Réglages de la prévision</h2></div>
+  <div class="fields">
+    <div class="fl"><label for="eKm">Travail aller-retour (km)</label><input id="eKm" inputmode="decimal"></div>
+    <div class="fl"><label for="ePiq">Week-end de piquet (km)</label><input id="ePiq" inputmode="decimal"></div>
+  </div>
+  <div class="sect" style="margin-top:4px">Jours de travail</div>
+  <div class="chips" id="eDays"></div>
+  <div class="fields">
+    <div class="fl full"><label for="ePiqDates">Week-ends de piquet (date du samedi)</label><textarea id="ePiqDates" placeholder="12.12.2026, 09.01.2027"></textarea></div>
+    <div class="fl full"><label for="eConges">Jours de congé</label><textarea id="eConges" placeholder="08.12.2026"></textarea></div>
+    <div class="fl full"><label for="ePrix">Prix de l'essence CHF/L (vide = dernier plein en Suisse)</label><input id="ePrix" inputmode="decimal"></div>
+  </div>
+  <button class="btn fill block" id="eSave">Enregistrer et recalculer</button><div class="msg" id="eMsg"></div>
+  <p class="note">Les autres trajets (courses, sorties…) sont estimés à partir de tes pleins : km quotidiens roulés moins les km de travail prévus.</p>
+</div></section>
+
+<div class="dlg" id="dlg" role="dialog" aria-modal="true"><div class="box"><h3 id="dlgT"></h3><p id="dlgP"></p>
+  <div class="actions"><button class="btn txt" id="dlgNo">Annuler</button><button class="btn txt danger" id="dlgYes">Supprimer</button></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../shared/shim.js"></script>
+<script>
+{
+const FOLDER = "";
+const NOTE_TITLE = "Carnet voiture (app).md";
+const DRIVE = "";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = v => { if (v === null || v === undefined || v === "") return null; const n = parseFloat(String(v).replace(/[’'\s]/g,"").replace(",", ".")); return isFinite(n) ? n : null; };
+const fmtN = (n, d=0) => n == null || !isFinite(n) ? "—" : n.toLocaleString("fr-CH", {minimumFractionDigits:d, maximumFractionDigits:d});
+const km = n => fmtN(n) + " km";
+const chf = n => fmtN(n, 2) + " CHF";
+const ddmm = s => s ? s.slice(8,10) + "." + s.slice(5,7) : "";
+const ddmmyy = s => s ? ddmm(s) + "." + s.slice(0,4) : "";
+const MOIS = ["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
+const monthName = ym => MOIS[+ym.slice(5,7)-1] + " " + ym.slice(0,4);
+const today = () => { const d = new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+const toUTC = iso => Date.UTC(+iso.slice(0,4), +iso.slice(5,7)-1, +iso.slice(8,10));
+const fromUTC = t => new Date(t).toISOString().slice(0,10);
+const addDays = (iso, n) => fromUTC(toUTC(iso) + n*864e5);
+const dayDiff = (a, b) => Math.round((toUTC(b) - toUTC(a)) / 864e5);
+const monthEnd = ym => fromUTC(Date.UTC(+ym.slice(0,4), +ym.slice(5,7), 0));
+const nextYm = ym => { const d = new Date(Date.UTC(+ym.slice(0,4), +ym.slice(5,7), 1)); return d.toISOString().slice(0,7); };
+const parseDates = txt => String(txt || "").split(/[\s,;]+/).map(x => { const m = x.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/); return m ? `${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}` : (/^\d{4}-\d{2}-\d{2}$/.test(x) ? x : null); }).filter(Boolean);
+const icon = (n, c="ic") => `<svg class="${c}"><use href="#i-${n}"/></svg>`;
+
+const S = { fills: [], tasks: [], hist: [], veh: {}, cfg: null, est: null, snaps: {}, loaded: {}, view: "pleins", prices: [], bike: [], legs: [], velo: null, priceErr: null, priceBusy: false };
+let db = null, sample = null, mcp = null;
+
+/* ---------- toast & confirm ---------- */
+let toastT;
+function toast(t){ const el=$("toast"); el.textContent=t; el.classList.add("on"); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove("on"), 3500); }
+function confirmDel(title, text){ return new Promise(res => { $("dlgT").textContent=title; $("dlgP").textContent=text; $("dlg").classList.add("on");
+  const done = v => { $("dlg").classList.remove("on"); $("dlgYes").onclick=$("dlgNo").onclick=null; res(v); };
+  $("dlgYes").onclick=()=>done(true); $("dlgNo").onclick=()=>done(false); }); }
+
+/* ---------- calculations ---------- */
+function calc(){
+  const f = [...S.fills].sort((a,b)=> (a.odo - b.odo) || a.date.localeCompare(b.date));
+  const rows = []; let prevComplete = -1, litresSince = 0;
+  f.forEach((x,i) => {
+    const r = { ...x, km: null, kmV: 0, kmQ: 0, costQ: 0, costV: 0, conso: null };
+    if (i > 0) {
+      r.km = x.odo - f[i-1].odo;
+      if (r.km > 0) {
+        r.kmV = Math.min(Math.max(num(x.kmVoyage) || 0, 0), r.km); r.kmQ = r.km - r.kmV;
+        r.costV = x.chf * r.kmV / r.km; r.costQ = x.chf - r.costV;
+      }
+      litresSince += x.litres;
+    }
+    if (x.complet !== false) {
+      if (prevComplete >= 0) { const d = x.odo - f[prevComplete].odo; if (d > 0) r.conso = litresSince / d * 100; }
+      prevComplete = i; litresSince = 0;
+    }
+    rows.push(r);
+  });
+  // overall
+  const first = f[0], last = f[f.length-1];
+  const totalKm = f.length > 1 ? last.odo - first.odo : 0;
+  const firstC = f.findIndex(x => x.complet !== false);
+  let lastC = -1; f.forEach((x,i)=>{ if (x.complet !== false) lastC = i; });
+  let measL = 0; for (let i = firstC+1; i <= lastC; i++) measL += f[i].litres;
+  const measKm = (firstC >= 0 && lastC > firstC) ? f[lastC].odo - f[firstC].odo : 0;
+  const conso = measKm > 0 ? measL / measKm * 100 : null;
+  const burned = rows.reduce((s,r)=> s + (r.km > 0 ? r.chf : 0), 0);
+  const costKm = totalKm > 0 ? burned / totalKm : null;
+  const paid = f.reduce((s,x)=> s + (x.chf||0), 0);
+  // months: each period's km and cost spread over its days (prorata, like the vault rule)
+  const months = {};
+  const M = m => months[m] ||= { kmQ:0, kmV:0, costQ:0, costV:0, paid:0, split:false };
+  rows.forEach((r,i) => { if (!(r.km > 0)) return;
+    const from = rows[i-1].date, days = Math.max(dayDiff(from, r.date), 1), per = {};
+    for (let k = 1; k <= days; k++) { const m = (dayDiff(from, r.date) <= 0 ? r.date : addDays(from, k)).slice(0,7); per[m] = (per[m] || 0) + 1 / days; }
+    const ms = Object.keys(per); ms.forEach(m => { const o = M(m), w = per[m];
+      o.kmQ += r.kmQ*w; o.kmV += r.kmV*w; o.costQ += r.costQ*w; o.costV += r.costV*w; if (ms.length > 1) o.split = true; }); });
+  f.forEach(x => { M(x.date.slice(0,7)).paid += x.chf || 0; });
+  // trips
+  const trips = {};
+  rows.forEach(r => { if (!r.voyage || !(r.kmV > 0)) return; const t = trips[r.voyage] ||= { km:0, cost:0, l:0, from:r.date, to:r.date, fills:[] };
+    t.km += r.kmV; t.cost += r.costV; t.l += r.litres * r.kmV / r.km; t.fills.push(r); if (r.date < t.from) t.from = r.date; if (r.date > t.to) t.to = r.date; });
+  return { rows, first, last, totalKm, conso, costKm, burned, paid, months, trips };
+}
+
+/* ---------- prix autour de Gurmels (Petromap, lu via Firecrawl) ---------- */
+const PM_URL = "https://petromap.eu/fr/station/migrol-gurmels-f6376c";
+const VELO_DEF = { km: 28, kwh: 0.8, prixKwh: 0.30 }; // vélo électrique : kWh pour 100 km, CHF le kWh
+const pricesSorted = () => S.prices.filter(x => num(x.g)).sort((a,b) => a.date.localeCompare(b.date));
+function refAt(d){ const p = pricesSorted(); if (!p.length) return null; let r = p[0]; for (const x of p) if (x.date <= d) r = x; return r; }
+function latestPrice(){ const p = pricesSorted(); return p[p.length - 1] || null; }
+const refVal = x => x ? (num(x.avg) || num(x.g)) : null;
+function savings(c){ return c.rows.filter(r => num(r.prixL) && r.litres).map(r => { const ref = refAt(r.date), g = refVal(ref); return { r, g, eco: g != null ? (g - num(r.prixL)) * r.litres : null }; }); }
+function veloCfg(){ return { ...VELO_DEF, ...(S.velo || {}) }; }
+function bikeEco(b, c){ const v = veloCfg(), kmT = num(b.km) || v.km, ref = refAt(b.date) || latestPrice(), prix = ref ? num(ref.g) : 1.8, conso = (c && c.conso) || 7.4;
+  const litres = kmT * conso / 100, elec = kmT * v.kwh / 100 * v.prixKwh; return { km: kmT, litres, prix, elec, chf: litres * prix - elec, co2: litres * 2.37 }; }
+function bikeTot(c){ return S.bike.reduce((a, b) => { const e = bikeEco(b, c); a.n++; a.km += e.km; a.chf += e.chf; a.l += e.litres; a.co2 += e.co2; return a; }, { n:0, km:0, chf:0, l:0, co2:0 }); }
+function parsePM(raw){
+  let md = raw; if (md && typeof md === "object") md = md.markdown || (md.data && md.data.markdown) || JSON.stringify(md);
+  md = String(md || "");
+  const m = md.match(/Benzin 95[^|\n]*\|\s*([0-9]\.[0-9]{2,3})\s*Fr/); const g = m ? num(m[1]) : null;
+  const near = [...md.matchAll(/Essence\s*([0-9]\.[0-9]{2,3})\s*Fr/g)].map(x => num(x[1])).filter(x => x > 0.5 && x < 4);
+  const mj = md.match(/([0-9]{1,2} [a-zéû]+\.? 20[0-9]{2})/i);
+  if (!g || !(g > 0.5 && g < 4)) return null; const all = [g, ...near];
+  return { g, near, n: all.length, avg: all.reduce((a,b)=>a+b,0) / all.length, min: Math.min(...all), maj: mj ? mj[1] : "" };
+}
+async function fetchPrices(force){
+  if (!mcp || !db || S.priceBusy) return; const L = latestPrice();
+  if (!force && L && L.at && Date.now() - new Date(L.at).getTime() < 6 * 3600e3) return;
+  S.priceBusy = true; S.priceErr = null; if (S.view === "stats") render();
+  try {
+    const r = await mcp.callTool("Firecrawl", "firecrawl_scrape", { url: PM_URL, formats: ["markdown"], onlyMainContent: true, maxAge: 3600000 });
+    let p = r && r.payload; if (typeof p === "string") { try { p = JSON.parse(p); } catch(e) {} }
+    const x = parsePM(p);
+    if (!x) throw { code: "parse" };
+    const doc = { date: today(), ...x, at: new Date().toISOString(), src: "Petromap · Migrol Gurmels + stations proches" };
+    await db.collection("prices").doc(doc.date).set(doc);
+    if (force) toast(`Prix à jour : Gurmels ${fmtN(x.g,3)} · moyenne ${fmtN(x.avg,3)} CHF/L`);
+    syncVault();
+  } catch(e) { S.priceErr = e && e.code === "parse" ? "Page des prix illisible aujourd'hui." : e && (e.code === "approval_required" || e.code === "consent_required" || e.code === "not_in_manifest") ? "Accès à Firecrawl pas autorisé : touche Actualiser et accepte." : e && e.code === "server_not_connected" ? "Firecrawl n'est pas connecté à Claude." : "Prix pas mis à jour : réessaie plus tard."; if (force) toast(S.priceErr); }
+  S.priceBusy = false; render();
+}
+function priceChartSvg(c){
+  const P = pricesSorted(), F = c.rows.filter(r => num(r.prixL));
+  if (!P.length || !F.length) return "";
+  const end = today(), dates = [...P.map(x => x.date), ...F.map(r => r.date), end].sort();
+  const d0 = dates[0], d1 = dates[dates.length - 1], span = Math.max(dayDiff(d0, d1), 1);
+  const vals = [...P.map(refVal), ...F.map(r => num(r.prixL))];
+  let lo = Math.min(...vals), hi = Math.max(...vals); const pad = Math.max((hi - lo) * .12, .03); lo -= pad; hi += pad;
+  const W = 340, H = 210, l = 34, r = 10, t = 12, b = 22;
+  const X = d => l + dayDiff(d0, d) / span * (W - l - r), Y = v => t + (hi - v) / (hi - lo) * (H - t - b);
+  const f1 = v => v.toFixed(1);
+  // reference: step line (price holds until the next relevé), dotted before the first relevé
+  let ref = ""; P.forEach((x, i) => { const v = refVal(x), nx = P[i + 1] ? P[i + 1].date : end; ref += `${i ? "L" : "M"}${f1(X(x.date))},${f1(Y(v))}L${f1(X(nx))},${f1(Y(v))}`; });
+  const pre = F[0].date < P[0].date ? `<path d="M${f1(X(F[0].date))},${f1(Y(refVal(P[0])))}L${f1(X(P[0].date))},${f1(Y(refVal(P[0])))}" fill="none" stroke="var(--voy)" stroke-width="2" stroke-dasharray="2 3" opacity=".5"/>` : "";
+  const sv = savings(c);
+  const bands = sv.map(x => { const g = x.g, p = num(x.r.prixL); if (g == null || g - p < .004) return ""; return `<rect x="${f1(X(x.r.date) - 4)}" y="${f1(Y(g))}" width="8" height="${f1(Y(p) - Y(g))}" rx="2" fill="var(--primary)" opacity=".22"/>`; }).join("");
+  const line = F.map((x, i) => `${i ? "L" : "M"}${f1(X(x.date))},${f1(Y(num(x.prixL)))}`).join("");
+  const dots = F.map(x => `<circle cx="${f1(X(x.date))}" cy="${f1(Y(num(x.prixL)))}" r="4.5" fill="var(--primary)" stroke="var(--bg)" stroke-width="2"/>`).join("");
+  const labels = sv.map((x, i) => { if (x.eco == null || x.eco < 1) return ""; const nx = sv[i + 1], close = nx && dayDiff(x.r.date, nx.r.date) <= 2;
+    const cx = X(x.r.date), cy = Y(num(x.r.prixL));
+    return `<text x="${f1(close ? cx - 8 : cx)}" y="${f1(close ? cy + 4 : cy + 17)}" text-anchor="${close ? "end" : "middle"}" style="font-weight:600;fill:var(--ink)">+${esc(fmtN(x.eco, 2))}</text>`; }).join("");
+  const ticks = [lo + pad, (lo + hi) / 2, hi - pad];
+  return `<svg class="pchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Prix de tes pleins comparé à la moyenne autour de Gurmels ; la zone verte entre les deux est ce que tu as économisé">
+    ${ticks.map(v => `<line x1="${l}" x2="${W - r}" y1="${f1(Y(v))}" y2="${f1(Y(v))}" stroke="var(--line)" stroke-width="1"/><text x="${l - 5}" y="${f1(Y(v) + 4)}" text-anchor="end">${fmtN(v, 2)}</text>`).join("")}
+    <text x="${l}" y="${H - 4}">${ddmm(d0)}</text><text x="${W - r}" y="${H - 4}" text-anchor="end">${ddmm(d1)}</text>
+    ${bands}${pre}
+    <path d="${ref}" fill="none" stroke="var(--voy)" stroke-width="2.5" stroke-dasharray="6 3"/>
+    <path d="${line}" fill="none" stroke="var(--primary)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    ${dots}${labels}
+  </svg>`;
+}
+function priceCard(c){
+  const L = latestPrice(), sv = savings(c), tot = sv.reduce((a, x) => a + (x.eco || 0), 0);
+  const chart = priceChartSvg(c);
+  const rows = [...sv].reverse().map(x => `<div class="kv"><span>${esc(ddmm(x.r.date))} · ${esc(x.r.station || "Plein")}<br><small style="color:var(--ink2)">${esc(fmtN(num(x.r.prixL),3))} CHF/L vs moyenne ${x.g != null ? esc(fmtN(x.g,3)) : "—"} · ${esc(fmtN(x.r.litres,2))} L</small></span><span class="eco ${x.eco < 0 ? "neg" : ""}">${x.eco == null ? "—" : (x.eco >= 0 ? "+" : "") + esc(fmtN(x.eco,2)) + " CHF"}</span></div>`).join("");
+  return `<div class="card o"><div class="lbl">Prix de l'essence autour de toi (SP95, CHF/L)</div>
+    ${L ? `<div class="big">${esc(fmtN(num(L.avg) || num(L.g),3))}<small style="font-size:14px;color:var(--ink2)"> moyenne · ${esc(String(L.n || 1))} stations</small></div>
+    <div class="sub">Migrol Gurmels <b>${esc(fmtN(num(L.g),3))}</b>${num(L.min) ? ` · le moins cher ${esc(fmtN(num(L.min),3))}` : ""} · relevé ${esc(L.maj || ddmm(L.date))}</div>` : `<div class="sub">Pas encore de relevé.</div>`}
+    ${chart || ""}
+    <div class="leg"><span><i style="background:var(--primary)"></i>mes pleins</span><span><i style="background:var(--voy)"></i>moyenne autour de Gurmels</span><span><i style="background:var(--primary);opacity:.3;height:8px"></i>économie</span></div>
+    ${S.priceErr ? `<p class="note" style="color:var(--err)">${esc(S.priceErr)}</p>` : ""}
+    <button class="btn txt" data-prices style="padding-left:0">${S.priceBusy ? "Lecture des prix…" : "Actualiser les prix"}</button></div>
+  <div class="card o"><div class="lbl">Économies réalisées vs la moyenne autour de Gurmels</div><div class="big eco ${tot < 0 ? "neg" : ""}">${tot >= 0 ? "+" : ""}${esc(fmtN(tot,2))} CHF</div>
+    <div class="sub" style="margin-bottom:6px">Pour chaque plein : (moyenne autour de Gurmels ce jour-là − ton prix) × litres. Avant le premier relevé de la moyenne : prix de la Migrol Gurmels.</div>${rows}</div>`;
+}
+function bikeCardHtml(c, full){
+  const T = bikeTot(c), td = today(), done = S.bike.find(b => b.date === td), e = bikeEco({ date: td }, c), v = veloCfg();
+  return `<div class="card ${done ? "bdone" : "o"}"><div class="bike">${icon("bike")}<div class="t"><div class="lbl">Vélo électrique · trajet du travail (${esc(fmtN(v.km))} km aller-retour)</div>
+    <div class="big">${T.n ? "+" + esc(fmtN(T.chf,2)) + " CHF" : "0 CHF"}</div><div class="sub">${T.n} trajet${T.n > 1 ? "s" : ""} · ${esc(km(T.km))} · ${esc(fmtN(T.l,1))} L d'essence et ${esc(fmtN(T.co2,0))} kg de CO₂ évités</div></div></div>
+    ${done ? `<div class="sub" style="margin-top:8px">✓ Fait aujourd'hui : +${esc(fmtN(e.chf,2))} CHF économisés. <button class="btn txt" data-bikedel="${esc(done.id)}">Annuler</button></div>`
+      : `<button class="btn fill block" data-bike="${td}" style="margin-top:10px">${icon("bike","ic s")}J'ai pris le vélo aujourd'hui · +${esc(fmtN(e.chf,2))} CHF</button>`}
+    ${full ? `<div class="minif"><input type="date" id="bikeDate" aria-label="Autre jour à vélo"><button class="btn ton" data-bike-other>Ajouter ce jour</button></div>
+      <div class="sub" style="margin-top:8px">Calcul par trajet : ${esc(fmtN(v.km))} km × ${esc(c.conso ? fmtN(c.conso,2) : "7,4")} L/100 × prix de Gurmels ce jour-là − électricité du vélo (${esc(fmtN(v.kwh,1))} kWh/100 km × ${esc(fmtN(v.prixKwh,2))} CHF ≈ ${esc(fmtN(e.elec,2))} CHF). L'usure et l'assurance de la voiture ne sont pas comptées.</div>
+      ${S.bike.length ? [...S.bike].sort((a,b) => b.date.localeCompare(a.date)).slice(0, 20).map(b => { const x = bikeEco(b, c); return `<div class="kv"><span>${esc(ddmmyy(b.date))}</span><span class="eco">+${esc(fmtN(x.chf,2))} CHF <button class="btn txt" data-bikedel="${esc(b.id)}" aria-label="Supprimer">✕</button></span></div>`; }).join("") : ""}` : ""}</div>`;
+}
+async function logBike(date){
+  if (!db) return; const c = calc();
+  if (S.bike.some(b => b.date === date)) { toast("Déjà noté ce jour-là."); return; }
+  const id = "b" + date.replace(/-/g, "");
+  try { await db.collection("bike").doc(id).set({ date, km: veloCfg().km, at: new Date().toISOString() });
+    const e = bikeEco({ date }, c), T = bikeTot(c);
+    toast(`+${fmtN(e.chf,2)} CHF économisés · total ${fmtN(T.chf + e.chf,2)} CHF`); syncVault(); } catch(err) { toast("Pas enregistré. Réessaie."); }
+}
+
+const EST_DEF = { kmTravail: 28, jours: [1,2,3,4,5], kmPiquet: 56, piquet: [], conges: [], prix: null };
+function estCfg(){ const e = { ...EST_DEF, ...(S.est || {}) }; e.jours = Array.isArray(e.jours) ? e.jours.map(Number) : EST_DEF.jours;
+  e.piquet = Array.isArray(e.piquet) ? e.piquet.filter(x => typeof x === "string") : []; e.conges = Array.isArray(e.conges) ? e.conges.filter(x => typeof x === "string") : []; return e; }
+// planned commute km between two dates (both inclusive)
+function workKm(a, b, e){
+  if (dayDiff(a, b) < 0) return { km: 0, jours: 0, piquets: 0 };
+  let jours = 0; for (let d = a; d <= b; d = addDays(d, 1)) { const wd = new Date(toUTC(d)).getUTCDay(); if (e.jours.includes(wd) && !e.conges.includes(d)) jours++; }
+  const piquets = e.piquet.filter(d => d >= a && d <= b).length;
+  return { km: jours * e.kmTravail + piquets * e.kmPiquet, jours, piquets };
+}
+function estimateBase(c){
+  const e = estCfg(); if (!c.rows.length || c.rows.length < 2) return null;
+  const a = addDays(c.first.date, 1), b = c.last.date, n = Math.max(dayDiff(c.first.date, b), 1);
+  const q = c.rows.reduce((s,r)=> s + (r.kmQ || 0), 0);
+  const w = workKm(a, b, e).km;
+  const autres = Math.max(0, q - w) / n;
+  const chfFills = [...S.fills].filter(x => x.devise !== "EUR" && x.prixL).sort((x,y)=> y.date.localeCompare(x.date));
+  const prix = num(e.prix) || (chfFills[0] ? num(chfFills[0].prixL) : null);
+  const conso = c.conso; const coutKm = prix && conso ? conso / 100 * prix : c.costKm;
+  return { e, autres, prix, conso, coutKm, obsDays: n, obsQ: q, obsWork: w, start: a };
+}
+function estimateRange(base, a, b){
+  const w = workKm(a, b, base.e); const d = Math.max(dayDiff(a, b) + 1, 0);
+  const km = w.km + base.autres * d; return { km, chf: km * (base.coutKm || 0), travail: w.km, autres: base.autres * d, jours: w.jours, piquets: w.piquets };
+}
+function estimateMonth(base, ym){ const a = ym + "-01"; return estimateRange(base, a > base.start ? a : base.start, monthEnd(ym)); }
+function tipoOdo(){ const t = S.veh.tipo || {}; const lastFill = S.fills.reduce((m,x)=> Math.max(m, x.odo||0), 0); return Math.max(lastFill, num(t.compteur) || 0) || null; }
+
+/* ---------- rendering ---------- */
+function render(){
+  maybeSnapshot();
+  const c = calc(); const t = S.veh.tipo || {};
+  const odo = tipoOdo();
+  $("subtitle").textContent = (t.modele ? "Fiat Tipo · " : "Fiat Tipo") + (odo ? " " + km(odo) : "");
+  renderPleins(c, t, odo); renderEntretien(c, odo); renderStats(c, t); renderVoyages(c);
+  const names = Object.keys(c.trips); $("voyList").innerHTML = names.map(n=>`<option value="${esc(n)}">`).join("");
+}
+function serviceInfo(v, odo){
+  const target = num(v.serviceKm); if (!target || !odo) return null;
+  const ref = num(v.serviceRefKm) || num(v.achatKm) || odo;
+  const span = Math.max(target - ref, 1); const done = Math.min(Math.max(odo - ref, 0), span);
+  return { left: target - odo, pct: Math.round(done / span * 100), target, ref };
+}
+function gaugeHtml(v){
+  const lo = 4, hi = 10, n = Number(v) || 0;
+  const t = Math.max(0, Math.min(1, (n - lo) / (hi - lo)));
+  const P = a => [48 - 40 * Math.cos(a), 52 - 40 * Math.sin(a)].map(x => x.toFixed(1));
+  const a = Math.PI * t, [ex, ey] = P(a), [nx, ny] = [48 - 26 * Math.cos(a), 52 - 26 * Math.sin(a)].map(x => x.toFixed(1));
+  return `<div class="gauge" aria-label="Consommation ${n ? fmtN(n,1) : "inconnue"} L/100"><svg viewBox="0 0 96 60" aria-hidden="true">
+    <path d="M8 52 A40 40 0 0 1 88 52" fill="none" stroke="#3E5B49" stroke-width="6" stroke-linecap="round"/>
+    ${n ? `<path d="M8 52 A40 40 0 0 1 ${ex} ${ey}" fill="none" stroke="#D6E8CF" stroke-width="6" stroke-linecap="round"/>
+    <line x1="48" y1="52" x2="${nx}" y2="${ny}" stroke="#F3EDE1" stroke-width="2" stroke-linecap="round"/>` : ""}
+    <circle cx="48" cy="52" r="4" fill="#F3EDE1"/></svg>
+    <div class="gv">${n ? esc(fmtN(n,1)) : "—"}<small> L/100</small></div></div>`;
+}
+function odoHtml(odo){
+  const d = String(Math.round(Number(odo) || 0)).padStart(6, "0").split("");
+  return `<div class="odo" aria-label="Compteur ${esc(km(odo))}">${d.map(x => `<span>${x}</span>`).join("")}<em>km au compteur</em></div>`;
+}
+function renderPleins(c, t, odo){
+  const el = $("v-pleins");
+  if (!S.loaded.fills) { el.innerHTML = `<div class="empty" id="loadMsg">Chargement des pleins…</div>`; return; }
+  if (!S.fills.length) { el.innerHTML = `<div class="empty">Aucun plein pour l'instant. Touche « Nouveau plein » à la pompe : photo du ticket, photo du compteur, c'est tout.</div>`; return; }
+  const ym = c.last.date.slice(0,7); const m = c.months[ym] || { kmQ:0, kmV:0, costQ:0, costV:0, paid:0 };
+  const auto = c.conso ? Math.round((num(t.reservoir)||50) * 100 / c.conso) : null;
+  const si = serviceInfo(t, odo);
+  const list = [...c.rows].reverse().slice(0, 30).map(r => {
+    const cat = r.kmV > 0 && r.kmQ > 0 ? `<span class="badge v">Mixte</span>` : r.kmV > 0 ? `<span class="badge v">Voyage</span>` : r.km ? `<span class="badge q">Quotidien</span>` : `<span class="badge q">Départ</span>`;
+    const d = [ddmm(r.date), fmtN(r.litres,2)+" L", r.km ? km(r.km) : null, r.conso ? fmtN(r.conso,2)+" L/100" : null, r.complet===false ? "partiel" : null].filter(Boolean).join(" · ");
+    return `<div class="row" data-fill="${esc(r.id)}" role="button" tabindex="0"><div class="av">${icon("fuel","ic s")}</div><div class="t"><div class="h">${esc(r.station || "Plein")}</div><div class="d">${esc(d)}</div></div><div class="amt">${esc(fmtN(r.chf,2))}<small>${cat}</small></div></div>`;
+  }).join("");
+  el.innerHTML = `
+  <div class="card mcard"><div class="mtop"><div><div class="lbl">${esc(monthName(ym))}</div><div class="big">${esc(km(m.kmQ + m.kmV))}</div>
+    <div class="sub">${esc(chf(m.costQ + m.costV))} d'essence · ${esc(c.costKm ? fmtN(c.costKm,2) : "—")} CHF/km</div></div>
+    ${gaugeHtml(c.conso)}</div>
+    ${odo ? odoHtml(odo) : ""}${auto ? `<div class="sub mauto">Autonomie ~${esc(fmtN(auto))} km</div>` : ""}</div>
+  <div class="duo"><div class="card f"><div class="lbl">Quotidien</div><div class="big">${esc(km(m.kmQ))}</div><div class="sub">${esc(chf(m.costQ))}</div></div>
+    <div class="card f"><div class="lbl">Voyages</div><div class="big voyn">${esc(km(m.kmV))}</div><div class="sub">${esc(chf(m.costV))}</div></div></div>
+  ${legBtnHtml("q")}
+  ${legListHtml("q", c, 5)}
+  ${bikeCardHtml(c, false)}
+  ${(() => { const L = latestPrice(); return L ? `<div class="card o row" data-goto="stats" role="button" tabindex="0" style="border-bottom:1px solid var(--line)">${icon("fuel")}<div class="t"><div class="h">Essence autour : <b>${esc(fmtN(num(L.avg) || num(L.g),3))}</b> CHF/L</div><div class="d">Gurmels ${esc(fmtN(num(L.g),3))} · économies ${esc(fmtN(savings(c).reduce((a,x)=>a+(x.eco||0),0),2))} CHF</div></div>${icon("chev","ic s")}</div>` : ""; })()}
+  ${(() => { const b = estimateBase(c); if (!b) return ""; const nx = nextYm(today().slice(0,7)); const n = estimateMonth(b, nx);
+    return `<div class="card o row" data-goto="stats" role="button" tabindex="0" style="border-bottom:1px solid var(--line)">${icon("chart")}<div class="t"><div class="h">Prévu en ${esc(monthName(nx))} : ≈ <b>${esc(chf(n.chf))}</b></div><div class="d">trajets quotidiens · ${esc(km(n.km))}</div></div>${icon("chev")}</div>`; })()}
+  ${si ? `<div class="card o row" data-veh="tipo" role="button" tabindex="0" style="border-bottom:1px solid var(--line)">${icon("wrench")}<div class="t"><div class="h">Service ${si.left >= 0 ? "dans <b>" + esc(km(si.left)) + "</b>" : "<b>dépassé de " + esc(km(-si.left)) + "</b>"}</div><div class="d">à ${esc(km(si.target))}</div></div>${icon("chev")}</div>` : ""}
+  <div class="sect">Pleins</div>${list}
+  <p class="note">Coût d'essence = ce que tu as roulé (chaque plein payé réparti sur les km depuis le précédent). Tickets payés ce mois : ${esc(chf(m.paid))}.</p>`;
+}
+function vehCard(id, v, odo){
+  const si = serviceInfo(v, odo); const open = S.tasks.filter(x => x.vehicule === id && !x.fait);
+  const warn = open.filter(x => x.alerte).length;
+  return `<div class="card ${id==="tipo" ? "p" : "f"}" data-veh="${id}" role="button" tabindex="0" style="cursor:pointer">
+    <div style="display:flex;align-items:center;gap:10px">${icon("car")}<div style="flex:1"><div style="font-size:17px;font-weight:500">${esc(v.nom || id)}</div><div class="sub">${odo ? esc(km(odo)) : "Compteur à compléter"}</div></div>${icon("chev")}</div>
+    ${si ? `<div class="prog"><span style="width:${si.pct}%"></span></div><div class="prog-l"><span>Service à ${esc(km(si.target))}</span><span>${si.left >= 0 ? "dans " + esc(km(si.left)) : "dépassé"}</span></div>` : `<div class="sub" style="margin-top:8px">Prochain service : à compléter</div>`}
+    <div class="sub" style="margin-top:8px">${open.length ? esc(open.length + (open.length > 1 ? " choses" : " chose") + " à faire au prochain service") : "Rien de noté pour le prochain service"}${warn ? ` <span class="badge w">${warn} à vérifier</span>` : ""}</div></div>`;
+}
+function renderEntretien(c, odo){
+  const el = $("v-entretien");
+  if (!S.loaded.vehicles) { el.innerHTML = `<div class="empty">Chargement…</div>`; return; }
+  const ids = Object.keys(S.veh).sort((a,b)=> a==="tipo" ? -1 : b==="tipo" ? 1 : a.localeCompare(b));
+  if (!ids.length) { el.innerHTML = `<div class="empty">Aucun véhicule.</div>`; return; }
+  el.innerHTML = ids.map(id => vehCard(id, S.veh[id], id==="tipo" ? odo : num(S.veh[id].compteur))).join("") +
+    `<p class="note">Touche un véhicule pour cocher ce qui est fait, ajouter une tâche ou noter une facture de garage.</p>`;
+  if (openVeh) renderVeh();
+}
+function renderStats(c, t){
+  const el = $("v-stats");
+  if (!S.loaded.fills) { el.innerHTML = `<div class="empty">Chargement…</div>`; return; }
+  const ms = Object.keys(c.months).sort().reverse();
+  if (!ms.length) { el.innerHTML = `<div class="empty">Les statistiques apparaissent après deux pleins.</div>`; return; }
+  const maxKm = Math.max(...ms.map(m => c.months[m].kmQ + c.months[m].kmV), 1);
+  const bars = ms.map(m => { const o = c.months[m]; const tot = o.kmQ + o.kmV;
+    return `<div class="barrow"><div class="top2"><span>${esc(monthName(m))}</span><span>${esc(km(tot))} · ${esc(chf(o.costQ+o.costV))}</span></div>
+      <div class="hbar" style="width:${Math.max(tot/maxKm*100,2)}%"><span style="width:${tot? o.kmQ/tot*100 : 0}%;background:var(--primary)"></span><span style="width:${tot? o.kmV/tot*100 : 0}%;background:var(--voy)"></span></div></div>`; }).join("");
+  const table = `<div class="scroll"><table><thead><tr><th>Mois</th><th>Quotidien</th><th>Voyages</th><th>Essence</th><th>Tickets</th></tr></thead><tbody>${
+    ms.map(m => { const o = c.months[m]; return `<tr><td>${esc(monthName(m))}</td><td>${esc(km(o.kmQ))}<br><small>${esc(chf(o.costQ))}</small></td><td>${esc(km(o.kmV))}<br><small>${esc(chf(o.costV))}</small></td><td>${esc(fmtN(o.costQ+o.costV,2))}</td><td>${esc(fmtN(o.paid,2))}</td></tr>`; }).join("")}</tbody></table></div>`;
+  const pts = c.rows.filter(r => r.conso).slice(-8);
+  const ref = num(t.consoRef) || 7.0;
+  const lo = Math.min(5, ...pts.map(p=>p.conso)) , hi = Math.max(9, ...pts.map(p=>p.conso));
+  const h = v => (v - lo) / (hi - lo) * 100;
+  const cols = pts.length ? `<div class="cols"><div class="refl" style="bottom:${h(ref)}%"></div>${pts.map(p => `<div class="col">${esc(fmtN(p.conso,1))}<span style="height:${h(p.conso)}%;background:${p.kmV > p.kmQ ? "var(--voy)" : "var(--primary)"}"></span></div>`).join("")}</div>
+    <div class="collbl">${pts.map(p=>`<div>${esc(ddmm(p.date))}</div>`).join("")}</div>` : `<div class="empty">Il faut deux pleins complets.</div>`;
+  const trips = Object.entries(c.trips).sort((a,b)=> b[1].to.localeCompare(a[1].to)).map(([n,o]) =>
+    `<div class="kv"><span>${esc(n)}<br><small style="color:var(--ink2)">${esc(ddmm(o.from))} → ${esc(ddmm(o.to))}</small></span><span>${esc(km(o.km))}<br>${esc(chf(o.cost))}</span></div>`).join("");
+  el.innerHTML = budgetHtml(c) + `
+  <div class="card o"><div class="lbl">Km et coût d'essence par mois</div>${bars}
+    <div class="sub" style="margin-top:4px"><span style="color:var(--primary)">■</span> Quotidien &nbsp; <span style="color:var(--voy)">■</span> Voyages</div></div>
+  ${priceCard(c)}
+  ${bikeCardHtml(c, true)}
+  <div class="card o"><div class="lbl">Détail</div>${table}</div>
+  <div class="card o"><div class="lbl">Depuis le ${esc(ddmmyy(c.first.date))}</div>
+    <div class="kv"><span>Km parcourus</span><span>${esc(km(c.totalKm))}</span></div>
+    <div class="kv"><span>Conso moyenne</span><span>${esc(c.conso ? fmtN(c.conso,2) + " L/100" : "—")}</span></div>
+    <div class="kv"><span>Coût au km réel<br><small>essence roulée ÷ km</small></span><span>${esc(c.costKm ? fmtN(c.costKm,2) + " CHF" : "—")}</span></div>
+    <div class="kv"><span>Essence roulée</span><span>${esc(chf(c.burned))}</span></div>
+    <div class="kv"><span>Tickets payés</span><span>${esc(chf(c.paid))}</span></div></div>
+  ${trips ? `<div class="card o row" data-goto="voyages" role="button" tabindex="0">${icon("bag")}<div class="t"><div class="h">Voyages</div><div class="d">coût de l'essence par voyage</div></div>${icon("chev","ic s")}</div>` : ""}`;
+}
+
+function budgetHtml(c){
+  const base = estimateBase(c); if (!base) return "";
+  const cur = today().slice(0,7), nx = nextYm(cur);
+  const m = c.months[cur] || { kmQ:0, costQ:0 };
+  const start = c.last.date >= cur + "-01" ? addDays(c.last.date, 1) : cur + "-01";
+  const rest = estimateRange(base, start, monthEnd(cur));
+  const finQ = m.costQ + rest.chf;
+  const partial = c.first.date.slice(0,7) === cur, from = partial ? c.first.date : cur + "-01", nDays = dayDiff(from, monthEnd(cur)) + 1;
+  const n = estimateMonth(base, nx);
+  const line = (k, v) => `<div class="kv"><span>${k}</span><span>${v}</span></div>`;
+  const keys = [...new Set([...Object.keys(c.months), ...Object.keys(S.snaps)])].filter(k => /^\d{4}-\d{2}$/.test(k) && k <= nx).sort().reverse();
+  const hist = keys.map(k => { const o = c.months[k], sn = S.snaps[k]; const future = k > cur, running = k === cur;
+    const q = o ? o.costQ : 0, prev = sn && num(sn.prevuChf) != null ? num(sn.prevuChf) : null;
+    const ecart = !future && !running && prev != null && o ? q - prev : null;
+    const part = c.first.date.slice(0,7) === k ? "<br><small>dès le " + esc(ddmm(c.first.date)) + "</small>" : "";
+    return `<tr><td>${esc(monthName(k))}${running ? "<br><small>en cours</small>" : future ? "<br><small>à venir</small>" : ""}${part}</td>
+      <td>${future ? "—" : (running ? "≈ " : "") + esc(fmtN(running ? finQ : q, 2))}${!future && o ? "<br><small>" + esc(km(o.kmQ)) + (running ? " roulés" : "") + "</small>" : ""}</td>
+      <td>${prev != null ? esc(fmtN(prev, 2)) : "—"}</td>
+      <td>${ecart != null ? `<span style="color:${ecart > 0 ? "var(--err)" : "var(--ok)"}">${ecart > 0 ? "+" : ""}${esc(fmtN(ecart, 2))}</span>` : ""}</td></tr>`; }).join("");
+  return `
+  <div class="card p"><div class="lbl">Prévision ${esc(monthName(cur))} · trajets quotidiens</div><div class="big">≈ ${esc(chf(finQ))}</div>
+    <div class="sub">${partial ? `Mois partiel : depuis l'achat le ${esc(ddmm(c.first.date))} (${nDays} jours)` : "Mois complet"} · voyages à part</div>
+    <div class="sub" style="margin-top:6px">Déjà roulé : ${esc(chf(m.costQ))} (${esc(km(m.kmQ))}) · reste du mois ≈ ${esc(chf(rest.chf))} (${esc(km(rest.km))})</div></div>
+  <div class="card o"><div class="lbl">Prévision ${esc(monthName(nx))} · trajets quotidiens</div>
+    <div class="big" style="font-size:26px">≈ ${esc(chf(n.chf))}</div><div class="sub">${esc(km(n.km))} prévus · mois complet</div>
+    ${line("Travail", `${esc(km(n.travail))} · ${n.jours} jours${n.piquets ? " + " + n.piquets + " week-end" + (n.piquets > 1 ? "s" : "") + " de piquet" : ""}`)}
+    ${line("Autres trajets", `${esc(km(n.autres))} · ~${esc(fmtN(base.autres, 0))} km/jour`)}
+    ${line("Coût au km prévu", `${esc(fmtN(base.coutKm, 2))} CHF (${esc(base.conso ? fmtN(base.conso, 2) : "—")} L/100 × ${esc(base.prix ? fmtN(base.prix, 2) : "—")} CHF/L)`)}
+    <div class="actions"><button class="btn out" id="estSettings">Réglages</button><button class="btn ton" id="estRedo">Recalculer</button></div></div>
+  <div class="card o"><div class="lbl">Quotidien par mois, CHF</div>
+    <div class="scroll"><table><thead><tr><th>Mois</th><th>Réel</th><th>Prévu</th><th>Écart</th></tr></thead><tbody>${hist}</tbody></table></div>
+    <p class="note">Seulement les trajets quotidiens : les voyages sont dans l'onglet Voyages. Prévu = prévision gardée pour la comparer au réel en fin de mois. Écart en rouge si tu as dépensé plus que prévu.</p></div>`;
+}
+
+function renderVoyages(c){
+  const el = $("v-voyages"); if (!el) return;
+  if (!S.loaded.fills) { el.innerHTML = `<div class="empty">Chargement…</div>`; return; }
+  const T = Object.entries(c.trips).sort((a,b)=> b[1].to.localeCompare(a[1].to));
+  const top = legBtnHtml("v") + legListHtml("v", c, 50);
+  if (!T.length) { el.innerHTML = top + (S.legs.some(l => l.cat === "v") ? `<p class="note">Au prochain plein, les km du voyage terminé sont mis d'office en « km de voyage » : le coût réel apparaîtra ici.</p>` : `<div class="empty">Aucun voyage pour l'instant. À la pompe, touche « Plein de voyage » (ou choisis « Voyage » dans le plein) : les km et l'essence du voyage sont comptés ici, à part du quotidien.</div>`); return; }
+  const tot = T.reduce((a, [, o]) => ({ km: a.km + o.km, cost: a.cost + o.cost, l: a.l + o.l }), { km:0, cost:0, l:0 });
+  el.innerHTML = top + `<div class="card p"><div class="lbl">Essence des voyages · total</div><div class="big">${esc(chf(tot.cost))}</div>
+    <div class="sub">${T.length} voyage${T.length > 1 ? "s" : ""} · ${esc(km(tot.km))} · ${esc(fmtN(tot.l,1))} L · ${tot.km ? esc(fmtN(tot.cost / tot.km, 2)) : "—"} CHF/km</div></div>`
+  + T.map(([n, o]) => `<div class="card o"><div class="lbl">${esc(ddmm(o.from))} → ${esc(ddmmyy(o.to))}</div><div style="font-size:18px;font-weight:500;margin-top:2px">${esc(n)}</div>
+    <div class="duo" style="margin:10px 0 4px"><div><div class="lbl">Coût essence</div><div class="big" style="font-size:24px">${esc(chf(o.cost))}</div></div><div><div class="lbl">Distance</div><div class="big" style="font-size:24px">${esc(km(o.km))}</div></div></div>
+    <div class="kv"><span>Essence brûlée</span><span>${esc(fmtN(o.l,1))} L${o.km ? " · " + esc(fmtN(o.l / o.km * 100, 2)) + " L/100" : ""}</span></div>
+    <div class="kv"><span>Coût au km</span><span>${o.km ? esc(fmtN(o.cost / o.km, 2)) : "—"} CHF</span></div>
+    ${o.fills.map(r => `<div class="row" data-fill="${esc(r.id)}" role="button" tabindex="0"><div class="av">${icon("fuel","ic s")}</div><div class="t"><div class="h">${esc(r.station || "Plein")}</div><div class="d">${esc(ddmm(r.date))} · ${esc(km(r.kmV))} de voyage${r.kmQ > 0 ? " sur " + esc(km(r.km)) : ""}${r.devise === "EUR" && r.montantDevise ? " · payé " + esc(fmtN(r.montantDevise,2)) + " €" : ""}</div></div><div class="amt">${esc(fmtN(r.costV,2))}<small>CHF</small></div></div>`).join("")}</div>`).join("")
+  + `<p class="note">Coût d'un voyage = pour chaque plein, la part du montant qui correspond aux km de voyage (km de voyage ÷ km depuis le plein précédent). Ces km ne comptent pas dans la prévision du quotidien.</p>`;
+}
+/* ---------- fins de trajet (compteur B) ---------- */
+function legBase(c){ const cs = (c && c.conso) || 7.4; const lf = c && c.rows.length ? [...c.rows].reverse().find(r => r.devise !== "EUR" && num(r.prixL)) : null;
+  const L = latestPrice(); const prix = lf ? num(lf.prixL) : L ? num(L.g) : 1.8; return { conso: cs, prix }; }
+function legCalc(kmB, c, leg){ const b = leg && num(leg.conso) && num(leg.prixL) ? { conso: num(leg.conso), prix: num(leg.prixL) } : legBase(c);
+  const l = (num(kmB) || 0) * b.conso / 100; return { l, chf: l * b.prix, conso: b.conso, prix: b.prix }; }
+function legBtnHtml(cat){ return `<div class="card o row" data-leg-new="${cat}" role="button" tabindex="0" style="border-bottom:1px solid var(--line)">${icon(cat === "v" ? "bag" : "car")}<div class="t"><div class="h">${cat === "v" ? "Voyage terminé" : "Trajet quotidien terminé"}</div><div class="d">photo du compteur B → km et essence calculés</div></div>${icon("camera","ic s")}</div>`; }
+function legListHtml(cat, c, max){
+  const ls = S.legs.filter(x => x.cat === cat).sort((a,b)=> b.date.localeCompare(a.date) || String(b.id).localeCompare(String(a.id))).slice(0, max);
+  if (!ls.length) return "";
+  const tot = ls.reduce((a,x) => { const k = legCalc(x.km, c, x); return { km: a.km + num(x.km), chf: a.chf + k.chf }; }, { km:0, chf:0 });
+  return `<div class="sect">${cat === "v" ? "Voyages terminés · compteur B" : "Trajets quotidiens terminés · compteur B"}</div>` + ls.map(x => { const k = legCalc(x.km, c, x);
+    return `<div class="row" data-leg="${esc(x.id)}" role="button" tabindex="0"><div class="av">${icon(cat === "v" ? "bag" : "car","ic s")}</div><div class="t"><div class="h">${esc(cat === "v" ? (x.voyage || "Voyage") : (x.note || "Trajet quotidien"))}</div><div class="d">${esc(ddmm(x.date))} · ${esc(km(num(x.km)))} · ≈ ${esc(fmtN(k.l,1))} L</div></div><div class="amt">≈ ${esc(fmtN(k.chf,2))}<small>CHF</small></div></div>`; }).join("")
+    + (cat === "v" && ls.length > 1 ? `<p class="note">Total : ${esc(km(tot.km))} · ≈ ${esc(chf(tot.chf))}</p>` : "");
+}
+
+/* ---------- navigation ---------- */
+const VIEWS = ["pleins","entretien","voyages","stats"];
+// ---------- animations (même moteur que Health) ----------
+const RM = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e) { return false; } };
+function vt(f, dir) { if (dir === 'none' || !document.startViewTransition || RM()) return f(); document.documentElement.dataset.dir = dir || 'fade'; try { document.startViewTransition(f); } catch(e) { f(); } }
+const FX_SEL = '.card,.tile,.hero,.proj,details.wk,.todo,.gg,.rcard,.fc,.vc,.uhead,.seg,.days,.month,.mhead,.duo,.sect,.quizq,.tip,.tw,.chips,.big,.empty';
+function animIn(el) {
+  if (!el || RM()) return; let i = 0;
+  el.querySelectorAll(FX_SEL).forEach(c => { const up = c.parentElement && c.parentElement.closest('[data-fx]'); if (up && el.contains(up)) return; c.setAttribute('data-fx', ''); c.style.setProperty('--fx-i', Math.min(i++, 10)); });
+  el.classList.remove('anim'); void el.offsetWidth; el.classList.add('anim'); clearTimeout(el._at); el._at = setTimeout(() => el.classList.remove('anim'), 1400);
+}
+
+function setView(v){ const a = VIEWS.indexOf(S.view), b = VIEWS.indexOf(v); return vt(() => { setView0(v); animIn($("v-" + v)); }, a < 0 || a === b ? "fade" : b > a ? "left" : "right"); }
+function setView0(v){
+  S.view = v;
+  for (const n of VIEWS) $("v-"+n).hidden = n !== v;
+  document.querySelectorAll(".nav button").forEach(b => b.setAttribute("aria-current", String(b.dataset.view === v)));
+  $("fab").hidden = v === "stats";
+  $("fabTxt").textContent = v === "entretien" ? "Facture garage" : v === "voyages" ? "Plein de voyage" : "Nouveau plein";
+  try { history.replaceState(null, "", "#" + v); } catch(e) {}
+  window.scrollTo({top: 0, behavior: "instant"});
+}
+document.querySelectorAll(".nav button").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
+const stack = [];
+function openSheet(id){ $(id).classList.add("open"); $(id).scrollTop = 0; stack.push(id); document.body.style.overflow = "hidden"; }
+function closeSheet(){ const id = stack.pop(); if (id) $(id).classList.remove("open"); if (id === "sh-veh") openVeh = null; if (!stack.length) document.body.style.overflow = ""; }
+document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", closeSheet));
+document.addEventListener("keydown", e => { if (e.key === "Escape" && stack.length) closeSheet(); });
+
+document.addEventListener("click", e => {
+  const f = e.target.closest("[data-fill]"); if (f) return openFill(f.dataset.fill);
+  const ln = e.target.closest("[data-leg-new]"); if (ln) return openLeg(null, ln.dataset.legNew);
+  const lg = e.target.closest("[data-leg]"); if (lg) return openLeg(lg.dataset.leg);
+  if (e.target.closest("[data-prices]")) return fetchPrices(true);
+  const bk = e.target.closest("[data-bike]"); if (bk) return logBike(bk.dataset.bike);
+  if (e.target.closest("[data-bike-other]")) { const d = $("bikeDate") && $("bikeDate").value; if (!d) return toast("Choisis le jour"); if (d > today()) return toast("Ce jour n'est pas encore passé"); return logBike(d); }
+  const bd = e.target.closest("[data-bikedel]"); if (bd) { if (db) db.collection("bike").doc(bd.dataset.bikedel).delete().then(() => { toast("Trajet à vélo retiré"); syncVault(); }).catch(() => toast("Pas supprimé.")); return; }
+  const g = e.target.closest("[data-goto]"); if (g) return setView(g.dataset.goto);
+  const v = e.target.closest("[data-veh]"); if (v && !e.target.closest(".sheet")) return showVeh(v.dataset.veh);
+});
+document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("[role=button]")) { e.preventDefault(); e.target.click(); } });
+$("fab").addEventListener("click", () => S.view === "entretien" ? openHist(null, "tipo") : openFill(null, S.view === "voyages" ? "v" : null));
+
+/* ---------- images ---------- */
+async function shrink(file, max=1600){
+  try {
+    const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const cv = document.createElement("canvas"); cv.width = Math.round(bmp.width*k); cv.height = Math.round(bmp.height*k);
+    cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
+    return await new Promise(r => cv.toBlob(b => r(b || file), "image/jpeg", 0.85));
+  } catch(e) { return file; }
+}
+function addGallery(inputId, boxId){
+  const g = document.createElement("input"); g.type = "file"; g.accept = "image/*"; g.id = inputId + "G"; g.hidden = true;
+  document.body.appendChild(g);
+  const b = document.createElement("button"); b.type = "button"; b.className = "gal"; b.innerHTML = icon("camera","ic s") + "Galerie";
+  b.setAttribute("aria-label", "Choisir une photo dans la galerie");
+  b.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); g.value = ""; g.click(); });
+  $(boxId).appendChild(b);
+  return g;
+}
+function bindShot(inputId, boxId, key, after){
+  const gal = addGallery(inputId, boxId);
+  const handler = async e => {
+    const file = e.target.files && e.target.files[0]; if (!file) return;
+    const blob = await shrink(file); F[key] = blob;
+    const box = $(boxId); box.classList.add("has");
+    let img = box.querySelector("img"); if (!img) { img = document.createElement("img"); img.alt = ""; box.prepend(img); }
+    if (img.dataset.url) URL.revokeObjectURL(img.dataset.url);
+    const url = URL.createObjectURL(blob); img.src = url; img.dataset.url = url; after && after();
+  };
+  $(inputId).addEventListener("change", handler); gal.addEventListener("change", handler);
+}
+function clearShot(boxId, inputId){ const box=$(boxId); box.classList.remove("has"); const img=box.querySelector("img"); if (img){ if (img.dataset.url) URL.revokeObjectURL(img.dataset.url); img.remove(); } $(inputId).value=""; const g=$(inputId+"G"); if (g) g.value=""; }
+
+/* ---------- fill sheet ---------- */
+const F = { id:null, ticket:null, odo:null, complet:true, cat:"q", inv:null };
+function setChips(attr, val){ document.querySelectorAll(`[data-${attr}]`).forEach(b => b.setAttribute("aria-pressed", String(b.dataset[attr] === val))); }
+document.querySelectorAll("[data-complet]").forEach(b => b.addEventListener("click", () => { F.complet = b.dataset.complet === "1"; setChips("complet", b.dataset.complet); fillPreview(); }));
+document.querySelectorAll("[data-cat]").forEach(b => b.addEventListener("click", () => { F.cat = b.dataset.cat; setChips("cat", F.cat); $("voyFields").hidden = F.cat !== "v";
+  const d = fillDelta(); if (F.cat === "v" && d > 0) $("fKmV").value = d; if (F.cat === "q") $("fKmV").value = 0; fillPreview(); }));
+$("fDev").addEventListener("change", () => { $("flRate").hidden = $("fDev").value !== "EUR"; fillPreview(); });
+for (const id of ["fOdo","fLit","fTotal","fRate","fKmV","fDate"]) $(id).addEventListener("input", fillPreview);
+bindShot("inT","shotT","ticket", updateReadBtn); bindShot("inO","shotO","odo", updateReadBtn);
+function updateReadBtn(){ $("readBtn").disabled = !(sample && (F.ticket || F.odo)); $("readMsg").textContent = sample ? "" : (F.ticket||F.odo) ? "La lecture automatique n'est pas disponible ici : remplis les champs." : ""; }
+function prevFill(odo, excludeId){ return S.fills.filter(x => x.id !== excludeId && x.odo < odo).sort((a,b)=> b.odo - a.odo)[0]; }
+function fillDelta(){ const o = num($("fOdo").value); if (!o) return null; const p = prevFill(o, F.id); return p ? o - p.odo : null; }
+function fillChf(){ const tot = num($("fTotal").value); if (tot == null) return null; return $("fDev").value === "EUR" ? tot * (num($("fRate").value) || 0) : tot; }
+function fillPreview(){
+  const o = num($("fOdo").value), l = num($("fLit").value), p = o ? prevFill(o, F.id) : null, c = fillChf();
+  const info = $("fillInfo"), txt = $("fillInfoTxt"); info.classList.remove("bad"); $("flOdo").classList.remove("warn");
+  const tank = num((S.veh.tipo||{}).reservoir) || 50;
+  if (!o || !l) { txt.textContent = "Entre le compteur et les litres."; return; }
+  if (l > tank) { info.classList.add("bad"); txt.textContent = `Plus de ${tank} L : le réservoir n'en contient pas autant, vérifie les litres.`; return; }
+  if (!p) { txt.textContent = "Premier plein : il sert de point de départ."; return; }
+  const d = o - p.odo;
+  if (d <= 0) { info.classList.add("bad"); $("flOdo").classList.add("warn"); txt.textContent = `Le compteur doit être plus haut que ${km(p.odo)} (plein du ${ddmm(p.date)}).`; return; }
+  if (d > 1200) { info.classList.add("bad"); txt.textContent = `${km(d)} depuis le dernier plein : c'est beaucoup, vérifie le compteur.`; return; }
+  let s = `${km(d)} depuis le ${ddmm(p.date)}`;
+  if (F.complet) { // conso since previous complete
+    const sorted = S.fills.filter(x => x.id !== F.id && x.odo < o).sort((a,b)=> b.odo - a.odo);
+    let lit = l, pc = null; for (const x of sorted) { if (x.complet !== false) { pc = x; break; } lit += x.litres; }
+    if (pc) s += ` · ${fmtN(lit / (o - pc.odo) * 100, 2)} L/100`;
+  } else s += " · conso calculée au prochain plein complet";
+  if (c != null && $("fDev").value === "EUR") s += ` · ≈ ${chf(c)}`;
+  txt.textContent = s;
+}
+function pendingVoyLegs(){ const last = [...S.fills].sort((a,b)=> b.odo - a.odo)[0];
+  // km du voyage roulés APRÈS le dernier plein (le début du voyage est déjà dans les pleins faits en route)
+  return S.legs.filter(l => l.cat === "v" && !l.plein && num(l.km) > 0 && (!last || l.date >= last.date) && (!last || !num(l.odo) || num(l.odo) > last.odo))
+    .map(l => ({ ...l, kmApres: last && num(l.odo) ? Math.min(num(l.km), num(l.odo) - last.odo) : num(l.km) })).sort((a,b)=> a.date.localeCompare(b.date)); }
+function openFill(id, cat){
+  const x = id ? S.fills.find(f => f.id === id) : null;
+  F.id = x ? x.id : null; F.ticket = F.odo = null; clearShot("shotT","inT"); clearShot("shotO","inO");
+  $("fillTitle").textContent = x ? "Modifier le plein" : "Nouveau plein"; $("fillDel").hidden = !x;
+  $("fStation").value = x ? x.station || "" : ""; $("fDate").value = x ? x.date : today();
+  $("fOdo").value = x ? x.odo : ""; $("fLit").value = x ? x.litres : "";
+  $("fDev").value = x && x.devise === "EUR" ? "EUR" : "CHF"; $("flRate").hidden = $("fDev").value !== "EUR";
+  $("fTotal").value = x ? (x.devise === "EUR" ? x.montantDevise : x.chf) : ""; $("fRate").value = x && x.taux ? x.taux : "0.925";
+  F.complet = x ? x.complet !== false : true; setChips("complet", F.complet ? "1" : "0");
+  F.cat = x ? (num(x.kmVoyage) > 0 ? "v" : "q") : (cat === "v" ? "v" : "q"); setChips("cat", F.cat); $("voyFields").hidden = F.cat !== "v";
+  $("fVoy").value = x ? x.voyage || "" : (Object.keys(calc().trips).length ? "" : "");
+  $("fKmV").value = x ? (x.kmVoyage || 0) : (F.cat === "v" ? "" : 0); $("fNote").value = x ? x.note || "" : "";
+  $("readMsg").textContent = ""; $("fillMsg").textContent = ""; $("fillMsg").className = "msg";
+  updateReadBtn(); F.pendLegs = [];
+  if (!x) { const pend = pendingVoyLegs(); if (pend.length) { const kmV = Math.round(pend.reduce((a,l)=> a + l.kmApres, 0));
+    F.pendLegs = pend.map(l => l.id); F.cat = "v"; setChips("cat","v"); $("voyFields").hidden = false; $("fVoy").value = pend[pend.length-1].voyage || ""; $("fKmV").value = kmV;
+    $("readMsg").textContent = `Fin du voyage « ${pend[pend.length-1].voyage || "Voyage"} » depuis le dernier plein : ${km(kmV)} de voyage, le reste en quotidien (plein mixte). Change-le si besoin.`; } }
+  fillPreview(); openSheet("sh-fill");
+}
+$("readBtn").addEventListener("click", async () => {
+  const imgs = [F.ticket, F.odo].filter(Boolean); if (!sample || !imgs.length) return;
+  const btn = $("readBtn"), msg = $("readMsg"); btn.disabled = true; msg.className = "msg"; msg.textContent = "Lecture en cours…";
+  const what = [F.ticket ? "image " + 1 + " : le ticket de caisse de la station-service" : null, F.odo ? `image ${F.ticket ? 2 : 1} : le tableau de bord (compteur kilométrique total, et peut-être le compteur de trajet A)` : null].filter(Boolean).join("; ");
+  const prompt = `Tu lis des photos prises à la pompe pour un carnet de carburant (Suisse, parfois Allemagne/Autriche). ${what}.
+Réponds UNIQUEMENT avec un objet JSON, sans texte autour, avec ces clés (null si illisible ou absent, ne devine pas) :
+{"date":"AAAA-MM-JJ","station":"Marque, Localité","litres":nombre,"prix_litre":nombre,"total":nombre,"devise":"CHF" ou "EUR","compteur_km":nombre entier (compteur TOTAL, pas le trajet),"trajet_km":nombre (compteur de trajet A) ou null,"doute":"texte court si une valeur est incertaine, sinon null"}`;
+  try {
+    const v = await sample.json(prompt, { images: imgs, model: "claude-haiku-5-5", modelTier: "quick" });
+    if (!v || typeof v !== "object") throw { code: "parse" };
+    const set = (id, val) => { if (val !== null && val !== undefined && val !== "") $(id).value = val; };
+    set("fDate", typeof v.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v.date) ? v.date : null);
+    set("fStation", typeof v.station === "string" ? v.station.slice(0,80) : null);
+    set("fLit", num(v.litres)); set("fTotal", num(v.total)); set("fOdo", num(v.compteur_km) ? Math.round(num(v.compteur_km)) : null);
+    if (v.devise === "EUR" || v.devise === "CHF") { $("fDev").value = v.devise; $("flRate").hidden = v.devise !== "EUR"; }
+    if (num(v.trajet_km) && F.cat === "q") { const n = $("fNote"); if (!n.value) n.value = "trajet A " + fmtN(num(v.trajet_km),1) + " km"; }
+    const missing = [["fOdo","compteur"],["fLit","litres"],["fTotal","total"]].filter(([id]) => !num($(id).value)).map(a=>a[1]);
+    msg.textContent = (missing.length ? "À compléter : " + missing.join(", ") + ". " : "Photos lues. Vérifie les chiffres. ") + (typeof v.doute === "string" && v.doute ? "Doute : " + v.doute.slice(0,140) : "");
+    fillPreview();
+  } catch (e) {
+    msg.className = "msg bad";
+    msg.textContent = e && e.code === "not_granted" ? "Lecture refusée : autorise Claude à lire les photos, ou remplis à la main."
+      : e && e.code === "rate_limited" ? "Trop de lectures d'un coup : réessaie dans une minute."
+      : "Je n'ai pas réussi à lire les photos. Remplis les champs à la main.";
+  } finally { updateReadBtn(); }
+});
+$("fillSave").addEventListener("click", async () => {
+  const msg = $("fillMsg"); msg.className = "msg bad";
+  const o = num($("fOdo").value), l = num($("fLit").value), c = fillChf(), date = $("fDate").value;
+  if (!date || !o || !l || c == null) { msg.textContent = "Il manque la date, le compteur, les litres ou le total."; return; }
+  const p = prevFill(o, F.id); if (p && o <= p.odo) { msg.textContent = "Le compteur est plus bas que le plein précédent."; return; }
+  if (!db) { msg.textContent = "L'enregistrement n'est pas disponible : recharge la page et reconnecte-toi."; return; }
+  const d = p ? o - p.odo : 0;
+  const kmV = F.cat === "v" ? Math.min(num($("fKmV").value) ?? d, d) : Math.min(Math.max(num($("fKmV").value) || 0, 0), d);
+  const eur = $("fDev").value === "EUR";
+  const id = F.id || ("f" + date.replace(/-/g,"") + "-" + Date.now().toString(36));
+  const old = F.id ? S.fills.find(x => x.id === F.id) : null;
+  const doc = { date, station: $("fStation").value.trim(), litres: Math.round(l*100)/100, chf: Math.round(c*100)/100,
+    prixL: Math.round(c/l*1000)/1000, devise: eur ? "EUR" : "CHF", odo: Math.round(o), complet: F.complet,
+    kmVoyage: Math.round(kmV), voyage: kmV > 0 ? ($("fVoy").value.trim() || (old && old.voyage) || "Voyage") : "", note: $("fNote").value.trim() };
+  if (eur) { doc.montantDevise = num($("fTotal").value); doc.taux = num($("fRate").value); }
+  if (old && old.photo) doc.photo = old.photo;
+  const btn = $("fillSave"); btn.disabled = true; msg.className = "msg"; msg.textContent = "Enregistrement…";
+  try {
+    await db.collection("fills").doc(id).set(doc);
+  } catch (e) { btn.disabled = false; msg.className = "msg bad"; msg.textContent = e && e.code === "quota_exceeded" ? "La base est pleine : supprime d'anciens pleins." : "Pas enregistré (connexion ?). Réessaie."; return; }
+  btn.disabled = false; closeSheet(); toast("Plein enregistré");
+  const photo = F.ticket; F.ticket = F.odo = null;
+  if (!F.id && F.pendLegs && F.pendLegs.length && kmV > 0) { for (const lid of F.pendLegs) { try { await db.collection("legs").doc(lid).update({ plein: id }); } catch(e) {} } }
+  F.pendLegs = [];
+  syncVault({ photo, fillId: id, fill: doc });
+});
+$("fillDel").addEventListener("click", async () => {
+  if (!F.id || !db) return;
+  if (!(await confirmDel("Supprimer ce plein ?", "Il disparaît du carnet et des statistiques."))) return;
+  try { await db.collection("fills").doc(F.id).delete(); closeSheet(); toast("Plein supprimé"); syncVault(); }
+  catch(e) { $("fillMsg").className="msg bad"; $("fillMsg").textContent = "Pas supprimé. Réessaie."; }
+});
+
+/* ---------- leg sheet (compteur B) ---------- */
+const LG = { id: null, cat: "v" };
+bindShot("inB","shotB","legPhoto", () => { $("readLeg").disabled = !(sample && F.legPhoto); $("legReadMsg").textContent = sample ? "" : "La lecture automatique n'est pas disponible ici : remplis les champs."; });
+function setLegCat(cat){ LG.cat = cat; document.querySelectorAll("[data-legcat]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.legcat === cat))); $("flLegVoy").hidden = cat !== "v"; legPreview(); }
+document.querySelectorAll("[data-legcat]").forEach(b => b.addEventListener("click", () => setLegCat(b.dataset.legcat)));
+for (const id of ["lKm","lOdo","lDate"]) $(id).addEventListener("input", legPreview);
+function legPreview(){
+  const k = num($("lKm").value), info = $("legInfo"), txt = $("legInfoTxt"); info.classList.remove("bad");
+  if (!k) { txt.textContent = "Prends la photo du compteur B, puis « Lire la photo »."; return; }
+  if (k < 0 || k > 5000) { info.classList.add("bad"); txt.textContent = "Distance bizarre : vérifie le trajet B."; return; }
+  const old = LG.id ? S.legs.find(l => l.id === LG.id) : null, r = legCalc(k, calc(), old);
+  txt.textContent = `${LG.cat === "v" ? "Voyage terminé" : "Trajet quotidien terminé"} : ${km(k)} · ≈ ${fmtN(r.l,1)} L · ≈ ${chf(r.chf)} (${fmtN(r.conso,2)} L/100 × ${fmtN(r.prix,2)} CHF/L)`;
+}
+function openLeg(id, cat){
+  const x = id ? S.legs.find(l => l.id === id) : null;
+  LG.id = x ? x.id : null; F.legPhoto = null; clearShot("shotB","inB");
+  $("legTitle").textContent = x ? "Modifier la fin de trajet" : "Fin de trajet · compteur B"; $("legDel").hidden = !x;
+  $("lDate").value = x ? x.date : today(); $("lKm").value = x ? x.km : ""; $("lOdo").value = x && x.odo ? x.odo : ""; $("lNote").value = x ? x.note || "" : "";
+  $("lVoy").value = x ? x.voyage || "" : "";
+  $("legReadMsg").textContent = ""; $("legReadMsg").className = "msg"; $("legMsg").textContent = ""; $("legMsg").className = "msg"; $("readLeg").disabled = true;
+  setLegCat(x ? x.cat : (cat === "q" ? "q" : "v")); openSheet("sh-leg");
+}
+$("readLeg").addEventListener("click", async () => {
+  if (!sample || !F.legPhoto) return; const btn = $("readLeg"), msg = $("legReadMsg"); btn.disabled = true; msg.className = "msg"; msg.textContent = "Lecture en cours…";
+  const prompt = `Tu lis la photo du tableau de bord d'une Fiat Tipo. On veut le compteur de trajet B (affiché « Trip B », « B » ou « Trajet B »), qui mesure un voyage ou un trajet qui vient de se terminer, et le compteur kilométrique total.
+Réponds UNIQUEMENT avec un objet JSON, sans texte autour (null si illisible ou absent, ne devine pas) :
+{"trajet_b_km":nombre (km du trajet B, décimale avec un point),"compteur_km":nombre entier (compteur TOTAL),"trajet":"A" ou "B" ou null (lequel est affiché),"duree":"texte court si une durée de trajet est affichée, sinon null","doute":"texte court si une valeur est incertaine, sinon null"}`;
+  try {
+    const v = await sample.json(prompt, { images: [F.legPhoto], model: "claude-haiku-5-5", modelTier: "quick" });
+    if (!v || typeof v !== "object") throw { code: "parse" };
+    if (num(v.trajet_b_km) != null) $("lKm").value = num(v.trajet_b_km);
+    if (num(v.compteur_km)) $("lOdo").value = Math.round(num(v.compteur_km));
+    if (typeof v.duree === "string" && v.duree && !$("lNote").value) $("lNote").value = "durée " + v.duree.slice(0, 30);
+    const warnA = v.trajet === "A" ? "Attention : la photo montre le trajet A, pas le B. " : "";
+    msg.className = warnA ? "msg bad" : "msg";
+    msg.textContent = warnA + (num($("lKm").value) ? "Photo lue. Vérifie les km puis Enregistrer. " : "Km du trajet B illisibles : entre-les à la main. ") + (typeof v.doute === "string" && v.doute ? "Doute : " + v.doute.slice(0,140) : "");
+    legPreview();
+  } catch (e) {
+    msg.className = "msg bad";
+    msg.textContent = e && e.code === "not_granted" ? "Lecture refusée : autorise Claude à lire les photos, ou remplis à la main."
+      : e && e.code === "rate_limited" ? "Trop de lectures d'un coup : réessaie dans une minute." : "Je n'ai pas réussi à lire la photo. Entre les km à la main.";
+  } finally { $("readLeg").disabled = !(sample && F.legPhoto); }
+});
+$("legSave").addEventListener("click", async () => {
+  const msg = $("legMsg"); msg.className = "msg bad";
+  const k = num($("lKm").value), date = $("lDate").value;
+  if (!date || !(k > 0)) { msg.textContent = "Il manque la date ou les km du trajet B."; return; }
+  if (k > 5000) { msg.textContent = "Plus de 5000 km : vérifie le trajet B."; return; }
+  if (!db) { msg.textContent = "L'enregistrement n'est pas disponible : recharge la page et reconnecte-toi."; return; }
+  const old = LG.id ? S.legs.find(l => l.id === LG.id) : null;
+  const b = old && num(old.conso) && num(old.prixL) ? { conso: num(old.conso), prix: num(old.prixL) } : legBase(calc());
+  const id = LG.id || ("b" + date.replace(/-/g,"") + "-" + Date.now().toString(36));
+  const doc = { date, cat: LG.cat, km: Math.round(k*10)/10, odo: num($("lOdo").value) ? Math.round(num($("lOdo").value)) : null,
+    voyage: LG.cat === "v" ? ($("lVoy").value.trim() || "Voyage") : "", note: $("lNote").value.trim(),
+    conso: Math.round(b.conso*100)/100, prixL: Math.round(b.prix*1000)/1000 };
+  if (old && old.plein) doc.plein = old.plein; if (old && old.photoName) doc.photoName = old.photoName;
+  const btn = $("legSave"); btn.disabled = true; msg.className = "msg"; msg.textContent = "Enregistrement…";
+  try { await db.collection("legs").doc(id).set(doc); }
+  catch (e) { btn.disabled = false; msg.className = "msg bad"; msg.textContent = "Pas enregistré (connexion ?). Réessaie."; return; }
+  btn.disabled = false; const r = legCalc(doc.km, null, doc); closeSheet();
+  toast(`${LG.cat === "v" ? "Voyage terminé" : "Trajet terminé"} : ${km(doc.km)} · ≈ ${chf(r.chf)}`);
+  const photo = F.legPhoto; F.legPhoto = null;
+  syncVault({ legPhoto: photo, legId: id, leg: doc });
+});
+$("legDel").addEventListener("click", async () => {
+  if (!LG.id || !db) return; if (!(await confirmDel("Supprimer cette fin de trajet ?", "Elle disparaît du carnet."))) return;
+  try { await db.collection("legs").doc(LG.id).delete(); closeSheet(); toast("Supprimé"); syncVault(); } catch(e) { toast("Pas supprimé. Réessaie."); }
+});
+
+/* ---------- vehicle sheet ---------- */
+let openVeh = null;
+function showVeh(id){ openVeh = id; renderVeh(); if (!$("sh-veh").classList.contains("open")) openSheet("sh-veh"); }
+function renderVeh(){
+  const id = openVeh, v = S.veh[id]; if (!v) return;
+  const odo = id === "tipo" ? tipoOdo() : num(v.compteur);
+  $("vehTitle").textContent = v.nom || id;
+  const si = serviceInfo(v, odo);
+  const tasks = S.tasks.filter(t => t.vehicule === id).sort((a,b)=> (a.fait - b.fait) || String(a.cree).localeCompare(String(b.cree)));
+  const hist = S.hist.filter(h => h.vehicule === id).sort((a,b)=> String(b.date).localeCompare(String(a.date)));
+  const sDate = v.serviceDate ? ` ou avant le ${ddmmyy(v.serviceDate)}` : "";
+  $("vehBody").innerHTML = `
+  <div class="card p"><div class="lbl">Prochain service</div>
+    ${si ? `<div class="big">${si.left >= 0 ? "dans " + esc(km(si.left)) : "dépassé de " + esc(km(-si.left))}</div>
+      <div class="prog"><span style="width:${si.pct}%"></span></div><div class="prog-l"><span>${esc(km(si.ref))} → ${esc(km(si.target))}${esc(sDate)}</span><span>${si.pct} %</span></div>`
+      : `<div class="big" style="font-size:22px">à compléter</div><div class="sub">Touche le crayon pour entrer le km du prochain service${v.serviceDate ? "" : " ou sa date"}.</div>`}</div>
+  <div class="card o">
+    <div class="kv"><span>Modèle</span><span>${esc(v.modele || "à compléter")}</span></div>
+    <div class="kv"><span>Compteur</span><span>${odo ? esc(km(odo)) : "à compléter"}</span></div>
+    <div class="kv"><span>Dernier service</span><span>${v.dernierService ? esc(ddmmyy(v.dernierService)) : (hist[0] ? esc(ddmmyy(hist[0].date)) : "à compléter")}</span></div>
+    ${v.achatKm ? `<div class="kv"><span>Achetée</span><span>${esc(ddmmyy(v.achatDate))} à ${esc(km(v.achatKm))}</span></div>` : ""}</div>
+  <div class="sect">Au prochain service</div>
+  <div id="taskList">${tasks.length ? tasks.map(t => `<div class="task${t.fait ? " done" : ""}"><input type="checkbox" data-task="${esc(t.id)}" ${t.fait ? "checked" : ""} aria-label="Fait : ${esc(t.texte)}">
+    <div class="t"><div class="h">${esc(t.texte)} ${t.alerte && !t.fait ? '<span class="badge w">À vérifier</span>' : ""}</div>${t.detail ? `<div class="d">${esc(t.detail)}</div>` : ""}</div>
+    <button class="icon-btn" data-deltask="${esc(t.id)}" aria-label="Supprimer la tâche">${icon("del","ic s")}</button></div>`).join("") : `<div class="empty">Rien de noté.</div>`}</div>
+  <div class="addrow"><input id="newTask" placeholder="Ajouter une chose à faire" autocomplete="off" aria-label="Nouvelle tâche"><button class="btn ton" id="addTask">${icon("add","ic s")}Ajouter</button></div>
+  <div class="sect">Déjà fait <button class="btn txt" id="addHist">${icon("add","ic s")}Noter</button></div>
+  ${hist.length ? hist.map(h => `<div class="row" data-hist="${esc(h.id)}" role="button" tabindex="0"><div class="av">${icon("wrench","ic s")}</div><div class="t"><div class="h">${esc(h.travaux || "Entretien")}</div><div class="d">${esc([ddmmyy(h.date), h.odo ? km(h.odo) : null, h.garage].filter(Boolean).join(" · "))}</div></div><div class="amt">${h.chf != null ? esc(fmtN(h.chf,2)) : ""}</div></div>`).join("")
+    : `<div class="empty">Aucun entretien noté. Touche « Noter » après un passage au garage, avec la photo de la facture.</div>`}
+  ${id === "tipo" ? `<p class="note">Courroie et vidange : plan général Fiat pour le 1.4 T-Jet (courroie 120 000 km ou 6 ans, vidange 15 000 km ou 1 an), à confirmer avec ton garage.</p>` : ""}`;
+}
+$("vehBody").addEventListener("change", async e => {
+  const cb = e.target.closest("[data-task]"); if (!cb || !db) return;
+  const t = S.tasks.find(x => x.id === cb.dataset.task); if (!t) return;
+  cb.disabled = true;
+  try { await db.collection("tasks").doc(t.id).update({ fait: cb.checked, faitLe: cb.checked ? today() : null }); syncVault(); }
+  catch(err) { cb.checked = !cb.checked; toast("Pas enregistré. Réessaie."); }
+  cb.disabled = false;
+});
+$("vehBody").addEventListener("click", async e => {
+  if (e.target.closest("#addTask")) {
+    const inp = $("newTask"); const txt = inp.value.trim(); if (!txt || !db) return;
+    try { await db.collection("tasks").doc("t" + Date.now().toString(36)).set({ vehicule: openVeh, texte: txt.slice(0,160), detail: "", fait: false, cree: today() }); inp.value = ""; syncVault(); }
+    catch(err) { toast("Pas enregistré. Réessaie."); }
+    return;
+  }
+  const del = e.target.closest("[data-deltask]");
+  if (del && db) { const t = S.tasks.find(x => x.id === del.dataset.deltask); if (!t) return;
+    if (!(await confirmDel("Supprimer cette tâche ?", t.texte))) return;
+    try { await db.collection("tasks").doc(t.id).delete(); syncVault(); } catch(err) { toast("Pas supprimé. Réessaie."); } return; }
+  if (e.target.closest("#addHist")) return openHist(null, openVeh);
+  const h = e.target.closest("[data-hist]"); if (h) return openHist(h.dataset.hist, openVeh);
+});
+$("vehBody").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "newTask") $("addTask").click(); });
+$("vehEditBtn").addEventListener("click", () => {
+  const v = S.veh[openVeh] || {}; $("vModele").value = v.modele || ""; $("vOdo").value = openVeh === "tipo" ? (tipoOdo() || "") : (v.compteur || "");
+  $("vSrv").value = v.serviceKm || ""; $("vSrvDate").value = v.serviceDate || ""; $("vLast").value = v.dernierService || ""; $("vMsg").textContent = "";
+  openSheet("sh-vedit");
+});
+$("vSave").addEventListener("click", async () => {
+  if (!db || !openVeh) return; const v = S.veh[openVeh] || {};
+  const patch = { modele: $("vModele").value.trim(), serviceKm: num($("vSrv").value), serviceDate: $("vSrvDate").value || null, dernierService: $("vLast").value || null };
+  const o = num($("vOdo").value); if (o) patch.compteur = Math.round(o);
+  if (patch.serviceKm && patch.serviceKm !== v.serviceKm) patch.serviceRefKm = o || tipoOdo() || null;
+  try { await db.collection("vehicles").doc(openVeh).set({ ...v, ...patch }); closeSheet(); toast("Infos enregistrées"); syncVault(); }
+  catch(e) { $("vMsg").className = "msg bad"; $("vMsg").textContent = "Pas enregistré. Réessaie."; }
+});
+
+/* ---------- history (garage) sheet ---------- */
+const H = { id: null, veh: "tipo" };
+bindShot("inI","shotI","inv", () => { $("readInv").disabled = !sample; $("invMsg").textContent = sample ? "" : "La lecture automatique n'est pas disponible ici : remplis les champs."; });
+function openHist(id, veh){
+  const h = id ? S.hist.find(x => x.id === id) : null; H.id = h ? h.id : null; H.veh = h ? h.vehicule : (veh || "tipo"); F.inv = null; clearShot("shotI","inI");
+  $("histTitle").textContent = h ? "Modifier l'entretien" : "Entretien fait"; $("histDel").hidden = !h;
+  $("hVeh").innerHTML = Object.keys(S.veh).map(k => `<option value="${esc(k)}">${esc(S.veh[k].nom || k)}</option>`).join(""); $("hVeh").value = H.veh; H.nextDate = null;
+  $("hDate").value = h ? h.date : today(); $("hOdo").value = h ? h.odo || "" : (H.veh === "tipo" ? tipoOdo() || "" : (S.veh[H.veh]||{}).compteur || "");
+  $("hGarage").value = h ? h.garage || "" : ""; $("hWork").value = h ? h.travaux || "" : ""; $("hChf").value = h && h.chf != null ? h.chf : "";
+  $("hNextKm").value = h ? h.prochainKm || "" : ""; $("hNextWork").value = h ? h.prochainTravaux || "" : "";
+  $("readInv").disabled = true; $("invMsg").textContent = ""; $("histMsg").textContent = "";
+  openSheet("sh-hist");
+}
+$("hVeh").addEventListener("change", () => { H.veh = $("hVeh").value; });
+$("readInv").addEventListener("click", async () => {
+  if (!sample || !F.inv) return; const msg = $("invMsg"); $("readInv").disabled = true; msg.className = "msg"; msg.textContent = "Lecture en cours…";
+  const prompt = `Tu lis la photo d'une facture de garage automobile (Suisse). Réponds UNIQUEMENT avec un objet JSON, sans texte autour (null si absent, ne devine pas) :
+{"vehicule":"marque et modèle si écrit","date":"AAAA-MM-JJ","compteur_km":nombre entier,"garage":"nom","travaux":"liste courte des travaux effectués, séparés par ' ; '","total_chf":nombre,"prochain_service_km":nombre ou null,"prochain_service_date":"AAAA-MM-JJ" ou null,"a_faire_prochaine_fois":"texte court ou null"}`;
+  try {
+    const v = await sample.json(prompt, { images: [F.inv], model: "claude-haiku-5-5", modelTier: "quick" });
+    const set = (id, val) => { if (val !== null && val !== undefined && val !== "") $(id).value = val; };
+    set("hDate", typeof v.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v.date) ? v.date : null);
+    set("hOdo", num(v.compteur_km)); set("hGarage", typeof v.garage === "string" ? v.garage.slice(0,80) : null);
+    set("hWork", typeof v.travaux === "string" ? v.travaux.slice(0,600) : null); set("hChf", num(v.total_chf));
+    set("hNextKm", num(v.prochain_service_km)); set("hNextWork", typeof v.a_faire_prochaine_fois === "string" ? v.a_faire_prochaine_fois.slice(0,200) : null);
+    if (typeof v.prochain_service_date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v.prochain_service_date)) H.nextDate = v.prochain_service_date; else H.nextDate = null;
+    msg.textContent = "Facture lue. Vérifie avant d'enregistrer." + (typeof v.vehicule === "string" && v.vehicule ? " Véhicule sur la facture : " + v.vehicule.slice(0,60) : "");
+  } catch(e) { msg.className = "msg bad"; msg.textContent = "Je n'ai pas réussi à lire la facture. Remplis les champs à la main."; }
+  $("readInv").disabled = false;
+});
+$("histSave").addEventListener("click", async () => {
+  const msg = $("histMsg"); msg.className = "msg bad";
+  if (!db) { msg.textContent = "L'enregistrement n'est pas disponible ici."; return; }
+  const date = $("hDate").value, work = $("hWork").value.trim(); if (!date || !work) { msg.textContent = "Il faut au moins la date et les travaux."; return; }
+  const doc = { vehicule: H.veh, date, odo: num($("hOdo").value) ? Math.round(num($("hOdo").value)) : null, garage: $("hGarage").value.trim(), travaux: work,
+    chf: num($("hChf").value), prochainKm: num($("hNextKm").value) ? Math.round(num($("hNextKm").value)) : null, prochainTravaux: $("hNextWork").value.trim() };
+  const id = H.id || ("h" + Date.now().toString(36)); $("histSave").disabled = true;
+  try {
+    await db.collection("history").doc(id).set(doc);
+    const v = S.veh[H.veh] || {}; const patch = {};
+    if (!H.id || date >= (v.dernierService || "")) { patch.dernierService = date; }
+    if (doc.prochainKm) { patch.serviceKm = doc.prochainKm; patch.serviceRefKm = doc.odo || v.serviceRefKm || null; }
+    if (H.nextDate) patch.serviceDate = H.nextDate;
+    if (doc.odo && H.veh !== "tipo" && doc.odo > (num(v.compteur) || 0)) patch.compteur = doc.odo;
+    if (Object.keys(patch).length) await db.collection("vehicles").doc(H.veh).set({ ...v, ...patch });
+    if (doc.prochainTravaux) await db.collection("tasks").doc("t" + Date.now().toString(36)).set({ vehicule: H.veh, texte: doc.prochainTravaux.slice(0,160), detail: "noté sur la facture du " + ddmmyy(date), fait: false, cree: today() });
+  } catch(e) { $("histSave").disabled = false; msg.textContent = "Pas enregistré. Réessaie."; return; }
+  $("histSave").disabled = false; const photo = F.inv; F.inv = null; closeSheet(); toast("Entretien noté");
+  syncVault({ invoice: photo, histId: id, hist: doc });
+});
+$("histDel").addEventListener("click", async () => {
+  if (!H.id || !db) return; if (!(await confirmDel("Supprimer cet entretien ?", "Il disparaît de l'historique."))) return;
+  try { await db.collection("history").doc(H.id).delete(); closeSheet(); toast("Supprimé"); syncVault(); } catch(e) { toast("Pas supprimé. Réessaie."); }
+});
+
+/* ---------- vault note ---------- */
+function mdEsc(s){ return String(s ?? "").replace(/\|/g, "/").replace(/\n/g, " "); }
+function buildMd(){
+  const c = calc(), t = S.veh.tipo || {}, odo = tipoOdo(), si = serviceInfo(t, odo);
+  const L = [];
+  L.push("---","type: carnet","tags: [perso, voiture]","cssclasses: [planning]","maj: " + today(),"source: appli","---");
+  L.push("# 🚗 Carnet voiture (app)","");
+  L.push("> [!info] Note écrite par l'app Carnet voiture à chaque enregistrement. Ne pas modifier à la main : elle est remplacée à la prochaine mise à jour.","");
+  if (c.rows.length) {
+    L.push("## Fiat Tipo · en bref","");
+    L.push("| Compteur | Conso | Coût / km | Autonomie | Service |","|:-:|:-:|:-:|:-:|:-:|");
+    const auto = c.conso ? Math.round((num(t.reservoir)||50)*100/c.conso) : null;
+    L.push(`| **${km(odo)}** | **${c.conso ? fmtN(c.conso,2) : "—"}** L/100 | **${c.costKm ? fmtN(c.costKm,2) : "—"}** CHF | ~${auto ? fmtN(auto) : "—"} km | ${si ? (si.left >= 0 ? "dans **" + km(si.left) + "**" : "**dépassé**") + " · à " + km(si.target) : "—"} |`,"");
+    L.push("## 📅 Par mois","","| Mois | 🏠 Quotidien | ✈️ Voyages | Total | 💰 Essence | 🧾 Tickets |","|---|--:|--:|--:|--:|--:|");
+    Object.keys(c.months).sort().forEach(m => { const o = c.months[m];
+      L.push(`| ${monthName(m)} | ${km(o.kmQ)} · ${fmtN(o.costQ,2)} | ${km(o.kmV)} · ${fmtN(o.costV,2)} | **${km(o.kmQ+o.kmV)}** | **${fmtN(o.costQ+o.costV,2)}** | ${fmtN(o.paid,2)} |`); });
+    L.push("","## ⛽ Pleins","","| Date | Station | Compteur | Km | Litres | CHF/L | CHF | Type | L/100 | Photo |","|---|---|--:|--:|--:|--:|--:|---|--:|---|");
+    [...c.rows].reverse().forEach(r => {
+      const type = (r.complet === false ? "🟡 Partiel" : "🟢 Complet") + " · " + (!r.km ? "départ" : r.kmV > 0 && r.kmQ > 0 ? `🏠 + ✈️ ${r.kmV} km` : r.kmV > 0 ? "✈️ Voyage" : "🏠 Quotidien");
+      const cur = r.devise === "EUR" && r.montantDevise ? ` (${fmtN(r.montantDevise,2)} €)` : "";
+      L.push(`| ${ddmmyy(r.date)} | ${mdEsc(r.station)} | ${fmtN(r.odo)} | ${r.km ? fmtN(r.km) : "—"} | ${fmtN(r.litres,2)} | ${fmtN(r.prixL,3)} | ${fmtN(r.chf,2)}${cur} | ${type} | ${r.conso ? "**" + fmtN(r.conso,2) + "**" : "—"} | ${r.photoName ? "![[" + mdEsc(r.photoName) + "]]" : ""} |`);
+    });
+    const base = estimateBase(c);
+    if (base) {
+      const cur = today().slice(0,7), nx = nextYm(cur), mm = c.months[cur] || { costQ:0, costV:0 };
+      const start = c.last.date >= cur + "-01" ? addDays(c.last.date, 1) : cur + "-01";
+      const finQ = mm.costQ + estimateRange(base, start, monthEnd(cur)).chf, n = estimateMonth(base, nx);
+      const partial = c.first.date.slice(0,7) === cur;
+      L.push("","## 💰 Prévision essence · trajets quotidiens","",
+        `> [!summary] ${monthName(cur)}${partial ? " (depuis l'achat le " + ddmm(c.first.date) + ")" : ""} : ≈ **${chf(finQ)}** · déjà roulé ${chf(mm.costQ)}`,
+        `> Prévision ${monthName(nx)} : ≈ **${chf(n.chf)}** · ${km(n.km)} = travail ${km(n.travail)} (${n.jours} jours${n.piquets ? ", " + n.piquets + " piquet" : ""}) + autres ${km(n.autres)}`,
+        `> Base : ${base.conso ? fmtN(base.conso,2) : "—"} L/100 × ${base.prix ? fmtN(base.prix,2) : "—"} CHF/L = ${fmtN(base.coutKm,2)} CHF/km · autres trajets ~${fmtN(base.autres,0)} km/jour · voyages à part`, "",
+        "| Mois | 🏠 Quotidien | Prévu | Écart |","|---|--:|--:|--:|");
+      [...new Set([...Object.keys(c.months), ...Object.keys(S.snaps)])].filter(k => /^\d{4}-\d{2}$/.test(k) && k <= nx).sort().forEach(k => {
+        const o = c.months[k], sn = S.snaps[k], prev = sn && num(sn.prevuChf) != null ? num(sn.prevuChf) : null;
+        const fut = k > cur, run = k === cur, q = run ? finQ : (o ? o.costQ : 0);
+        L.push(`| ${monthName(k)}${run ? " *(en cours)*" : fut ? " *(à venir)*" : ""}${c.first.date.slice(0,7) === k ? " *(dès le " + ddmm(c.first.date) + ")*" : ""} | ${fut ? "—" : (run ? "≈ " : "") + fmtN(q,2)} | ${prev != null ? fmtN(prev,2) : "—"} | ${!fut && !run && prev != null && o ? (q - prev > 0 ? "+" : "") + fmtN(q - prev,2) : ""} |`); });
+    }
+    const trips = Object.entries(c.trips);
+    if (trips.length) { L.push("","## ✈️ Voyages","","| Voyage | Dates | Km | Litres | Coût essence | CHF/km |","|---|---|--:|--:|--:|--:|");
+      trips.forEach(([n,o]) => L.push(`| ${mdEsc(n)} | ${ddmm(o.from)} → ${ddmm(o.to)} | ${km(o.km)} | ${fmtN(o.l,1)} L | ${fmtN(o.cost,2)} CHF | ${o.km ? fmtN(o.cost / o.km, 2) : "—"} |`)); }
+    if (S.legs.length) { L.push("","## 🅱️ Fins de trajet (compteur B)","","> [!info] Compteur B remis à zéro au départ, scanné à l'arrivée. Essence estimée : km × conso × prix du dernier plein. Le compteur A sert aux pleins.","",
+        "| Date | Type | Voyage / note | Km (B) | Compteur | Essence ≈ | CHF ≈ | Photo |","|---|---|---|--:|--:|--:|--:|---|");
+      [...S.legs].sort((a,b)=> b.date.localeCompare(a.date)).forEach(g => { const k = legCalc(g.km, c, g);
+        L.push(`| ${ddmmyy(g.date)} | ${g.cat === "v" ? "✈️ Voyage terminé" : "🏠 Trajet quotidien terminé"} | ${mdEsc(g.cat === "v" ? g.voyage : g.note)} | ${fmtN(num(g.km),1)} | ${g.odo ? fmtN(g.odo) : ""} | ${fmtN(k.l,1)} L | ${fmtN(k.chf,2)} | ${g.photoName ? "![[" + mdEsc(g.photoName) + "]]" : ""} |`); }); }
+    const LP = latestPrice(), sv = savings(c);
+    if (LP || sv.length) { const tot = sv.reduce((a,x)=>a+(x.eco||0),0);
+      L.push("","## ⛽ Prix autour de Gurmels et économies","");
+      if (LP) L.push(`> [!info] Relevé ${LP.maj || ddmm(LP.date)} : moyenne **${fmtN(num(LP.avg)||num(LP.g),3)} CHF/L** (${LP.n || 1} stations) · Migrol Gurmels **${fmtN(num(LP.g),3)}** · le moins cher ${fmtN(num(LP.min)||num(LP.g),3)}`, "");
+      L.push(`Économies réalisées vs la moyenne autour de Gurmels : **${tot >= 0 ? "+" : ""}${fmtN(tot,2)} CHF**`, "", "| Date | Station | Mon prix | Moyenne autour | Litres | Économie |","|---|---|--:|--:|--:|--:|");
+      [...sv].reverse().forEach(x => L.push(`| ${ddmmyy(x.r.date)} | ${mdEsc(x.r.station)} | ${fmtN(num(x.r.prixL),3)} | ${x.g != null ? fmtN(x.g,3) : "—"} | ${fmtN(x.r.litres,2)} | ${x.eco == null ? "—" : (x.eco >= 0 ? "+" : "") + fmtN(x.eco,2)} |`));
+      if (sv.length > 1) { const fx = v => fmtN(v,3).replace(",", ".");
+        L.push("","```mermaid","xychart-beta",`  title "Mes pleins (ligne 1) vs moyenne autour de Gurmels (ligne 2), CHF/L"`,`  x-axis [${sv.map(x => '"' + ddmm(x.r.date) + '"').join(", ")}]`,`  y-axis "CHF/L"`,
+          `  line [${sv.map(x => fx(num(x.r.prixL))).join(", ")}]`,`  line [${sv.map(x => x.g != null ? fx(x.g) : fx(num(x.r.prixL))).join(", ")}]`,"```"); }
+    }
+    if (S.bike.length) { const T = bikeTot(c), v = veloCfg();
+      L.push("","## 🚲 Vélo électrique (trajet du travail)","",`> [!success] **${T.n}** trajet${T.n > 1 ? "s" : ""} · ${km(T.km)} · **+${fmtN(T.chf,2)} CHF** économisés · ${fmtN(T.l,1)} L d'essence et ${fmtN(T.co2,0)} kg de CO₂ évités`,
+        `> Calcul : ${v.km} km × conso × prix de Gurmels du jour − électricité (${fmtN(v.kwh,1)} kWh/100 km × ${fmtN(v.prixKwh,2)} CHF).`, "", "| Date | Km | Essence évitée | Économie |","|---|--:|--:|--:|");
+      [...S.bike].sort((a,b)=>b.date.localeCompare(a.date)).forEach(b => { const x = bikeEco(b, c); L.push(`| ${ddmmyy(b.date)} | ${fmtN(x.km)} | ${fmtN(x.litres,2)} L | +${fmtN(x.chf,2)} CHF |`); }); }
+  }
+  Object.keys(S.veh).sort((a,b)=> a==="tipo" ? -1 : b==="tipo" ? 1 : 0).forEach(id => {
+    const v = S.veh[id]; const vodo = id === "tipo" ? odo : num(v.compteur); const vs = serviceInfo(v, vodo);
+    L.push("", `## 🔧 Entretien · ${mdEsc(v.nom || id)}`, "");
+    L.push(`- Modèle : ${mdEsc(v.modele || "à compléter")}`, `- Compteur : ${vodo ? km(vodo) : "à compléter"}`,
+      `- Prochain service : ${vs ? km(vs.target) + (vs.left >= 0 ? " (dans " + km(vs.left) + ")" : " (dépassé)") : "à compléter"}${v.serviceDate ? " ou avant le " + ddmmyy(v.serviceDate) : ""}`,
+      `- Dernier service : ${v.dernierService ? ddmmyy(v.dernierService) : "à compléter"}`, "");
+    const ts = S.tasks.filter(x => x.vehicule === id);
+    L.push("> [!todo] Au prochain service");
+    if (ts.length) ts.forEach(x => L.push(`> - [${x.fait ? "x" : " "}] ${mdEsc(x.texte)}${x.detail ? " — " + mdEsc(x.detail) : ""}${x.fait && x.faitLe ? " ✅ " + ddmmyy(x.faitLe) : ""}`));
+    else L.push("> Rien de noté.");
+    const hs = S.hist.filter(x => x.vehicule === id).sort((a,b)=> String(b.date).localeCompare(String(a.date)));
+    L.push("");
+    if (hs.length) { L.push("| Date | Compteur | Travaux | Garage | CHF | Prochaine échéance |","|---|--:|---|---|--:|---|");
+      hs.forEach(h => L.push(`| ${ddmmyy(h.date)} | ${h.odo ? fmtN(h.odo) : ""} | ${mdEsc(h.travaux)} | ${mdEsc(h.garage)} | ${h.chf != null ? fmtN(h.chf,2) : ""} | ${h.prochainKm ? km(h.prochainKm) : ""} ${mdEsc(h.prochainTravaux)} |${h.photoName ? " ![[" + mdEsc(h.photoName) + "]]" : ""}`)); }
+    else L.push("*Aucun entretien noté.*");
+  });
+  L.push("","---","[[00 Accueil Voiture]] · [[Carnet Fiat Tipo]] · [[Carnet Suzuki]]");
+  return L.join("\n");
+}
+const VAULT_OFF = true; // l'app fait foi : plus d'écriture dans le vault Obsidian
+function setSync(state, text){ if (VAULT_OFF) return; const el = $("sync"); el.className = "sync " + state; $("syncTxt").textContent = text; }
+const errText = e => {
+  const code = e && e.code;
+  if (code === "needs_reauth") return "Google Drive est déconnecté : reconnecte-le dans les réglages de Claude (Connecteurs).";
+  if (code === "server_not_connected" || code === "selection_required") return "Google Drive n'est pas connecté à Claude pour cette app.";
+  if (code === "approval_required" || code === "not_in_manifest" || code === "consent_required") return "Accès à Google Drive pas autorisé : touche ↻ et accepte.";
+  if (code === "server_unavailable" || code === "upstream_error") return "Google Drive ne répond pas : touche ↻ pour réessayer.";
+  return "Vault pas mis à jour : touche ↻ pour réessayer.";
+};
+let syncing = false, syncAgain = false;
+async function syncVault(extra){
+  if (VAULT_OFF) return;
+  if (!mcp) { setSync("bad", "Mise à jour du vault indisponible ici (ouvre l'app depuis Claude)."); return; }
+  if (!db) return;
+  if (syncing) { syncAgain = true; return; }
+  syncing = true; setSync("busy", "Mise à jour du vault…");
+  await new Promise(r => setTimeout(r, 900)); // let the store deliver our own write first
+  try {
+    // 1) photo of the ticket / invoice into the Voiture folder (best effort)
+    if (extra && extra.legPhoto) {
+      try { const lt = await mcp.listTools();
+        if (lt && lt.fileArgs) { const g = extra.leg;
+          const name = `Trajet B ${g.cat === "v" ? (g.voyage || "voyage") : "quotidien"} ${g.date}`.replace(/[\\/:*?"<>|#^\[\]]/g, "").replace(/\s+/g, " ").trim().slice(0, 80) + ".jpg";
+          await mcp.callTool(DRIVE, "create_file", { title: name, parentId: FOLDER, contentMimeType: "image/jpeg", disableConversionToGoogleType: true,
+            base64Content: { $file: { data: extra.legPhoto, name: "photo.jpg", type: "image/jpeg" } } });
+          await db.collection("legs").doc(extra.legId).update({ photoName: name }); }
+      } catch (e) { /* photo facultative */ }
+    }
+    if (extra && (extra.photo || extra.invoice)) {
+      try {
+        const lt = await mcp.listTools();
+        if (lt && lt.fileArgs) {
+          const isInv = !!extra.invoice; const blob = extra.photo || extra.invoice;
+          const base = isInv ? `Facture ${(S.veh[extra.hist.vehicule]||{}).nom || ""} ${extra.hist.date}` : `Ticket essence ${extra.fill.date} ${extra.fill.station || ""}`;
+          const name = base.replace(/[\\/:*?"<>|]/g, "").replace(/\s+/g, " ").trim().slice(0, 80) + ".jpg";
+          await mcp.callTool(DRIVE, "create_file", { title: name, parentId: FOLDER, contentMimeType: "image/jpeg", disableConversionToGoogleType: true,
+            base64Content: { $file: { data: blob, name: "photo.jpg", type: "image/jpeg" } } });
+          if (isInv) await db.collection("history").doc(extra.histId).update({ photoName: name });
+          else await db.collection("fills").doc(extra.fillId).update({ photoName: name });
+        }
+      } catch (e) { /* the photo is optional; the note still goes */ }
+    }
+    // 2) new note, then trash the previous one
+    const md = buildMd();
+    const r = await mcp.callTool(DRIVE, "create_file", { title: NOTE_TITLE, parentId: FOLDER, textContent: md, contentMimeType: "text/markdown", disableConversionToGoogleType: true });
+    const p = r && r.payload; const newId = p && (p.id || (p.file && p.file.id));
+    const oldId = S.cfg && S.cfg.noteId;
+    await db.collection("config").doc("sync").set({ noteId: newId || null, at: new Date().toISOString() });
+    if (oldId && newId && oldId !== newId) { try { await mcp.callTool(DRIVE, "trash_file", { fileId: oldId }); } catch (e) {} }
+    const d = new Date(); setSync("ok", `Vault à jour · ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")} · Voiture/${NOTE_TITLE}`);
+  } catch (e) { setSync("bad", errText(e)); }
+  syncing = false; if (syncAgain) { syncAgain = false; syncVault(); }
+}
+$("syncBtn").addEventListener("click", () => syncVault());
+
+/* ---------- forecast settings ---------- */
+const DAYS = [[1,"Lu"],[2,"Ma"],[3,"Me"],[4,"Je"],[5,"Ve"],[6,"Sa"],[0,"Di"]];
+const isoToCh = d => ddmmyy(d);
+$("v-stats").addEventListener("click", async e => {
+  if (e.target.closest("#estSettings")) {
+    const c = estCfg(); $("eKm").value = c.kmTravail; $("ePiq").value = c.kmPiquet; $("ePrix").value = c.prix ?? "";
+    $("ePiqDates").value = c.piquet.map(isoToCh).join(", "); $("eConges").value = c.conges.map(isoToCh).join(", ");
+    $("eDays").innerHTML = DAYS.map(([n,l]) => `<button class="chip" data-wd="${n}" aria-pressed="${c.jours.includes(n)}">${l}</button>`).join("");
+    $("eMsg").textContent = ""; openSheet("sh-est");
+  }
+  if (e.target.closest("#estRedo")) {
+    if (!db) return; const base = estimateBase(calc()); if (!base) return; const cur = today().slice(0,7);
+    try { await writeForecast(cur, base, true); await writeForecast(nextYm(cur), base, true); toast("Prévision recalculée"); syncVault(); } catch(err) { toast("Pas enregistré. Réessaie."); }
+  }
+});
+$("eDays").addEventListener("click", e => { const b = e.target.closest("[data-wd]"); if (b) b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); });
+$("eSave").addEventListener("click", async () => {
+  if (!db) return; const msg = $("eMsg");
+  const doc = { kmTravail: num($("eKm").value) ?? 28, kmPiquet: num($("ePiq").value) ?? 56, prix: num($("ePrix").value),
+    jours: [...document.querySelectorAll("#eDays [data-wd]")].filter(b => b.getAttribute("aria-pressed") === "true").map(b => +b.dataset.wd),
+    piquet: parseDates($("ePiqDates").value), conges: parseDates($("eConges").value) };
+  try { await db.doc("config/estimation").set(doc); S.est = doc;
+    const base = estimateBase(calc()); const cur = today().slice(0,7);
+    if (base) { await writeForecast(cur, base, true); await writeForecast(nextYm(cur), base, true); }
+    closeSheet(); toast("Prévision recalculée"); syncVault();
+  } catch(err) { msg.className = "msg bad"; msg.textContent = "Pas enregistré. Réessaie."; }
+});
+
+/* ---------- monthly forecast snapshots ---------- */
+let snapDone = false;
+async function writeForecast(ym, base, force){
+  const est = estimateMonth(base, ym);
+  const doc = { prevuKm: Math.round(est.km), prevuChf: Math.round(est.chf*100)/100, travailKm: Math.round(est.travail), autresKm: Math.round(est.autres),
+    coutKm: Math.round((base.coutKm||0)*10000)/10000, prixL: base.prix, conso: base.conso ? Math.round(base.conso*100)/100 : null, le: today() };
+  const old = S.snaps[ym];
+  if (!force && old) return;
+  await db.collection("months").doc(ym).set(old && old.verrou ? old : doc);
+}
+async function maybeSnapshot(){
+  if (snapDone || !db || !S.loaded.fills || !S.loaded.months || !S.loaded.est) return;
+  const base = estimateBase(calc()); if (!base) return; snapDone = true;
+  const cur = today().slice(0,7);
+  try { for (const ym of [cur, nextYm(cur)]) if (!S.snaps[ym]) await writeForecast(ym, base, false); } catch(e) {}
+}
+
+/* ---------- data ---------- */
+function watch(coll, fn){
+  const timer = setTimeout(() => { if (!S.loaded[coll]) { const m = document.getElementById("loadMsg"); if (m) m.textContent = "Les données ne répondent pas encore. Vérifie la connexion."; } }, 10000);
+  db.collection(coll).onSnapshot(snap => { if (!snap.metadata.fromCache) clearTimeout(timer); fn(snap.docs.filter(d => d.exists).map(d => ({ id: d.id, ...d.data() }))); S.loaded[coll] = true; render(); },
+    err => { clearTimeout(timer); S.loaded[coll] = true; render(); if (coll === "fills") $("v-pleins").innerHTML = `<div class="empty">Impossible de lire les données (${esc(err && err.code || "erreur")}).</div>`; });
+}
+function ok(x){ return x && typeof x === "object"; }
+async function boot(){
+  render();
+  const [d, s, m] = await Promise.all([ claude.use("db"), claude.use("sample").catch(()=>null), claude.use("mcp").catch(()=>null) ]);
+  db = d; sample = s; mcp = m;
+  if (sample) { try { const lim = await sample.limits(); if (!lim || !lim.images) sample = null; } catch(e) { sample = null; } }
+  if (!db) { $("v-pleins").innerHTML = `<div class="empty">Impossible de joindre la base de données. Vérifie ta connexion et recharge la page.</div>`; $("subtitle").textContent = ""; return; }
+  if (!mcp) setSync("bad", "Mise à jour du vault indisponible ici.");
+  watch("fills", docs => { S.fills = docs.filter(x => ok(x) && typeof x.date === "string" && num(x.odo) != null).map(x => ({ ...x, odo: num(x.odo), litres: num(x.litres) || 0, chf: num(x.chf) || 0 })); });
+  watch("tasks", docs => { S.tasks = docs.filter(ok); });
+  watch("history", docs => { S.hist = docs.filter(ok); });
+  watch("vehicles", docs => { S.veh = {}; docs.forEach(x => { S.veh[x.id] = x; }); });
+  db.doc("config/estimation").onSnapshot(sn => { S.est = sn.exists ? sn.data() : null; S.loaded.est = true; render(); maybeSnapshot(); }, () => { S.loaded.est = true; });
+  watch("months", docs => { S.snaps = {}; docs.forEach(x => { S.snaps[x.id] = x; }); });
+  watch("prices", docs => { S.prices = docs.filter(x => ok(x) && typeof x.date === "string" && num(x.g)); });
+  watch("legs", docs => { S.legs = docs.filter(x => ok(x) && typeof x.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x.date) && num(x.km) != null && (x.cat === "v" || x.cat === "q")).map(x => ({ ...x, km: num(x.km) })); });
+  watch("bike", docs => { S.bike = docs.filter(x => ok(x) && typeof x.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x.date)); });
+  db.doc("config/velo").onSnapshot(sn => { S.velo = sn.exists ? sn.data() : null; render(); }, () => {});
+  setTimeout(() => fetchPrices(false), 2500);
+  db.doc("config/sync").onSnapshot(sn => { S.cfg = sn.exists ? sn.data() : null;
+    if (S.cfg && S.cfg.at && !syncing && !$("sync").classList.contains("bad")) { const d = new Date(S.cfg.at); setSync("ok", `Vault à jour · ${ddmmyy(S.cfg.at.slice(0,10))} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`); } }, () => {});
+}
+const start = location.hash.slice(1); if (VIEWS.includes(start)) setView(start);
+render();
+let tries = 0;
+(function wait(){ if (window.claude && typeof window.claude.use === "function") return boot();
+  if (++tries < 60) return setTimeout(wait, 200);
+  $("v-pleins").innerHTML = `<div class="empty">Impossible de joindre la base de données. Vérifie ta connexion et recharge la page.</div>`; $("subtitle").textContent = ""; })();
+}
+</script>
+</body>
+</html>
