@@ -252,8 +252,9 @@ html .ma-msg{color:var(--err)}
  .rank-stage{animation:rank-reveal .52s var(--ease)}
  .large .core img{animation:breathe 6s ease-in-out infinite}
  .large .rays{animation:solar 28s linear infinite;transform-origin:center}
- .crest .gleam{animation:glint 3.4s ease infinite;transform-origin:90px 28px}
- .crest .ember{animation:flare 1.4s ease-in-out infinite alternate;transform-origin:12px 86px}
+ /* Les reflets animés restent sur les grands emblèmes : sur les petits (cartes, lignes, jours), ils forçaient le téléphone à redessiner sans arrêt. */
+ :is(.crest.large,.ladder-link .crest) .gleam{animation:glint 3.4s ease infinite;transform-origin:90px 28px}
+ :is(.crest.large,.ladder-link .crest) .ember{animation:flare 1.4s ease-in-out infinite alternate;transform-origin:12px 86px}
  .ladder-link .meter span{animation:rank-fill .9s var(--ease);transform-origin:left}
 }
 @keyframes rank-fill{from{transform:scaleX(0)}}
@@ -266,3 +267,7 @@ html .ma-msg{color:var(--err)}
 .hero>.stamp{width:78px;bottom:5px}
 .pwt:has(.stamp) .st{top:2px;right:2px;max-width:54%;padding:3px;font-size:10px}
 @media(max-width:365px){.ladder-link{padding:8px;gap:7px}.ladder-link small{font-size:12px}.ladder-link strong{font-size:14px}}
+
+/* Fluidité : les cartes hors de l'écran ne sont pas dessinées tant qu'on n'y arrive pas. */
+.grid>.gcard{content-visibility:auto;contain-intrinsic-size:auto 230px}
+.crest:not(.large,.big) .gleam{opacity:.6}

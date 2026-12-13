@@ -334,7 +334,7 @@ html{scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <style>#sync,#syncBtn{display:none!important}</style>
-<link rel="stylesheet" href="olympe.css?v=rangs2">
+<link rel="stylesheet" href="olympe.css?v=fluide1">
 </head>
 <body>
 <div class="app">
@@ -427,8 +427,12 @@ html{scroll-behavior:smooth}
 window.addEventListener("error", event => {
   const img=event.target;
   if(!(img instanceof HTMLImageElement))return;
-  const match=/^(portraits|avatars)\/([a-z0-9_-]+)\.webp$/.exec(img.getAttribute("src") || "");
+  const match=/^(thumbs|portraits|avatars)\/([a-z0-9_-]+)\.webp$/.exec(img.getAttribute("src") || "");
   if(!match)return;
+  if(match[1]==="thumbs"){
+    img.src="portraits/"+match[2]+".webp";
+    return;
+  }
   if(match[1]==="portraits"){
     img.src="avatars/"+match[2]+".webp";
     return;
@@ -608,7 +612,7 @@ function startPlan(slot){
 }
 function refreshPlan(){
   if(document.hidden || !S.loaded || anchor || DAYS[0].date===today() || stack.length)return;
-  calendar(today());UI.exp=null;render();
+  calendar(today());UI.exp=null;UI.day=null;render();
 }
 document.addEventListener("visibilitychange",refreshPlan);
 setInterval(refreshPlan,60000);
@@ -625,15 +629,18 @@ const AVF = { aph:"aphrodite", hera:"hera", metis:"metis", metis3:"metis", ares:
   dione:"dione", venus:"venus", artemis:"artemis", uranos:"uranos", hyperion:"hyperion", helios:"helios", kronos:"kronos", gaia:"gaia", atlas:"atlas", iris:"iris" };
 for (const k in LIB) if (!AVF[k]) AVF[k] = k;
 const AVT = { b50:"50", b500:"500", max:"MAX" };
-const avImg = w => AVF[w] ? `<img src="portraits/${AVF[w]}.webp" alt="" loading="lazy">` : `<span class="avt">${esc(AVT[w] || (G[w] ? G[w].n.slice(0,2) : "?"))}</span>`;
+const avImg = (w, sz) => AVF[w] ? `<img src="${sz === "s" ? "thumbs" : "portraits"}/${AVF[w]}.webp" alt="" loading="lazy">` : `<span class="avt">${esc(AVT[w] || (G[w] ? G[w].n.slice(0,2) : "?"))}</span>`;
 const pantheon = Object.keys(AVF).filter(k => k !== "metis3").sort((a,b) => G[a].n.localeCompare(G[b].n, "fr"));
-const av = (w, extra) => matchesRank(w) ? `<span class="av marked ${extra||""}">${stamp(w)}${extra==="done"?'<span class="ok">✓</span>':""}</span>` : `<span class="av ${extra || ""}">${avImg(w)}${extra && extra.includes("done") ? `<span class="ok">${icon("check","ic")}</span>` : ""}</span>`;
+const av = (w, extra) => matchesRank(w) ? `<span class="av marked ${extra||""}">${stamp(w)}${extra==="done"?'<span class="ok">✓</span>':""}</span>` : `<span class="av ${extra || ""}">${avImg(w, "s")}${extra && extra.includes("done") ? `<span class="ok">${icon("check","ic")}</span>` : ""}</span>`;
 /* ---------- state ---------- */
 const S = { logs: [], loaded: false, cfg: null, coach: null, view: "accueil", votes: {}, prof: null };
 let db = null, mcp = null;
 const realLogs = () => S.logs.filter(l => !l.skip);
-const logFor = slotId => S.logs.find(l => l.plan === slotId);
-function best(w, mode){ return S.logs.filter(l => l.wod === w && l.star && !l.skip && l.sec && ((l.mode === "2x2") === (mode === "2x2"))).sort((a,b) => a.sec - b.sec)[0] || null; }
+let PLAN = new Map(), BEST = new Map();
+function indexLogs(){ PLAN = new Map(); for (const l of S.logs) if (l.plan && !PLAN.has(l.plan)) PLAN.set(l.plan, l); BEST = new Map(); }
+const logFor = slotId => PLAN.get(slotId);
+function best(w, mode){ const key = w + (mode === "2x2" ? "|2" : "|s"); if (!BEST.has(key)) BEST.set(key, best0(w, mode)); return BEST.get(key); }
+function best0(w, mode){ return S.logs.filter(l => l.wod === w && l.star && !l.skip && l.sec && ((l.mode === "2x2") === (mode === "2x2"))).sort((a,b) => a.sec - b.sec)[0] || null; }
 function medal(w, sec, star, mode){
   const g = G[w]; if (!g || !star || !sec || mode === "2x2") return null;
   if (g.pb == null) return "or"; if (sec < g.pb) return "or"; if (sec <= g.pb * 1.1) return "argent"; if (g.gh != null && sec < g.gh) return "bronze"; return null;
@@ -733,7 +740,7 @@ const profPseudo = () => (S.prof && S.prof.pseudo) || "";
 function pAvatar(L, size){
   const key = S.prof?.avatar;
   if(!key || matchesRank(key))return crest(L,subOf(L).g,"big");
-  const inner = avImg(key);
+  const inner = avImg(key, "s");
   return `<span class="pav ${size || ""}${L ? "" : " l0"}"><span class="pin">${inner}</span><b class="pl">${L}</b></span>`; }
 function profileCard(st){ const L = st.lv.L, x = subOf(L), ed = UI.pEdit;
   return `<div class="card prof"><button class="portrait-edit" ${ed ? "disabled" : ""} data-avatar-edit aria-label="Choisir mon avatar">${pAvatar(L, "big")}<span>Changer</span></button><div class="pt">
@@ -746,8 +753,14 @@ function render(){
   $("lvChip").innerHTML = `<span><i>Niveau ${st.lv.L}</i>${esc(fmtN(st.total))} pts</span>${crest(st.lv.L,subOf(st.lv.L).g||S.prof?.avatar,"mini")}`;
   $("lvChip").setAttribute("aria-label", `Niveau ${st.lv.L}, ${fmtN(st.total)} points`);
   if (!$("sync").classList.contains("ok") && !$("sync").classList.contains("bad") && !$("sync").classList.contains("busy")) $("syncTxt").textContent = `Semaine ${w} sur 15${PHASE(w) ? " · " + PHASE(w) : ""}`;
-  renderAccueil(st); renderGods(); renderProgramme(); if (!(UI.pEdit && document.activeElement && document.activeElement.closest && document.activeElement.closest("#v-progres"))) renderProgres(st);
+  // Seul l'écran visible est dessiné : les autres le sont quand on y va (setView0 appelle render).
+  if (S.view === "gods") renderGods();
+  else if (S.view === "programme") renderProgramme();
+  else if (S.view === "progres") { if (!(UI.pEdit && document.activeElement && document.activeElement.closest && document.activeElement.closest("#v-progres"))) renderProgres(st); }
+  else renderAccueil(st);
 }
+let rq = 0;
+const queueRender = () => { if (!rq) rq = requestAnimationFrame(() => { rq = 0; render(); }); };
 const refLine = w => w === "max" ? "5 min par test · 7 tests" : [G[w].pb != null ? "PB ★ " + fmt(G[w].pb) : "PB à conquérir", G[w].gh != null ? "Ghost " + fmt(G[w].gh) : null].filter(Boolean).join(" · ");
 function nextDay(){
   return DAYS.find(d => d.wods.some(w => !logFor(d.date + "|" + w))) || null;
@@ -799,8 +812,8 @@ function renderAccueil(st){
   const days = Array.from({length:7}, (_, i) => { const ds = addDays(mon, i), dd = DAYS.find(x => x.date === ds);
     if (!dd) return `<div class="day${ds === t ? " td" : ""}">${WDL[dObj(ds).getDay()].slice(0,2)}<span class="av none"></span>${dObj(ds).getDate()}</div>`;
     const sts = dd.wods.map(x => slotState({ id: ds+"|"+x, date: ds })), done = sts.every(x => x === "done"), miss = sts.some(x => x === "miss");
-    return `<button class="day${ds === t ? " td" : ""}${UI.exp === "d:" + ds ? " sel" : ""}" data-exp="d:${ds}" aria-expanded="${UI.exp === "d:" + ds}" aria-label="${esc(WD[dObj(ds).getDay()] + " " + ddmm(ds) + " : " + dd.wods.map(wodName).join(" + ") + (done ? ", fait" : miss ? ", à noter" : ""))}">${WDL[dObj(ds).getDay()].slice(0,2)}${av(dd.wods.find(x=>!logFor(ds+"|"+x))||dd.wods[0], done ? "done" : miss ? "miss" : "")}${dObj(ds).getDate()}</button>`; }).join("");
-  const selDay = UI.exp && UI.exp.startsWith("d:") ? DAYS.find(x => x.date === UI.exp.slice(2)) : null;
+    return `<button class="day${ds === t ? " td" : ""}${UI.day === ds ? " sel" : ""}" data-day="${ds}" aria-expanded="${UI.day === ds}" aria-label="${esc(WD[dObj(ds).getDay()] + " " + ddmm(ds) + " : " + dd.wods.map(wodName).join(" + ") + (done ? ", fait" : miss ? ", à noter" : ""))}">${WDL[dObj(ds).getDay()].slice(0,2)}${av(dd.wods.find(x=>!logFor(ds+"|"+x))||dd.wods[0], done ? "done" : miss ? "miss" : "")}${dObj(ds).getDate()}</button>`; }).join("");
+  const selDay = UI.day ? DAYS.find(x => x.date === UI.day) : null;
   const dayPanel = selDay ? `<div class="card" style="padding:2px 16px">${selDay.wods.map(x => { const id = selDay.date + "|" + x, l = logFor(id), stt = slotState({ id, date: selDay.date });
     return rowX(x, "x:" + id, `${esc(WD[dObj(selDay.date).getDay()] + " " + ddmm(selDay.date))} · ${stt === "done" ? "fait" : stt === "miss" ? "à noter" : stt === "skip" ? "pas faite" : esc(refLine(x))}`, stt === "done" ? "done" : "", l && l.sec ? esc(fmt(l.sec)) : "", id); }).join("")}</div>` : "";
   const miss = SLOTS.filter(s => slotState(s) === "miss");
@@ -830,9 +843,17 @@ function renderAccueil(st){
   <p class="warn">Douleur à la poitrine pendant l'effort → stop et 144.</p>`;
 }
 /* one row whose name toggles the exercises right below it */
+function toggleRow(row){
+  const k = row.dataset.exp; UI.exp = UI.exp === k ? null : k;
+  document.querySelectorAll(".row.open").forEach(r => { r.classList.remove("open"); r.setAttribute("aria-expanded", "false"); r.querySelector(".chev")?.classList.remove("up");
+    const n = r.nextElementSibling; if (n && n.classList.contains("xp")) n.remove(); });
+  if (UI.exp !== k) return;
+  row.classList.add("open"); row.setAttribute("aria-expanded", "true"); row.querySelector(".chev")?.classList.add("up");
+  row.insertAdjacentHTML("afterend", exPanel(row.dataset.rw, row.dataset.rs || null));
+}
 function rowX(w, uid, sub, avc, right, slot){
   const open = UI.exp === uid;
-  return `<div class="row${open ? " open" : ""}" data-exp="${esc(uid)}" role="button" tabindex="0" aria-expanded="${open}">${av(w, avc)}
+  return `<div class="row${open ? " open" : ""}" data-exp="${esc(uid)}" data-rw="${esc(w)}"${slot ? ` data-rs="${esc(slot)}"` : ""} role="button" tabindex="0" aria-expanded="${open}">${av(w, avc)}
     <div class="t"><div class="h">${esc(wodName(w))} ${w !== "max" && G[w].pull ? '<span class="badge e">facile</span>' : ""}</div><div class="d">${sub}</div></div>
     <div class="amt">${right || ""}</div><span class="chev${open ? " up" : ""}">${icon("chev","ic s")}</span></div>${open ? exPanel(w, slot) : ""}`;
 }
@@ -980,7 +1001,7 @@ function crest(L, key, size="") {
   const crown=ri===3 || ri===6 ? `<path d="M41 19L36 6L49 12L60 1L71 12L84 6L79 19Q60 12 41 19Z" stroke="#6e471f"/><path fill="#925c26" d="M56 10L60 5L64 10L60 14Z"/>` : '';
   const rays=ri===6? Array.from({length:24},(_,i)=>`<path transform="rotate(${15*i} 60 60)" d="M58 14L60 0L62 14Z"/>`).join(""):'';
   return `<span class="crest tier-${ri} ${size}" style="--metal:${metals[ri]}" role="img" aria-label="${esc(subName(subOf(L)))} · niveau ${L}">
-    <span class="core">${avImg(key||g||"aph")}</span>
+    <span class="core">${avImg(key||g||"aph", size === "large" ? "" : "s")}</span>
     <svg viewBox="0 0 120 120" fill="currentColor" aria-hidden="true">
     <g class="rays">${rays}</g>
     <g stroke="currentColor" fill="none"><circle cx="60" cy="60" r="41.5" stroke-width="2"/><circle cx="60" cy="60" r="45" stroke-dasharray="2 3.89"/></g>
@@ -1055,7 +1076,7 @@ function selectHero(key){
       <div>${flames(g,1)} ${esc(g.cat)}${g.f ? " · "+esc(LVL[g.f]) : ""}</div>
     </div>
     <div class="choose">
-      <div class="lineup">${[-2,-1,0,1,2].map(offset=>`<button class="face" data-portrait="${at(offset)}" aria-label="${esc(G[at(offset)].n)}" aria-pressed="${offset===0}">${avImg(at(offset))}</button>`).join("")}</div>
+      <div class="lineup">${[-2,-1,0,1,2].map(offset=>`<button class="face" data-portrait="${at(offset)}" aria-label="${esc(G[at(offset)].n)}" aria-pressed="${offset===0}">${avImg(at(offset), "s")}</button>`).join("")}</div>
       <button class="btn gold block" data-pick="${key}" ${chosen?"disabled":""}>${chosen?"Avatar équipé":"Équiper "+esc(name)}</button><p role="alert"></p>
     </div>`;
   if(!picker.open)picker.showModal();
@@ -1172,7 +1193,7 @@ function vt(f, dir){ if (!document.startViewTransition || RM()) return f(); docu
 const VIEWS = ["accueil","programme","gods","progres"];
 function setView(v){ const from = VIEWS.indexOf(S.view), to = VIEWS.indexOf(v); return vt(() => setView0(v), from < 0 || from === to ? "fade" : to > from ? "left" : "right"); }
 function setView0(v){
-  S.view = v; UI.exp = null; UI.open = null; render(); for (const n of VIEWS) $("v-"+n).hidden = n !== v; animIn($("v-" + v));
+  S.view = v; UI.exp = null; UI.day = null; UI.open = null; render(); for (const n of VIEWS) $("v-"+n).hidden = n !== v; animIn($("v-" + v));
   document.querySelectorAll(".nav button").forEach(b => b.setAttribute("aria-current", String(b.dataset.view === v)));
   try { history.replaceState(null, "", "#" + v); } catch(e) {}
   window.scrollTo({ top: 0, behavior: "instant" });
@@ -1220,8 +1241,10 @@ document.addEventListener("click", async e => {
     return wod === "max" ? openMax({ slot: s.dataset.slot, date, logId: l && l.id }) : openWod(wod, { slot: s.dataset.slot, date, logId: l && l.id }); }
   const st = e.target.closest("[data-start]"); if (st) return openWod(st.dataset.start, {});
   const md = e.target.closest("[data-mode]"); if (md) { const [w, m] = md.dataset.mode.split("|"); UI.mode[w] = m; return render(); }
-  const ex = e.target.closest("[data-exp]"); if (ex && !e.target.closest("a")) { const k = ex.dataset.exp; UI.exp = UI.exp === k ? null : k; const y = ex.getBoundingClientRect().top; render();
-    const again = document.querySelector(`[data-exp="${CSS.escape(k)}"]`); if (again) window.scrollBy(0, again.getBoundingClientRect().top - y); return; }
+  const dy = e.target.closest("[data-day]"); if (dy) { UI.day = UI.day === dy.dataset.day ? null : dy.dataset.day; UI.exp = null; return renderAccueil(stats()); }
+  const ex = e.target.closest("[data-exp]"); if (ex && !e.target.closest("a")) { const k = ex.dataset.exp, y = ex.getBoundingClientRect().top;
+    if (ex.classList.contains("row") && ex.dataset.rw) toggleRow(ex); else { UI.exp = UI.exp === k ? null : k; render(); }
+    const again = document.querySelector(`[data-exp="${CSS.escape(k)}"]`); if (again) window.scrollBy({ top: again.getBoundingClientRect().top - y, behavior: "instant" }); return; }
   const tg = e.target.closest("[data-toggle]"); if (tg) { const k = tg.dataset.toggle; UI.open = UI.open === k ? null : k; if (S.view === "programme") renderProgramme(); else renderGods(); if (UI.open) { const d = $("gdet"); if (d) d.scrollIntoView({ block: d.offsetHeight > innerHeight - 90 ? "start" : "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } return; }
   const fb = e.target.closest("[data-flame]"); if (fb) { UI.flame = +fb.dataset.flame; UI.open = null; return renderGods(); }
   const pv = e.target.closest("[data-pview]");
@@ -1302,18 +1325,20 @@ function drawWatch(){
   const cur = O.wod, mine = W.wod === cur, e = mine ? elapsed() : 0, g = G[cur] || {};
   $("sh-wod").classList.toggle("running", mine && W.run);
   if (mine && W.run && UI.wtab !== "go") setWTab("go");
-  $("clock").textContent = fmt(e);
-  $("wGo").textContent = mine && W.run ? "Pause" : mine && e > 0 ? "Reprendre" : "Démarrer";
-  $("rounds").textContent = mine && W.rounds ? `Round ${W.rounds} terminé` : (W.wod && !mine && (W.run || W.acc) ? `Chrono en cours sur ${wodName(W.wod)} : il sera remis à 0` : "");
+  setTxt($("clock"), fmt(e));
+  setTxt($("wGo"), mine && W.run ? "Pause" : mine && e > 0 ? "Reprendre" : "Démarrer");
+  setTxt($("rounds"), mine && W.rounds ? `Round ${W.rounds} terminé` : (W.wod && !mine && (W.run || W.acc) ? `Chrono en cours sur ${wodName(W.wod)} : il sera remis à 0` : ""));
   const marks = [g.gh, g.pb].filter(x => x != null), max = Math.max(...marks, e, 60) * 1.08;
   $("raceFill").style.width = Math.min(e / max * 100, 100) + "%";
+  const rk = cur + "|" + max.toFixed(1); if ($("race").dataset.k !== rk) { $("race").dataset.k = rk;
   $("race").querySelectorAll(".mk").forEach(m => m.remove());
   const add = (v, cls, txt) => { if (v == null) return; const m = document.createElement("div"); m.className = "mk " + cls; m.style.left = (v / max * 100) + "%"; const s = document.createElement("span"); s.textContent = txt; m.append(s); $("race").append(m); };
-  if (g.gh != null && g.pb != null && g.gh === g.pb) add(g.pb, "pb", "PB = Ghost " + fmt(g.pb)); else { add(g.gh, "gh", "Ghost " + fmt(g.gh)); add(g.pb, "pb", "PB " + fmt(g.pb)); }
+  if (g.gh != null && g.pb != null && g.gh === g.pb) add(g.pb, "pb", "PB = Ghost " + fmt(g.pb)); else { add(g.gh, "gh", "Ghost " + fmt(g.gh)); add(g.pb, "pb", "PB " + fmt(g.pb)); } }
   $("race").hidden = !marks.length || O.mode === "2x2";
   drawStep(mine, e);
 }
 let lastRd = null;
+const setTxt = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };
 function flashRound(r, n){ const f = $("rndFlash"); if (!f) return; f.innerHTML = `<b>Round ${r}</b><span>sur ${n}</span>`; f.classList.remove("on"); void f.offsetWidth; f.classList.add("on");
   try { navigator.vibrate && navigator.vibrate([80, 60, 80]); } catch(e) {} }
 function drawStep(mine, e){
@@ -1325,15 +1350,18 @@ function drawStep(mine, e){
   if (mine && W.run && cur.rest && cur.dur && since >= cur.dur) { beep(); return tapStep(); }
   const bl = bestSplitLog(O.wod, O.mode, st.length), ref = bl ? bl.splits[i] : null;
   const timeTxt = cur.rest && cur.dur ? fmt(Math.max(0, Math.ceil(cur.dur - since))) : fmt(since);
-  const stepId = O.wod + ":" + i;
+  const stepId = O.wod + ":" + O.mode + ":" + i;
   const changed = b.dataset.stepId !== stepId;
-  b.dataset.stepId = stepId;
-  b.className = "step" + (cur.rest ? " rest" : "") + (changed ? " fresh" : "");
-  b.disabled = !(mine && W.run);
   const nR = st.nR, rd = cur.rd != null ? cur.rd : null;
-  const rh = nR ? `<span class="srnd">Round ${rd + 1} / ${nR}</span><span class="sdots">${Array.from({ length: nR }, (_, j) => `<i class="${j < rd ? "on" : j === rd ? "cur" : ""}"></i>`).join("")}</span>` : "";
+  const sig = [stepId, mine, W.run, mine && e > 0, ref].join("|");
   if (mine && W.run && nR && rd !== lastRd) { if (lastRd != null && rd > lastRd) flashRound(rd + 1, nR); lastRd = rd; }
   if (!(mine && W.run)) lastRd = mine && W.marks.length ? rd : null;
+  // Même étape, même état : seul le temps change, on ne réécrit pas le bouton.
+  if (b.dataset.sig === sig) { setTxt(b.querySelector(".st"), timeTxt); $("wUndo").hidden = !(mine && W.marks.length); return; }
+  b.dataset.sig = sig; b.dataset.stepId = stepId;
+  b.className = "step" + (cur.rest ? " rest" : "") + (changed ? " fresh" : "");
+  b.disabled = !(mine && W.run);
+  const rh = nR ? `<span class="srnd">Round ${rd + 1} / ${nR}</span><span class="sdots">${Array.from({ length: nR }, (_, j) => `<i class="${j < rd ? "on" : j === rd ? "cur" : ""}"></i>`).join("")}</span>` : "";
   b.innerHTML = rh + `<span class="sk">Étape ${i + 1} / ${st.length}${ref != null ? " · meilleur " + esc(fmt(ref)) : ""}</span><span class="sb">${esc(cur.l)}</span><span class="st">${esc(timeTxt)}</span>`
     + `<span class="sn">${!(mine && W.run) ? (mine && e > 0 ? "En pause" : "Démarre le chrono, puis touche ici à chaque exercice fini") : cur.rest && cur.dur ? "Repos : passe tout seul à la fin, ou touche pour sauter" : nxt ? "Touche quand c'est fini · puis " + esc(nxt.l) : "Dernière étape : touche pour finir le workout"}</span>`;
   b.setAttribute("aria-label", `${nR ? "Round " + (rd + 1) + " sur " + nR + ", " : ""}étape ${i + 1} sur ${st.length} : ${cur.l}. Touche quand c'est fini.`);
@@ -1695,7 +1723,7 @@ async function boot(){
     S.logs = snap.docs.filter(x => x.exists && x.id!=="depart").map(x => ({ id: x.id, ...x.data() })).filter(l => l && typeof l.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(l.date) && (G[l.wod] || l.wod === "max"))
       .map(l => ({ ...l, sec: Number(l.sec) > 0 ? Number(l.sec) : null, star: !!l.star, splits: Array.isArray(l.splits) && l.splits.every(v => typeof v === "number" && v >= 0) ? l.splits : null }));
     const first = !S.loaded, prior=activeLevel;
-    S.loaded = true; render();
+    indexLogs(); S.loaded = true; render();
     if(!first && activeLevel>prior && !RM()){
       document.querySelectorAll("#lvChip .crest,.ladder-link .crest").forEach(el=>el.animate([
         {transform:"scale(.75)"},{transform:"scale(1.18)",filter:"drop-shadow(0 0 9px #e4b75b)"},{transform:"scale(1)"}
@@ -1703,9 +1731,9 @@ async function boot(){
     }
     if (first) animIn($("v-" + S.view)); if ($("sh-wod").classList.contains("open")) renderWodHist(); },
     err => { clearTimeout(timer); S.loaded = true; render(); $("v-accueil").insertAdjacentHTML("afterbegin", `<div class="warnbox">Impossible de lire les séances (${esc(err && err.code || "erreur")}).</div>`); });
-  db.doc("config/profile").onSnapshot(sn => { const d = sn.exists ? sn.data() : null; S.prof = d && typeof d === "object" ? { avatar: pantheon.includes(d.avatar) ? d.avatar : "", name: typeof d.name === "string" ? d.name : "", pseudo: typeof d.pseudo === "string" ? d.pseudo : "" } : null; if (!UI.pEdit) render(); }, () => {});
-  db.collection("votes").onSnapshot(snap => { const v = {}; snap.docs.filter(x => x.exists).forEach(x => { const d = x.data(); if (d && typeof d.v === "number") v[x.id] = d; }); S.votes = v; render(); }, () => {});
-  db.doc("coach/weekly").onSnapshot(sn => { S.coach = sn.exists ? sn.data() : null; render(); }, () => {});
+  db.doc("config/profile").onSnapshot(sn => { const d = sn.exists ? sn.data() : null; S.prof = d && typeof d === "object" ? { avatar: pantheon.includes(d.avatar) ? d.avatar : "", name: typeof d.name === "string" ? d.name : "", pseudo: typeof d.pseudo === "string" ? d.pseudo : "" } : null; if (!UI.pEdit) queueRender(); }, () => {});
+  db.collection("votes").onSnapshot(snap => { const v = {}; snap.docs.filter(x => x.exists).forEach(x => { const d = x.data(); if (d && typeof d.v === "number") v[x.id] = d; }); S.votes = v; queueRender(); }, () => {});
+  db.doc("coach/weekly").onSnapshot(sn => { S.coach = sn.exists ? sn.data() : null; queueRender(); }, () => {});
   db.doc("config/sync").onSnapshot(sn => { S.cfg = sn.exists ? sn.data() : null;
     if (S.cfg && S.cfg.at && !syncing && !$("sync").classList.contains("bad")) { const t = new Date(S.cfg.at); setSync("ok", `Vault à jour · ${ddmm(S.cfg.at.slice(0,10))} ${pad(t.getHours())}:${pad(t.getMinutes())}`); } }, () => {});
 }
