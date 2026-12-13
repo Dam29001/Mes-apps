@@ -353,7 +353,8 @@ details[open]>.body{animation:fxUp .25s cubic-bezier(.2,.7,.2,1)}
   <div class="sect" style="margin-top:4px">Jours de travail</div>
   <div class="chips" id="eDays"></div>
   <div class="fields">
-    <div class="fl full"><label for="ePiqDates">Semaines de piquet (date du samedi)</label><textarea id="ePiqDates" placeholder="12.12.2026, 09.01.2027"></textarea></div>
+    <div class="fl full" id="flPiqDates"><label for="ePiqDates">Semaines de piquet (date du samedi)</label><textarea id="ePiqDates" placeholder="09.01.2027"></textarea></div>
+    <div class="info full" id="piqCalInfo" hidden style="grid-column:1/-1"></div>
     <div class="fl full"><label for="eConges">Jours de congé</label><textarea id="eConges" placeholder="08.12.2026"></textarea></div>
     <div class="fl full"><label for="ePrix">Prix de l'essence CHF/L (vide = dernier plein en Suisse)</label><input id="ePrix" inputmode="decimal"></div>
   </div>
@@ -591,7 +592,9 @@ async function logBike(date){
 const EST_DEF = { kmTravail: 28, jours: [1,2,3,4,5], kmPiquet: 56, piqTrajets: 5, piquet: [], conges: [], prix: null };
 function estCfg(){ const e = { ...EST_DEF, ...(S.est || {}) }; e.jours = Array.isArray(e.jours) ? e.jours.map(Number) : EST_DEF.jours;
   e.piquet = Array.isArray(e.piquet) ? e.piquet.filter(x => typeof x === "string") : []; e.conges = Array.isArray(e.conges) ? e.conges.filter(x => typeof x === "string") : [];
-  e.piqTrajets = num(e.piqTrajets) ?? 5; return e; }
+  e.piqTrajets = num(e.piqTrajets) ?? 5;
+  if (S.piqCal) e.piquet = S.piqCal.weeks.map(m => addDays(m, 5));
+  return e; }
 // Semaine de piquet (date du samedi) : 1 aller-retour le mercredi après-midi + le reste le week-end (samedi et dimanche).
 function piqDays(sat, n){ const w = Math.min(1, n), we = Math.max(n - w, 0); return [[addDays(sat,-3), w], [sat, Math.ceil(we/2)], [addDays(sat,1), Math.floor(we/2)]]; }
 // planned commute km between two dates (both inclusive)
@@ -1583,7 +1586,9 @@ const isoToCh = d => ddmmyy(d);
 document.addEventListener("click", async e => {
   if (e.target.closest("#estSettings,[data-est-settings]")) {
     const c = estCfg(); $("eKm").value = c.kmTravail; $("ePiq").value = c.piqTrajets; $("ePrix").value = c.prix ?? "";
-    $("ePiqDates").value = c.piquet.map(isoToCh).join(", "); $("eConges").value = c.conges.map(isoToCh).join(", ");
+    $("ePiqDates").value = c.piquet.map(isoToCh).join(", ");
+    $("flPiqDates").hidden = !!S.piqCal; $("piqCalInfo").hidden = !S.piqCal;
+    if (S.piqCal) { const nx = S.piqCal.weeks.filter(w => w >= addDays(today(), -6)); $("piqCalInfo").innerHTML = `${icon("sync","ic s")}<span>Piquet lu dans Google Agenda${S.piqCal.at ? " (copie du " + ddmmyy(S.piqCal.at) + ")" : ""} : ${nx.length ? nx.map(w => "semaine du " + ddmm(w)).join(", ") : "aucune semaine à venir"}.</span>`; } $("eConges").value = c.conges.map(isoToCh).join(", ");
     $("eDays").innerHTML = DAYS.map(([n,l]) => `<button class="chip" data-wd="${n}" aria-pressed="${c.jours.includes(n)}">${l}</button>`).join("");
     $("eMsg").textContent = ""; openSheet("sh-est");
   }
@@ -1597,7 +1602,7 @@ $("eSave").addEventListener("click", async () => {
   if (!db) return; const msg = $("eMsg");
   const doc = { kmTravail: num($("eKm").value) ?? 28, piqTrajets: num($("ePiq").value) ?? 5, prix: num($("ePrix").value),
     jours: [...document.querySelectorAll("#eDays [data-wd]")].filter(b => b.getAttribute("aria-pressed") === "true").map(b => +b.dataset.wd),
-    piquet: parseDates($("ePiqDates").value), conges: parseDates($("eConges").value) };
+    piquet: S.piqCal ? ((S.est && S.est.piquet) || []) : parseDates($("ePiqDates").value), conges: parseDates($("eConges").value) };
   try { await db.doc("config/estimation").set(doc); S.est = doc;
     const base = estimateBase(calc()); const cur = today().slice(0,7);
     if (base) { await writeForecast(cur, base, true); await writeForecast(nextYm(cur), base, true); }
@@ -1629,6 +1634,27 @@ function watch(coll, fn){
     err => { clearTimeout(timer); S.loaded[coll] = true; render(); if (coll === "fills") $("v-cockpit").innerHTML = $("v-pleins").innerHTML = `<div class="empty">Impossible de lire les données (${esc(err && err.code || "erreur")}).</div>`; });
 }
 function ok(x){ return x && typeof x === "object"; }
+// Semaines de piquet : lues dans Google Agenda (copie de l'agenda perso faite pour Household).
+// Événements « Piquet … » du lundi au dimanche. Les semaines déjà vues sont gardées dans config/piquets.
+async function loadPiquets(){
+  if (!db || !window.maReadDoc) return;
+  try {
+    const [cal, mine] = await Promise.all([ window.maReadDoc("household", "calendar", "personal"), db.doc("config/piquets").get() ]);
+    const evs = (cal && cal.data && Array.isArray(cal.data.events)) ? cal.data.events : [];
+    const monday = d => { const t = new Date(toUTC(d)), wd = (t.getUTCDay() + 6) % 7; return addDays(d, -wd); };
+    const fresh = evs.filter(e => e && /piquet/i.test(e.summary || "") && e.status !== "cancelled")
+      .map(e => String((e.start && (e.start.date || e.start.dateTime)) || "").slice(0,10)).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).map(monday);
+    const old = mine.exists && Array.isArray(mine.data().weeks) ? mine.data().weeks : [];
+    const from = addDays(today(), -7);
+    const weeks = [...new Set([...old.filter(w => w < from), ...fresh])].sort();
+    const at = cal && cal.updatedAt ? String(cal.updatedAt).slice(0,10) : null;
+    S.piqCal = { weeks, at };
+    if (JSON.stringify(old) !== JSON.stringify(weeks)) await db.doc("config/piquets").set({ weeks, source: "Google Agenda", agendaDu: at });
+    render();
+  } catch (e) {
+    try { const mine = await db.doc("config/piquets").get(); if (mine.exists) { S.piqCal = { weeks: mine.data().weeks || [], at: mine.data().agendaDu || null }; render(); } } catch (_) {}
+  }
+}
 async function boot(){
   render();
   const [d, s, m] = await Promise.all([ claude.use("db"), claude.use("sample").catch(()=>null), claude.use("mcp").catch(()=>null) ]);
@@ -1647,6 +1673,7 @@ async function boot(){
   watch("bike", docs => { S.bike = docs.filter(x => ok(x) && typeof x.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x.date)); });
   db.doc("config/velo").onSnapshot(sn => { S.velo = sn.exists ? sn.data() : null; render(); }, () => {});
   setTimeout(() => fetchPrices(false), 2500);
+  loadPiquets(); document.addEventListener("visibilitychange", () => { if (!document.hidden) loadPiquets(); });
   db.doc("config/sync").onSnapshot(sn => { S.cfg = sn.exists ? sn.data() : null;
     if (S.cfg && S.cfg.at && !syncing && !$("sync").classList.contains("bad")) { const d = new Date(S.cfg.at); setSync("ok", `Vault à jour · ${ddmmyy(S.cfg.at.slice(0,10))} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`); } }, () => {});
 }

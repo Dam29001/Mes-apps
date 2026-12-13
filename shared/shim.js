@@ -203,6 +203,14 @@
     return { text: text };
   }
 
+  // Lecture seule d'un document d'une autre app (ex. l'agenda de Household pour le Carnet). Les règles RLS s'appliquent.
+  window.maReadDoc = async function (app, coll, id) {
+    await getDb();
+    var r = await sb.from("docs").select("data,updated_at").eq("app", app).eq("coll", coll).eq("id", id).maybeSingle();
+    if (r.error) throw err(r.error.code || "unavailable", r.error.message);
+    return r.data ? { data: r.data.data, updatedAt: r.data.updated_at } : null;
+  };
+
   window.claude = {
     use: function (name) {
       if (name === "db") return getDb();
