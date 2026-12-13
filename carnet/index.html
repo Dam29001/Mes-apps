@@ -191,7 +191,7 @@ details[open]>.body{animation:fxUp .25s cubic-bezier(.2,.7,.2,1)}
 </style>
 <style>#sync,#syncBtn{display:none!important}</style>
 <link rel="stylesheet" href="../shared/stack.css">
-<link rel="stylesheet" href="cockpit.css?v=mini1">
+<link rel="stylesheet" href="cockpit.css?v=mini2">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -735,11 +735,11 @@ function updatePeriod(focus) {
     panel.querySelector('.report-body,.focus-report,.meters')?.animate([{opacity:.63,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'});
   }
 }
-function distanceBar(r) {
+function distanceBar(r,withTotal) {
   const total=r.kmQ+r.kmV, q=Math.round(r.kmQ);
   const pct=total>0 ? 100*r.kmQ/total : 0;
   return `<span class="distances"><span class="month-track" aria-hidden="true"><i style="width:${pct}%"></i><i style="width:${total?100-pct:0}%"></i></span>
-    <span class="mileage"><span>Quotidien <b>${km(q)}</b></span><span>Voyages <b>${km(Math.round(total)-q)}</b></span></span></span>`;
+    <span class="mileage"><span>Quotidien <b>${km(q)}</b></span><span>Voyages <b>${km(Math.round(total)-q)}</b></span>${withTotal?`<span class="tot">Total <b>${km(Math.round(total))}</b></span>`:''}</span></span>`;
 }
 function fuelLine(r) {
   const n=r.tickets.length, litres=r.tickets.reduce((s,x)=>s+x.litres,0);
@@ -820,10 +820,13 @@ function renderCockpit(c,t,odo,r) {
     <button class="month-main hero" data-archive aria-haspopup="dialog">
       <span class="hero-cap">${esc(title)}${current?' · depuis le 1er':''} ${icon('chev','ic s')}</span>
       ${ready && r.distance>0 ? `<span class="hero-km">${fmtN(r.distance)}<em>km</em></span>
-      <span class="hero-chf">${chf(r.cost)} d’essence</span>${distanceBar(r)}`
+      <span class="hero-chf">${chf(r.cost)} d’essence</span>${distanceBar(r,true)}`
       : `<span class="no-reading">${!ready?'Chargement…':!c.rows.length && !c.pending.length?'Ajoute un premier plein':'Aucune distance mesurée'}</span>`}
     </button>
-    ${current?'':'<button class="btn txt back-now" data-current>Revenir au mois en cours</button>'}
+    <div class="period home-filters" role="group" aria-label="Période">
+      <button data-current aria-pressed="${current}">Ce mois</button>
+      ${[7,30,60].map(n=>`<button data-period="${n}" aria-pressed="${!selectedMonth && periodDays===n}">${n} jours</button>`).join('')}
+    </div>
     <div class="kpis">
       ${kpi('stats',fmtN(r.average,1),'L/100 km','Conso')}
       ${kpi('stats',fmtN(r.distance?r.cost/r.distance:null,2),'CHF/km','Coût')}
@@ -831,7 +834,8 @@ function renderCockpit(c,t,odo,r) {
     </div>
     <div class="quickbar"><button class="btn fill" data-new-fill>${icon('add','ic s')} Nouveau plein</button><button class="btn ton" data-leg-new="q">${icon('car','ic s')} Trajet</button></div>
     <div class="lines">
-      ${fc?`<button class="line" data-archive aria-haspopup="dialog"><span>Prévision ${esc(fc.label.toLowerCase())}</span><b>≈ ${km(fc.km)}${fc.chf!=null?' · '+fmtN(fc.chf,0)+' CHF':''}</b></button>`:''}
+      ${fc?`<button class="line fc" data-archive aria-haspopup="dialog"><span>Prévision ${esc(fc.label.toLowerCase())}</span><b>≈ ${km(fc.km+cur.kmV)}${fc.chf!=null?' · '+fmtN(fc.chf+cur.costV,0)+' CHF':''}</b>
+        <small>Quotidien ≈ ${km(fc.km)} · Voyages faits ${km(cur.kmV)}</small></button>`:''}
       <button class="line" ${t.id?'data-veh="tipo"':'data-goto="entretien"'}><span>Prochain service</span>
         <b class="${si&&si.left<0?'late':''}">${si?(si.left>=0?'dans ':'dépassé de ')+km(Math.abs(si.left)):'à compléter'}</b>
         ${si?`<i class="prog"><span style="width:${si.pct}%"></span></i>`:''}</button>
