@@ -191,7 +191,7 @@ details[open]>.body{animation:fxUp .25s cubic-bezier(.2,.7,.2,1)}
 </style>
 <style>#sync,#syncBtn{display:none!important}</style>
 <link rel="stylesheet" href="../shared/stack.css">
-<link rel="stylesheet" href="cockpit.css">
+<link rel="stylesheet" href="cockpit.css?v=mensuel2">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -434,20 +434,58 @@ function calc(){
   const burned = rows.reduce((s,r)=> s + (r.km > 0 ? r.chf : 0), 0);
   const costKm = totalKm > 0 ? burned / totalKm : null;
   const paid = f.reduce((s,x)=> s + (x.chf||0), 0);
-  // months: each period's km and cost spread over its days (prorata, like the vault rule)
-  const months = {};
-  const M = m => months[m] ||= { kmQ:0, kmV:0, costQ:0, costV:0, paid:0, split:false };
-  rows.forEach((r,i) => { if (!(r.km > 0)) return;
-    const from = rows[i-1].date, days = Math.max(dayDiff(from, r.date), 1), per = {};
-    for (let k = 1; k <= days; k++) { const m = (dayDiff(from, r.date) <= 0 ? r.date : addDays(from, k)).slice(0,7); per[m] = (per[m] || 0) + 1 / days; }
-    const ms = Object.keys(per); ms.forEach(m => { const o = M(m), w = per[m];
-      o.kmQ += r.kmQ*w; o.kmV += r.kmV*w; o.costQ += r.costQ*w; o.costV += r.costV*w; if (ms.length > 1) o.split = true; }); });
-  f.forEach(x => { M(x.date.slice(0,7)).paid += x.chf || 0; });
+  // Le compteur fixe le total. Les trajets identifiés ont priorité sur le prorata.
+  const months={}, daily=new Map(), pending=[];
+  const emptyDistance=()=>({kmQ:0,kmV:0,costQ:0,costV:0,paid:0,split:false});
+  const M=m=>months[m]??=emptyDistance();
+  function add(date,cat,distance,cost,split=false){
+    if(!distance)return;
+    if(!daily.has(date))daily.set(date,emptyDistance());
+    for(const bucket of [daily.get(date),M(date.slice(0,7))]){
+      bucket["km"+cat]+=distance; bucket["cost"+cat]+=cost;
+      if(split)bucket.split=true;
+    }
+  }
+  const byFill=new Map();
+  for(const leg of S.legs){
+    if(!leg.km || leg.km<0 || leg.date>today())continue;
+    const odo=num(leg.odo);
+    const end=leg.plein ? f.findIndex(x=>x.id===leg.plein) :
+      f.findIndex(x=>odo ? x.odo>=odo : x.date>=leg.date);
+    const prev=end<0?last:f[end-1];
+    const distance=prev && odo ? Math.min(leg.km,Math.max(0,odo-prev.odo)) : leg.km;
+    if(end>0 && leg.date>=prev.date && leg.date<=f[end].date){
+      if(!byFill.has(end))byFill.set(end,[]);
+      byFill.get(end).push({...leg,distance});
+    }else if(end<0 && !leg.plein && (!last || leg.date>=last.date) && distance>0){
+      const cost=legCalc(distance,{rows,conso},leg).chf;
+      pending.push({date:leg.date,cat:leg.cat,distance,cost});
+      add(leg.date,leg.cat.toUpperCase(),distance,cost);
+    }
+  }
+  rows.forEach((r,i)=>{
+    M(r.date.slice(0,7)).paid+=r.chf||0;
+    if(!(r.km>0))return;
+    const from=rows[i-1].date, span=dayDiff(from,r.date), days=Math.max(span,1);
+    const split=span>0 && addDays(from,1).slice(0,7)!==r.date.slice(0,7);
+    for(const cat of ["Q","V"]){
+      let left=r["km"+cat];
+      for(const leg of byFill.get(i)||[]){
+        if(leg.cat.toUpperCase()!==cat)continue;
+        const part=Math.min(left,leg.distance);
+        add(leg.date,cat,part,r.chf*part/r.km);
+        left-=part;
+      }
+      if(left>0)for(let j=1;j<=days;j++){
+        add(span>0?addDays(from,j):r.date,cat,left/days,r.chf*left/r.km/days,split);
+      }
+    }
+  });
   // trips
   const trips = {};
   rows.forEach(r => { if (!r.voyage || !(r.kmV > 0)) return; const t = trips[r.voyage] ||= { km:0, cost:0, l:0, from:r.date, to:r.date, fills:[] };
     t.km += r.kmV; t.cost += r.costV; t.l += r.litres * r.kmV / r.km; t.fills.push(r); if (r.date < t.from) t.from = r.date; if (r.date > t.to) t.to = r.date; });
-  return { rows, first, last, totalKm, conso, costKm, burned, paid, months, trips };
+  return { rows, first, last, totalKm, conso, costKm, burned, paid, months, trips, daily, pending };
 }
 
 /* ---------- prix autour de Gurmels (Petromap, lu via Firecrawl) ---------- */
@@ -568,7 +606,8 @@ function estimateBase(c){
   const autres = Math.max(0, q - w) / n;
   const chfFills = [...S.fills].filter(x => x.devise !== "EUR" && x.prixL).sort((x,y)=> y.date.localeCompare(x.date));
   const prix = num(e.prix) || (chfFills[0] ? num(chfFills[0].prixL) : null);
-  const conso = c.conso; const coutKm = prix && conso ? conso / 100 * prix : c.costKm;
+  const conso=c.conso, costQ=c.rows.reduce((sum,r)=>sum+r.costQ,0);
+  const coutKm=prix && conso ? conso / 100 * prix : q ? costQ/q : null;
   return { e, autres, prix, conso, coutKm, obsDays: n, obsQ: q, obsWork: w, start: a };
 }
 function estimateRange(base, a, b){
@@ -624,21 +663,19 @@ function monthKeys(c) {
   return months;
 }
 function report(c) {
-  const end = today(), months = monthKeys(c);
+  const months = monthKeys(c);
   if (selectedMonth && !months.includes(selectedMonth)) selectedMonth = months[0];
-  const closedMonth = selectedMonth && selectedMonth < months[0];
-  const start = selectedMonth ? selectedMonth+'-01' : addDays(end,1-periodDays);
-  const until = closedMonth ? monthEnd(selectedMonth) : end;
+  return periodReport(c,selectedMonth,months);
+}
+function periodReport(c,month,months) {
+  const end=today(), closedMonth = month && month < end.slice(0,7);
+  const start = month ? month+'-01' : addDays(end,1-periodDays);
+  const until = closedMonth ? monthEnd(month) : end;
   const tickets = c.rows.filter(r => r.date >= start && r.date <= until).reverse();
   const paid = tickets.reduce((a,r)=>a+r.chf,0);
   let kmQ=0, kmV=0, costQ=0, costV=0, previous=null, litres=0, measured=0, fuel=0;
   c.rows.forEach((r,i) => {
     if (r.date > until) return;
-    if (!closedMonth && r.date >= start && r.km > 0) {
-      const days = Math.max(dayDiff(c.rows[i-1].date,r.date),1);
-      const w = Math.min(1,(dayDiff(start,r.date)+1)/days);
-      kmQ += r.kmQ*w; kmV += r.kmV*w; costQ += r.costQ*w; costV += r.costV*w;
-    }
     litres += r.litres;
     if (r.complet === false) return;
     if (r.date >= start && previous !== null && r.odo > previous) {
@@ -648,10 +685,11 @@ function report(c) {
     previous = r.odo;
     litres = 0;
   });
-  // Reuse the Stats allocation, including the part of a later fill covering this month.
-  if (closedMonth && c.months[selectedMonth]) {
-    ({kmQ,kmV,costQ,costV} = c.months[selectedMonth]);
+  for(const [date,item] of c.daily){
+    if(date<start || date>until)continue;
+    kmQ+=item.kmQ;kmV+=item.kmV;costQ+=item.costQ;costV+=item.costV;
   }
+  kmQ=Number(kmQ.toFixed(6));kmV=Number(kmV.toFixed(6));
   return {start,until,months,tickets,paid,kmQ,kmV,costQ,costV,distance:kmQ+kmV,cost:costQ+costV,average:measured ? 100*fuel/measured : null};
 }
 function periodBar(r) {
@@ -670,26 +708,18 @@ function periodBar(r) {
 }
 function showMonths() {
   const c=calc(), months=monthKeys(c);
-  const nx=nextYm(months[0]), base=estimateBase(c);
-  const forecast=base && estimateMonth(base,nx);
-  const usable=forecast && c.totalKm>0 && base.coutKm>0;
-  $('forecastCard').innerHTML=`
-    <div class="month-cap"><b>${monthLabel(nx)}</b><small>Prévision</small></div>
-    ${usable ? `<div class="pair"><span>≈ ${km(forecast.km)}</span><span>≈ ${chf(forecast.chf)}</span></div>
-      <small>Trajets quotidiens, hors voyages</small>` :
-      '<p>Enregistre deux pleins à des kilométrages différents pour obtenir une prévision.</p>'}`;
+  $('forecastCard').innerHTML=forecastPanel(c,periodReport(c,months[0],months));
   const counts = new Map();
   for (const r of c.rows) {
     const m=r.date.slice(0,7);
     counts.set(m,(counts.get(m)||0)+1);
   }
-  const max = Math.max(1,...months.map(m=>{ const x=c.months[m]; return x ? x.kmQ+x.kmV : 0; }));
   $('monthRows').innerHTML=months.map((m,i)=>{
     const o=c.months[m], n=counts.get(m)||0;
     const measured=o && o.kmQ+o.kmV>0;
     return `<button class="month-row" data-month="${m}" aria-pressed="${m===selectedMonth}">
       <span><b>${monthLabel(m)}</b>${i===0?'<small>En cours</small>':''}</span><strong>${measured?km(o.kmQ+o.kmV):'—'}</strong>
-      ${measured?`<span class="month-track"><i style="width:${100*o.kmQ/max}%"></i><i style="width:${100*o.kmV/max}%"></i></span>` : ''}
+      ${measured?distanceBar(o):''}
       <span class="month-costs"><small>${measured?'Essence · '+chf(o.costQ+o.costV):'Aucun trajet mesuré'}</small><small>${n?n+' ticket'+(n>1?'s':'')+' · '+chf(o.paid):'Aucun ticket'}</small></span>
     </button>`;
   }).join('');
@@ -702,36 +732,76 @@ function updatePeriod(focus) {
   const panel=$("v-"+S.view);
   (panel.querySelector(focus+":not(:disabled)") || panel.querySelector(".period [aria-pressed=true]"))?.focus({preventScroll:true});
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    panel.querySelector('.report-body,.month-summary')?.animate([{opacity:.63,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'});
+    panel.querySelector('.report-body,.focus-report,.meters')?.animate([{opacity:.63,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'});
   }
+}
+function distanceBar(r) {
+  const total=r.kmQ+r.kmV, q=Math.round(r.kmQ);
+  const pct=total>0 ? 100*r.kmQ/total : 0;
+  return `<span class="distances"><span class="month-track" aria-hidden="true"><i style="width:${pct}%"></i><i style="width:${total?100-pct:0}%"></i></span>
+    <span class="mileage"><span>Quotidien <b>${km(q)}</b></span><span>Voyages <b>${km(Math.round(total)-q)}</b></span></span></span>`;
+}
+function fuelLine(r) {
+  const n=r.tickets.length, litres=r.tickets.reduce((s,x)=>s+x.litres,0);
+  return `<span class="fuel-line">${n} plein${n>1?'s':''} · ${fmtN(litres,1)} L · ${chf(r.paid)} payés${r.average!=null?' · '+fmtN(r.average,1)+' L/100 km':''}</span>`;
+}
+function remainingDaily(c,base,start,end) {
+  // Ne pas projeter une seconde fois une journée déjà saisie au compteur B.
+  const rest=estimateRange(base,start,end);
+  const known=new Set(c.pending.filter(x=>x.cat==="q" && x.date>=start && x.date<=end).map(x=>x.date));
+  for(const day of known){
+    const planned=estimateRange(base,day,day);
+    rest.km=Math.max(0,rest.km-planned.km);
+    rest.chf=Math.max(0,rest.chf-planned.chf);
+  }
+  return rest;
+}
+function forecastPanel(c,cur) {
+  const ym=cur.start.slice(0,7), nx=nextYm(ym), base=estimateBase(c);
+  const cap='<div class="month-cap"><b>Prévisions</b><small>Quotidien · hors voyages</small></div>';
+  if(!S.loaded.fills)return cap+'<p class="note">Chargement…</p>';
+  if(!base || !c.totalKm) return cap+'<p class="note">Deux relevés du compteur sont nécessaires pour estimer les trajets.</p>';
+  const start=c.last.date<cur.start ? cur.start : addDays(c.last.date,1);
+  const remaining=remainingDaily(c,base,start,monthEnd(ym)), next=estimateMonth(base,nx);
+  const tank=num(S.veh.tipo?.reservoir) || 50;
+  const line=(label,d,cost)=>{
+    const litres=base.conso ? d*base.conso/100 : null;
+    return `<div class="projection"><span>${label}</span><b>${km(d)}</b><b>${base.coutKm?chf(cost):'—'}</b>
+      ${litres!=null?`<small>${fmtN(litres,1)} L · équiv. ${fmtN(litres/tank,2)} plein${litres/tank>=2?'s':''}</small>`:''}</div>`;
+  };
+  return cap+line('Fin '+monthLabel(ym).split(' ')[0],cur.kmQ+remaining.km,cur.costQ+remaining.chf)
+    +line(monthLabel(nx),next.km,next.chf)
+    +`<details class="how"><summary>${base.prix?`Plein de ${fmtN(tank)} L ≈ ${chf(tank*base.prix)} · ${fmtN(base.prix,3)} CHF/L`:'Comment estimer le plein ?'}</summary>
+    Le premier total inclut le quotidien relevé et les trajets estimés jusqu’au ${ddmm(monthEnd(ym))}. Le mois suivant tient compte des jours de travail, des congés, des piquets et de la moyenne des autres trajets quotidiens.
+    ${base.conso?'Consommation moyenne de '+fmtN(base.conso,2)+' L/100 km.':'Deux pleins complets sont nécessaires pour estimer les litres.'}
+    ${base.prix?'Prix défini dans les réglages ou dernier prix payé en CHF.':'Le coût par km sert de référence en attendant un prix au litre en CHF.'}
+    ${num(S.veh.tipo?.reservoir)?'':'Réservoir de 50 L par défaut.'} Les pleins indiquent un volume équivalent, sans déduire le carburant restant.</details>`;
 }
 function homeSummary(c,r) {
   const now=today().slice(0,7), current=selectedMonth===now;
-  const prev=selectedMonth && prevYm(selectedMonth);
-  const past=prev && c.months[prev];
-  const formatMonth=m=>monthLabel(m).replace(/^./,s=>s.toUpperCase());
-  const heading=selectedMonth ? formatMonth(selectedMonth) : periodDays+' derniers jours';
-  const dates=current ? 'Depuis le 1er' : selectedMonth ? 'Mois passé' : ddmm(r.start)+' – '+ddmm(r.until);
+  const cur=current?r:periodReport(c,now,r.months), prev=periodReport(c,prevYm(now),r.months);
   const ready=!!S.loaded.fills;
-  const values=(d,cost)=>`<span class="pair"><span>${fmtN(d)} <em>km</em></span><span>${fmtN(cost,2)} <em>CHF</em></span></span>`;
-  const measured=r.distance>0 && ready;
-  const empty=!ready ? 'Chargement…' : !c.rows.length ? 'Ajoute un premier plein' : 'Aucune distance mesurée sur la période';
-  return `<div class="month-summary" aria-live="polite">
-    <button class="month-main" data-archive aria-haspopup="dialog">
-      <span class="month-cap"><b>${heading}</b><small>${dates} ${icon('chev','ic s')}</small></span>
-      <span class="pair pair-labels"><span>Distance estimée</span><span>Essence des trajets</span></span>
-      ${values(measured?r.distance:null,measured?r.cost:null)}
-      ${!measured ? `<span class="no-reading">${empty}</span>` : ''}
-    </button>
-    <button class="month-previous" data-archive aria-haspopup="dialog">
-      <span class="month-cap"><b>${prev?formatMonth(prev):'Historique mensuel'}</b><small>Tous les mois ${icon('chev','ic s')}</small></span>
-      ${prev ? (past && past.kmQ+past.kmV>0 ? values(past.kmQ+past.kmV,past.costQ+past.costV) : '<span class="no-reading">'+(ready?'Aucune distance mesurée':'Chargement…')+'</span>') : ''}
-    </button>
-  </div>
+  function summary(x,main) {
+    const title=monthLabel(x.start.slice(0,7)).replace(/^./,s=>s.toUpperCase());
+    const label=main?'Depuis le 1er': 'Tous les mois';
+    return `<button class="${main?'month-main':'month-previous'}" data-archive aria-haspopup="dialog">
+      <span class="month-cap"><b>${title}</b><small>${label} ${icon('chev','ic s')}</small></span>
+      ${ready && x.distance>0?`
+      ${main?'<span class="pair pair-labels"><span>Distance estimée</span><span>Essence des trajets</span></span>':''}
+      <span class="pair"><span>${fmtN(x.distance)} <em>km</em></span><span>${fmtN(x.cost,2)} <em>CHF</em></span></span>
+      ${distanceBar(x)}`:`<span class="no-reading">${!ready?'Chargement…':!c.rows.length && !c.pending.length?'Ajoute un premier plein':'Aucune distance mesurée'}</span>`}
+      ${ready && (x.distance || x.tickets.length)?fuelLine(x):''}
+      ${main && c.last?`<span class="reading-date">Dernier plein le ${ddmm(c.last.date)}${c.pending.length?" · trajets suivants inclus":""}</span>`:''}
+    </button>`;
+  }
+  return `<div class="month-summary">${summary(cur,true)}${summary(prev,false)}</div>
+  <section class="forecast">${forecastPanel(c,cur)}</section>
   <div class="period home-filters" role="group" aria-label="Période">
     <button data-current aria-pressed="${current}">Ce mois</button>
     ${[7,30,60].map(n=>`<button data-period="${n}" aria-pressed="${!selectedMonth && periodDays===n}">${n} jours</button>`).join('')}
-  </div>`;
+  </div>
+  ${current?'':`<div class="focus-report" aria-live="polite"><div class="month-cap"><b>${selectedMonth?monthLabel(selectedMonth):ddmm(r.start)+' – '+ddmm(r.until)}</b><small>${km(r.distance)} · ${chf(r.cost)}</small></div>
+    ${r.distance?distanceBar(r):'<span class="no-reading">Aucune distance mesurée</span>'}${fuelLine(r)}</div>`}`;
 }
 function renderCockpit(c,t,odo,r) {
   const {distance, paid, average} = r;
@@ -761,12 +831,12 @@ function renderCockpit(c,t,odo,r) {
     <div class="shortcut"><h2>Pleins de la période</h2><button data-goto="pleins">Détails</button></div>
     ${list || '<div class="empty">'+(S.loaded.fills?'Aucun ticket sur cette période.':'Chargement…')+'</div>'}
     <div class="shortcut"><h2>Bilan</h2><button data-goto="stats">Statistiques</button></div>
-    <p class="note">La distance et le coût d’essence sont répartis par jour entre les relevés du compteur. Chaque ticket est compté à la date du plein. La consommation inclut les appoints entre deux pleins complets.</p>`;
+    <p class="note">Les trajets datés sont affectés au jour saisi. Le reste est réparti entre les relevés. Après le dernier plein, les trajets saisis sont inclus avec un coût estimé. Chaque ticket est compté à la date du plein. La consommation inclut les appoints entre deux pleins complets.</p>`;
 }
 function renderPleins(c, t, odo, r){
   const el = $("v-pleins");
   if (!S.loaded.fills) { el.innerHTML = `<div class="empty" id="loadMsg">Chargement des pleins…</div>`; return; }
-  if (!c.rows.length) { el.innerHTML = `<div class="empty">Aucun plein pour l’instant. Touche « Nouveau plein » pour ajouter ton premier ticket.</div>`; return; }
+  if (!c.rows.length && !c.pending.length) { el.innerHTML = `<div class="empty">Aucun plein pour l’instant. Touche « Nouveau plein » pour ajouter ton premier ticket.</div>`; return; }
   const auto = c.conso ? Math.round((num(t.reservoir)||50) * 100 / c.conso) : null;
   const si = serviceInfo(t, odo);
   const archive = selectedMonth && selectedMonth < today().slice(0,7);
@@ -780,20 +850,22 @@ function renderPleins(c, t, odo, r){
   const totalKm = Math.round(r.distance), dailyKm = Math.round(r.kmQ);
   const totalCents = Math.round(r.cost*100), dailyCents = Math.round(r.costQ*100);
   const part = (label,d,cost,travel) => `<div class="card f"><div class="lbl">${label}</div><div class="big ${travel?'voyn':''}">${km(d)}</div><div class="sub">${chf(cost/100)}</div></div>`;
-  el.innerHTML = `${periodBar(r)}
+  el.innerHTML = `
   <div class="report-body" aria-live="polite">
+    <div class="now-label">${selectedMonth?monthLabel(selectedMonth):periodDays+" derniers jours"}</div>
     <div class="totals"><div><small>Distance estimée</small><strong>${fmtN(totalKm)} <em>km</em></strong></div>
     <div><small>Coût des trajets</small><strong>${fmtN(r.cost,2)} <em>CHF</em></strong></div></div>
     <div class="split-track" aria-hidden="true"><i style="width:${r.distance?100*r.kmQ/r.distance:0}%"></i><i style="width:${r.distance?100*r.kmV/r.distance:0}%"></i></div>
     <div class="duo">${part("Quotidien",dailyKm,dailyCents,false)}${part("Voyages",totalKm-dailyKm,totalCents-dailyCents,true)}</div>
-    <div class="paid-line"><span>${r.distance ? fmtN(r.cost/r.distance,2)+' CHF/km' : 'Coût au km indisponible'}</span><span>Tickets payés <b>${chf(r.paid)}</b></span></div>
+    ${fuelLine(r)}
+    <div class="paid-line"><span>${r.distance ? fmtN(r.cost/r.distance,2)+' CHF/km' : 'Coût au km indisponible'}</span></div>
     ${!r.distance ? '<p class="note">Aucune distance mesurable sur cette période. Deux relevés du compteur sont nécessaires.</p>' : ''}
-    <details class="how"><summary>Comment lire le bilan ?</summary>Les kilomètres et le coût des trajets sont répartis par jour entre deux relevés du compteur. Chaque ticket est compté en entier à la date du plein. Dernier relevé du carnet le ${ddmmyy(c.last.date)}.</details>
+    <details class="how"><summary>Comment lire le bilan ?</summary>Les trajets datés sont affectés au jour saisi. Les kilomètres restants et leur coût sont répartis entre les relevés. Chaque ticket est compté en entier à la date du plein. ${c.last?"Dernier plein le "+ddmmyy(c.last.date)+".":""}</details>
   </div>
+  <section class="forecast">${forecastPanel(c,periodReport(c,today().slice(0,7),r.months))}</section>
+  ${periodBar(r)}
   ${archive ? '' : `<div class="now-block"><div class="now-label">Aujourd’hui${auto ? `<span>Autonomie estimée · ${km(auto)}</span>` : ''}</div>
   ${(() => { const L = latestPrice(); return L ? `<div class="card o row" data-goto="stats" role="button" tabindex="0" style="border-bottom:1px solid var(--line)">${icon("fuel")}<div class="t"><div class="h">Essence à proximité · <b>${esc(fmtN(num(L.avg) || num(L.g),3))} CHF/L</b></div><div class="d">Gurmels ${esc(fmtN(num(L.g),3))} · économies ${esc(fmtN(savings(c).reduce((a,x)=>a+(x.eco||0),0),2))} CHF</div></div>${icon("chev","ic s")}</div>` : ""; })()}
-  ${(() => { const b = estimateBase(c); if (!b) return ""; const nx = nextYm(today().slice(0,7)); const n = estimateMonth(b, nx);
-    return `<div class="card o row" data-goto="stats" role="button" tabindex="0" style="border-bottom:1px solid var(--line)">${icon("chart")}<div class="t"><div class="h">Prévu en ${esc(monthName(nx))} · ≈ <b>${esc(chf(n.chf))}</b></div><div class="d">trajets quotidiens · ${esc(km(n.km))}</div></div>${icon("chev")}</div>`; })()}
   ${si ? `<div class="card o row" data-veh="tipo" role="button" tabindex="0" style="border-bottom:1px solid var(--line)">${icon("wrench")}<div class="t"><div class="h">Service ${si.left >= 0 ? "dans <b>" + esc(km(si.left)) + "</b>" : "<b>dépassé de " + esc(km(-si.left)) + "</b>"}</div><div class="d">à ${esc(km(si.target))}</div></div>${icon("chev")}</div>` : ""}
 
 
@@ -827,10 +899,10 @@ function renderStats(c, t){
   if (!S.loaded.fills) { el.innerHTML = `<div class="empty">Chargement…</div>`; return; }
   const ms = Object.keys(c.months).sort().reverse();
   if (!ms.length) { el.innerHTML = `<div class="empty">Les statistiques apparaissent après deux pleins.</div>`; return; }
-  const maxKm = Math.max(...ms.map(m => c.months[m].kmQ + c.months[m].kmV), 1);
+
   const bars = ms.map(m => { const o = c.months[m]; const tot = o.kmQ + o.kmV;
     return `<div class="barrow"><div class="top2"><span>${esc(monthName(m))}</span><span>${esc(km(tot))} · ${esc(chf(o.costQ+o.costV))}</span></div>
-      <div class="hbar" style="width:${Math.max(tot/maxKm*100,2)}%"><span style="width:${tot? o.kmQ/tot*100 : 0}%;background:var(--primary)"></span><span style="width:${tot? o.kmV/tot*100 : 0}%;background:var(--voy)"></span></div></div>`; }).join("");
+      ${distanceBar(o)}</div>`; }).join("");
   const table = `<div class="scroll"><table><thead><tr><th>Mois</th><th>Quotidien</th><th>Voyages</th><th>Essence</th><th>Tickets</th></tr></thead><tbody>${
     ms.map(m => { const o = c.months[m]; return `<tr><td>${esc(monthName(m))}</td><td>${esc(km(o.kmQ))}<br><small>${esc(chf(o.costQ))}</small></td><td>${esc(km(o.kmV))}<br><small>${esc(chf(o.costV))}</small></td><td>${esc(fmtN(o.costQ+o.costV,2))}</td><td>${esc(fmtN(o.paid,2))}</td></tr>`; }).join("")}</tbody></table></div>`;
   const pts = c.rows.filter(r => r.conso).slice(-8);
@@ -847,7 +919,7 @@ function renderStats(c, t){
   ${priceCard(c)}
   ${bikeCardHtml(c, true)}
   <div class="card o"><div class="lbl">Détail</div>${table}</div>
-  <div class="card o"><div class="lbl">Depuis le ${esc(ddmmyy(c.first.date))}</div>
+  <div class="card o"><div class="lbl">${c.first?"Depuis le "+esc(ddmmyy(c.first.date)):"En attente du premier plein"}</div>
     <div class="kv"><span>Km parcourus</span><span>${esc(km(c.totalKm))}</span></div>
     <div class="kv"><span>Conso moyenne</span><span>${esc(c.conso ? fmtN(c.conso,2) + " L/100" : "—")}</span></div>
     <div class="kv"><span>Coût au km réel<br><small>essence roulée ÷ km</small></span><span>${esc(c.costKm ? fmtN(c.costKm,2) + " CHF" : "—")}</span></div>
@@ -861,7 +933,7 @@ function budgetHtml(c){
   const cur = today().slice(0,7), nx = nextYm(cur);
   const m = c.months[cur] || { kmQ:0, costQ:0 };
   const start = c.last.date >= cur + "-01" ? addDays(c.last.date, 1) : cur + "-01";
-  const rest = estimateRange(base, start, monthEnd(cur));
+  const rest = remainingDaily(c, base, start, monthEnd(cur));
   const finQ = m.costQ + rest.chf;
   const partial = c.first.date.slice(0,7) === cur, from = partial ? c.first.date : cur + "-01", nDays = dayDiff(from, monthEnd(cur)) + 1;
   const n = estimateMonth(base, nx);
@@ -954,7 +1026,9 @@ document.addEventListener("click", e => {
   if (month) {
     selectedMonth=month.dataset.month;
     $("monthsDialog").close();
-    return updatePeriod(S.view==="cockpit" ? ".month-main" : ".period [data-archive]");
+    updatePeriod(S.view==="cockpit" ? ".month-main" : ".period [data-archive]");
+    if(S.view==="cockpit") $("v-cockpit").querySelector(".focus-report,.month-main")?.scrollIntoView({block:"center"});
+    return;
   }
   const step = e.target.closest("[data-step]");
   if (step) {
@@ -1353,7 +1427,7 @@ function buildMd(){
     if (base) {
       const cur = today().slice(0,7), nx = nextYm(cur), mm = c.months[cur] || { costQ:0, costV:0 };
       const start = c.last.date >= cur + "-01" ? addDays(c.last.date, 1) : cur + "-01";
-      const finQ = mm.costQ + estimateRange(base, start, monthEnd(cur)).chf, n = estimateMonth(base, nx);
+      const finQ = mm.costQ + remainingDaily(c, base, start, monthEnd(cur)).chf, n = estimateMonth(base, nx);
       const partial = c.first.date.slice(0,7) === cur;
       L.push("","## 💰 Prévision essence · trajets quotidiens","",
         `> [!summary] ${monthName(cur)}${partial ? " (depuis l'achat le " + ddmm(c.first.date) + ")" : ""} : ≈ **${chf(finQ)}** · déjà roulé ${chf(mm.costQ)}`,

@@ -334,7 +334,7 @@ html{scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <style>#sync,#syncBtn{display:none!important}</style>
-<link rel="stylesheet" href="olympe.css">
+<link rel="stylesheet" href="olympe.css?v=rangs2">
 </head>
 <body>
 <div class="app">
@@ -392,7 +392,7 @@ html{scroll-behavior:smooth}
   <div class="msg" id="lMsg"></div>
   <div class="actions">
     <button class="btn txt danger" id="lDel" hidden>Supprimer</button>
-    <button class="btn out" id="lSkip" hidden>Pas faite</button>
+    <button class="btn out" id="lSkip" hidden>Passer la séance</button>
     <button class="btn gold" id="lSave">Enregistrer</button>
   </div>
   </div></div>
@@ -412,7 +412,7 @@ html{scroll-behavior:smooth}
   <div id="mFields" class="grid2"></div>
   <div class="preview" id="mPrev"></div>
   <div class="msg" id="mMsg"></div>
-  <div class="actions"><button class="btn txt danger" id="mDel" hidden>Supprimer</button><button class="btn out" id="mSkip" hidden>Pas faits</button><button class="btn gold" id="mSave">Enregistrer</button></div>
+  <div class="actions"><button class="btn txt danger" id="mDel" hidden>Supprimer</button><button class="btn out" id="mSkip" hidden>Passer les tests</button><button class="btn gold" id="mSave">Enregistrer</button></div>
 </div></div>
 
 <div class="dlg" id="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlgT"><div><h3 id="dlgT"></h3><p id="dlgP"></p>
@@ -421,7 +421,7 @@ html{scroll-behavior:smooth}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../shared/shim.js"></script>
-<script src="statues.js"></script>
+
 <script>
 // Sur un réseau lent ou en cas de fichier manquant, conserver une image de secours.
 window.addEventListener("error", event => {
@@ -456,8 +456,8 @@ const dObj = s => new Date(s + "T12:00:00");
 const ddmm = s => { const d = dObj(s); return `${d.getDate()}.${d.getMonth()+1}`; };
 const WD = ["dim.","lun.","mar.","mer.","jeu.","ven.","sam."], WDL = ["Dim","Lun","Mar","Mer","Jeu","Ven","Sam"];
 const addDays = (s, n) => { const d = dObj(s); d.setDate(d.getDate()+n); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
-const START = "2026-11-30";
-const weekOf = s => Math.floor((Date.UTC(...s.split("-").map((v,i)=> i===1 ? v-1 : +v)) - Date.UTC(2026,10,30)) / 864e5 / 7) + 1;
+let START;
+const weekOf = s => Math.floor((Date.parse(s)-Date.parse(START))/604800000)+1;
 const fmtN = n => Math.round(n).toLocaleString("fr-CH");
 const icon = (n, c="ic s") => `<svg class="${c}" viewBox="0 0 24 24"><path d="${({search:"M15.5 14h-.79l-.28-.27A6.47 6.47 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",chev:"M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z",video:"M10 16.5l6-4.5-6-4.5v9zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z",check:"M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",play:"M8 5v14l11-7z",add:"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"})[n]}"/></svg>`;
 
@@ -575,8 +575,43 @@ const PLAN_SRC = `2026-12-01 aph|2026-12-03 max b50|2026-12-05 hera metis|
 2027-02-22 hyperion|2027-02-23 dione|2027-02-24 hades|2027-02-26 apollon|2027-02-27 venus|
 2027-03-01 max b50|2027-03-02 uranos|2027-03-03 kentauros|2027-03-05 ares|2027-03-06 hera|
 2027-03-08 aph ares metis|2027-03-09 hades venus poseidon|2027-03-10 kentauros apollon hera|2027-03-11 zeus dione metis|2027-03-12 artemis kentauros poseidon|2027-03-13 uranos hera metis|2027-03-14 b500`;
-const DAYS = PLAN_SRC.split("|").map(s => s.trim()).filter(Boolean).map(s => { const [date, ...w] = s.split(/\s+/); return { date, wods: w, week: weekOf(date) }; });
-const SLOTS = DAYS.flatMap(d => d.wods.map(w => ({ id: d.date + "|" + w, date: d.date, wod: w, week: d.week })));
+// Le calendrier d’origine ne sert qu’à conserver les jours de repos du programme.
+const JOURNAL="olympe_saison_1";
+const pattern=PLAN_SRC.split("|").map(s=>{
+  const [date,...wods]=s.trim().split(/\s+/);
+  return {offset:(Date.parse(date)-Date.parse("2026-12-01"))/86400000,wods};
+});
+let DAYS, SLOTS, anchor=null;
+function calendar(first){
+  START=addDays(first,-1);
+  DAYS=pattern.map(({offset,wods})=>{
+    const date=addDays(first,offset);
+    return {date,wods,week:weekOf(date)};
+  });
+  SLOTS=DAYS.flatMap(d=>d.wods.map(wod=>({id:d.date+"|"+wod,date:d.date,wod,week:d.week})));
+}
+calendar(today());
+function startPlan(slot){
+  if(!slot || anchor || !db || !S.loaded)return;
+  // Si la fiche est restée ouverte pendant la nuit, conserver le même créneau.
+  if(DAYS[0].date!==today()){
+    const index=SLOTS.findIndex(s=>s.id===slot);
+    if(index<0)return;
+    calendar(today());
+    const holder=SLOTS[index].wod==="max"?M:O;
+    holder.slot=SLOTS[index].id;
+    $(holder===M?"mDate":"lDate").value=today();
+  }
+  anchor=DAYS[0].date;
+  db.collection(JOURNAL).doc("depart").set({start:anchor})
+    .catch(()=>toast("Départ non synchronisé. Vérifie ta connexion."));
+}
+function refreshPlan(){
+  if(document.hidden || !S.loaded || anchor || DAYS[0].date===today() || stack.length)return;
+  calendar(today());UI.exp=null;render();
+}
+document.addEventListener("visibilitychange",refreshPlan);
+setInterval(refreshPlan,60000);
 const PHASE = w => w === 7 ? "Hell Days" : w === 15 ? "Hell Week" : "";
 const wkTag = w => [PHASE(w), LIGHT[w]].filter(Boolean).join(" · ");
 const PHRASE = w => w <= 4 ? "Retour, contre ton Ghost 2014." : w <= 6 ? "Endurance." : w === 7 ? "Hell Days : 3 WOD par jour." : w <= 9 ? "Standard : vise le ★ partout." : w <= 14 ? "Force." : "Hell Week, puis 500 Burpees.";
@@ -592,7 +627,7 @@ for (const k in LIB) if (!AVF[k]) AVF[k] = k;
 const AVT = { b50:"50", b500:"500", max:"MAX" };
 const avImg = w => AVF[w] ? `<img src="portraits/${AVF[w]}.webp" alt="" loading="lazy">` : `<span class="avt">${esc(AVT[w] || (G[w] ? G[w].n.slice(0,2) : "?"))}</span>`;
 const pantheon = Object.keys(AVF).filter(k => k !== "metis3").sort((a,b) => G[a].n.localeCompare(G[b].n, "fr"));
-const av = (w, extra) => `<span class="av ${extra || ""}">${avImg(w)}${extra && extra.includes("done") ? `<span class="ok">${icon("check","ic")}</span>` : ""}</span>`;
+const av = (w, extra) => matchesRank(w) ? `<span class="av marked ${extra||""}">${stamp(w)}${extra==="done"?'<span class="ok">✓</span>':""}</span>` : `<span class="av ${extra || ""}">${avImg(w)}${extra && extra.includes("done") ? `<span class="ok">${icon("check","ic")}</span>` : ""}</span>`;
 /* ---------- state ---------- */
 const S = { logs: [], loaded: false, cfg: null, coach: null, view: "accueil", votes: {}, prof: null };
 let db = null, mcp = null;
@@ -637,7 +672,7 @@ function stats(){
   const done = past.filter(s => { const l = logFor(s.id); return l && !l.skip; }).length;
   return { total, lv, pbN, done, pastN: past.length, time: realLogs().reduce((a,l) => a + (l.sec || 0), 0), sessions: realLogs().length };
 }
-function curWeek(){ const w = weekOf(today()); return Math.min(Math.max(w, 1), 15); }
+function curWeek(){ return nextDay()?.week || 15; }
 function slotState(s){ const l = logFor(s.id); if (l) return l.skip ? "skip" : "done"; return s.date < today() ? "miss" : s.date === today() ? "today" : "plan"; }
 
 
@@ -696,7 +731,8 @@ const UI = { godsTab: "all", query: "", open: null, seg2: "semaines", exp: null,
 const profName = () => (S.prof && S.prof.name) || "Damien";
 const profPseudo = () => (S.prof && S.prof.pseudo) || "";
 function pAvatar(L, size){
-  const key = (S.prof && S.prof.avatar) || subOf(L)?.g || "zeus";
+  const key = S.prof?.avatar;
+  if(!key || matchesRank(key))return crest(L,subOf(L).g,"big");
   const inner = avImg(key);
   return `<span class="pav ${size || ""}${L ? "" : " l0"}"><span class="pin">${inner}</span><b class="pl">${L}</b></span>`; }
 function profileCard(st){ const L = st.lv.L, x = subOf(L), ed = UI.pEdit;
@@ -706,13 +742,31 @@ function profileCard(st){ const L = st.lv.L, x = subOf(L), ed = UI.pEdit;
     <div class="pr">Niveau ${L} · ${esc(subName(x))}</div><button class="btn txt pe" data-pedit="1">Modifier</button>`}</div></div>`; }
 function render(){
   const st = stats(), w = curWeek();
-  $("lvChip").innerHTML = `<span><i>Niveau ${st.lv.L}</i>${esc(fmtN(st.total))} pts</span>${pAvatar(st.lv.L, "mini")}`;
+  activeLevel=st.lv.L;
+  $("lvChip").innerHTML = `<span><i>Niveau ${st.lv.L}</i>${esc(fmtN(st.total))} pts</span>${crest(st.lv.L,subOf(st.lv.L).g||S.prof?.avatar,"mini")}`;
   $("lvChip").setAttribute("aria-label", `Niveau ${st.lv.L}, ${fmtN(st.total)} points`);
   if (!$("sync").classList.contains("ok") && !$("sync").classList.contains("bad") && !$("sync").classList.contains("busy")) $("syncTxt").textContent = `Semaine ${w} sur 15${PHASE(w) ? " · " + PHASE(w) : ""}`;
   renderAccueil(st); renderGods(); renderProgramme(); if (!(UI.pEdit && document.activeElement && document.activeElement.closest && document.activeElement.closest("#v-progres"))) renderProgres(st);
 }
 const refLine = w => w === "max" ? "5 min par test · 7 tests" : [G[w].pb != null ? "PB ★ " + fmt(G[w].pb) : "PB à conquérir", G[w].gh != null ? "Ghost " + fmt(G[w].gh) : null].filter(Boolean).join(" · ");
-const nextDay = () => { const t = today(); return DAYS.find(d => d.date >= t && d.wods.some(w => !logFor(d.date + "|" + w))) || null; };
+function nextDay(){
+  return DAYS.find(d => d.wods.some(w => !logFor(d.date + "|" + w))) || null;
+}
+function briefing(w) {
+  const g=G[w];
+  if(!g) return '<div class="brief"><strong>7 tests de 5 minutes</strong><span>Sans matériel · 100 pts de base</span></div>';
+  const mode=modeOf(w), moves=stepsOf(w,mode).filter(s=>s.k);
+  const kit=[];
+  if(moves.some(s=>s.k==="pullups"))kit.push(g.pull?"Haltères et banc incliné":"Barre de traction");
+  if(moves.some(s=>s.k==="hspushups"))kit.push("Mur");
+  if(moves.some(s=>["run","sprint","burpeefrogs","lungewalk"].includes(s.k)))kit.push("Espace extérieur");
+  const n=roundsOf(g,mode)?.rounds.length||g.r||1;
+  const list=g.lad ? g.lad.join(" · ")+" par exercice" : "Par tour";
+  const items=moves.filter(m=>m.rd===moves[0]?.rd).map(m=>g.lad?exI(m.k==="pullups"&&g.pull?"tirage":m.k)[0]:m.l);
+  return `<div class="brief"><div><strong>${n} tour${n>1?'s':''}</strong><span>${esc(list)}</span></div>
+    <p>${esc(items.join(" · "))}</p>
+    <div><span>${kit.join(" · ")||"Sans matériel"}</span><strong>${Math.round(g.pts*(mode==="2x2" ? .8 : 1))} pts de base</strong></div></div>`;
+}
 function renderAccueil(st){
   const el = $("v-accueil"), t = today();
   if (!S.loaded) { el.innerHTML = `<div class="empty" id="loadMsg">Chargement de tes séances…</div>`; return; }
@@ -721,20 +775,20 @@ function renderAccueil(st){
   if (!nd) hero = `<div class="hero"><img src="portraits/zeus.webp" alt=""><div class="in"><div class="k">Programme terminé</div><h2>Bravo</h2><div class="s">Garde 2 Gods par semaine pour ne pas reperdre le niveau.</div></div></div>`;
   else {
     const todo = nd.wods.filter(w => !logFor(nd.date + "|" + w)), w0 = todo[0], d = dObj(nd.date), lab = dayLabel(nd);
-    const others = nd.wods.filter(w => w !== w0);
+    const others = todo.filter(w => w !== w0);
     const g = G[w0], day = d.toLocaleDateString("fr-CH",{weekday:"long",day:"numeric",month:"long"});
     const title = wodName(w0);
     hero = `<article class="stage"><div class="hero live">
-      <img src="portraits/${AVF[w0] || 'atlas'}.webp" alt="" fetchpriority="high">
+      <img src="portraits/${AVF[w0] || 'atlas'}.webp" alt="" fetchpriority="high">${stamp(w0)}
       ${AVF[w0] ? `<button class="expand" data-portrait="${w0 === 'metis3' ? 'metis' : w0}" aria-label="Avatar de ${esc(title)}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Portrait</button>` : ""}
       <div class="in">
-        <div class="k">${nd.date === t ? "Séance du jour" : "Prochaine séance"}</div>
+        <div class="k">Prochaine séance</div>
         <h2 class="${title.length > 7 ? "long" : ""}">${esc(title)}</h2>
         <div class="spec">${g ? flames(g,1) + esc(g.cat) : "7 tests · 5 min chacun"}</div>
         <div class="s">${g ? `<div>Record 2014<b>${g.pb != null ? esc(fmt(g.pb)) : "—"}</b></div>${g.gh != null ? `<div>Ghost<b>${esc(fmt(g.gh))}</b></div>` : ""}` : ""}</div>
-        <div class="date">${esc(day)}${lab ? " · "+esc(lab) : ""}</div>
+        <div class="date">${anchor ? (nd.date<t?"Prévue le ":"")+esc(day) : "Jour 1 · À ton rythme"}${lab ? " · "+esc(lab) : ""}</div>
       </div></div>
-    <div class="todo"><button class="btn gold go block" data-slot="${esc(nd.date + "|" + w0)}">${icon("play","ic")}Démarrer la séance</button>
+    <div class="todo">${briefing(w0)}<button class="btn gold go block" data-slot="${esc(nd.date + "|" + w0)}">${icon("play","ic")}Démarrer la séance</button>
       <button class="dtg" data-hdet aria-expanded="${!!UI.hdet}"><span>${UI.hdet ? "Masquer les exercices" : "Voir les exercices"}</span><span class="chev${UI.hdet ? " up" : ""}">${icon("chev","ic s")}</span></button>
       <div class="hdet${UI.hdet ? " open" : ""}"><div><div class="hdin">${w0 === "max" ? maxList() : modeSwitch(w0) + roundsHtml(G[w0], modeOf(w0)) + godNotes(w0)}</div></div></div></div></article>
     ${others.map(w => { const id = nd.date + "|" + w, l = logFor(id); return `<div class="card" style="padding:2px 16px">${rowX(w, "x:" + id, `${l && !l.skip ? "Fait" : "Puis"} · ${esc(refLine(w))}`, l && !l.skip ? "done" : "", l && l.sec ? esc(fmt(l.sec)) : "", id)}</div>`; }).join("")}`;
@@ -743,9 +797,9 @@ function renderAccueil(st){
   const wkDays = DAYS.filter(d => d.week === w);
   const doneDays = wkDays.filter(d => d.wods.every(x => { const l = logFor(d.date+"|"+x); return l && !l.skip; })).length;
   const days = Array.from({length:7}, (_, i) => { const ds = addDays(mon, i), dd = DAYS.find(x => x.date === ds);
-    if (!dd) return `<div class="day${ds === t ? " td" : ""}">${["Lu","Ma","Me","Je","Ve","Sa","Di"][i]}<span class="av none"></span>${dObj(ds).getDate()}</div>`;
+    if (!dd) return `<div class="day${ds === t ? " td" : ""}">${WDL[dObj(ds).getDay()].slice(0,2)}<span class="av none"></span>${dObj(ds).getDate()}</div>`;
     const sts = dd.wods.map(x => slotState({ id: ds+"|"+x, date: ds })), done = sts.every(x => x === "done"), miss = sts.some(x => x === "miss");
-    return `<button class="day${ds === t ? " td" : ""}${UI.exp === "d:" + ds ? " sel" : ""}" data-exp="d:${ds}" aria-expanded="${UI.exp === "d:" + ds}" aria-label="${esc(WD[dObj(ds).getDay()] + " " + ddmm(ds) + " : " + dd.wods.map(wodName).join(" + ") + (done ? ", fait" : miss ? ", à noter" : ""))}">${["Lu","Ma","Me","Je","Ve","Sa","Di"][i]}${av(dd.wods[0], done ? "done" : miss ? "miss" : "")}${dObj(ds).getDate()}</button>`; }).join("");
+    return `<button class="day${ds === t ? " td" : ""}${UI.exp === "d:" + ds ? " sel" : ""}" data-exp="d:${ds}" aria-expanded="${UI.exp === "d:" + ds}" aria-label="${esc(WD[dObj(ds).getDay()] + " " + ddmm(ds) + " : " + dd.wods.map(wodName).join(" + ") + (done ? ", fait" : miss ? ", à noter" : ""))}">${WDL[dObj(ds).getDay()].slice(0,2)}${av(dd.wods.find(x=>!logFor(ds+"|"+x))||dd.wods[0], done ? "done" : miss ? "miss" : "")}${dObj(ds).getDate()}</button>`; }).join("");
   const selDay = UI.exp && UI.exp.startsWith("d:") ? DAYS.find(x => x.date === UI.exp.slice(2)) : null;
   const dayPanel = selDay ? `<div class="card" style="padding:2px 16px">${selDay.wods.map(x => { const id = selDay.date + "|" + x, l = logFor(id), stt = slotState({ id, date: selDay.date });
     return rowX(x, "x:" + id, `${esc(WD[dObj(selDay.date).getDay()] + " " + ddmm(selDay.date))} · ${stt === "done" ? "fait" : stt === "miss" ? "à noter" : stt === "skip" ? "pas faite" : esc(refLine(x))}`, stt === "done" ? "done" : "", l && l.sec ? esc(fmt(l.sec)) : "", id); }).join("")}</div>` : "";
@@ -759,12 +813,12 @@ function renderAccueil(st){
       <div class="amt" style="font-size:22px">${last.wod === "max" ? "" : esc(fmt(last.sec))}</div></div>`; }
   const featured = ["zeus","athena","ares","poseidon","rhea","aph","herakles","nyx"];
   el.innerHTML = hero + `
+  ${levelGallery(st.lv.L)}
   <div class="sect headline"><b>Semaine ${w}${PHASE(w) ? " · " + esc(PHASE(w)) : ""}</b><button data-goto="programme">${doneDays}/${wkDays.length} jours validés ${icon("chev")}</button></div>
   <div class="days">${days}</div>${dayPanel}
   <div class="sect headline"><b>Panthéon</b><button data-goto="gods">Tout voir ${icon("chev")}</button></div>
-  <div class="gallery">${featured.map(k => `<button class="bust" data-focus-god="${k}">${avImg(k)}<span>${esc(G[k].n)}</span></button>`).join("")}</div>
+  <div class="gallery">${featured.map(k => `<button class="bust" data-focus-god="${k}">${avImg(k)}${stamp(k)}<span>${esc(G[k].n)}</span></button>`).join("")}</div>
   <div class="sect headline"><b>Ma progression</b></div>
-  ${levelGallery(st.lv.L)}
   <div class="tiles" style="margin-bottom:12px">
     <button class="tile" data-goto="progres" data-seg2="points"><div class="v">${st.lv.L}</div><div class="l">Niveau</div><div class="bar"><span style="width:${pct}%"></span></div></button>
     <button class="tile" data-goto="progres" data-seg2="records"><div class="v">${st.pbN}<small> /16</small></div><div class="l">PB battus</div><div class="bar"><span style="width:${st.pbN/16*100}%"></span></div></button>
@@ -798,7 +852,7 @@ function exPanel(w, slot){
   const lvl = `<div class="lvlrow">${g.f ? flames(g, 1) + `<span>${LVL[g.f]}${g.fo ? "" : " · estimé"}</span>` : "<span>Niveau non publié</span>"}${g.eq ? `<span class="eq">${esc(g.eq)}</span>` : ""}</div>`;
   if (g.nos) return `<div class="xp">${lvl}<p class="nos">${esc(g.nos)}</p><div class="acts"><button class="btn ton" data-start="${w}">${icon("play","ic")}Chrono libre</button></div></div>`;
   return `<div class="xp">${lvl}${modeSwitch(w)}
-    ${g.pb == null && g.gh == null && !b ? "" : `<div class="refs"><div><div class="l">PB ★ 2014</div><div class="v">${g.pb != null ? esc(fmt(g.pb)) : "—"}</div></div><div><div class="l">Ghost</div><div class="v">${g.gh != null ? esc(fmt(g.gh)) : "—"}</div></div><div><div class="l">Record 2026</div><div class="v">${b ? esc(fmt(b.sec)) : "—"}</div></div></div>`}
+    ${g.pb == null && g.gh == null && !b ? "" : `<div class="refs"><div><div class="l">PB ★ 2014</div><div class="v">${g.pb != null ? esc(fmt(g.pb)) : "—"}</div></div><div><div class="l">Ghost</div><div class="v">${g.gh != null ? esc(fmt(g.gh)) : "—"}</div></div><div><div class="l">Record de saison</div><div class="v">${b ? esc(fmt(b.sec)) : "—"}</div></div></div>`}
     ${roundsHtml(g, modeOf(w))}${godNotes(w)}
     <div class="acts"><button class="btn gold" data-${slot ? "slot" : "start"}="${esc(slot || w)}">${icon("play","ic")}${l ? (l.skip ? "Noter quand même" : "Voir ou modifier") : "Démarrer"}</button></div></div>`;
 }
@@ -850,7 +904,7 @@ const inProg = k => SLOTS.some(s => s.wod === k);
 function godCard(k){
   const g = G[k], b = best(k), n = realLogs().filter(l => l.wod === k).length, open = UI.open === k;
   const m = b ? medal(k, b.sec, true) : null;
-  return `<button class="gcard" data-toggle="${k}" aria-expanded="${open}">${avImg(k)}${g.f ? `<span class="ftag">${flames(g)}</span>` : ""}
+  return `<button class="gcard" data-toggle="${k}" aria-expanded="${open}">${avImg(k)}${stamp(k)}${g.f ? `<span class="ftag">${flames(g)}</span>` : ""}
     ${m ? `<span class="tag badge ${m}">${MEDAL[m][0]}</span>` : S.view !== "programme" && inProg(k) ? `<span class="tag badge or">programme</span>` : g.pull ? `<span class="tag badge e">tractions</span>` : g.alt ? `<span class="tag badge q">2x2 dispo</span>` : g.nos ? `<span class="tag badge q">Coach</span>` : ""}
     <span class="cap"><span class="nm" style="display:block">${esc(g.n)}</span><span class="mt" style="display:block">${b ? "★ " + esc(fmt(b.sec)) : g.pb != null ? "PB " + esc(fmt(g.pb)) : g.gh != null ? "à conquérir" : esc(g.cat + (g.f ? " · " + LVL[g.f] : ""))}${n ? " · " + n + "×" : ""}</span></span></button>`;
 }
@@ -864,7 +918,7 @@ function progWeeks(){
       <div class="pwh"><span class="wkn">${w}</span><div class="t"><div class="h">Semaine ${w}${wkTag(w) ? " · " + esc(wkTag(w)) : ""}${w === w0 ? ' <span class="badge or">en cours</span>' : ""}</div>
       <div class="d">${esc(ddmm(addDays(START,(w-1)*7)))} → ${esc(ddmm(addDays(START,(w-1)*7+6)))} · ${done}/${sl.length} faits · ${esc(uniq.join(", "))}</div></div></div>
       <div class="pwg">${sl.map(s => { const stt = slotState(s), d = DAYS.find(x => x.date === s.date), lab = dayLabel(d);
-        return `<button class="pwt ${stt}" data-slot="${esc(s.id)}" aria-label="${esc(wodName(s.wod) + ", " + WD[dObj(s.date).getDay()] + " " + ddmm(s.date) + (stt === "done" ? ", fait" : stt === "miss" ? ", à noter" : ""))}">${avImg(s.wod)}
+        return `<button class="pwt ${stt}" data-slot="${esc(s.id)}" aria-label="${esc(wodName(s.wod) + ", " + WD[dObj(s.date).getDay()] + " " + ddmm(s.date) + (stt === "done" ? ", fait" : stt === "miss" ? ", à noter" : ""))}">${avImg(s.wod)}${stamp(s.wod)}
           <span class="cap"><span class="nm">${esc(wodName(s.wod))}</span><span class="dt">${esc(WD[dObj(s.date).getDay()] + " " + ddmm(s.date))}${lab ? " · " + esc(lab.replace("Hell Day ", "J").replace("Hell Week · jour ", "J")) : ""}</span></span>
           ${stt === "done" ? `<span class="st">${icon("check","ic s")}</span>` : stt === "miss" ? '<span class="st w">à noter</span>' : stt === "today" ? '<span class="st or">auj.</span>' : stt === "skip" ? '<span class="st q">pas faite</span>' : ""}</button>`; }).join("")}</div></section>`; }).join("");
 }
@@ -915,52 +969,75 @@ picker.className = "picker";
 picker.setAttribute("aria-labelledby","picker-title");
 document.body.append(picker);
 const roster=["athena","metis","zeus"];
+const metals=["#cdc4b2","#e3a176","#d5e2ec","#ffce68","#ff9c42","#ffe39c","#fff1b9"];
+const rewards=["Pierre sculptée","Lauriers de bronze","Lauriers d’argent","Couronne d’or","Flammes dorées","Foudre et or","Couronne divine"];
+function crest(L, key, size="") {
+  const {ri,g}=subOf(L);
+  const leaves=Array.from({length:9},(_,i)=>`<path transform="rotate(${-65+i*14} 60 60)" d="M13 60 Q3 57 5 44 Q14 50 13 60 M13 60 Q19 56 18 49 Q12 51 13 60"/>`).join("");
+  const sprig=ri ? `<path d="M44 104Q-4 79 22 32" fill="none" stroke="currentColor" stroke-width="1.4"/>${leaves}` : '<path d="M24 29L12 45V75L24 91L19 73V47Z"/>';
+  const sparks=ri===4 ? '<path class="ember" d="M23 88C-2 80 9 59 1 53Q10 57 12 65Q6 43 22 29C14 48 19 51 17 64Q16 77 23 88Z"/>' :
+    ri===5 ? '<path d="M25 18L1 63L11 60L5 86L26 47L15 51Z"/>' : '';
+  const crown=ri===3 || ri===6 ? `<path d="M41 19L36 6L49 12L60 1L71 12L84 6L79 19Q60 12 41 19Z" stroke="#6e471f"/><path fill="#925c26" d="M56 10L60 5L64 10L60 14Z"/>` : '';
+  const rays=ri===6? Array.from({length:24},(_,i)=>`<path transform="rotate(${15*i} 60 60)" d="M58 14L60 0L62 14Z"/>`).join(""):'';
+  return `<span class="crest tier-${ri} ${size}" style="--metal:${metals[ri]}" role="img" aria-label="${esc(subName(subOf(L)))} · niveau ${L}">
+    <span class="core">${avImg(key||g||"aph")}</span>
+    <svg viewBox="0 0 120 120" fill="currentColor" aria-hidden="true">
+    <g class="rays">${rays}</g>
+    <g stroke="currentColor" fill="none"><circle cx="60" cy="60" r="41.5" stroke-width="2"/><circle cx="60" cy="60" r="45" stroke-dasharray="2 3.89"/></g>
+    <g>${sprig}${sparks}</g><g transform="translate(120) scale(-1 1)">${sprig}${sparks}</g>${crown}
+    <path class="gleam" fill="#fff9dd" d="M90 17L92 26L101 28L92 30L90 39L88 30L79 28L88 26Z"/>
+    <path d="M40 101L60 89L80 101L60 119Z" fill="#171410" stroke="currentColor" stroke-width="2.5"/>
+    <text x="60" y="110" text-anchor="middle" font-size="19" font-family="Arial" font-weight="bold">${L}</text></svg></span>`;
+}
+let activeLevel=0;
+function matchesRank(key) {
+  return !!key && subOf(activeLevel).g===(key==="metis3"?"metis":key);
+}
+function stamp(key) {
+  return matchesRank(key)?crest(activeLevel,key,"stamp"):"";
+}
 function levelGallery(L){
-  const current=roster.find(k=>k===subOf(L).g) || roster.find(k=>SUBS.find(x=>x.g===k).L>L) || "zeus";
-  return `<button class="open-roster" data-statue="${current}"><span>${roster.map(k=>av(k)).join("")}</span>Statues des niveaux ${icon("chev")}</button>`;
+  const st=stats(), x=subOf(L), next=nextSub(L);
+  return `<button class="ladder-link" data-ranking>${crest(L,x.g,"small")}
+    <span><strong>${esc(subName(x))} · Niv. ${L}</strong>
+      <span class="meter"><span style="width:${100*(st.total-st.lv.from)/(st.lv.to-st.lv.from)}%"></span></span>
+      <small>Encore ${fmtN(st.lv.to-st.total)} pts · ${next?esc(G[next.g].n):'Niveau '+(L+1)}</small>
+    </span>${icon("chev","ic")}</button>`;
+}
+function showLevel(value=activeLevel){
+  const L=Number(value), x=subOf(L), st=stats(), current=L===st.lv.L;
+  if(!x)return;
+  const next=nextSub(st.lv.L);
+  picker.className="picker ladder";
+  picker.innerHTML=`<header><h2 id="picker-title">Les rangs</h2>${closeControl}</header>
+    <div class="rank-stage" style="--metal:${metals[x.ri]}">
+      ${crest(L,x.g,"large")}
+      <div class="rank-status">${current?"Ton rang":L<st.lv.L?"Débloqué":"Aperçu"} · Niveau ${L}</div>
+      <h3>${esc(subName(x))}</h3>
+      <div class="prize">${rewards[x.ri]} · ${current?fmtN(st.total)+" pts":L<st.lv.L?fmtN(need(L))+" pts":fmtN(need(L)-st.total)+" pts à gagner"}</div>
+    </div>
+    <button class="rank-return" data-ranking>${current?`Prochain niveau · ${next?esc(G[next.g].n):st.lv.L+1} dans ${fmtN(st.lv.to-st.total)} pts`:"Revenir à mon rang"}</button>
+    ${RANKS.map((r,i)=>`<section><h4>${r.n}<small>${rewards[i]}</small></h4>
+      ${r.subs.map(([sl,k])=>{
+        const here=sl===subOf(st.lv.L).L, n=here?st.lv.L:sl;
+        return `<button class="rank-row" data-ranking="${n}" aria-pressed="${n===L}">
+         ${crest(n,k,"small")}<span>${esc(k?G[k].n:"Mortel")}<small>Niveau ${n} · ${fmtN(need(n))} pts</small></span>
+         <small>${here?"Ton rang":sl<st.lv.L?"Acquis":fmtN(need(sl)-st.total)+" pts restants"}</small></button>`;
+      }).join("")}</section>`).join("")}`;
+  if(!picker.open)picker.showModal();
+  picker.querySelector("[data-dismiss]").focus({preventScroll:true});
+  picker.scrollTop=0;
 }
 const titles={metis:["Métis","Déesse de la sagesse"],zeus:["Zeus","Roi de l’Olympe"],athena:["Athéna","Déesse de la stratégie"]};
 const closeControl='<button class="icon-btn" data-dismiss aria-label="Fermer">×</button>';
 picker.addEventListener("close",()=>{
-  window.unmountStatue?.();
-  picker.classList.remove("arena","closeup");
+  
+  picker.classList.remove("ladder","closeup");
   picker.replaceChildren();
 });
-function showLevel(key){
-  if(!roster.includes(key)) return;
-  window.unmountStatue?.();
-  const st=stats(), level=st.lv.L, title=titles[key];
-  const rank=SUBS.find(x=>x.g===key);
-  const index=roster.indexOf(key);
-  const progress=(st.total-st.lv.from)/(st.lv.to-st.lv.from);
-  picker.className="picker arena";
-  picker.innerHTML=`
-    <div class="arena-bar"><div class="rank"><span>${level}</span></div>
-    <div class="xp-bar"><div><b>${esc(subOf(level).r.n)}</b><span>${fmtN(st.total)} / ${fmtN(st.lv.to)} pts</span></div><i><b style="width:${100*progress}%"></b></i></div>${closeControl}</div>
-    <div class="exhibit">
-      <div class="identity"><h2 id="picker-title">${esc(title?.[0]||G[key].n)}</h2>
-      <span>${esc(title?.[1]||G[key].cat)}</span></div>
-      <div class="studio">${avImg(key)}</div>
-      <button class="side left" data-statue="${roster[(index+2)%3]}" aria-label="Statue précédente">${icon("chev","ic")}</button>
-      <button class="side right" data-statue="${roster[(index+1)%3]}" aria-label="Statue suivante">${icon("chev","ic")}</button>
-      <div class="statue-controls" hidden><button data-turn aria-label="Faire pivoter de 90 degrés">↻ 90°</button><button data-zoom>Buste</button></div>
-      <span class="stance" aria-live="polite">${title ? "Chargement…" : "Portrait"}</span>
-    </div>
-    <div class="choose">
-      <div class="lineup">${roster.map(k=>`<button class="face" data-statue="${k}" aria-label="${titles[k][0]}" aria-pressed="${k===key}">${avImg(k)}</button>`).join("")}
-      </div>
-      <div class="level-caption">Niveau ${rank.L} · ${esc(rank.r.n)} <span>${level>=rank.L ? "Atteint" : fmtN(need(rank.L)-st.total)+" pts restants"}</span></div>
-    </div>`;
-  if(!picker.open)picker.showModal();
-  else picker.querySelector("[data-dismiss]")?.focus({preventScroll:true});
-  picker.scrollTop=0;
-  if(window.mountStatue)window.mountStatue(picker.querySelector(".studio"),key);
-  else picker.querySelector(".stance").textContent="Portrait";
-}
-
 function selectHero(key){
   if(!pantheon.includes(key))return;
-  window.unmountStatue?.();
+  
   const g=G[key],name=titles[key]?.[0]||g.n;
   const order=[...roster,...pantheon.filter(k=>!roster.includes(k))];
   const at=offset=>order[(order.indexOf(key)+offset+order.length)%order.length];
@@ -968,7 +1045,7 @@ function selectHero(key){
   picker.className="picker closeup";
   picker.innerHTML=`
     <div class="portrait-art">
-      ${avImg(key)}
+      ${avImg(key)}${stamp(key)}
       <div class="portrait-top"><button data-all-faces><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><path d="M1 1h5v5H1zM10 1h5v5h-5zM1 10h5v5H1zM10 10h5v5h-5z"/></svg> Tous les avatars</button>${closeControl}</div>
       <button class="side left" data-portrait="${at(-1)}" aria-label="Portrait précédent">${icon("chev","ic")}</button>
       <button class="side right" data-portrait="${at(1)}" aria-label="Portrait suivant">${icon("chev","ic")}</button>
@@ -1008,12 +1085,12 @@ document.addEventListener("click", async e => {
   }
   const portrait = e.target.closest("[data-portrait]");
   if (picker.dataset.busy && e.target.closest(".picker") && !e.target.closest("[data-dismiss]")) return;
-  const statue=e.target.closest("[data-statue]");
-  if(statue)return showLevel(statue.dataset.statue);
+  const rank=e.target.closest("[data-ranking]");
+  if(rank)return showLevel(rank.dataset.ranking||activeLevel);
   if(portrait) return selectHero(portrait.dataset.portrait);
-  if(e.target.closest("[data-avatar-edit]")) return selectHero(S.prof?.avatar || subOf(stats().lv.L)?.g || "zeus");
+  if(e.target.closest("[data-avatar-edit]")) return selectHero(S.prof?.avatar || subOf(stats().lv.L)?.g || "aph");
   if(e.target.closest("[data-all-faces]")){
-    window.unmountStatue?.();picker.classList.remove("arena","closeup");
+    picker.classList.remove("ladder","closeup");
     const chosen = S.prof?.avatar || "";
     picker.innerHTML = `<header><h2 id="picker-title">Mon avatar</h2><button class="icon-btn" data-dismiss aria-label="Fermer">×</button></header>
       <button class="auto" data-pick="" aria-pressed="${!chosen}">Suivre mon niveau ${!chosen ? "✓" : ""}</button>
@@ -1214,9 +1291,9 @@ function bestSplitLog(w, mode, n){ return S.logs.filter(l => l.wod === w && !l.s
 
 /* ---------- stopwatch (survives screen lock and reload) ---------- */
 const W = { wod: null, start: null, acc: 0, run: false, rounds: 0, marks: [], sm: "std" };
-try { const s = JSON.parse(localStorage.getItem("health.watch") || "null"); if (s && typeof s === "object") Object.assign(W, s); } catch(e) {}
+try { const s = JSON.parse(localStorage.getItem("olympe.watch.1") || "null"); if (s && typeof s === "object") Object.assign(W, s); } catch(e) {}
 if (!Array.isArray(W.marks)) W.marks = [];
-const saveW = () => { try { localStorage.setItem("health.watch", JSON.stringify(W)); } catch(e) {} };
+const saveW = () => { try { localStorage.setItem("olympe.watch.1", JSON.stringify(W)); } catch(e) {} };
 const elapsed = () => (W.acc + (W.run && W.start ? Date.now() - W.start : 0)) / 1000;
 let lock = null;
 async function wake(on){ try { if (on && navigator.wakeLock && !lock) { lock = await navigator.wakeLock.request("screen"); lock.addEventListener("release", () => { lock = null; }); } if (!on && lock) { await lock.release(); lock = null; } } catch(e) { lock = null; } }
@@ -1281,6 +1358,7 @@ $("wStep") && $("wStep").addEventListener("click", tapStep);
 $("wUndo") && $("wUndo").addEventListener("click", () => { if (W.wod !== O.wod || !W.marks.length) return; W.marks.pop(); saveW(); drawWatch(); });
 setInterval(() => { if ($("sh-wod").classList.contains("open")) drawWatch(); }, 250);
 $("wGo").addEventListener("click", () => {
+  startPlan(O.slot);
   if (W.wod !== O.wod) Object.assign(W, { wod: O.wod, start: null, acc: 0, run: false, rounds: 0, marks: [], sm: O.mode });
   if (W.run) { W.acc += Date.now() - W.start; W.run = false; W.start = null; wake(false); }
   else { W.start = Date.now(); W.run = true; wake(true); try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {} }
@@ -1311,7 +1389,7 @@ function openWod(wod, o){
   Object.assign(O, { wod, slot: o.slot || (l && l.plan) || null, logId: l ? l.id : null });
   const d = o.date || (l && l.date);
   $("wodTitle").textContent = g.n;
-  const bn = $("wodBanner"); bn.querySelectorAll("img,.avt").forEach(x => x.remove()); bn.insertAdjacentHTML("afterbegin", avImg(wod));
+  const bn = $("wodBanner"); bn.querySelectorAll("img,.avt,.stamp").forEach(x => x.remove()); bn.insertAdjacentHTML("afterbegin", avImg(wod)+stamp(wod));
   $("wodKick").textContent = [O.slot ? WD[dObj(O.slot.split("|")[0]).getDay()] + " " + ddmm(O.slot.split("|")[0]) : null, refLine(wod)].filter(Boolean).join(" · ");
   O.mode = l ? (l.mode === "2x2" ? "2x2" : "std") : modeOf(wod);
   wodBodyRender(!l);
@@ -1422,29 +1500,29 @@ $("lSave").addEventListener("click", async () => {
   if (!sec) { msg.textContent = "Entre ton temps (ex. 22:29)."; return; }
   if (!db) { msg.textContent = "L'enregistrement n'est pas disponible ici : recharge la page et reconnecte-toi."; return; }
   const id = O.logId || ("s" + date.replace(/-/g, "") + "-" + Date.now().toString(36));
-  const doc = { date, wod: O.wod, star: O.star, mode: O.mode, sec, easy: O.easy.filter(k => exKeys().includes(k)), note: $("lNote").value.trim().slice(0, 300), plan: O.slot || null, at: new Date().toISOString() };
+  const doc = { date, wod: O.wod, star: O.star, mode: O.mode, sec, easy: O.easy.filter(k => exKeys().includes(k)), note: $("lNote").value.trim().slice(0, 300), anchor: O.slot ? DAYS[0].date : null, plan: O.slot || null, at: new Date().toISOString() };
   const nSt = stepsOf(O.wod, O.mode).length, oldL = O.logId ? S.logs.find(x => x.id === O.logId) : null;
   if (W.wod === O.wod && W.sm === O.mode && nSt > 1 && W.marks.length === nSt) doc.splits = splitsOf(W.marks);
   else if (oldL && oldL.splits && oldL.mode === O.mode) doc.splits = oldL.splits;
   const was = best(O.wod, O.mode);
   $("lSave").disabled = true; msg.className = "msg"; msg.textContent = "Enregistrement…";
-  try { await db.collection("logs").doc(id).set(doc); }
+  try { await db.collection(JOURNAL).doc(id).set(doc); }
   catch(e) { $("lSave").disabled = false; msg.className = "msg bad"; msg.textContent = "Pas enregistré (connexion ?). Réessaie."; return; }
   $("lSave").disabled = false;
   if (W.wod === O.wod) { Object.assign(W, { wod: null, start: null, acc: 0, run: false, rounds: 0, marks: [], sm: "std" }); saveW(); wake(false); }
   const m = medal(O.wod, sec, O.star, O.mode), rec = O.star && (!was || sec < was.sec);
-  closeSheet(); toast(`${wodName(O.wod)} ${fmt(sec)} · ${points(doc)} pts${m ? " · " + MEDAL[m][0] : ""}${rec ? (O.mode === "2x2" ? " · record 2x2" : " · nouveau record 2026") : ""}`);
+  closeSheet(); toast(`${wodName(O.wod)} ${fmt(sec)} · ${points(doc)} pts${m ? " · " + MEDAL[m][0] : ""}${rec ? (O.mode === "2x2" ? " · record 2x2" : " · record de saison") : ""}`);
   syncVault();
 });
 $("lSkip").addEventListener("click", async () => {
-  if (!db || !O.slot) return; if (!(await confirmDel("Séance pas faite ?", "Elle sort de « À noter » et le journal l'indique comme pas faite.", "Pas faite"))) return;
+  if (!db || !O.slot) return; if (!(await confirmDel("Passer cette séance ?", "Elle sera marquée comme passée, sans gagner de points.", "Pas faite"))) return;
   const [date, wod] = O.slot.split("|");
-  try { await db.collection("logs").doc("x" + date.replace(/-/g,"") + "-" + wod).set({ date, wod, skip: true, plan: O.slot, at: new Date().toISOString() }); closeSheet(); toast("Noté : pas faite"); syncVault(); }
+  try { await db.collection(JOURNAL).doc("x" + date.replace(/-/g,"") + "-" + wod).set({ date, wod, skip: true, anchor: O.slot ? DAYS[0].date : null, plan: O.slot, at: new Date().toISOString() }); closeSheet(); toast("Noté : pas faite"); syncVault(); }
   catch(e) { $("lMsg").className = "msg bad"; $("lMsg").textContent = "Pas enregistré. Réessaie."; }
 });
 $("lDel").addEventListener("click", async () => {
   if (!db || !O.logId) return; if (!(await confirmDel("Supprimer cette séance ?", "Elle disparaît du journal, des records et des points."))) return;
-  try { await db.collection("logs").doc(O.logId).delete(); closeSheet(); toast("Séance supprimée"); syncVault(); }
+  try { await db.collection(JOURNAL).doc(O.logId).delete(); closeSheet(); toast("Séance supprimée"); syncVault(); }
   catch(e) { $("lMsg").className = "msg bad"; $("lMsg").textContent = "Pas supprimée. Réessaie."; }
 });
 
@@ -1470,6 +1548,7 @@ function openMax(o){
 }
 $("mPick").addEventListener("click", e => { const b = e.target.closest("[data-mex]"); if (!b || M.run) return; M.ex = b.dataset.mex; M.left = 300; drawMax(); });
 $("mGo").addEventListener("click", () => {
+  startPlan(M.slot);
   try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {}
   if (M.run) { M.left = mLeft(); M.run = false; clearInterval(mTick); wake(false); }
   else { if (M.left <= 0) M.left = 300; M.end = Date.now() + M.left * 1000; M.run = true; wake(true); clearInterval(mTick); mTick = setInterval(drawMax, 200); }
@@ -1485,14 +1564,14 @@ $("mSave").addEventListener("click", async () => {
   if (!db) { msg.textContent = "L'enregistrement n'est pas disponible ici."; return; }
   const id = M.logId || ("m" + date.replace(/-/g,"") + "-" + Date.now().toString(36));
   $("mSave").disabled = true;
-  try { await db.collection("logs").doc(id).set({ date, wod: "max", vals: v, plan: M.slot || null, at: new Date().toISOString() }); }
+  try { await db.collection(JOURNAL).doc(id).set({ date, wod: "max", vals: v, anchor: M.slot ? DAYS[0].date : null, plan: M.slot || null, at: new Date().toISOString() }); }
   catch(e) { $("mSave").disabled = false; msg.textContent = "Pas enregistré. Réessaie."; return; }
   $("mSave").disabled = false; closeSheet(); const s = maxScore(v); toast(`Tests Max notés · ${s.pb} PB battus`); syncVault();
 });
 $("mSkip").addEventListener("click", async () => { if (!db || !M.slot) return; if (!(await confirmDel("Tests pas faits ?", "Ils sortent de « À noter ».", "Pas faits"))) return;
-  const [date] = M.slot.split("|"); try { await db.collection("logs").doc("x" + date.replace(/-/g,"") + "-max").set({ date, wod: "max", skip: true, plan: M.slot, at: new Date().toISOString() }); closeSheet(); syncVault(); } catch(e) { toast("Pas enregistré. Réessaie."); } });
+  const [date] = M.slot.split("|"); try { await db.collection(JOURNAL).doc("x" + date.replace(/-/g,"") + "-max").set({ date, wod: "max", skip: true, anchor: M.slot ? DAYS[0].date : null, plan: M.slot, at: new Date().toISOString() }); closeSheet(); syncVault(); } catch(e) { toast("Pas enregistré. Réessaie."); } });
 $("mDel").addEventListener("click", async () => { if (!db || !M.logId) return; if (!(await confirmDel("Supprimer ces tests ?", ""))) return;
-  try { await db.collection("logs").doc(M.logId).delete(); closeSheet(); syncVault(); } catch(e) { toast("Pas supprimé. Réessaie."); } });
+  try { await db.collection(JOURNAL).doc(M.logId).delete(); closeSheet(); syncVault(); } catch(e) { toast("Pas supprimé. Réessaie."); } });
 
 
 /* ---------- vault notes (Health folder) ---------- */
@@ -1528,7 +1607,7 @@ function buildJournal(){
   for (const wk of [1,4,9,14]) { const l = maxLogs.find(x => weekOf(x.date) === wk);
     L.push(`| ${l ? ddmm(l.date) : ""} | S${wk} | ` + MAXEX.map(([k,,p]) => { const v = l && l.vals ? +l.vals[k] || 0 : 0; return v ? (v > p ? "**" + v + "**" : String(v)) : ""; }).join(" | ") + " |"); }
   maxLogs.filter(l => ![1,4,9,14].includes(weekOf(l.date))).forEach(l => L.push(`| ${ddmm(l.date)} | S${weekOf(l.date)} | ` + MAXEX.map(([k]) => (l.vals && l.vals[k]) || "").join(" | ") + " |"));
-  L.push("","## 🏆 Records 2026 vs PB et Ghost","","| Workout | PB ★ | Ghost | Record ★ 2026 | Date | Médaille |","|---|---|---|---|---|---|");
+  L.push("","## 🏆 Records de saison vs PB et Ghost","","| Workout | PB ★ | Ghost | Record ★ de saison | Date | Médaille |","|---|---|---|---|---|---|");
   for (const w of [...R16, "metis3"]) { const g = G[w], b = best(w), m = b ? medal(w, b.sec, true) : null;
     L.push(`| ${g.n} | ${g.pb != null ? fmt(g.pb) : "à conquérir"} | ${g.gh != null ? fmt(g.gh) : ""} | ${b ? "**" + fmt(b.sec) + "**" : ""} | ${b ? ddmm(b.date) : ""} | ${m ? MEDAL[m][0] : ""} |`); }
   L.push("",`**Niveau : ${st.pbN} / 16 PB** (11 à battre · 5 à conquérir, ★ uniquement)`,"",
@@ -1539,12 +1618,13 @@ function buildJournal(){
 }
 function buildHealth(){
   const st = stats(), t = today(), w = curWeek(), mon = addDays(START, (w-1)*7);
-  const next = DAYS.find(d => d.date >= t && d.wods.some(x => !logFor(d.date+"|"+x))) || DAYS.find(d => d.date >= t) || DAYS[DAYS.length-1];
+  const pending=nextDay();
+  const next=pending ? {...pending,wods:pending.wods.filter(x=>!logFor(pending.date+"|"+x))} : {date:t,wods:[]};
   const nd = dObj(next.date), a = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
   const pbs = next.wods.map(x => x === "max" ? "5 min" : G[x].pb != null ? fmt(G[x].pb) : "à conquérir").join(" · "), ghs = next.wods.map(x => x === "max" ? "voir Max" : G[x].gh != null ? fmt(G[x].gh) : "—").join(" · ");
   const dots = Array.from({length:7}, (_, i) => { const ds = addDays(mon, i), dd = DAYS.find(x => x.date === ds); let c = [];
     if (ds === t) c.push("today"); if (dd) { c.push("plan"); if (dd.wods.every(x => { const l = logFor(ds+"|"+x); return l && !l.skip; })) c.push("done"); }
-    return `<span${c.length ? ` class="${c.join(" ")}"` : ""}>${["Lu","Ma","Me","Je","Ve","Sa","Di"][i]}</span>`; }).join("");
+    return `<span${c.length ? ` class="${c.join(" ")}"` : ""}>${WDL[dObj(ds).getDay()].slice(0,2)}</span>`; }).join("");
   const wkDays = DAYS.filter(d => d.week === w);
   const rows = wkDays.map(d => { const dd = dObj(d.date), ls = d.wods.map(x => logFor(d.date+"|"+x)), done = ls.every(l => l && !l.skip);
     const right = done ? ls.map((l, i) => d.wods[i] === "max" ? maxScore(l.vals).pb + " PB" : fmt(l.sec) + (l.star ? " ★" : "") + ((MEDAL[medal(d.wods[i], l.sec, l.star, l.mode)]||[""])[0] ? " " + MEDAL[medal(d.wods[i], l.sec, l.star, l.mode)][0] : "")).join(" · ")
@@ -1554,10 +1634,10 @@ function buildHealth(){
   const weeks = Array.from({length:15}, (_, i) => { const n = i+1, c = [n === w ? "now" : "", n === 7 || n === 15 ? "hell" : "", n < w ? "done" : ""].filter(Boolean).join(" "); return `<span${c ? ` class="${c}"` : ""}>${n}</span>`; }).join("");
   const recW = R16.filter(x => best(x)), recRows = (recW.length ? recW : ["aph","metis"]).map(x => { const g = G[x], b = best(x), m = b ? medal(x, b.sec, true) : null;
     return `<a class="internal-link r" data-href="Journal des séances" href="Journal des séances"><span>${a(g.n)}<small>PB ${g.pb != null ? fmt(g.pb) : "à conquérir"} · Ghost ${g.gh != null ? fmt(g.gh) : "—"}</small></span><em class="f${b ? " on" : ""}">${b ? fmt(b.sec) + (m ? " " + MEDAL[m][0] : "") : "—"}</em></a>`; }).join("")
-    + (recW.includes("b500") ? "" : `<a class="internal-link r" data-href="Journal des séances" href="Journal des séances"><span>500 Burpees<small>PB 1:17:30</small></span><em class="f">14.3</em></a>`);
+    + (recW.includes("b500") ? "" : `<a class="internal-link r" data-href="Journal des séances" href="Journal des séances"><span>500 Burpees<small>PB 1:17:30</small></span><em class="f">${ddmm(DAYS.at(-1).date)}</em></a>`);
   const L = ["---","type: accueil-categorie","categorie: Olympe","aliases: [Health]","tags: [accueil, sport]","cssclasses: [accueil]",`maj: ${t}`,"---",
     `<div class="acc-hero"><div class="acc-nav"><a class="internal-link acc-pill" data-href="Accueil" href="Accueil">‹ Accueil</a><a class="internal-link acc-pill" data-href="Index" href="Index">Index ›</a></div><span class="acc-kicker">Olympe · 15 semaines</span><span class="acc-titre">Semaine <span class="hl">${w}</span> sur 15.<br>${a(PHRASE(w))}</span><span class="acc-sous">Niveau ${st.lv.L} · ${fmtN(st.total)} pts · ${st.pbN} / 16 PB. Finale le 14.3 : 500 Burpees.</span></div>`,
-    `<div class="acc-today"><span class="k">${WD[nd.getDay()]} ${ddmm(next.date)} · ${next.date === t ? "aujourd'hui" : "prochaine séance"}</span><span class="t">${a(next.wods.map(wodName).join(" + "))}</span><span class="s">PB ★ ${a(pbs)}<br>Ghost ${a(ghs)}</span><a class="external-link acc-btn" href="${APP_URL}" target="_blank" rel="noopener">Ouvrir l'appli Olympe</a></div>`,
+    !pending ? "Programme terminé" : `<div class="acc-today"><span class="k">${WD[nd.getDay()]} ${ddmm(next.date)} · ${next.date === t ? "aujourd'hui" : "prochaine séance"}</span><span class="t">${a(next.wods.map(wodName).join(" + "))}</span><span class="s">PB ★ ${a(pbs)}<br>Ghost ${a(ghs)}</span><a class="external-link acc-btn" href="${APP_URL}" target="_blank" rel="noopener">Ouvrir l'appli Olympe</a></div>`,
     "","## Cette semaine",`<div class="acc-dots">${dots}</div>`,`<div class="acc-rows">${rows}</div>`,
     `<div class="acc-barlbl"><span>${doneDays} / ${wkDays.length} jours faits</span><span>PB = meilleur ★ · Ghost = 1re fois</span></div>`,
     "","## Niveau PB",`<div class="acc-big"><b>${st.pbN}</b><span>/ 16 PB battus</span><small>★ uniquement · Bronze Ghost battu · Argent à 10 % du PB · Or PB battu ou conquis</small></div>`,
@@ -1607,10 +1687,21 @@ async function boot(){
   if (!db) { S.loaded = true; render(); $("v-accueil").insertAdjacentHTML("afterbegin", `<div class="warnbox">Impossible de joindre la base de données : recharge la page. C'est là que tes séances sont gardées. Le chrono marche quand même.</div>`); return; }
   if (!mcp) setSync("bad", "Mise à jour du vault indisponible ici.");
   const timer = setTimeout(() => { const el = $("loadMsg"); if (el) el.textContent = "Les données ne répondent pas encore. Vérifie la connexion."; }, 10000);
-  db.collection("logs").onSnapshot(snap => { clearTimeout(timer);
-    S.logs = snap.docs.filter(x => x.exists).map(x => ({ id: x.id, ...x.data() })).filter(l => l && typeof l.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(l.date) && (G[l.wod] || l.wod === "max"))
+  db.collection(JOURNAL).onSnapshot(snap => { clearTimeout(timer);
+    const data=snap.docs.filter(d=>d.exists).map(d=>d.data());
+    const saved=data.find(d=>d?.start)?.start || data.find(d=>d?.anchor)?.anchor;
+    anchor=/^\d{4}-\d{2}-\d{2}$/.test(saved)?saved:null;
+    calendar(anchor||today());
+    S.logs = snap.docs.filter(x => x.exists && x.id!=="depart").map(x => ({ id: x.id, ...x.data() })).filter(l => l && typeof l.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(l.date) && (G[l.wod] || l.wod === "max"))
       .map(l => ({ ...l, sec: Number(l.sec) > 0 ? Number(l.sec) : null, star: !!l.star, splits: Array.isArray(l.splits) && l.splits.every(v => typeof v === "number" && v >= 0) ? l.splits : null }));
-    const first = !S.loaded; S.loaded = true; render(); if (first) animIn($("v-" + S.view)); if ($("sh-wod").classList.contains("open")) renderWodHist(); },
+    const first = !S.loaded, prior=activeLevel;
+    S.loaded = true; render();
+    if(!first && activeLevel>prior && !RM()){
+      document.querySelectorAll("#lvChip .crest,.ladder-link .crest").forEach(el=>el.animate([
+        {transform:"scale(.75)"},{transform:"scale(1.18)",filter:"drop-shadow(0 0 9px #e4b75b)"},{transform:"scale(1)"}
+      ],{duration:1000,easing:"ease-out"}));
+    }
+    if (first) animIn($("v-" + S.view)); if ($("sh-wod").classList.contains("open")) renderWodHist(); },
     err => { clearTimeout(timer); S.loaded = true; render(); $("v-accueil").insertAdjacentHTML("afterbegin", `<div class="warnbox">Impossible de lire les séances (${esc(err && err.code || "erreur")}).</div>`); });
   db.doc("config/profile").onSnapshot(sn => { const d = sn.exists ? sn.data() : null; S.prof = d && typeof d === "object" ? { avatar: pantheon.includes(d.avatar) ? d.avatar : "", name: typeof d.name === "string" ? d.name : "", pseudo: typeof d.pseudo === "string" ? d.pseudo : "" } : null; if (!UI.pEdit) render(); }, () => {});
   db.collection("votes").onSnapshot(snap => { const v = {}; snap.docs.filter(x => x.exists).forEach(x => { const d = x.data(); if (d && typeof d.v === "number") v[x.id] = d; }); S.votes = v; render(); }, () => {});

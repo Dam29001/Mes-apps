@@ -179,3 +179,34 @@ body:has(#monthsDialog[open]){overflow:hidden}
  #forecastCard{padding:12px}
  #forecastCard .pair{font-size:15px}
 }
+
+/* Les comparaisons mensuelles restent en place pendant le filtrage. */
+.distances{display:block;grid-column:1/-1;width:100%}
+.distances .month-track{margin:10px 0 7px;height:6px}
+.mileage,.fuel-line,.reading-date,.projection small{color:var(--ink2);font:400 13px/1.45 var(--font);letter-spacing:0}
+.mileage{display:flex;justify-content:space-between;gap:3px;flex-wrap:wrap}
+.mileage b{color:var(--accent);padding-left:2px}
+.mileage span+span b{color:var(--voy)}
+.fuel-line,.reading-date{display:block;font-size:12px;margin-top:5px}
+.reading-date{margin-top:1px}
+.forecast{margin:18px 0 14px}
+.forecast .month-cap b{font-size:18px}
+.forecast .month-cap small{font-size:12px;color:var(--ink2);font-weight:500}
+.projection{display:grid;grid-template-columns:auto 25% 29%;gap:2px 5px;align-items:baseline;border-bottom:1px solid var(--line);padding:9px 0}
+.projection span{font:500 14px var(--font)}
+.projection span:first-letter,.focus-report b:first-letter{text-transform:uppercase}
+.projection b{font:700 clamp(14px,4.2vw,19px) var(--display);text-align:right;letter-spacing:-.025em}
+.projection small{grid-column:1/-1;font-size:12px}
+.forecast .how,#forecastCard .how{margin:0;line-height:1.6}
+.forecast .how summary,#forecastCard .how summary{color:var(--on-sc);font-size:13px;padding:11px 0;cursor:pointer}
+.focus-report{padding:14px 0 10px;border-bottom:1px solid var(--line)}
+.focus-report .month-cap b{font-size:17px}
+.month-previous .pair{font-size:21px}
+@media(max-width:365px){.projection span,.mileage{font-size:12px}.fuel-line,.forecast .month-cap small{font-size:11px}}
+.month-row .mileage b{font-size:13px;text-transform:none}
+.projection{grid-template-columns:minmax(0,1fr) auto auto;column-gap:14px}
+.projection b{white-space:nowrap}
+#forecastCard .projection b{font-size:15px}
+#forecastCard .projection{column-gap:8px}
+#forecastCard .projection span{font-size:13px}
+@media(max-width:365px){.projection{column-gap:6px}#forecastCard .projection b{font-size:13px}}
