@@ -210,3 +210,28 @@ body:has(#monthsDialog[open]){overflow:hidden}
 #forecastCard .projection{column-gap:8px}
 #forecastCard .projection span{font-size:13px}
 @media(max-width:365px){.projection{column-gap:6px}#forecastCard .projection b{font-size:13px}}
+
+/* Cockpit minimaliste */
+.topline .kicker:before{display:none}
+.topline{margin-bottom:6px}
+#v-cockpit .hero{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;cursor:pointer;padding:22px 0 6px;border-top:1px solid var(--line)}
+.hero-cap{display:flex;align-items:center;gap:2px;font-size:13px;color:var(--ink2)}
+.hero-km{display:flex;align-items:baseline;gap:6px;font:700 clamp(54px,17vw,78px)/1 var(--display);letter-spacing:-.06em;margin-top:10px}
+.hero-km em{font:500 16px var(--font);letter-spacing:0;color:var(--ink2);font-style:normal}
+.hero-chf{display:block;margin-top:6px;font:700 17px var(--display);color:var(--accent);letter-spacing:-.02em}
+#v-cockpit .hero .month-track{height:4px;margin:16px 0 8px}
+.back-now{padding:0;min-height:36px;margin-top:2px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);margin:18px 0 6px;border-block:1px solid var(--line)}
+.kpis button{background:none;border:0;color:inherit;text-align:left;padding:14px 0;cursor:pointer}
+.kpis button+button{padding-left:14px;border-left:1px solid var(--line)}
+.kpis b{display:block;font:700 clamp(22px,6.6vw,28px)/1.1 var(--display);letter-spacing:-.04em}
+.kpis small{display:block;font-size:12px;color:var(--ink2)}
+.kpis span{display:block;font-size:11px;color:var(--ink2);opacity:.7;margin-top:6px;text-transform:uppercase;letter-spacing:.08em}
+#v-cockpit .quickbar{margin:16px 0 8px}
+.lines{margin-top:12px}
+.line{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px;width:100%;padding:15px 0;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;text-align:left;cursor:pointer;font-size:14px}
+.line:last-child{border-bottom:0}
+.line span{color:var(--ink2)}
+.line b{font-weight:700;font-variant-numeric:tabular-nums}
+.line .late{color:var(--err)}
+.line .prog{display:block;width:100%;height:3px;margin:4px 0 0}

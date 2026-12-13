@@ -191,7 +191,7 @@ details[open]>.body{animation:fxUp .25s cubic-bezier(.2,.7,.2,1)}
 </style>
 <style>#sync,#syncBtn{display:none!important}</style>
 <link rel="stylesheet" href="../shared/stack.css">
-<link rel="stylesheet" href="cockpit.css?v=mensuel2">
+<link rel="stylesheet" href="cockpit.css?v=mini1">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -803,35 +803,40 @@ function homeSummary(c,r) {
   ${current?'':`<div class="focus-report" aria-live="polite"><div class="month-cap"><b>${selectedMonth?monthLabel(selectedMonth):ddmm(r.start)+' – '+ddmm(r.until)}</b><small>${km(r.distance)} · ${chf(r.cost)}</small></div>
     ${r.distance?distanceBar(r):'<span class="no-reading">Aucune distance mesurée</span>'}${fuelLine(r)}</div>`}`;
 }
+function monthEndForecast(c,cur) {
+  const base=estimateBase(c);
+  if(!S.loaded.fills || !base || !c.totalKm || !c.last) return null;
+  const ym=cur.start.slice(0,7), start=c.last.date<cur.start ? cur.start : addDays(c.last.date,1);
+  const rest=remainingDaily(c,base,start,monthEnd(ym));
+  return {label:'Fin '+monthLabel(ym).split(' ')[0], km:cur.kmQ+rest.km, chf:base.coutKm ? cur.costQ+rest.chf : null};
+}
 function renderCockpit(c,t,odo,r) {
-  const {distance, paid, average} = r;
-  const marks = Array.from({length:63}, (_,i) => {
-    const a = (-113 + i*226/62)*Math.PI/180, x=Math.sin(a), y=-Math.cos(a), r=i%5 ? 86 : 82;
-    return `<line x1="${103+97*x}" y1="${103+97*y}" x2="${103+r*x}" y2="${103+r*y}" stroke="${average != null && i/62<=average/12 ? 'var(--accent)' : '#41464f'}" stroke-width="3"/>`;
-  }).join("");
-  const si = serviceInfo(t,odo);
-  const list = r.tickets.slice(0,3).map(r => `
-    <div class="row" data-fill="${esc(r.id)}" tabindex="0" role="button"><div class="av">${icon('fuel','ic s')}</div>
-    <div class="t"><div class="h">${esc(r.station||'Plein')}</div><div class="d">${ddmm(r.date)} · ${fmtN(r.litres,2)} L${r.complet===false?' · partiel':''}</div></div>
-    <div class="amt">${chf(r.chf)}<small>${r.litres?fmtN(r.chf/r.litres,3)+' CHF/L':''}</small></div></div>`).join('');
+  const now=today().slice(0,7), current=selectedMonth===now, ready=!!S.loaded.fills;
+  const cur=current ? r : periodReport(c,now,r.months);
+  const title=selectedMonth ? monthLabel(selectedMonth).replace(/^./,x=>x.toUpperCase()) : ddmm(r.start)+' – '+ddmm(r.until);
+  const fc=monthEndForecast(c,cur), si=serviceInfo(t,odo), last=c.rows.length ? c.rows[c.rows.length-1] : null;
+  const kpi=(go,val,unit,lbl)=>`<button data-goto="${go}"><b>${val}</b><small>${unit}</small><span>${lbl}</span></button>`;
   $("v-cockpit").innerHTML = `
-    ${homeSummary(c,r)}
-    <div class="meters">
-      <button class="eff" data-goto="stats"><svg viewBox="0 0 206 148" aria-hidden="true">${marks}</svg><strong>${fmtN(average,1)}</strong><small>L / 100 km</small></button>
-      <div class="readings">
-        <button data-goto="pleins"><small>Tickets payés</small><b>${fmtN(paid,2)} <em>CHF</em></b></button>
-        <button data-goto="pleins"><small>Coût au km</small><b>${fmtN(distance?r.cost/distance:null,2)} <em>CHF/km</em></b></button>
-      </div>
+    <button class="month-main hero" data-archive aria-haspopup="dialog">
+      <span class="hero-cap">${esc(title)}${current?' · depuis le 1er':''} ${icon('chev','ic s')}</span>
+      ${ready && r.distance>0 ? `<span class="hero-km">${fmtN(r.distance)}<em>km</em></span>
+      <span class="hero-chf">${chf(r.cost)} d’essence</span>${distanceBar(r)}`
+      : `<span class="no-reading">${!ready?'Chargement…':!c.rows.length && !c.pending.length?'Ajoute un premier plein':'Aucune distance mesurée'}</span>`}
+    </button>
+    ${current?'':'<button class="btn txt back-now" data-current>Revenir au mois en cours</button>'}
+    <div class="kpis">
+      ${kpi('stats',fmtN(r.average,1),'L/100 km','Conso')}
+      ${kpi('stats',fmtN(r.distance?r.cost/r.distance:null,2),'CHF/km','Coût')}
+      ${kpi('pleins',fmtN(r.paid,0),'CHF','Payé')}
     </div>
-    ${average==null && S.loaded.fills ? '<p class="note">La consommation nécessite deux pleins complets, dont le dernier sur la période.</p>' : ''}
     <div class="quickbar"><button class="btn fill" data-new-fill>${icon('add','ic s')} Nouveau plein</button><button class="btn ton" data-leg-new="q">${icon('car','ic s')} Trajet</button></div>
-    <div class="shortcut"><h2>Entretien</h2><button data-goto="entretien">Détails</button></div>
-    <button class="serviceA" ${t.id?'data-veh="tipo"':'data-goto="entretien"'}>${icon('wrench')}<span><b>Prochain service</b><small>${si?'À '+km(si.target):'Échéance à compléter'}</small></span>
-    ${si?`<b class="${si.left<0?'late':''}">${si.left>=0?'Dans ':'Dépassé de '}${km(Math.abs(si.left))}</b><div class="prog"><span style="width:${si.pct}%"></span></div>`:icon('chev')}</button>
-    <div class="shortcut"><h2>Pleins de la période</h2><button data-goto="pleins">Détails</button></div>
-    ${list || '<div class="empty">'+(S.loaded.fills?'Aucun ticket sur cette période.':'Chargement…')+'</div>'}
-    <div class="shortcut"><h2>Bilan</h2><button data-goto="stats">Statistiques</button></div>
-    <p class="note">Les trajets datés sont affectés au jour saisi. Le reste est réparti entre les relevés. Après le dernier plein, les trajets saisis sont inclus avec un coût estimé. Chaque ticket est compté à la date du plein. La consommation inclut les appoints entre deux pleins complets.</p>`;
+    <div class="lines">
+      ${fc?`<button class="line" data-archive aria-haspopup="dialog"><span>Prévision ${esc(fc.label.toLowerCase())}</span><b>≈ ${km(fc.km)}${fc.chf!=null?' · '+fmtN(fc.chf,0)+' CHF':''}</b></button>`:''}
+      <button class="line" ${t.id?'data-veh="tipo"':'data-goto="entretien"'}><span>Prochain service</span>
+        <b class="${si&&si.left<0?'late':''}">${si?(si.left>=0?'dans ':'dépassé de ')+km(Math.abs(si.left)):'à compléter'}</b>
+        ${si?`<i class="prog"><span style="width:${si.pct}%"></span></i>`:''}</button>
+      ${last?`<button class="line" data-fill="${esc(last.id)}"><span>Dernier plein · ${ddmm(last.date)}</span><b>${fmtN(last.litres,1)} L · ${chf(last.chf)}</b></button>`:''}
+    </div>`;
 }
 function renderPleins(c, t, odo, r){
   const el = $("v-pleins");
