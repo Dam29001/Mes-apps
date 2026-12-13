@@ -191,7 +191,7 @@ details[open]>.body{animation:fxUp .25s cubic-bezier(.2,.7,.2,1)}
 </style>
 <style>#sync,#syncBtn{display:none!important}</style>
 <link rel="stylesheet" href="../shared/stack.css">
-<link rel="stylesheet" href="cockpit.css?v=mini2">
+<link rel="stylesheet" href="cockpit.css?v=mini3">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -348,17 +348,17 @@ details[open]>.body{animation:fxUp .25s cubic-bezier(.2,.7,.2,1)}
   <div class="bar"><button class="icon-btn" data-close aria-label="Fermer"><svg class="ic"><use href="#i-close"/></svg></button><h2>Réglages de la prévision</h2></div>
   <div class="fields">
     <div class="fl"><label for="eKm">Travail aller-retour (km)</label><input id="eKm" inputmode="decimal"></div>
-    <div class="fl"><label for="ePiq">Week-end de piquet (km)</label><input id="ePiq" inputmode="decimal"></div>
+    <div class="fl"><label for="ePiq">Allers-retours par semaine de piquet</label><input id="ePiq" inputmode="decimal"></div>
   </div>
   <div class="sect" style="margin-top:4px">Jours de travail</div>
   <div class="chips" id="eDays"></div>
   <div class="fields">
-    <div class="fl full"><label for="ePiqDates">Week-ends de piquet (date du samedi)</label><textarea id="ePiqDates" placeholder="12.12.2026, 09.01.2027"></textarea></div>
+    <div class="fl full"><label for="ePiqDates">Semaines de piquet (date du samedi)</label><textarea id="ePiqDates" placeholder="12.12.2026, 09.01.2027"></textarea></div>
     <div class="fl full"><label for="eConges">Jours de congé</label><textarea id="eConges" placeholder="08.12.2026"></textarea></div>
     <div class="fl full"><label for="ePrix">Prix de l'essence CHF/L (vide = dernier plein en Suisse)</label><input id="ePrix" inputmode="decimal"></div>
   </div>
   <button class="btn fill block" id="eSave">Enregistrer et recalculer</button><div class="msg" id="eMsg"></div>
-  <p class="note">Les autres trajets (courses, sorties…) sont estimés à partir de tes pleins : km quotidiens roulés moins les km de travail prévus.</p>
+  <p class="note">Une semaine de piquet = 1 aller-retour le mercredi après-midi + les autres le week-end (5 par défaut : 1 + 4). Les autres trajets (courses, sorties…) sont estimés à partir de tes pleins : km quotidiens roulés moins les km de travail prévus.</p>
 </div></section>
 
 <div class="dlg" id="dlg" role="dialog" aria-modal="true"><div class="box"><h3 id="dlgT"></h3><p id="dlgP"></p>
@@ -588,15 +588,19 @@ async function logBike(date){
     toast(`+${fmtN(e.chf,2)} CHF économisés · total ${fmtN(T.chf + e.chf,2)} CHF`); syncVault(); } catch(err) { toast("Pas enregistré. Réessaie."); }
 }
 
-const EST_DEF = { kmTravail: 28, jours: [1,2,3,4,5], kmPiquet: 56, piquet: [], conges: [], prix: null };
+const EST_DEF = { kmTravail: 28, jours: [1,2,3,4,5], kmPiquet: 56, piqTrajets: 5, piquet: [], conges: [], prix: null };
 function estCfg(){ const e = { ...EST_DEF, ...(S.est || {}) }; e.jours = Array.isArray(e.jours) ? e.jours.map(Number) : EST_DEF.jours;
-  e.piquet = Array.isArray(e.piquet) ? e.piquet.filter(x => typeof x === "string") : []; e.conges = Array.isArray(e.conges) ? e.conges.filter(x => typeof x === "string") : []; return e; }
+  e.piquet = Array.isArray(e.piquet) ? e.piquet.filter(x => typeof x === "string") : []; e.conges = Array.isArray(e.conges) ? e.conges.filter(x => typeof x === "string") : [];
+  e.piqTrajets = num(e.piqTrajets) ?? 5; return e; }
+// Semaine de piquet (date du samedi) : 1 aller-retour le mercredi après-midi + le reste le week-end (samedi et dimanche).
+function piqDays(sat, n){ const w = Math.min(1, n), we = Math.max(n - w, 0); return [[addDays(sat,-3), w], [sat, Math.ceil(we/2)], [addDays(sat,1), Math.floor(we/2)]]; }
 // planned commute km between two dates (both inclusive)
 function workKm(a, b, e){
-  if (dayDiff(a, b) < 0) return { km: 0, jours: 0, piquets: 0 };
+  if (dayDiff(a, b) < 0) return { km: 0, jours: 0, piquets: 0, piqKm: 0 };
   let jours = 0; for (let d = a; d <= b; d = addDays(d, 1)) { const wd = new Date(toUTC(d)).getUTCDay(); if (e.jours.includes(wd) && !e.conges.includes(d)) jours++; }
-  const piquets = e.piquet.filter(d => d >= a && d <= b).length;
-  return { km: jours * e.kmTravail + piquets * e.kmPiquet, jours, piquets };
+  let piqKm = 0, piquets = 0;
+  for (const sat of e.piquet) { let hit = false; for (const [d, n] of piqDays(sat, e.piqTrajets)) if (n && d >= a && d <= b) { piqKm += n * e.kmTravail; hit = true; } if (hit) piquets++; }
+  return { km: jours * e.kmTravail + piqKm, jours, piquets, piqKm };
 }
 function estimateBase(c){
   const e = estCfg(); if (!c.rows.length || c.rows.length < 2) return null;
@@ -612,7 +616,7 @@ function estimateBase(c){
 }
 function estimateRange(base, a, b){
   const w = workKm(a, b, base.e); const d = Math.max(dayDiff(a, b) + 1, 0);
-  const km = w.km + base.autres * d; return { km, chf: km * (base.coutKm || 0), travail: w.km, autres: base.autres * d, jours: w.jours, piquets: w.piquets };
+  const km = w.km + base.autres * d; return { km, chf: km * (base.coutKm || 0), travail: w.km, autres: base.autres * d, jours: w.jours, piquets: w.piquets, piqKm: w.piqKm };
 }
 function estimateMonth(base, ym){ const a = ym + "-01"; return estimateRange(base, a > base.start ? a : base.start, monthEnd(ym)); }
 function tipoOdo(){ const t = S.veh.tipo || {}; const lastFill = S.fills.reduce((m,x)=> Math.max(m, x.odo||0), 0); return Math.max(lastFill, num(t.compteur) || 0) || null; }
@@ -803,44 +807,70 @@ function homeSummary(c,r) {
   ${current?'':`<div class="focus-report" aria-live="polite"><div class="month-cap"><b>${selectedMonth?monthLabel(selectedMonth):ddmm(r.start)+' – '+ddmm(r.until)}</b><small>${km(r.distance)} · ${chf(r.cost)}</small></div>
     ${r.distance?distanceBar(r):'<span class="no-reading">Aucune distance mesurée</span>'}${fuelLine(r)}</div>`}`;
 }
+let showNext = false;
 function monthEndForecast(c,cur) {
   const base=estimateBase(c);
   if(!S.loaded.fills || !base || !c.totalKm || !c.last) return null;
   const ym=cur.start.slice(0,7), start=c.last.date<cur.start ? cur.start : addDays(c.last.date,1);
-  const rest=remainingDaily(c,base,start,monthEnd(ym));
-  return {label:'Fin '+monthLabel(ym).split(' ')[0], km:cur.kmQ+rest.km, chf:base.coutKm ? cur.costQ+rest.chf : null};
+  const rest=remainingDaily(c,base,start,monthEnd(ym)), all=estimateMonth(base,ym);
+  return {label:'Fin '+monthLabel(ym).split(' ')[0], km:cur.kmQ+rest.km, chf:base.coutKm ? cur.costQ+rest.chf : null, piquets:all.piquets};
+}
+const piqTxt = n => n ? ` · ${n} semaine${n>1?'s':''} de piquet` : ' · sans piquet';
+function monthStrip(r) {
+  const now=today().slice(0,7), nx=nextYm(now), y=now.slice(0,4);
+  const name=m=>{ const l=monthLabel(m); return (m.slice(0,4)===y ? l.split(' ')[0] : l).replace(/^./,x=>x.toUpperCase()); };
+  return `<div class="months-strip" role="group" aria-label="Mois">
+    <button data-next aria-pressed="${showNext}">${name(nx)} <small>prévu</small></button>
+    ${r.months.slice(0,12).map(m=>`<button data-month="${m}" aria-pressed="${!showNext && selectedMonth===m}">${name(m)}</button>`).join('')}
+  </div>`;
 }
 function renderCockpit(c,t,odo,r) {
   const now=today().slice(0,7), current=selectedMonth===now, ready=!!S.loaded.fills;
   const cur=current ? r : periodReport(c,now,r.months);
-  const title=selectedMonth ? monthLabel(selectedMonth).replace(/^./,x=>x.toUpperCase()) : ddmm(r.start)+' – '+ddmm(r.until);
   const fc=monthEndForecast(c,cur), si=serviceInfo(t,odo), last=c.rows.length ? c.rows[c.rows.length-1] : null;
   const kpi=(go,val,unit,lbl)=>`<button data-goto="${go}"><b>${val}</b><small>${unit}</small><span>${lbl}</span></button>`;
-  $("v-cockpit").innerHTML = `
-    <button class="month-main hero" data-archive aria-haspopup="dialog">
+  const base=estimateBase(c), nx=nextYm(now);
+  let hero;
+  if (showNext) {
+    const n=base ? estimateMonth(base,nx) : null;
+    hero = `<div class="month-main hero">
+      <span class="hero-cap">${esc(monthLabel(nx).replace(/^./,x=>x.toUpperCase()))} · prévision quotidien</span>
+      ${n ? `<span class="hero-km"><small>≈</small>${fmtN(n.km)}<em>km</em></span>
+      <span class="hero-chf">≈ ${chf(n.chf)} d’essence</span>
+      <span class="split3"><span>Travail <b>${km(n.travail-n.piqKm)}</b><small>${n.jours} jours</small></span>
+        <span>Piquet <b>${km(n.piqKm)}</b><small>${n.piquets} sem.</small></span>
+        <span>Autres <b>${km(n.autres)}</b><small>~${fmtN(base.autres,0)} km/j</small></span></span>`
+      : '<span class="no-reading">Deux pleins sont nécessaires pour la prévision.</span>'}
+      <button class="btn txt est-link" data-est-settings>Semaines de piquet et congés ${icon('chev','ic s')}</button>
+    </div>`;
+  } else {
+    const title=selectedMonth ? monthLabel(selectedMonth).replace(/^./,x=>x.toUpperCase()) : ddmm(r.start)+' – '+ddmm(r.until);
+    hero = `<button class="month-main hero" data-archive aria-haspopup="dialog">
       <span class="hero-cap">${esc(title)}${current?' · depuis le 1er':''} ${icon('chev','ic s')}</span>
       ${ready && r.distance>0 ? `<span class="hero-km">${fmtN(r.distance)}<em>km</em></span>
       <span class="hero-chf">${chf(r.cost)} d’essence</span>${distanceBar(r,true)}`
       : `<span class="no-reading">${!ready?'Chargement…':!c.rows.length && !c.pending.length?'Ajoute un premier plein':'Aucune distance mesurée'}</span>`}
-    </button>
-    <div class="period home-filters" role="group" aria-label="Période">
-      <button data-current aria-pressed="${current}">Ce mois</button>
-      ${[7,30,60].map(n=>`<button data-period="${n}" aria-pressed="${!selectedMonth && periodDays===n}">${n} jours</button>`).join('')}
-    </div>
-    <div class="kpis">
+    </button>`;
+  }
+  $("v-cockpit").innerHTML = `
+    ${monthStrip(r)}
+    ${hero}
+    ${showNext ? '' : `<div class="kpis">
       ${kpi('stats',fmtN(r.average,1),'L/100 km','Conso')}
       ${kpi('stats',fmtN(r.distance?r.cost/r.distance:null,2),'CHF/km','Coût')}
       ${kpi('pleins',fmtN(r.paid,0),'CHF','Payé')}
-    </div>
+    </div>`}
     <div class="quickbar"><button class="btn fill" data-new-fill>${icon('add','ic s')} Nouveau plein</button><button class="btn ton" data-leg-new="q">${icon('car','ic s')} Trajet</button></div>
     <div class="lines">
       ${fc?`<button class="line fc" data-archive aria-haspopup="dialog"><span>Prévision ${esc(fc.label.toLowerCase())}</span><b>≈ ${km(fc.km+cur.kmV)}${fc.chf!=null?' · '+fmtN(fc.chf+cur.costV,0)+' CHF':''}</b>
-        <small>Quotidien ≈ ${km(fc.km)} · Voyages faits ${km(cur.kmV)}</small></button>`:''}
+        <small>Quotidien ≈ ${km(fc.km)} · Voyages faits ${km(cur.kmV)}${piqTxt(fc.piquets)}</small></button>`:''}
       <button class="line" ${t.id?'data-veh="tipo"':'data-goto="entretien"'}><span>Prochain service</span>
         <b class="${si&&si.left<0?'late':''}">${si?(si.left>=0?'dans ':'dépassé de ')+km(Math.abs(si.left)):'à compléter'}</b>
         ${si?`<i class="prog"><span style="width:${si.pct}%"></span></i>`:''}</button>
       ${last?`<button class="line" data-fill="${esc(last.id)}"><span>Dernier plein · ${ddmm(last.date)}</span><b>${fmtN(last.litres,1)} L · ${chf(last.chf)}</b></button>`:''}
     </div>`;
+  const on=$("v-cockpit").querySelector('.months-strip [aria-pressed=true]');
+  if (on) on.parentElement.scrollLeft = on.offsetLeft - 16;
 }
 function renderPleins(c, t, odo, r){
   const el = $("v-pleins");
@@ -962,7 +992,7 @@ function budgetHtml(c){
     <div class="sub" style="margin-top:6px">Déjà roulé : ${esc(chf(m.costQ))} (${esc(km(m.kmQ))}) · reste du mois ≈ ${esc(chf(rest.chf))} (${esc(km(rest.km))})</div></div>
   <div class="card o"><div class="lbl">Prévision ${esc(monthName(nx))} · trajets quotidiens</div>
     <div class="big" style="font-size:26px">≈ ${esc(chf(n.chf))}</div><div class="sub">${esc(km(n.km))} prévus · mois complet</div>
-    ${line("Travail", `${esc(km(n.travail))} · ${n.jours} jours${n.piquets ? " + " + n.piquets + " week-end" + (n.piquets > 1 ? "s" : "") + " de piquet" : ""}`)}
+    ${line("Travail", `${esc(km(n.travail))} · ${n.jours} jours${n.piquets ? " + " + n.piquets + " semaine" + (n.piquets > 1 ? "s" : "") + " de piquet" : ""}`)}
     ${line("Autres trajets", `${esc(km(n.autres))} · ~${esc(fmtN(base.autres, 0))} km/jour`)}
     ${line("Coût au km prévu", `${esc(fmtN(base.coutKm, 2))} CHF (${esc(base.conso ? fmtN(base.conso, 2) : "—")} L/100 × ${esc(base.prix ? fmtN(base.prix, 2) : "—")} CHF/L)`)}
     <div class="actions"><button class="btn out" id="estSettings">Réglages</button><button class="btn ton" id="estRedo">Recalculer</button></div></div>
@@ -1026,15 +1056,17 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && stack.leng
 document.addEventListener("click", e => {
   if (e.target.closest("[data-new-fill]")) return openFill(null, null);
   if (e.target.closest("[data-trip-fill]")) return openFill(null, "v");
+  if (e.target.closest("[data-next]")) { showNext = true; return updatePeriod("[data-next]"); }
   if (e.target.closest("[data-archive]")) return showMonths();
   if (e.target.closest("[data-current]")) {
+    showNext=false;
     selectedMonth=today().slice(0,7);
     return updatePeriod("[data-current]");
   }
   const month = e.target.closest("[data-month]");
   if (month) {
-    selectedMonth=month.dataset.month;
-    $("monthsDialog").close();
+    selectedMonth=month.dataset.month; showNext=false;
+    if ($("monthsDialog").open) $("monthsDialog").close();
     updatePeriod(S.view==="cockpit" ? ".month-main" : ".period [data-archive]");
     if(S.view==="cockpit") $("v-cockpit").querySelector(".focus-report,.month-main")?.scrollIntoView({block:"center"});
     return;
@@ -1047,7 +1079,7 @@ document.addEventListener("click", e => {
   }
   const duration = e.target.closest("[data-period]");
   if (duration) {
-    selectedMonth=null;
+    selectedMonth=null; showNext=false;
     periodDays=Number(duration.dataset.period);
     return updatePeriod(`[data-period="${periodDays}"]`);
   }
@@ -1548,9 +1580,9 @@ $("syncBtn").addEventListener("click", () => syncVault());
 /* ---------- forecast settings ---------- */
 const DAYS = [[1,"Lu"],[2,"Ma"],[3,"Me"],[4,"Je"],[5,"Ve"],[6,"Sa"],[0,"Di"]];
 const isoToCh = d => ddmmyy(d);
-$("v-stats").addEventListener("click", async e => {
-  if (e.target.closest("#estSettings")) {
-    const c = estCfg(); $("eKm").value = c.kmTravail; $("ePiq").value = c.kmPiquet; $("ePrix").value = c.prix ?? "";
+document.addEventListener("click", async e => {
+  if (e.target.closest("#estSettings,[data-est-settings]")) {
+    const c = estCfg(); $("eKm").value = c.kmTravail; $("ePiq").value = c.piqTrajets; $("ePrix").value = c.prix ?? "";
     $("ePiqDates").value = c.piquet.map(isoToCh).join(", "); $("eConges").value = c.conges.map(isoToCh).join(", ");
     $("eDays").innerHTML = DAYS.map(([n,l]) => `<button class="chip" data-wd="${n}" aria-pressed="${c.jours.includes(n)}">${l}</button>`).join("");
     $("eMsg").textContent = ""; openSheet("sh-est");
@@ -1563,7 +1595,7 @@ $("v-stats").addEventListener("click", async e => {
 $("eDays").addEventListener("click", e => { const b = e.target.closest("[data-wd]"); if (b) b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); });
 $("eSave").addEventListener("click", async () => {
   if (!db) return; const msg = $("eMsg");
-  const doc = { kmTravail: num($("eKm").value) ?? 28, kmPiquet: num($("ePiq").value) ?? 56, prix: num($("ePrix").value),
+  const doc = { kmTravail: num($("eKm").value) ?? 28, piqTrajets: num($("ePiq").value) ?? 5, prix: num($("ePrix").value),
     jours: [...document.querySelectorAll("#eDays [data-wd]")].filter(b => b.getAttribute("aria-pressed") === "true").map(b => +b.dataset.wd),
     piquet: parseDates($("ePiqDates").value), conges: parseDates($("eConges").value) };
   try { await db.doc("config/estimation").set(doc); S.est = doc;
