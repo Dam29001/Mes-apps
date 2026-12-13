@@ -995,3 +995,80 @@ window.addEventListener("storage", (e) => {
 readRoute();
 if ("serviceWorker" in navigator)
   navigator.serviceWorker.register("./sw.js").catch(() => {});
+// Muse can only add recipes. Never send the local notebook to GitHub.
+const museKey = key + ".muse.v1";
+let syncingMuse = false;
+function sourceKey(url) {
+  const href = safeUrl(url);
+  if (!href) return "";
+  const u = new URL(href);
+  u.hash = "";
+  for (const k of [...u.searchParams.keys()])
+    if (/^(utm_|fbclid$|gclid$|igsh$)/i.test(k)) u.searchParams.delete(k);
+  u.searchParams.sort();
+  return u.href.replace(/\/$/, "");
+}
+function museRecipe(raw) {
+  if (!raw || typeof raw.id !== "string" || !/^[a-z0-9-]{1,100}$/.test(raw.id)) return;
+  const r = blank();
+  r.id = "muse-" + raw.id;
+  for (const k of ["title","source","url","photo","prep","cook","notes","category"])
+    if (typeof raw[k] === "string") r[k] = raw[k].trim();
+  r.servings = String(raw.servings ?? "");
+  for (const k of ["ingredients","steps","equipment"]) {
+    const list = raw[k] ?? [];
+    if (!Array.isArray(list) || !list.every(s => typeof s === "string" && s.trim())) return;
+    r[k] = list.map(s => s.trim());
+  }
+  if (!r.title || !r.ingredients.length || !r.steps.length ||
+      (r.url && !safeUrl(r.url)) || (r.photo && !safeUrl(r.photo)) || !validRecipe(r)) return;
+  if (!categories.includes(r.category)) r.category = guessCategory(r);
+  if (!r.source) r.source = r.url ? new URL(r.url).hostname : "Muse";
+  return r;
+}
+async function syncMuse() {
+  if (syncingMuse || unreadable || document.hidden) return;
+  syncingMuse = true;
+  try {
+    const response = await fetch("./muse.json", {cache:"no-store", signal:AbortSignal.timeout(12000)});
+    if (!response.ok) return;
+    const feed = await response.json();
+    if (!Array.isArray(feed) || !feed.length || unreadable) return;
+    const previous = JSON.parse(localStorage.getItem(museKey) || "[]");
+    if (!Array.isArray(previous)) return;
+    const seen = new Set(previous);
+    const saved = localStorage.getItem(key);
+    const current = saved === null ? library : JSON.parse(saved);
+    if (!Array.isArray(current) || !current.every(validRecipe)) return;
+    const ids = new Set(current.map(r => r.id));
+    const urls = new Set(current.map(r => sourceKey(r.url)).filter(Boolean));
+    const titleKey = s => normalize(s.trim()).replace(/\s+/g," ");
+    const titles = new Set(current.map(r => titleKey(r.title)));
+    const added = [];
+    for (const raw of feed) {
+      if (seen.has("muse-" + raw?.id)) continue;
+      const r = museRecipe(raw);
+      if (!r) continue;
+      seen.add(r.id);
+      const url = sourceKey(r.url), title = titleKey(r.title);
+      if (ids.has(r.id) || (url && urls.has(url)) || titles.has(title)) continue;
+      added.push(r);
+      ids.add(r.id);
+      if (url) urls.add(url);
+      titles.add(title);
+    }
+    if (added.length && !persist([...added.reverse(), ...current])) return;
+    if (seen.size !== previous.length) localStorage.setItem(museKey, JSON.stringify([...seen]));
+    if (added.length) {
+      if (["home","favorites"].includes(view) && !drawer && !confirmRestore && !document.activeElement?.matches("input,textarea")) render();
+      toast(added.length === 1 ? "Muse a ajouté « " + added[0].title + " »." : "Muse a ajouté " + added.length + " recettes.");
+    }
+  } catch {
+    // Offline or unavailable feed. Retry on the next foreground event.
+  } finally {
+    syncingMuse = false;
+  }
+}
+document.addEventListener("visibilitychange", syncMuse);
+window.addEventListener("online", syncMuse);
+syncMuse();
