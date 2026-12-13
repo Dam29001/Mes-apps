@@ -1245,3 +1245,41 @@ main:has(+ .bottomnav) {padding-bottom: calc(78px + env(safe-area-inset-bottom))
   .quickimport button {padding-inline: 9px}
   .quickimport {gap: 7px; padding-left: 10px}
 }
+
+/* Fiche : cœur à côté du titre, aperçu photo dans la vérification, liste des catégories */
+.heart.big {
+  position: static;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--line);
+  background: #fffefa;
+}
+.field select {
+  width: 100%;
+  font: inherit;
+  font-weight: 400;
+  font-size: 16px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fffefa;
+  color: var(--ink);
+}
+.photopick {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.photopick img,
+.photopick .placeholder {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.6;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+}
+.chips {
+  overflow-x: auto;
+  flex-wrap: nowrap;
+}

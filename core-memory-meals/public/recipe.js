@@ -128,13 +128,13 @@ export function fromStructured(data, url) {
   return r;
 }
 export function extract(raw, origin = {}, fromPage = false) {
-  const r = { ...blank(), ...origin, notes: fromPage ? "" : raw },
+  const r = { ...blank(), ...origin, notes: "" },
     lines = raw
       .replace(/\r/g, "")
       .replace(/\s+(?=(?:ingrédients?|étapes?|préparation)\s*:)/gi, "\n")
       .split(/\n+/)
-      .map((x) => x.trim())
-      .filter(Boolean);
+      .map((x) => x.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, "").replace(/\s+/g, " ").trim())
+      .filter((x) => x && !/lien (?:dans|en) (?:ma )?bio|abonne[zr]|n'h[ée]sitez pas|enregistre(?:z)? (?:la|cette)/i.test(x));
   let section = "",
     last = "";
   for (let line of lines) {

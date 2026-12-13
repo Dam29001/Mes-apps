@@ -9,6 +9,7 @@ import {
   fromStructured,
   validRecipe,
 } from "./recipe.js";
+import { categories, cloudImport, CloudError, smallPhoto, captureForCloud, guessCategory } from "./cloud.js";
 const key = "mijote.carnet.v1",
   $ = (s) => document.querySelector(s);
 const esc = (s) =>
@@ -29,7 +30,10 @@ const safeUrl = (s) => {
     return "";
   }
 };
-const photo = (s) => (/^\/assets\/[\w-]+\.jpg$/.test(s) ? "." + s : safeUrl(s));
+const photo = (s) =>
+  /^\/assets\/[\w-]+\.jpg$/.test(s) ? "." + s
+  : /^data:image\/(?:jpeg|png|webp);base64,[\w+/=]+$/.test(s || "") ? s
+  : safeUrl(s);
 const icons = () =>
   window.lucide?.createIcons({ attrs: { "stroke-width": 1.7 } });
 const display = (r) => r.title || "Recette sans titre";
@@ -59,6 +63,7 @@ let view = "home",
   rid = "",
   query = "",
   filter = "",
+  cat = "",
   slide = 0,
   drawer = false,
   mode = "link",
@@ -295,27 +300,14 @@ function libraryPage() {
       ? `<section class="hero"><img class="heroimg" src="${esc(photo(r.photo))}" alt=""><div class="heroshade"></div><div class="herocontent"><span class="heroeyebrow">${icon("sparkles", 15)} À LA UNE</span><h2>${esc(display(r))}</h2><div class="herometa">${duration(r) ? icon("clock-3", 15) + " " + esc(duration(r)) : ""}${duration(r) && r.servings ? "<i></i>" : ""}${r.servings ? icon("users", 16) + " " + esc(r.servings) + " portions" : ""}</div><button class="herobtn" data-open="${esc(r.id)}">Voir la recette ${icon("arrow-right", 16)}</button></div>${featured.length > 1 ? `<div class="heronav"><button data-act="backslide" aria-label="Suggestion précédente">${icon("chevron-left", 16)}</button><button data-act="nextslide" aria-label="Suggestion suivante">${icon("chevron-right", 16)}</button></div>` : ""}</section>`
       : "") +
     `<section><div class="collecthead"><div class="collecttitle"><h2>${fav ? "Recettes favorites" : "Ma collection"}</h2><span class="count">${collection.length}</span></div><label class="search">${icon("search", 17)}<input id="search" value="${esc(query)}" placeholder="Rechercher une recette…" aria-label="Rechercher par nom ou ingrédient"></label></div>
- <div class="chips" aria-label="Filtrer par appareil">${[
-   ["", "layout-grid", "Toutes"],
-   ["Four", "heater", "Four"],
-   ["Poêle", "cooking-pot", "Poêle"],
-   ["Casserole", "soup", "Casserole"],
-   ["Blender", "zap", "Blender"],
+ <div class="chips" aria-label="Filtrer par catégorie">${["", ...categories.filter((c) => collection.some((r) => (r.category || "Plat principal") === c)), ...new Set(collection.map((r) => r.category).filter((c) => c && !categories.includes(c)))]
+   .map((c) => `<button class="chip ${cat === c ? "chosen" : ""}" data-cat="${esc(c)}" aria-pressed="${cat === c}">${c ? esc(c) : icon("layout-grid", 15) + "Toutes"}</button>`)
+   .join("")}<label class="chip more ${filter ? "chosen" : ""}">${icon("cooking-pot", 15)}<select aria-label="Filtrer par appareil" id="otherfilter"><option value="">Appareil</option>${[
+   ...new Set([...devices, ...library.flatMap((r) => r.equipment)]),
  ]
-   .map(
-     ([d, i, t]) =>
-       `<button class="chip ${filter === d ? "chosen" : ""}" data-filter="${d}" aria-pressed="${filter === d}">${icon(i, 15)}${t}</button>`,
-   )
-   .join(
-     "",
-   )}<label class="chip more ${filter && !devices.slice(0, 4).includes(filter) ? "chosen" : ""}">${icon("sliders-horizontal", 15)}<select aria-label="Autres appareils" id="otherfilter"><option value="">Autres</option>${[
-   ...new Set([...devices.slice(4), ...library.flatMap((r) => r.equipment)]),
- ]
-   .filter((d) => !devices.slice(0, 4).includes(d))
+   .filter(Boolean)
    .map((d) => `<option ${filter === d ? "selected" : ""}>${esc(d)}</option>`)
-   .join(
-     "",
-   )}</select></label></div><div id="cards">${cards(collection)}</div></section>`
+   .join("")}</select></label></div><div id="cards">${cards(collection)}</div></section>`
   );
 }
 function cards(collection) {
@@ -323,10 +315,11 @@ function cards(collection) {
     list = collection.filter(
       (r) =>
         (!filter || r.equipment.includes(filter)) &&
-        normalize([r.title, ...r.ingredients].join(" ")).includes(term),
+        (!cat || (r.category || "Plat principal") === cat) &&
+        normalize([r.title, r.category, ...r.ingredients].join(" ")).includes(term),
     );
   if (!list.length)
-    return `<div class="empty">${icon(view === "favorites" ? "heart" : "book-open", 35)}<h3>${query || filter ? "Aucune recette trouvée" : view === "favorites" ? "Vos favoris vous attendent ici" : "Votre carnet est prêt"}</h3><p>${query || filter ? "Essayez un autre ingrédient ou un autre appareil." : view === "favorites" ? "Touchez le cœur sur une recette pour la retrouver ici." : "Importez votre première recette par lien, capture ou texte."}</p>${query || filter ? '<button class="secondary" data-act="clear">Effacer les filtres</button>' : view === "home" ? importBtn : ""}</div>`;
+    return `<div class="empty">${icon(view === "favorites" ? "heart" : "book-open", 35)}<h3>${query || filter || cat ? "Aucune recette trouvée" : view === "favorites" ? "Vos favoris vous attendent ici" : "Votre carnet est prêt"}</h3><p>${query || filter || cat ? "Essayez une autre catégorie ou un autre ingrédient." : view === "favorites" ? "Touchez le cœur sur une recette pour la retrouver ici." : "Importez votre première recette par lien, capture ou texte."}</p>${query || filter || cat ? '<button class="secondary" data-act="clear">Effacer les filtres</button>' : view === "home" ? importBtn : ""}</div>`;
   return `<div class="grid">${list.map((r) => `<article class="card"><button class="cardlink" data-open="${esc(r.id)}"><div class="cardvisual"><div class="placeholder">${icon("cooking-pot", 38)}</div>${photo(r.photo) ? `<img src="${esc(photo(r.photo))}" alt="" loading="lazy">` : ""}${duration(r) ? `<span class="time">${icon("clock-3", 13)}${esc(duration(r))}</span>` : ""}</div><div class="cardbody"><span class="caption cat">${esc(r.category || "Recette")}</span><h3>${esc(display(r))}</h3><div class="cardmeta">${r.servings ? `${icon("users", 14)}${esc(r.servings)} portions` : ""}${r.servings && r.equipment.length ? "<i></i>" : ""}${esc(r.equipment[0] || "")}</div></div></button><button class="heart ${r.favorite ? "liked" : ""}" data-heart="${esc(r.id)}" aria-pressed="${r.favorite}" aria-label="${r.favorite ? "Retirer des" : "Ajouter aux"} favoris : ${esc(display(r))}">${icon("heart", 17)}</button></article>`).join("")}</div>`;
 }
 function importPage() {
@@ -396,6 +389,19 @@ async function captureBody(file) {
     ),
   );
 }
+// Transforme la réponse du service en fiche, photo comprise (gardée sur l'appareil).
+async function fromCloud(d, origin) {
+  const r =
+    d.kind === "recipe"
+      ? fromStructured({ title: d.title, ingredients: d.ingredients || [], steps: d.steps || [], servings: d.servings || "",
+          prep: d.prep || "", cook: d.cook || "", category: d.category || "", source: d.source || origin.source }, origin.url)
+      : extract(d.text || "", { ...origin, source: d.source || origin.source }, true);
+  if (d.photo) {
+    try { r.photo = await smallPhoto(d.photo); } catch { r.photo = ""; }
+  }
+  if (!r.photo && d.photoUrl) r.photo = safeUrl(d.photoUrl);
+  return r;
+}
 async function runImport() {
   if (busy) return;
   const token = ++task,
@@ -404,60 +410,78 @@ async function runImport() {
   status = "";
   busy = true;
   originType = mode;
+  const say = (s) => { status = s; if (active()) render(); };
   try {
     let r;
     const origin = {
       url: link,
       source: link
-        ? safeUrl(link) && new URL(link).hostname
+        ? safeUrl(link) && new URL(link).hostname.replace(/^www\./, "")
         : mode === "capture"
           ? "Captures"
           : "Texte collé",
     };
     if (mode === "link") {
       if (!safeUrl(link))
-        throw Error(
-          "Saisissez une adresse complète commençant par https:// ou http://.",
-        );
-      status = "Lecture de la page…";
-      render();
-      const d = await api(
-        "import",
-        JSON.stringify({ url: link }),
-        "application/json",
-        AbortSignal.timeout(55000),
-      );
-      r =
-        d.kind === "recipe"
+        throw Error("Saisissez une adresse complète commençant par https:// ou http://.");
+      say(/instagram\.com/i.test(link) ? "Lecture de la publication Instagram…" : "Lecture de la page…");
+      let cloudProblem;
+      try {
+        const d = await cloudImport({ url: link }, AbortSignal.timeout(60000));
+        r = await fromCloud(d, origin);
+        originType = d.kind === "recipe" ? "structured" : "link";
+      } catch (e) {
+        if (e instanceof CloudError && e.final) throw e;
+        cloudProblem = e;
+      }
+      if (!r) {
+        if (/instagram\.com/i.test(link))
+          throw Error(cloudProblem?.message && !/Connexion/.test(cloudProblem.message)
+            ? cloudProblem.message
+            : "Instagram n’a pas pu être lu. Faites des captures de la recette ou collez la légende.");
+        const d = await api("import", JSON.stringify({ url: link }), "application/json", AbortSignal.timeout(55000));
+        r = d.kind === "recipe"
           ? fromStructured(d, link)
-          : extract(d.text, { ...origin, source: d.source, photo: d.photo, photos: d.photos || [], video: d.video || "", videoDirect: !!d.videoDirect }, true);
-      originType = d.kind === "recipe" ? "structured" : "link";
+          : extract(d.text, { ...origin, source: d.source, photo: d.photo, photos: d.photos || [] }, true);
+        originType = d.kind === "recipe" ? "structured" : "link";
+      }
       if (!r.ingredients.length && !r.steps.length)
-        throw Error(
-          "Le texte accessible ne contient pas suffisamment de détails.",
-        );
+        throw Error("Le texte accessible ne contient pas la recette. Faites des captures ou collez la légende.");
     } else if (mode === "text") {
       if (!pasted.trim()) throw Error("Collez d’abord le texte de la recette.");
-      r = extract(pasted, origin);
+      say("Analyse du texte…");
+      try {
+        r = await fromCloud(await cloudImport({ text: pasted }, AbortSignal.timeout(60000)), origin);
+      } catch (e) {
+        if (e instanceof CloudError && e.final) throw e;
+        r = extract(pasted, origin);
+      }
     } else {
       if (!files.length) throw Error("Ajoutez au moins une image.");
-      let texts = [];
-      for (let i = 0; i < files.length; i++) {
+      say(`Analyse de ${files.length > 1 ? files.length + " captures" : "la capture"}…`);
+      try {
+        const images = [];
+        for (const f of files.slice(0, 8)) images.push(await captureForCloud(f));
         if (!active()) return;
-        status = `Lecture de l’image ${i + 1} sur ${files.length}…`;
-        render();
-        const d = await api(
-          "ocr",
-          await captureBody(files[i]),
-          "image/jpeg",
-          AbortSignal.timeout(55000),
-        );
-        if (!d.text.trim()) throw Error(`Aucun texte lisible sur l’image ${i + 1}. Remplacez-la par une capture plus nette.`);
-        texts.push(d.text);
+        r = await fromCloud(await cloudImport({ images }, AbortSignal.timeout(90000)), origin);
+      } catch (e) {
+        if (e instanceof CloudError && e.final) throw e;
+        if (!active()) return;
+        const texts = [];
+        for (let i = 0; i < files.length; i++) {
+          if (!active()) return;
+          say(`Lecture sur l’appareil · image ${i + 1} sur ${files.length}…`);
+          const d = await api("ocr", await captureBody(files[i]), "image/jpeg", AbortSignal.timeout(90000));
+          if (!d.text.trim()) throw Error(`Aucun texte lisible sur l’image ${i + 1}. Remplacez-la par une capture plus nette.`);
+          texts.push(d.text);
+        }
+        r = extract(texts.join("\n\n"), origin);
       }
-      r = extract(texts.join("\n\n"), origin);
     }
     if (!active()) return;
+    r.notes = "";
+    if (!r.category || r.category === "Recette") r.category = guessCategory(r);
+    if (!r.url && link) r.url = link;
     draft = r;
     route("review");
   } catch (e) {
@@ -488,25 +512,27 @@ const fields = {
   equipment: "Matériel",
   ingredients: "Ingrédients",
   steps: "Étapes",
-  notes: "Texte source et notes",
+  notes: "Mes notes",
 };
 function field(k, rows = 0, hint = "") {
   const val = Array.isArray(draft[k]) ? draft[k].join("\n") : draft[k];
   return `<label class="field">${fields[k]}${rows ? `<textarea name="${k}" rows="${rows}" placeholder="${esc(hint)}">${esc(val)}</textarea>` : `<input name="${k}" value="${esc(val)}" placeholder="${esc(hint)}" ${k === "servings" ? 'type="number" min="1" step="1"' : ""}>`}<small data-warn="${k}"></small></label>`;
 }
 function reviewPage() {
+  const cats = [...new Set([...categories, draft.category].filter((c) => c && c !== "Recette"))];
+  const pic = photo(draft.photo);
   return (
     heading(
       "Vérifier la recette",
-      "Corrigez les champs reconnus. Vous pouvez enregistrer une fiche incomplète.",
+      "Seul l’essentiel est gardé : photo, ingrédients et étapes. Corrigez si besoin puis enregistrez.",
     ) +
     `<form id="review" class="panel formpanel">
-    <div class="twocol">${field("title")}${field("servings")}</div>
-    ${field("ingredients", 5, "Un ingrédient par ligne")}${field("steps", 5, "Une étape par ligne")}
-    ${recipeMedia(draft)}
-    <details class="disclosure"><summary>Modifier les photos et la vidéo</summary>${field("photo")}${field("photos", 2)}${field("video")}</details>
-    <details class="disclosure"><summary>Source, temps et autres détails</summary>${field("source")}${field("url")}${field("category")}
-    <div class="twocol">${field("prep")}${field("cook")}</div>${field("equipment", 2, "Un appareil par ligne")}${field("notes", 4)}</details>
+    <div class="photopick">${pic ? `<img src="${esc(pic)}" alt="Photo de la recette">` : `<div class="placeholder">${icon("image", 34)}</div>`}
+      <div class="actions"><label class="secondary filebtn">${icon("image-plus")}${pic ? "Changer la photo" : "Ajouter une photo"}<input type="file" id="pickphoto" accept="image/*"></label>${pic ? `<button type="button" class="secondary" data-act="nophoto">${icon("x")}Retirer</button>` : ""}</div></div>
+    ${field("title")}
+    <div class="twocol"><label class="field">Catégorie<select name="category">${cats.map((c) => `<option ${draft.category === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select><small data-warn="category"></small></label>${field("servings")}</div>
+    ${field("ingredients", 6, "Un ingrédient par ligne")}${field("steps", 6, "Une étape par ligne")}
+    <details class="disclosure"><summary>Temps, source et autres détails</summary><div class="twocol">${field("prep")}${field("cook")}</div>${field("source")}${field("url")}${field("equipment", 2, "Un appareil par ligne")}${field("photos", 2)}${field("video")}${field("notes", 3, "Vos remarques personnelles")}</details>
     <div class="actions"><button type="submit" class="primary">${icon("check")}Enregistrer la recette</button><button type="button" class="secondary" data-act="cancelreview">Annuler</button></div></form>`
   );
 }
@@ -568,7 +594,7 @@ function recipeMedia(r) {
 function recipePage() {
   const r = current(),
     base = Number(r.servings);
-  return `<button class="back" data-go="home">${icon("arrow-left", 16)}Mon carnet</button><div class="detailhead"><div><span class="caption cat">${esc(r.category)}</span><h1>${esc(display(r))}</h1><p class="muted">${esc(r.source || "Source à préciser")}${safeUrl(r.url) ? ` · <a href="${esc(safeUrl(r.url))}" target="_blank" rel="noreferrer">Ouvrir la source ↗</a>` : ""}</p></div><button class="secondary" data-act="edit">${icon("pencil", 16)}Modifier</button></div>
+  return `<button class="back" data-go="home">${icon("arrow-left", 16)}Mon carnet</button><div class="detailhead"><div><span class="caption cat">${esc(r.category || "Recette")}</span><h1>${esc(display(r))}</h1><p class="muted">${esc(r.source || "Source à préciser")}${safeUrl(r.url) ? ` · <a href="${esc(safeUrl(r.url))}" target="_blank" rel="noreferrer">Ouvrir la source ↗</a>` : ""}</p></div><div class="actions"><button class="heart big ${r.favorite ? "liked" : ""}" data-heart="${esc(r.id)}" aria-pressed="${r.favorite}" aria-label="${r.favorite ? "Retirer des favoris" : "Ajouter aux favoris"}">${icon("heart", 20)}</button><button class="secondary" data-act="edit">${icon("pencil", 16)}Modifier</button></div></div>
  ${recipeMedia(r)}
  <div class="detailsmeta">${[
    ["clock-3", "Préparation", r.prep],
@@ -621,7 +647,7 @@ document.addEventListener("click", (e) => {
       fallback = "";
       route("import");
     } else {
-      query = filter = "";
+      query = filter = cat = "";
       route(id);
     }
     return;
@@ -643,6 +669,7 @@ document.addEventListener("click", (e) => {
     if (["home", "favorites"].includes(b.dataset.go)) {
       query = "";
       filter = "";
+      cat = "";
     }
     route(b.dataset.go);
     return;
@@ -659,6 +686,11 @@ document.addEventListener("click", (e) => {
       )
     )
       render();
+    return;
+  }
+  if (b.hasAttribute("data-cat")) {
+    cat = b.dataset.cat;
+    render();
     return;
   }
   if (b.hasAttribute("data-filter")) {
@@ -731,6 +763,7 @@ document.addEventListener("click", (e) => {
     case "clear":
       query = "";
       filter = "";
+      cat = "";
       render();
       break;
     case "backslide":
@@ -747,6 +780,10 @@ document.addEventListener("click", (e) => {
       draft = structuredClone(current());
       originType = "edit";
       route("review");
+      break;
+    case "nophoto":
+      draft.photo = "";
+      render();
       break;
     case "cancelreview":
       route(
@@ -880,6 +917,14 @@ document.addEventListener("change", async (e) => {
     filter = el.value;
     render();
   }
+  if (el.id === "pickphoto" && el.files[0]) {
+    try {
+      draft.photo = await smallPhoto(el.files[0]);
+      render();
+    } catch {
+      toast("Image illisible. Essayez une photo JPEG ou PNG.");
+    }
+  }
   if (el.id === "images" || el.id === "camera") {
     files.push(...el.files);
     fallback = "";
@@ -938,6 +983,15 @@ window.addEventListener("storage", (e) => {
     }
   }
 });
+// Partage Android (manifeste en GET) : ?title=…&text=…&url=… devient #partage?…
+{
+  const q = new URLSearchParams(location.search);
+  if (["title", "text", "url"].some((k) => q.get(k))) {
+    const payload = new URLSearchParams();
+    for (const k of ["title", "text", "url"]) if (q.get(k)) payload.set(k, q.get(k));
+    history.replaceState(null, "", location.pathname + "#partage?" + payload);
+  }
+}
 readRoute();
 if ("serviceWorker" in navigator)
   navigator.serviceWorker.register("./sw.js").catch(() => {});
