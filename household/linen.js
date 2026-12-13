@@ -1,4 +1,5 @@
 function mountLinen(host,{data,historyStack,part,restore,putL,uid,today,refresh,dates}) {
+host.toggleAttribute('full',host.parentElement.id==='linen-tab')
 const root=host.attachShadow({mode:'open'})
 root.innerHTML=`<style>
 *{box-sizing:border-box}
@@ -26,7 +27,7 @@ section:nth-child(2) .station svg{stroke-width:3}
 section:nth-child(3) .station:has(.spin){color:#16776e}
 section:nth-child(4) .station svg{color:#8d5021}
 .station small{position:absolute;right:0;top:0;font:700 10px/16px system-ui;min-width:16px;border-radius:10px;background:var(--ink);color:white}
-.pile{display:flex;flex-direction:column;align-items:center;gap:7px;margin-top:8px;max-height:196px;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y proximity;scrollbar-width:none;padding:2px 0 4px}
+.pile{display:flex;flex-direction:column;align-items:center;gap:7px;margin-top:8px;padding:2px 0 4px}
 .pile::-webkit-scrollbar{display:none}
 .item{flex:none;position:relative;width:calc(100% - 6px);max-width:43px;min-width:0;min-height:40px;height:40px;scroll-snap-align:start;background:linear-gradient(#ffffff38,transparent),var(--tint);color:#20382e;border-radius:15px;box-shadow:inset 0 1px #ffffff70,inset 0 -2px #0000000f,0 1px 2px #192b181a;outline:1px solid #0000000b;outline-offset:-1px}
 .item svg{width:20px;stroke-width:2.5}
@@ -38,10 +39,7 @@ output:not(:empty){display:block;font-size:13px;text-align:center;padding-top:10
 .spin{transform-origin:24px 28px;animation:spin 4s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes rise{from{opacity:0;transform:translateY(9px)}}
-@supports (animation-timeline: view()){
- .pile .item{animation:reveal linear both;animation-timeline:view(block);animation-range:entry 0% entry 85%}
- @keyframes reveal{from{opacity:.45;scale:.86}to{opacity:1;scale:1}}
-}
+
 @media(max-width:350px){:host{padding-inline:3px}main{padding-inline:4px}header{padding-inline:6px}.item{width:calc(100% - 4px)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
@@ -58,7 +56,7 @@ h1{font:600 27px/1.1 system-ui;letter-spacing:-1.35px}
 .station{color:var(--text);border-radius:13px}
 .station svg{width:50%}
 section:nth-child(2) .station{background:#ffdbc0;color:#ac4000}
-.pile{gap:var(--gap);max-height:194px;margin-top:5px}
+.pile{gap:var(--gap);margin-top:5px}
 .item{border-radius:11px;color:#142d27}
 .item span{font-weight:700}
 .meter{display:flex;gap:3px;justify-content:center;align-items:center;height:12px;margin:3px auto 0}
@@ -100,13 +98,13 @@ header button:focus-visible{outline-color:white}
 .fill .on{background:#167543;border-color:#14643b}
 .high .on{background:#ef7916;border-color:#b95100}
 .basket.holding:after{background:#ee7713}
-.pile{margin-top:5px;gap:2px;max-height:214px}
+.pile{margin-top:5px;gap:2px}
 section:first-child{grid-column:1/-1;grid-row:2;display:flex;align-items:center;gap:6px;border-top:1px solid #ded7c8;margin-top:7px;padding-top:7px}
 section:first-child .pile{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));justify-items:center;flex:1;gap:4px;padding:0;margin:0;overflow:visible}
 section:first-child .station{flex:none}
 section:first-child .item,#picker .item{max-width:55px}
 section:nth-child(2):before{display:none}
-section:not(:first-child) .pile{height:128px;padding:1px 0 3px}
+section:not(:first-child) .pile{min-height:128px;padding:1px 0 3px}
 section:not(:first-child):before{top:48px;bottom:2px}
 :host #board{padding-block:6px 0}
 header{padding-bottom:8px}
@@ -122,6 +120,20 @@ section:first-child .item{width:100%;max-width:55px}
 :host{display:block;margin:14px 0;padding:0;background:transparent}
 #note{color:var(--muted,#798478)}
 @media(max-width:390px){header{padding-inline:0;gap:3px}h1{font-size:27px!important}}
+
+:host([full]){display:flex;flex-direction:column;margin:0}
+:host([full]) main{width:100%;flex:1;display:flex;flex-direction:column;padding:6px;margin:0 auto}
+:host([full]) #board{flex:1;grid-template-rows:1fr auto}
+:host([full]) section:not(:first-child){display:flex;flex-direction:column;align-items:center}
+:host([full]) section:not(:first-child) .pile{width:100%;flex:1;min-height:0;display:grid;grid-template-rows:repeat(var(--rows),minmax(0,1fr));justify-items:center;gap:3px;container-type:size}
+:host([full]) section:not(:first-child) .item{width:94%;max-width:65px;height:100%;max-height:112px;min-height:0;display:grid;place-items:center;align-content:center;container-type:size}
+:host([full]) section:not(:first-child) .item svg{width:min(68cqw,60cqh,40px);display:block}
+:host([full]) section:not(:first-child) .item span{font-size:clamp(9px,20cqh,13px);line-height:1.05}
+@container (height < 32px){.item span{display:none!important}}
+:host([full]) #note{margin:5px auto;line-height:15px}
+:host([full]) .station-label{font:600 clamp(10px,2.8vw,13px)/16px system-ui;white-space:nowrap}
+:host([full]) header{padding-bottom:4px}
+:host([full]) main:has(#picker:not([hidden])) #board{min-height:310px}
 </style>
 <main class="laundry"><header><h1>Linge</h1><button id="language"></button><button id="extra"></button><button id="undo" aria-label="Annuler"></button><button id="add" aria-label="Ajouter une tournée"></button></header><div id="board"></div><div id="picker" hidden></div><output aria-live="polite"></output></main><p id="note"></p>
 `
@@ -158,7 +170,7 @@ const englishStages=['Done','To wash','Washer','Dryer','Drying rack','Put away']
 function readPref(key){try{return localStorage.getItem(key)}catch{return null}}
 function writePref(key,value){try{localStorage.setItem(key,value)}catch{}}
 let copying=false
-let en=readPref('linen-lang')!=='fr'
+let en=readPref('linen-lang')==='en'
 const textFor=(fr,english)=>en?english:fr
 const categoryName=type=>en?englishLabels[type]:types[type][0]
 const hangOnly=index=>types[index%types.length][3]===true
@@ -361,7 +373,7 @@ function render(){
  displayOrder.forEach(i=>picker.append(item(i,()=>queueLoad(i))))
 
  const focused=root.activeElement?.id
- const offsets=Array.from(board.children,col=>[col.lastElementChild.scrollTop,col.lastElementChild.scrollLeft])
+
  board.replaceChildren()
  add.setAttribute('aria-expanded',String(!picker.hidden))
  undo.disabled=!historyStack.length
@@ -420,10 +432,17 @@ function render(){
  col.setAttribute('aria-label',names[stage])
  if(count>(stage===0?10:3)) head.innerHTML+='<small>'+count+'</small>'
  col.append(head,pile)
+ if(stage && host.hasAttribute('full')){
+  const label=document.createElement('div')
+  label.className='station-label'
+  label.textContent=stage===3&&!en?'Séchoir':names[stage]
+  head.after(label)
+ }
  board.append(col)
- pile.scrollTop=offsets[stage]?.[0]||0
- pile.scrollLeft=offsets[stage]?.[1]||0
+
+
  })
+ board.style.setProperty('--rows',Math.max(4,...Array.from(board.children).slice(1).map(col=>col.lastElementChild.childElementCount)))
  if(focused) root.getElementById(focused)?.focus({preventScroll:true})
 }
 

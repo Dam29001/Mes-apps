@@ -250,7 +250,13 @@ section.on{animation:none}
 <style>#sync,#syncBtn{display:none!important}</style>
 <link rel="stylesheet" href="../shared/stack.css">
 <link rel="stylesheet" href="journee.css">
-</head>
+<style>
+.app:has(>#v-linge.on){padding:6px 6px calc(68px + env(safe-area-inset-bottom))}
+.app:has(>#v-linge.on)>.top{display:none}
+#linen-tab>div{height:calc(100dvh - 116px - env(safe-area-inset-bottom));margin:0}
+#v-linge details{margin:0 12px}
+#v-linge summary{line-height:40px;cursor:pointer;font-weight:600}
+</style></head>
 <body>
 <div class="app">
 <header class="top"><h1 id="pageTitle">Household</h1><button class="fab" id="fab" aria-label="Nouvelle tâche"><svg class="ic" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg></button><button class="icon-btn" id="syncBtn" aria-label="Update the vault"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46A7.93 7.93 0 0 0 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74A7.93 7.93 0 0 0 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg></button></header>
@@ -274,7 +280,7 @@ section.on{animation:none}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../shared/stack.js"></script>
 <script src="../shared/shim.js"></script>
-<script src="./linen.js"></script>
+<script src="./linen.js?v=full13"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -361,7 +367,7 @@ const agoTxt = n => n <= 0 ? 'aujourd’hui' : n === 1 ? 'hier' : `il y a ${n} j
 
 // ---------- état ----------
 let db = null, mcp = null, TASKS = [], PROJ = [], CFG = null, EVENTS = [], EVT_AT = null, loaded = {t:false, p:false};
-let TAB = 'jour', SEL = T0, MON = T0.slice(0, 7) + '-01', TSEG = 'avenir', OPENP = null;
+let TAB = new URLSearchParams(location.search).get('tab')==='linge'?'linge':'jour', SEL = T0, MON = T0.slice(0, 7) + '-01', TSEG = 'avenir', OPENP = null;
 const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2600); };
 const setSync = () => {}; /* plus de vault Obsidian */
 
