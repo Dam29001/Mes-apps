@@ -134,8 +134,30 @@ section:first-child .item{width:100%;max-width:55px}
 :host([full]) .station-label{font:600 clamp(10px,2.8vw,13px)/16px system-ui;white-space:nowrap}
 :host([full]) header{padding-bottom:4px}
 :host([full]) main:has(#picker:not([hidden])) #board{min-height:310px}
+/* v2 · rangée Rangé + icônes plus petites + barre Annuler */
+main{position:relative}
+section:first-child{flex-direction:column;align-items:stretch;gap:7px;padding:9px 6px 8px;margin-top:6px;background:#f4f1e6;border-top:0;border-radius:16px}
+section:first-child .station{display:flex;align-items:center;gap:5px;width:auto;min-width:0;min-height:28px;height:28px;aspect-ratio:auto;padding:0 11px 0 7px;border-radius:14px;align-self:flex-start;background:#dfeccf!important;color:#2f6a37!important;font:700 12px system-ui;letter-spacing:.1px}
+section:first-child .station svg{width:15px!important;stroke-width:4}
+section:first-child .station em{font-style:normal}
+section:first-child .pile{flex:none!important;gap:7px 4px!important}
+section:first-child .item,#picker .item{width:100%;max-width:50px;height:38px;min-height:38px;border-radius:11px}
+section:first-child .item svg,#picker .item svg,.basket svg{width:15px!important;stroke-width:2.6}
+section:first-child .item span,#picker .item span{font-size:9px;line-height:10px}
+.fill i{width:4px;height:4px}
+:host .item.clean:not(.empty){background:white;border:1.5px solid var(--tint);color:#3c5a4e}
+:host .item.clean svg{opacity:.75}
+.item.auto:before{content:'3 sem';position:absolute;left:50%;top:-6px;transform:translateX(-50%);font:700 7.5px/11px system-ui;padding:0 4px;border-radius:6px;background:#204a38;color:white;white-space:nowrap;z-index:1}
+:host([full]) section:not(:first-child) .item{max-width:52px;max-height:68px}
+:host([full]) section:not(:first-child) .item svg{width:min(52cqw,46cqh,26px)}
+:host([full]) section:not(:first-child) .item span{font-size:clamp(9px,16cqh,11px)}
+#snack{position:absolute;left:10px;right:10px;top:64px;z-index:20;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 14px;border-radius:16px;background:#1d4436;color:#f4f8ef;font:600 13px/1.25 system-ui;box-shadow:0 10px 24px -10px #0d241c}
+#snack[hidden]{display:none}
+#snack span{flex:1;min-width:0}
+#snack button{border-radius:12px;min-height:38px;padding:0 13px;background:#c9ef9f;color:#163b32;font-weight:750;box-shadow:none}
+@media(prefers-reduced-motion:no-preference){#snack:not([hidden]){animation:rise .2s ease-out}}
 </style>
-<main class="laundry"><header><h1>Linge</h1><button id="language"></button><button id="extra"></button><button id="undo" aria-label="Annuler"></button><button id="add" aria-label="Ajouter une tournée"></button></header><div id="board"></div><div id="picker" hidden></div><output aria-live="polite"></output></main><p id="note"></p>
+<main class="laundry"><header><h1>Linge</h1><button id="language"></button><button id="extra"></button><button id="undo" aria-label="Annuler"></button><button id="add" aria-label="Ajouter une tournée"></button></header><div id="board"></div><div id="picker" hidden></div><output aria-live="polite"></output><div id="snack" role="status" hidden><span></span><button id="snackUndo"></button></div></main><p id="note"></p>
 `
 const [board,language,extra,undo,add,picker,note]=['board','language','extra','undo','add','picker','note'].map(id=>root.getElementById(id))
 
@@ -179,6 +201,21 @@ const baskets=[2,9,5,6,1]
 const displayOrder=[...baskets,0,7,3,8,4]
 const keys=['d_dj','bip','dj','d_amis','towels','blanc','maleo','d_maleo','serv','sdj']
 const phases=[null,'laver','machine','secher','etendre','ranger']
+// Draps D+J et M : remis « à laver » 21 jours après le dernier lavage (une seule fois par date).
+const SHEETS=['d_dj','d_maleo']
+const autoQueued=[]
+if(!data.auto||typeof data.auto!=='object')data.auto={}
+for(const k of SHEETS){
+ const last=data.last[k]
+ if(!last || data.loads.some(l=>l.k===k) || data.auto[k]===last)continue
+ const days=(Date.parse(today())-Date.parse(last))/864e5
+ if(!(days>=21))continue
+ data.loads.push({k,id:uid(),st:'laver',w:today(),auto:true})
+ data.ready[k]=false
+ data.auto[k]=last
+ autoQueued.push(k)
+}
+if(autoQueued.length)putL()
 const levels=keys.map(k=>Math.max(0,Math.min(3,data.lv[k]|0)))
 const loads=keys.map(()=>0), slots=[]
 let timer
@@ -197,6 +234,7 @@ function save(type,cancel=false){
   if(st){
    const w=old?.st==='machine' && st!=='machine' ? today() : old?.w || today()
    slots[i]={...old,k,id:old?.id||uid(),st,w}
+   if(st!=='laver')delete slots[i].auto
    active.push(slots[i])
   }else if(old){
    if(!cancel && old.st==='ranger')data.last[k]=[data.last[k],old.w||today()].filter(Boolean).sort().pop()
@@ -211,6 +249,15 @@ function save(type,cancel=false){
  putL()
 }
 const output=root.querySelector('output')
+const snack=root.getElementById('snack'),snackUndo=root.getElementById('snackUndo')
+let snackTimer
+function showSnack(text){
+ clearTimeout(snackTimer)
+ snack.firstElementChild.textContent=text
+ snackUndo.textContent=textFor('Annuler','Undo')
+ snack.hidden=false
+ snackTimer=setTimeout(()=>snack.hidden=true,7000)
+}
 function hint(label){clearTimeout(timer);output.textContent=label;timer=setTimeout(()=>output.textContent='',2200)}
 function item(type,action,index=null,basket=false){
  const button=document.createElement('button')
@@ -300,6 +347,7 @@ function groupMembers(index,stage){
  return members
 }
 function move(index,to,fromBasket=false,cancel=false){
+ const fromStage=fromBasket?0:loads[index]
  const type=index%types.length
  const origin=root.getElementById(fromBasket?'basket'+type:'load'+index)
  const before=origin?.getBoundingClientRect()
@@ -314,6 +362,7 @@ function move(index,to,fromBasket=false,cancel=false){
  save(type,cancel)
  picker.hidden=true
  render()
+ if(!cancel && fromStage!==to)showSnack(categoryName(type)+' → '+(en?englishStages:frenchStages)[to])
  const tile=root.getElementById(to===0 && baskets.includes(type)?'basket'+type:'load'+destination)
  if(tile) tile.scrollIntoView({block:'nearest',inline:'nearest'})
  if(tile&&!keyboardFocus&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
@@ -360,7 +409,7 @@ function render(){
  root.querySelector('h1').textContent=textFor('Linge','Laundry')
  language.textContent=en?'FR':'EN'
  language.title=en?'Français':'English'
- note.textContent=textFor('✓ · 25 % par point · Maintenir pour mettre à laver','✓ · 25% per dot · Hold to queue a wash')
+ note.textContent=textFor('25 % par point · Maintenir un panier = à laver · Maintenir une tournée = l’annuler · Draps auto après 3 sem.','25% per dot · Hold a basket = to wash · Hold a load = cancel · Sheets auto after 3 wks')
  const copyLabel=copying?textFor('Quitter la duplication','Cancel duplication'):textFor('Dupliquer une tournée','Duplicate a load')
  extra.setAttribute('aria-label',copyLabel)
  extra.setAttribute('aria-pressed',String(copying))
@@ -384,7 +433,7 @@ function render(){
  const col=document.createElement('section'),head=document.createElement('button'),pile=document.createElement('div')
  const first=stage===0 ? baskets[0] : loads.indexOf(stage)
  head.className='station'
- head.innerHTML=icon(first<0?drawing.replace('class="spin"',''):drawing)
+ head.innerHTML=icon(first<0?drawing.replace('class="spin"',''):drawing)+(stage===0?'<em>'+names[0]+'</em>':'')
  head.setAttribute('aria-label',names[stage])
  head.onclick=()=>{
  if(copying)return hint(textFor('Sélectionne une étiquette de linge','Select a laundry tile'))
@@ -410,6 +459,8 @@ function render(){
  if(index!==members[0])return
  const tile=item(index%types.length,()=>choose(index),index)
  tile.id='load'+index
+ if(stage===0)tile.classList.add('clean')
+ if(stage===1 && slots[index]?.auto)tile.classList.add('auto')
  const type=index%types.length
  const split=loads.some((value,i)=>i!==index && i%types.length===type && value>0)
  if(stage>0 && members.length===1 && split){
@@ -430,7 +481,7 @@ function render(){
  const count=first<0?0:pile.children.length
  head.setAttribute('aria-label',names[stage]+' · '+count)
  col.setAttribute('aria-label',names[stage])
- if(count>(stage===0?10:3)) head.innerHTML+='<small>'+count+'</small>'
+ if(count>3 && stage>0) head.innerHTML+='<small>'+count+'</small>'
  col.append(head,pile)
  if(stage && host.hasAttribute('full')){
   const label=document.createElement('div')
@@ -447,6 +498,7 @@ function render(){
 }
 
 undo.innerHTML=icon(path('M17 10L7 20l10 10M8 20h19q13 0 13 10t-13 10'))
+snackUndo.onclick=()=>{snack.hidden=true;undo.onclick()}
 undo.onclick=()=>{
  const entry=historyStack.pop()
  if(!entry)return
@@ -475,4 +527,5 @@ language.onclick=()=>{
  render()
 }
 render()
+if(autoQueued.length)showSnack(textFor('Draps à laver (3 semaines) · ','Sheets to wash (3 weeks) · ')+autoQueued.map(k=>categoryName(keys.indexOf(k))).join(', '))
 }

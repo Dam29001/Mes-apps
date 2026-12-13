@@ -280,7 +280,7 @@ section.on{animation:none}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../shared/stack.js"></script>
 <script src="../shared/shim.js"></script>
-<script src="./linen.js?v=full13"></script>
+<script src="./linen.js?v=full14"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -527,7 +527,7 @@ function linge(){
 }
 function linenDates(){
  const el=$('linen-dates');
- if(el)el.innerHTML=LG.map(({k,n})=>`<div class="lg"><span class="t">${esc(n.replace('Maléo','M'))}</span><input type="date" data-lgdate="${k}" aria-label="Dernier lavage · ${esc(n.replace('Maléo','M'))}" max="${T0}" value="${esc(LINGE.last[k]||'')}" style="width:9rem;max-width:48%"></div>`).join('');
+ if(el)el.innerHTML=LG.map(({k,n})=>`<div class="lg"><span class="t">${esc(n.replace('Maléo','M'))}${(k==='d_dj'||k==='d_maleo')?`<span class="d" style="display:block">${LINGE.last[k]?'À laver auto le '+new Date(Date.parse(LINGE.last[k])+21*864e5).toISOString().slice(0,10).split('-').reverse().slice(0,2).join('.'):'Mets la date du dernier lavage pour l’auto 3 sem.'}</span>`:''}</span><input type="date" data-lgdate="${k}" aria-label="Dernier lavage · ${esc(n.replace('Maléo','M'))}" max="${T0}" value="${esc(LINGE.last[k]||'')}" style="width:9rem;max-width:48%"></div>`).join('');
 }
 function refreshLinen(){
  const slot=TAB==='linge'?$('linen-tab'):TAB==='jour' && $('linen-day');
