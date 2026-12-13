@@ -235,6 +235,8 @@ function save(type,cancel=false){
    const w=old?.st==='machine' && st!=='machine' ? today() : old?.w || today()
    slots[i]={...old,k,id:old?.id||uid(),st,w}
    if(st!=='laver')delete slots[i].auto
+   // Date « Derniers lavages » mise à jour dès que c'est lavé : arrivée dans À ranger, ou dans la machine pour les bavoirs.
+   if(!cancel && old?.st!==st && (st==='ranger' || (k==='bip' && st==='machine')))data.last[k]=[data.last[k],today()].filter(Boolean).sort().pop()
    active.push(slots[i])
   }else if(old){
    if(!cancel && old.st==='ranger')data.last[k]=[data.last[k],old.w||today()].filter(Boolean).sort().pop()
