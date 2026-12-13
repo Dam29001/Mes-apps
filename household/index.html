@@ -274,6 +274,7 @@ section.on{animation:none}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../shared/stack.js"></script>
 <script src="../shared/shim.js"></script>
+<script src="./linen.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -341,11 +342,17 @@ const lgN = k => (LG.find(x => x.k === k) || {n: k}).n, lgFr = k => (LG.find(x =
 const LG0 = () => ({lv:{}, last:{}, loads:[], ready:{}, la:{}, h:{}});
 function lgNorm(d) {
   const o = Object.assign(LG0(), d || {}); ['lv','last','ready','la','h'].forEach(x => o[x] = Object.assign({}, o[x] || {}));
-  o.loads = Array.isArray(o.loads) ? o.loads.filter(l => l && l.k && (l.st === 'secher' || l.st === 'etendre' || l.st === 'ranger')) : [];
+  o.loads = Array.isArray(o.loads) ? o.loads.filter(l => l && l.k && (l.st === 'laver' || l.st === 'machine' || l.st === 'secher' || l.st === 'etendre' || l.st === 'ranger')) : [];
   if (d && d.st) Object.entries(d.st).forEach(([k, st]) => { if (st && !o.loads.some(l => l.k === k)) o.loads.push({id: k + '-' + ((d.wash || {})[k] || T0), k, st, w: (d.wash || {})[k] || T0}); });
   delete o.st; delete o.wash;
   if (d && d.lavage) { Object.entries(d.lavage).forEach(([k, v]) => { if (o.lv[k] == null) o.lv[k] = v; }); }
   if (d && d.draps) { Object.entries(d.draps).forEach(([k, v]) => { if (!o.last['d_' + k]) o.last['d_' + k] = v; }); }
+  for(const {k,bar,chip} of LG) {
+    if ((bar && +o.lv[k]>=4) || (chip && o.ready[k]===false && !o.loads.some(l=>l.k===k))) {
+      o.loads.push({id:uid(),k,st:'laver',w:today()});
+      if(bar)o.lv[k]=0;
+    }
+  }
   delete o.lavage; delete o.sechage; delete o.draps; return o;
 }
 let LINGE = LG0(), BUMP = null;
@@ -421,6 +428,7 @@ function jour() {
   const active = PROJ.filter(p => p.steps.some(s => !s.d));
   $('v-jour').innerHTML = `
   <div class="days" role="group" aria-label="Semaine">${[0,1,2,3,4,5,6].map(i => { const d = addD(ws, i), ev = evOn(d), n = tasksOn(d).length; return `<button class="day ${d === T0 ? 'td' : ''} ${d === SEL ? 'sel' : ''}" data-sel="${d}" aria-pressed="${d===SEL}" aria-label="${longDate(d)}">${JOURS[parse(d).getDay()].slice(0,3)}<b>${+d.slice(8)}</b><span class="dots">${[...new Set(ev.map(e => e.cat))].slice(0, 3).map(c => `<i class="i-${c}"></i>`).join('')}${n ? '<i class="i-task"></i>' : ''}</span></button>`; }).join('')}</div>
+  ${SEL===T0?'<div id="linen-day"></div>':''}
   <button class="focus" data-tab="taches">
     <span><small>${SEL === T0 ? 'Aujourd’hui' : longDate(SEL)}</small><strong>${todayT.length} tâche${todayT.length === 1 ? '' : 's'} à faire</strong></span>
     <span class="ring"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="31"/><circle cx="36" cy="36" r="31" pathLength="100" stroke-dasharray="${tot?100*dn/tot:0} 100"/></svg><b>${dn}/${tot}</b></span>
@@ -506,26 +514,23 @@ function projets() {
   + `<button class="btn acc block" data-newp style="margin-top:12px">+ Nouveau projet</button>`;
 }
 
-function linge() {
-  const lv = k => Math.max(0, Math.min(4, +LINGE.lv[k] || 0));
-  const last = k => { const d = LINGE.last[k]; if (!d) return '<span class="d">À faire</span>'; const n = daysSince(d); return `<span class="d ${n > 14 ? 'old' : 'fresh'}">Lavé le ${ddmm(d)} · ${agoTxt(n)}</span>`; };
-  const ck = (attr, v, lab, txt, cls) => `<button class="stg ${cls || ''}" ${attr}="${v}" aria-label="${lab}">${txt}</button>`;
-  const runTag = k => { const ls = LINGE.loads.filter(l => l.k === k); return ls.length ? `<span class="run-t">${ls.length > 1 ? ls.length + ' loads' : ls[0].st === 'secher' ? 'séchage' : 'à ranger'}</span>` : ''; };
-  const rowLaver = x => { const n = lv(x.k), hint = LG_HINT[x.k] || '', rdy = LINGE.ready[x.k] !== false;
-    return `<div class="lg sw" data-swipe-w="${x.k}"><span class="t"><span class="h">${x.s}${hint ? ` <small class="d">· ${hint}</small>` : ''}</span>${(() => { const ls = LINGE.loads.filter(l => l.k === x.k), cur = ls[ls.length - 1]; if (!cur) return last(x.k); const n = daysSince(cur.w); return `<span class="d fresh">Lavé le ${ddmm(cur.w)} · ${agoTxt(n)} · ${cur.st === 'etendre' ? 'étendu' : cur.st === 'secher' ? 'au sèche-linge' : 'à ranger'}</span>`; })()}</span>${x.chip ? (() => { const ls = LINGE.loads.filter(l => l.k === x.k), cur = ls[ls.length - 1];
-      if (cur) return cur.st === 'secher' ? ck('data-lgstep', cur.id, 'Dried: ' + esc(x.n), 'Sec ✓', 'dry') : ck('data-lgstep', cur.id, 'Put away: ' + esc(x.n), 'Rangé ✓', 'away');
-      return isReady(x.k) ? ck('data-lgready', x.k, esc(x.n) + ', prêt. Appuie pour le remettre à laver', 'Prêt ✓', 'ready') : ck('data-lgwash', x.k, 'Lavé · ' + esc(x.n), 'Lavé ✓', 'wash'); })()
-      : ck('data-lgwash', x.k, 'Lavé · ' + esc(x.n), 'Lavé ✓', n >= 3 ? 'wash full' : 'wash low')}
-    ${x.bar ? `<span class="wr"><button class="lvl ${n >= 3 ? 'full' : ''} ${BUMP === x.k ? 'bump' : ''}" data-lvl="${x.k}" aria-label="${esc(x.n)}: basket ${['empty','a quarter full','half full','three quarters full','full'][n]}. Tap to ${n === 4 ? 'empty' : 'add a quarter'}"><span><i style="width:${n * 25}%"></i></span></button></span>` : ''}
-    ${x.guest ? `<span class="wr"><button class="pool ${rdy ? 'rdy' : 'dirty'}" data-lgready="${x.k}" aria-label="${esc(x.n)}: ${rdy ? 'ready' : 'to wash'}. Tap to switch">${rdy ? '✓ Ready' : 'À laver'}</button><span class="d">${rdy ? x.rh : 'tap ✅ when you wash it'}</span></span>` : ''}</div>`; };
-  const rowStep = l => { const x = LG.find(y => y.k === l.k) || {n: l.k}; return `<div class="lg sw" data-swipe="${l.id}"><span class="t"><span class="h">${x.n}</span><span class="d">lavé le ${ddmm(l.w)}</span></span>${l.st === 'etendre' ? (x.hang2 ? ck('data-lgstep', l.id, 'Dry, to put away: ' + esc(x.n), 'Sec ✓', 'dry') : ck('data-lgstep', l.id, 'Put away: ' + esc(x.n), 'Rangé ✓', 'away')) : l.st === 'secher' ? ck('data-lgstep', l.id, 'Dried: ' + esc(x.n), 'Sec ✓', 'dry') : ck('data-lgstep', l.id, 'Put away: ' + esc(x.n), 'Rangé ✓', 'away')}</div>`; };
-  const sec = LINGE.loads.filter(l => l.st === 'secher'), hang = LINGE.loads.filter(l => l.st === 'etendre'), ran = LINGE.loads.filter(l => l.st === 'ranger');
-  $('v-linge').innerHTML = `<div class="sect"><b>À ranger</b><span>${ran.length || ''}</span></div><div class="card">${ran.length ? ran.map(rowStep).join('') : '<div class="empty">Rien à ranger.</div>'}</div>
-  <div class="sect"><b>À étendre</b><span>${hang.length || ''}</span></div><div class="card">${hang.length ? hang.map(rowStep).join('') : '<div class="empty">Rien à étendre.</div>'}</div>
-  <div class="sect"><b>À sécher</b><span>${sec.length || ''}</span></div><div class="card">${sec.length ? sec.map(rowStep).join('') : '<div class="empty">Rien à sécher.</div>'}</div>
-  <div class="sect"><b>À laver</b><span>Jauge +¼</span></div>
-  ${LG_GRP.map(([g, ks]) => `<div class="card"><div class="grp">${g}</div>${ks.map(k => rowLaver(LG.find(x => x.k === k))).join('')}</div>`).join('')}
-  <p class="note">Touche la jauge pour ajouter un quart de panier. Après 100 %, elle revient à zéro. Glisse la ligne vers la droite pour annuler une étape et vers la gauche pour la rétablir. Deux lessives peuvent être en cours par ligne.</p>`;
+let laundryLoaded=false;
+const linenHistory=[];
+function linge(){
+ $('v-linge').innerHTML='<div id="linen-tab"></div><details><summary>Derniers lavages</summary><div class="card" id="linen-dates"></div></details>';
+}
+function linenDates(){
+ const el=$('linen-dates');
+ if(el)el.innerHTML=LG.map(({k,n})=>`<div class="lg"><span class="t">${esc(n.replace('Maléo','M'))}</span><span class="d">${LINGE.last[k]?esc(ddmm(LINGE.last[k])):'—'}</span></div>`).join('');
+}
+function refreshLinen(){
+ const slot=TAB==='linge'?$('linen-tab'):TAB==='jour' && $('linen-day');
+ if(!slot)return;
+ if(!laundryLoaded){slot.textContent='Chargement du linge…';return;}
+ const host=document.createElement('div');
+ slot.replaceChildren(host);
+ linenDates();
+ mountLinen(host,{data:LINGE,historyStack:linenHistory,part,restore,putL,uid,today,refresh:refreshLinen,dates:linenDates});
 }
 
 const tabTitles = {jour:'Jour',agenda:'Agenda',taches:'Tâches',projets:'Projets',linge:'Linge'};
@@ -545,6 +550,7 @@ function render() {
   document.querySelectorAll('.nav button').forEach(b => b.dataset.tab === TAB ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   if (!loaded.t) { if (TAB === 'agenda') $('ag7').innerHTML = ''; (TAB === 'agenda' ? $('agv') : $('v-' + TAB)).innerHTML = '<div class="card"><div class="empty">Chargement…</div></div>'; return; }
   ({jour, agenda, taches, projets, linge})[TAB]();
+  refreshLinen();
 }
 
 // ---------- écriture ----------
@@ -698,6 +704,7 @@ function buildTasks() {
     '## Du jour', ...(one.length ? one.map(taskLine) : ['- (rien)']), '', ...(rec.length ? ['## Routine', ...rec.map(taskLine), ''] : []), '## À ne pas oublier', ...(imp.length ? imp.map(taskLine) : ['- (rien)']), '',
     '## Linge', '**À laver** (niveau du panier)', ...LG.map(x => { const n = Math.max(0, Math.min(4, +LINGE.lv[x.k] || 0)); return `- ${x.fr} : ${x.guest ? (LINGE.ready[x.k] === false ? 'à laver' : 'prêt') : ''}${x.bar ? '▰'.repeat(n) + '▱'.repeat(4 - n) + (n === 4 ? ' (plein)' : '') : ''}${LINGE.last[x.k] ? (x.bar || x.guest ? ' · ' : '') + 'dernier lavage ' + ddmm(LINGE.last[x.k]) + '.' + LINGE.last[x.k].slice(0, 4) : (x.bar || x.guest ? '' : 'à faire')}`; }), '',
     '**À étendre / en train de sécher**', ...(LINGE.loads.some(l => l.st === 'etendre') ? LINGE.loads.filter(l => l.st === 'etendre').map(l => `- [ ] ${lgFr(l.k)} (lavé le ${ddmm(l.w)})`) : ['- (rien)']), '',
+    ...LINGE.loads.filter(l=>['laver','machine'].includes(l.st)).map(l=>`- [ ] ${lgFr(l.k)} · ${l.st==='machine'?'En machine':'À laver'}`),
     '**À sécher**', ...(LINGE.loads.some(l => l.st === 'secher') ? LINGE.loads.filter(l => l.st === 'secher').map(l => `- [ ] ${lgFr(l.k)} (lavé le ${ddmm(l.w)})`) : ['- (rien)']), '',
     '**À ranger**', ...(LINGE.loads.some(l => l.st === 'ranger') ? LINGE.loads.filter(l => l.st === 'ranger').map(l => `- [ ] ${lgFr(l.k)} (lavé le ${ddmm(l.w)})`) : ['- (rien)']), '',
     '## Fait ces 14 derniers jours', ...(recent.length ? recent.map(taskLine) : ['- (rien)']), '', '---', '[[Household]] · [[Index]]'].join('\n');
@@ -918,7 +925,7 @@ async function boot() {
   db.doc('config/sync').onSnapshot(sn => { CFG = sn.exists ? own(sn.data()) : null; cfgReady = true; trySeed(); if (!syncing && CFG && CFG.at) showSyncAt(); }, () => { cfgReady = true; });
   db.collection('tasks').onSnapshot(snap => { TASKS = snap.docs.filter(x => x.exists).map(x => Object.assign({id: x.id}, own(x.data()))).filter(t => t && typeof t.t === 'string'); if (firstT === null) firstT = TASKS.length; loaded.t = true; trySeed(); render(); if (!render.a) { render.a = 1; animIn($('v-' + TAB)); } }, () => { loaded.t = true; render(); });
   db.collection('projects').onSnapshot(snap => { PROJ = snap.docs.filter(x => x.exists).map(x => Object.assign({id: x.id}, own(x.data()))).filter(p => p && Array.isArray(p.steps)).sort((a, b) => a.created < b.created ? -1 : 1); loaded.p = true; render(); }, () => { loaded.p = true; });
-  db.doc('linge/etat').onSnapshot(sn => { if (lgBusy || lgAgain) return; const d = sn.exists ? own(sn.data()) : null; if (d && (+d._rev || 0) < (+LINGE._rev || 0)) return; /* an older copy arriving late must not undo what was just tapped */ LINGE = lgNorm(d); if (TAB === 'linge') render(); }, () => {});
+  db.doc('linge/etat').onSnapshot(sn => { if (lgBusy || lgAgain) return; const d = sn.exists ? own(sn.data()) : null; if (d && (+d._rev || 0) < (+LINGE._rev || 0)) return; /* an older copy arriving late must not undo what was just tapped */ LINGE = lgNorm(d); laundryLoaded=true; refreshLinen(); }, () => {});
   loadAgenda();
 }
 render();
