@@ -514,19 +514,19 @@ function projets() {
   + `<button class="btn acc block" data-newp style="margin-top:12px">+ Nouveau projet</button>`;
 }
 
-let laundryLoaded=false;
+let laundryLoaded=false, laundryError=false;
 const linenHistory=[];
 function linge(){
  $('v-linge').innerHTML='<div id="linen-tab"></div><details><summary>Derniers lavages</summary><div class="card" id="linen-dates"></div></details>';
 }
 function linenDates(){
  const el=$('linen-dates');
- if(el)el.innerHTML=LG.map(({k,n})=>`<div class="lg"><span class="t">${esc(n.replace('Maléo','M'))}</span><span class="d">${LINGE.last[k]?esc(ddmm(LINGE.last[k])):'—'}</span></div>`).join('');
+ if(el)el.innerHTML=LG.map(({k,n})=>`<div class="lg"><span class="t">${esc(n.replace('Maléo','M'))}</span><input type="date" data-lgdate="${k}" aria-label="Dernier lavage · ${esc(n.replace('Maléo','M'))}" max="${T0}" value="${esc(LINGE.last[k]||'')}" style="width:9rem;max-width:48%"></div>`).join('');
 }
 function refreshLinen(){
  const slot=TAB==='linge'?$('linen-tab'):TAB==='jour' && $('linen-day');
  if(!slot)return;
- if(!laundryLoaded){slot.textContent='Chargement du linge…';return;}
+ if(!laundryLoaded){slot.textContent=laundryError?'Linge indisponible. Recharge la page pour réessayer.':'Chargement du linge…';return;}
  const host=document.createElement('div');
  slot.replaceChildren(host);
  linenDates();
@@ -925,7 +925,7 @@ async function boot() {
   db.doc('config/sync').onSnapshot(sn => { CFG = sn.exists ? own(sn.data()) : null; cfgReady = true; trySeed(); if (!syncing && CFG && CFG.at) showSyncAt(); }, () => { cfgReady = true; });
   db.collection('tasks').onSnapshot(snap => { TASKS = snap.docs.filter(x => x.exists).map(x => Object.assign({id: x.id}, own(x.data()))).filter(t => t && typeof t.t === 'string'); if (firstT === null) firstT = TASKS.length; loaded.t = true; trySeed(); render(); if (!render.a) { render.a = 1; animIn($('v-' + TAB)); } }, () => { loaded.t = true; render(); });
   db.collection('projects').onSnapshot(snap => { PROJ = snap.docs.filter(x => x.exists).map(x => Object.assign({id: x.id}, own(x.data()))).filter(p => p && Array.isArray(p.steps)).sort((a, b) => a.created < b.created ? -1 : 1); loaded.p = true; render(); }, () => { loaded.p = true; });
-  db.doc('linge/etat').onSnapshot(sn => { if (lgBusy || lgAgain) return; const d = sn.exists ? own(sn.data()) : null; if (d && (+d._rev || 0) < (+LINGE._rev || 0)) return; /* an older copy arriving late must not undo what was just tapped */ LINGE = lgNorm(d); laundryLoaded=true; refreshLinen(); }, () => {});
+  db.doc('linge/etat').onSnapshot(sn => { if (lgBusy || lgAgain) return; const d = sn.exists ? own(sn.data()) : null; if (d && (+d._rev || 0) < (+LINGE._rev || 0)) return; /* an older copy arriving late must not undo what was just tapped */ LINGE = lgNorm(d); laundryLoaded=true; laundryError=false; refreshLinen(); }, () => { laundryError=true; laundryLoaded=false; refreshLinen(); });
   loadAgenda();
 }
 render();
