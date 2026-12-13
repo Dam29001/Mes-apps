@@ -6,10 +6,13 @@
   "start_url": "./",
   "scope": "./",
   "share_target": {
-    "action": "./partager",
-    "method": "POST",
-    "enctype": "application/x-www-form-urlencoded",
-    "params": { "title": "title", "text": "text", "url": "url" }
+    "action": "./",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
   },
   "display": "standalone",
   "background_color": "#faf9f5",
@@ -27,5 +30,6 @@
       "type": "image/png",
       "purpose": "any maskable"
     }
-  ]
+  ],
+  "description": "Carnet de recettes : importer depuis Instagram, un site, des captures ou un texte."
 }

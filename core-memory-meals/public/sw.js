@@ -1,11 +1,12 @@
 const scope = self.registration.scope;
 const cachePrefix = "core-memory-meals-" + scope;
-const cacheName = cachePrefix + "v1";
+const cacheName = cachePrefix + "v2";
 const assets = [
   "./",
   "./index.html",
   "./app.js",
   "./pages.js",
+  "./cloud.js",
   "./recipe.js",
   "./samples.js",
   "./style.css",
@@ -52,6 +53,12 @@ self.addEventListener("fetch", (event) => {
   if (url.origin === self.location.origin && url.href === new URL("partager", scope).href &&
       event.request.method === "POST" && event.request.mode === "navigate") {
     event.respondWith(openSharedRecipe(event.request));
+    return;
+  }
+  // Ouverture de l'appli (y compris via le partage Android ?text=…) : réseau, sinon copie hors ligne.
+  if (event.request.method === "GET" && event.request.mode === "navigate" &&
+      url.origin === self.location.origin && url.href.startsWith(scope) && url.pathname === new URL(scope).pathname) {
+    event.respondWith(fetch(event.request).catch(() => caches.match(new URL("./", scope).href)));
     return;
   }
   if (

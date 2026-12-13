@@ -120,3 +120,9 @@ Page utilisée : <https://www.bbcgoodfood.com/recipes/easy-pancakes>.
 - Icônes : [Lucide](https://lucide.dev), licence dans `public/assets/LICENCE-icones.txt`.
 - Polices : DM Sans et Lora, licences SIL Open Font License dans `public/assets/`.
 - Photographies illustratives des recettes de départ : Unsplash. [Farfalle](https://images.unsplash.com/photo-1473093295043-cdd812d0e601), [tagliatelles](https://images.unsplash.com/photo-1551183053-bf91a1d81141), [bowl](https://images.unsplash.com/photo-1512621776951-a57141f2eefd), [pancakes](https://images.unsplash.com/photo-1528207776546-365bb710ee93), [pizza](https://images.unsplash.com/photo-1574071318508-1cdbab80d002), [bol de riz](https://images.unsplash.com/photo-1547592180-85f173990554).
+
+## Import en ligne (depuis le 13.12.2026)
+
+Sur GitHub Pages, l’appli passe d’abord par la fonction Supabase `recipe-import` (projet Mes-apps, code dans `supabase/functions/recipe-import`). Elle lit les publications Instagram et les sites de recettes côté serveur, puis renvoie une fiche réduite à l’essentiel : photo, titre, catégorie, portions, temps, ingrédients et étapes, sans résumé ni hashtags. Avec le secret `GEMINI_API_KEY`, elle nettoie aussi les légendes et lit les captures. Sans ce secret, ou hors ligne, l’appli revient à la lecture sur l’appareil (JSON-LD, Tesseract.js, extraction locale).
+
+Le partage Android utilise un `share_target` en GET (`./?text=…&url=…`) : il marche même avant que le service worker soit actif. Les photos importées sont réduites (760 px) et gardées dans le carnet local.
