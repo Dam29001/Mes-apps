@@ -7,11 +7,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* VOICE: calm everyday tool, French, one-thumb use at the pump
-   IDEA: a Material 3 Android app: the glovebox logbook made live
-   PICTURE: the month card and the fill-up list are the picture
-   COLOUR and TYPE: warm beige paper, forest-green ink and accents, amber for voyages; Roboto/system
-   LAYOUT: single column up to 560px, bottom navigation, full-screen sheets */
 :root{color-scheme:light;
   --primary:#2F6B45;--on-primary:#FFFFFF;
   --pc:#D6E8CF;--on-pc:#133222;
@@ -195,6 +190,8 @@ details[open]>.body{animation:fxUp .25s cubic-bezier(.2,.7,.2,1)}
 .amt small,.badge{font-family:var(--font)}
 </style>
 <style>#sync,#syncBtn{display:none!important}</style>
+<link rel="stylesheet" href="../shared/stack.css">
+<link rel="stylesheet" href="cockpit.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -217,22 +214,24 @@ details[open]>.body{animation:fxUp .25s cubic-bezier(.2,.7,.2,1)}
 
 <div class="app">
   <header class="top">
-    <h1 id="title">Carnet voiture<small id="subtitle">Chargement…</small></h1>
+    <h1 id="title">Carnet voiture</h1>
+    <button class="fab" id="fab" hidden aria-label="Ajouter"><svg class="ic"><use href="#i-add"/></svg></button>
     <button class="icon-btn" id="syncBtn" aria-label="Synchroniser avec le vault" hidden><svg class="ic"><use href="#i-sync"/></svg></button>
   </header>
   <div class="sync" id="sync" hidden><span class="dot"></span><span id="syncTxt">Vault : pas encore synchronisé</span></div>
 
-  <main id="v-pleins"></main>
+  <main id="v-cockpit"></main>
+  <main id="v-pleins" hidden></main>
   <main id="v-entretien" hidden></main>
   <main id="v-stats" hidden></main>
   <main id="v-voyages" hidden></main>
 </div>
 
-<button class="fab" id="fab"><svg class="ic"><use href="#i-camera"/></svg><span id="fabTxt">Nouveau plein</span></button>
-<nav class="nav"><div>
-  <button data-view="pleins" aria-current="true"><span class="pill"><svg class="ic"><use href="#i-fuel"/></svg></span>Pleins</button>
+<nav class="nav" aria-label="Pages"><div>
+  <button data-view="cockpit" aria-current="true"><span class="pill"><svg class="ic"><use href="#i-car"/></svg></span>Cockpit</button>
+  <button data-view="pleins" aria-current="false"><span class="pill"><svg class="ic"><use href="#i-fuel"/></svg></span>Pleins</button>
+  <button data-view="voyages" aria-current="false"><span class="pill"><svg class="ic"><use href="#i-bag"/></svg></span>Trajets</button>
   <button data-view="entretien" aria-current="false"><span class="pill"><svg class="ic"><use href="#i-wrench"/></svg></span>Entretien</button>
-  <button data-view="voyages" aria-current="false"><span class="pill"><svg class="ic"><use href="#i-bag"/></svg></span>Voyages</button>
   <button data-view="stats" aria-current="false"><span class="pill"><svg class="ic"><use href="#i-chart"/></svg></span>Stats</button>
 </div></nav>
 
@@ -360,6 +359,7 @@ details[open]>.body{animation:fxUp .25s cubic-bezier(.2,.7,.2,1)}
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../shared/stack.js"></script>
 <script src="../shared/shim.js"></script>
 <script>
 {
@@ -386,7 +386,7 @@ const nextYm = ym => { const d = new Date(Date.UTC(+ym.slice(0,4), +ym.slice(5,7
 const parseDates = txt => String(txt || "").split(/[\s,;]+/).map(x => { const m = x.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/); return m ? `${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}` : (/^\d{4}-\d{2}-\d{2}$/.test(x) ? x : null); }).filter(Boolean);
 const icon = (n, c="ic") => `<svg class="${c}"><use href="#i-${n}"/></svg>`;
 
-const S = { fills: [], tasks: [], hist: [], veh: {}, cfg: null, est: null, snaps: {}, loaded: {}, view: "pleins", prices: [], bike: [], legs: [], velo: null, priceErr: null, priceBusy: false };
+const S = { fills: [], tasks: [], hist: [], veh: {}, cfg: null, est: null, snaps: {}, loaded: {}, view: "cockpit", prices: [], bike: [], legs: [], velo: null, priceErr: null, priceBusy: false };
 let db = null, sample = null, mcp = null;
 
 /* ---------- toast & confirm ---------- */
@@ -529,7 +529,7 @@ function bikeCardHtml(c, full){
   return `<div class="card ${done ? "bdone" : "o"}"><div class="bike">${icon("bike")}<div class="t"><div class="lbl">Vélo électrique · trajet du travail (${esc(fmtN(v.km))} km aller-retour)</div>
     <div class="big">${T.n ? "+" + esc(fmtN(T.chf,2)) + " CHF" : "0 CHF"}</div><div class="sub">${T.n} trajet${T.n > 1 ? "s" : ""} · ${esc(km(T.km))} · ${esc(fmtN(T.l,1))} L d'essence et ${esc(fmtN(T.co2,0))} kg de CO₂ évités</div></div></div>
     ${done ? `<div class="sub" style="margin-top:8px">✓ Fait aujourd'hui : +${esc(fmtN(e.chf,2))} CHF économisés. <button class="btn txt" data-bikedel="${esc(done.id)}">Annuler</button></div>`
-      : `<button class="btn fill block" data-bike="${td}" style="margin-top:10px">${icon("bike","ic s")}J'ai pris le vélo aujourd'hui · +${esc(fmtN(e.chf,2))} CHF</button>`}
+      : `<button class="btn fill block" data-bike="${td}" style="margin-top:10px">${icon("bike","ic s")}Vélo aujourd’hui · +${esc(fmtN(e.chf,2))} CHF</button>`}
     ${full ? `<div class="minif"><input type="date" id="bikeDate" aria-label="Autre jour à vélo"><button class="btn ton" data-bike-other>Ajouter ce jour</button></div>
       <div class="sub" style="margin-top:8px">Calcul par trajet : ${esc(fmtN(v.km))} km × ${esc(c.conso ? fmtN(c.conso,2) : "7,4")} L/100 × prix de Gurmels ce jour-là − électricité du vélo (${esc(fmtN(v.kwh,1))} kWh/100 km × ${esc(fmtN(v.prixKwh,2))} CHF ≈ ${esc(fmtN(e.elec,2))} CHF). L'usure et l'assurance de la voiture ne sont pas comptées.</div>
       ${S.bike.length ? [...S.bike].sort((a,b) => b.date.localeCompare(a.date)).slice(0, 20).map(b => { const x = bikeEco(b, c); return `<div class="kv"><span>${esc(ddmmyy(b.date))}</span><span class="eco">+${esc(fmtN(x.chf,2))} CHF <button class="btn txt" data-bikedel="${esc(b.id)}" aria-label="Supprimer">✕</button></span></div>`; }).join("") : ""}` : ""}</div>`;
@@ -576,7 +576,7 @@ function render(){
   maybeSnapshot();
   const c = calc(); const t = S.veh.tipo || {};
   const odo = tipoOdo();
-  $("subtitle").textContent = (t.modele ? "Fiat Tipo · " : "Fiat Tipo") + (odo ? " " + km(odo) : "");
+  carHeader(); renderCockpit(c,t,odo);
   renderPleins(c, t, odo); renderEntretien(c, odo); renderStats(c, t); renderVoyages(c);
   const names = Object.keys(c.trips); $("voyList").innerHTML = names.map(n=>`<option value="${esc(n)}">`).join("");
 }
@@ -586,21 +586,67 @@ function serviceInfo(v, odo){
   const span = Math.max(target - ref, 1); const done = Math.min(Math.max(odo - ref, 0), span);
   return { left: target - odo, pct: Math.round(done / span * 100), target, ref };
 }
-function gaugeHtml(v){
-  const lo = 4, hi = 10, n = Number(v) || 0;
-  const t = Math.max(0, Math.min(1, (n - lo) / (hi - lo)));
-  const P = a => [48 - 40 * Math.cos(a), 52 - 40 * Math.sin(a)].map(x => x.toFixed(1));
-  const a = Math.PI * t, [ex, ey] = P(a), [nx, ny] = [48 - 26 * Math.cos(a), 52 - 26 * Math.sin(a)].map(x => x.toFixed(1));
-  return `<div class="gauge" aria-label="Consommation ${n ? fmtN(n,1) : "inconnue"} L/100"><svg viewBox="0 0 96 60" aria-hidden="true">
-    <path d="M8 52 A40 40 0 0 1 88 52" fill="none" stroke="#3E5B49" stroke-width="6" stroke-linecap="round"/>
-    ${n ? `<path d="M8 52 A40 40 0 0 1 ${ex} ${ey}" fill="none" stroke="#D6E8CF" stroke-width="6" stroke-linecap="round"/>
-    <line x1="48" y1="52" x2="${nx}" y2="${ny}" stroke="#F3EDE1" stroke-width="2" stroke-linecap="round"/>` : ""}
-    <circle cx="48" cy="52" r="4" fill="#F3EDE1"/></svg>
-    <div class="gv">${n ? esc(fmtN(n,1)) : "—"}<small> L/100</small></div></div>`;
+let periodDays = 30;
+const carTitles = { cockpit:"Cockpit", pleins:"Pleins", voyages:"Trajets", entretien:"Entretien", stats:"Statistiques" };
+function carHeader() {
+  const odo = tipoOdo(), home = S.view === "cockpit";
+  const count = odo ? esc(km(odo)) : "— km";
+  $("title").innerHTML = home
+    ? `<span class="topline"><small class="kicker">Carnet voiture</small><span>1.4 Essence</span></span><span class="model">Fiat Tipo <span>${count}</span></span>`
+    : `<small class="kicker">Fiat Tipo · ${count}</small>${carTitles[S.view]}`;
+  const label = {pleins:"Nouveau plein",voyages:"Plein de voyage",entretien:"Facture garage"}[S.view];
+  $("fab").hidden = !label;
+  $("fab").setAttribute("aria-label", label || "Ajouter");
+  $("fab").title = label || "";
 }
-function odoHtml(odo){
-  const d = String(Math.round(Number(odo) || 0)).padStart(6, "0").split("");
-  return `<div class="odo" aria-label="Compteur ${esc(km(odo))}">${d.map(x => `<span>${x}</span>`).join("")}<em>km au compteur</em></div>`;
+
+// Count a measured interval at the date of its closing fill. Keep partial
+// fills inside that interval, including a top-up just before the date range.
+function cockpitTotals(rows) {
+  const start = addDays(today(), 1-periodDays);
+  let previous = null, litres = 0, paid = 0, distance = 0, measured = 0, fuel = 0;
+  for (const row of rows) {
+    if (row.date > today()) continue;
+    const included = row.date >= start;
+    if (included) { paid += row.chf; distance += row.km || 0; }
+    litres += row.litres;
+    if (row.complet === false) continue;
+    if (included && previous !== null && row.odo > previous) {
+      measured += row.odo - previous;
+      fuel += litres;
+    }
+    previous = row.odo;
+    litres = 0;
+  }
+  return {distance, paid, average: measured ? 100 * fuel / measured : null};
+}
+function renderCockpit(c,t,odo) {
+  const {distance, paid, average} = cockpitTotals(c.rows);
+  const marks = Array.from({length:63}, (_,i) => {
+    const a = (-113 + i*226/62)*Math.PI/180, x=Math.sin(a), y=-Math.cos(a), r=i%5 ? 86 : 82;
+    return `<line x1="${103+97*x}" y1="${103+97*y}" x2="${103+r*x}" y2="${103+r*y}" stroke="${average != null && i/62<=average/12 ? 'var(--accent)' : '#41464f'}" stroke-width="3"/>`;
+  }).join("");
+  const si = serviceInfo(t,odo);
+  const list = [...c.rows].reverse().slice(0,3).map(r => `
+    <div class="row" data-fill="${esc(r.id)}" tabindex="0" role="button"><div class="av">${icon('fuel','ic s')}</div>
+    <div class="t"><div class="h">${esc(r.station||'Plein')}</div><div class="d">${ddmm(r.date)} · ${fmtN(r.litres,2)} L${r.complet===false?' · partiel':''}</div></div>
+    <div class="amt">${chf(r.chf)}<small>${r.litres?fmtN(r.chf/r.litres,3)+' CHF/L':''}</small></div></div>`).join('');
+  $("v-cockpit").innerHTML = `
+    <div class="meters">
+      <button class="eff" data-goto="stats"><svg viewBox="0 0 206 148" aria-hidden="true">${marks}</svg><strong>${fmtN(average,1)}</strong><small>L / 100 km</small></button>
+      <div class="readings"><button data-goto="stats"><small>Distance</small><b>${fmtN(distance)} <em>km</em></b></button>
+      <button data-goto="pleins"><small>Carburant</small><b>${fmtN(paid,2)} <em>CHF</em></b></button></div>
+    </div>
+    <div class="period" role="group" aria-label="Période">${[30,60,90].map(n=>`<button data-period="${n}" aria-pressed="${periodDays===n}">${n} jours</button>`).join('')}</div>
+    ${average==null && S.loaded.fills ? '<p class="note">La consommation nécessite deux pleins complets, dont le dernier sur la période.</p>' : ''}
+    <div class="quickbar"><button class="btn fill" data-new-fill>${icon('add','ic s')} Nouveau plein</button><button class="btn ton" data-leg-new="q">${icon('car','ic s')} Trajet</button></div>
+    <div class="shortcut"><h2>Entretien</h2><button data-goto="entretien">Détails</button></div>
+    <button class="serviceA" ${t.id?'data-veh="tipo"':'data-goto="entretien"'}>${icon('wrench')}<span><b>Prochain service</b><small>${si?'À '+km(si.target):'Échéance à compléter'}</small></span>
+    ${si?`<b class="${si.left<0?'late':''}">${si.left>=0?'Dans ':'Dépassé de '}${km(Math.abs(si.left))}</b><div class="prog"><span style="width:${si.pct}%"></span></div>`:icon('chev')}</button>
+    <div class="shortcut"><h2>Derniers pleins</h2><button data-goto="pleins">Tout voir</button></div>
+    ${list || '<div class="empty">'+(S.loaded.fills?'Aucun plein enregistré.':'Chargement…')+'</div>'}
+    <div class="shortcut"><h2>Bilan</h2><button data-goto="stats">Statistiques</button></div>
+    <p class="note">Les montants correspondent aux tickets payés sur la période. La distance est comptée à chaque relevé. La consommation inclut les appoints entre deux pleins complets.</p>`;
 }
 function renderPleins(c, t, odo){
   const el = $("v-pleins");
@@ -615,20 +661,21 @@ function renderPleins(c, t, odo){
     return `<div class="row" data-fill="${esc(r.id)}" role="button" tabindex="0"><div class="av">${icon("fuel","ic s")}</div><div class="t"><div class="h">${esc(r.station || "Plein")}</div><div class="d">${esc(d)}</div></div><div class="amt">${esc(fmtN(r.chf,2))}<small>${cat}</small></div></div>`;
   }).join("");
   el.innerHTML = `
-  <div class="card mcard"><div class="mtop"><div><div class="lbl">${esc(monthName(ym))}</div><div class="big">${esc(km(m.kmQ + m.kmV))}</div>
-    <div class="sub">${esc(chf(m.costQ + m.costV))} d'essence · ${esc(c.costKm ? fmtN(c.costKm,2) : "—")} CHF/km</div></div>
-    ${gaugeHtml(c.conso)}</div>
-    ${odo ? odoHtml(odo) : ""}${auto ? `<div class="sub mauto">Autonomie ~${esc(fmtN(auto))} km</div>` : ""}</div>
-  <div class="duo"><div class="card f"><div class="lbl">Quotidien</div><div class="big">${esc(km(m.kmQ))}</div><div class="sub">${esc(chf(m.costQ))}</div></div>
+  <button class="receipt" data-fill="${esc(c.last.id)}"><span><small>Dernier plein · ${ddmmyy(c.last.date)}</small><strong>${fmtN(c.last.chf,2)} <em>CHF</em></strong></span>
+    <span><b>${fmtN(c.last.litres,2)} L</b><small>${c.last.litres ? fmtN(c.last.chf/c.last.litres,3)+' CHF/L':''}</small></span></button>
+  <div class="sect">Historique</div>${list}
+  <button class="btn fill block" data-new-fill>${icon('add')} Nouveau plein</button>
+  <div class="sect">${esc(monthName(ym))} · ${esc(km(m.kmQ + m.kmV))}</div>
+  <div class="sub">${esc(chf(m.costQ + m.costV))} d’essence · ${esc(c.costKm ? fmtN(c.costKm,2) : "—")} CHF/km</div>
+  ${auto ? `<div class="sub mauto">Autonomie estimée · ${fmtN(auto)} km</div>` : ""}
+    <div class="duo"><div class="card f"><div class="lbl">Quotidien</div><div class="big">${esc(km(m.kmQ))}</div><div class="sub">${esc(chf(m.costQ))}</div></div>
     <div class="card f"><div class="lbl">Voyages</div><div class="big voyn">${esc(km(m.kmV))}</div><div class="sub">${esc(chf(m.costV))}</div></div></div>
-  ${legBtnHtml("q")}
-  ${legListHtml("q", c, 5)}
-  ${bikeCardHtml(c, false)}
+
   ${(() => { const L = latestPrice(); return L ? `<div class="card o row" data-goto="stats" role="button" tabindex="0" style="border-bottom:1px solid var(--line)">${icon("fuel")}<div class="t"><div class="h">Essence autour : <b>${esc(fmtN(num(L.avg) || num(L.g),3))}</b> CHF/L</div><div class="d">Gurmels ${esc(fmtN(num(L.g),3))} · économies ${esc(fmtN(savings(c).reduce((a,x)=>a+(x.eco||0),0),2))} CHF</div></div>${icon("chev","ic s")}</div>` : ""; })()}
   ${(() => { const b = estimateBase(c); if (!b) return ""; const nx = nextYm(today().slice(0,7)); const n = estimateMonth(b, nx);
     return `<div class="card o row" data-goto="stats" role="button" tabindex="0" style="border-bottom:1px solid var(--line)">${icon("chart")}<div class="t"><div class="h">Prévu en ${esc(monthName(nx))} : ≈ <b>${esc(chf(n.chf))}</b></div><div class="d">trajets quotidiens · ${esc(km(n.km))}</div></div>${icon("chev")}</div>`; })()}
   ${si ? `<div class="card o row" data-veh="tipo" role="button" tabindex="0" style="border-bottom:1px solid var(--line)">${icon("wrench")}<div class="t"><div class="h">Service ${si.left >= 0 ? "dans <b>" + esc(km(si.left)) + "</b>" : "<b>dépassé de " + esc(km(-si.left)) + "</b>"}</div><div class="d">à ${esc(km(si.target))}</div></div>${icon("chev")}</div>` : ""}
-  <div class="sect">Pleins</div>${list}
+
   <p class="note">Coût d'essence = ce que tu as roulé (chaque plein payé réparti sur les km depuis le précédent). Tickets payés ce mois : ${esc(chf(m.paid))}.</p>`;
 }
 function vehCard(id, v, odo){
@@ -720,7 +767,10 @@ function renderVoyages(c){
   const el = $("v-voyages"); if (!el) return;
   if (!S.loaded.fills) { el.innerHTML = `<div class="empty">Chargement…</div>`; return; }
   const T = Object.entries(c.trips).sort((a,b)=> b[1].to.localeCompare(a[1].to));
-  const top = legBtnHtml("v") + legListHtml("v", c, 50);
+  const top = legBtnHtml("q") + legBtnHtml("v") +
+    '<button class="btn ton block" data-trip-fill>Plein de voyage</button>' +
+    legListHtml("q", c, 50) + legListHtml("v", c, 50) + bikeCardHtml(c,false) +
+    '<div class="sect">Voyages</div>';
   if (!T.length) { el.innerHTML = top + (S.legs.some(l => l.cat === "v") ? `<p class="note">Au prochain plein, les km du voyage terminé sont mis d'office en « km de voyage » : le coût réel apparaîtra ici.</p>` : `<div class="empty">Aucun voyage pour l'instant. À la pompe, touche « Plein de voyage » (ou choisis « Voyage » dans le plein) : les km et l'essence du voyage sont comptés ici, à part du quotidien.</div>`); return; }
   const tot = T.reduce((a, [, o]) => ({ km: a.km + o.km, cost: a.cost + o.cost, l: a.l + o.l }), { km:0, cost:0, l:0 });
   el.innerHTML = top + `<div class="card p"><div class="lbl">Essence des voyages · total</div><div class="big">${esc(chf(tot.cost))}</div>
@@ -748,24 +798,13 @@ function legListHtml(cat, c, max){
 }
 
 /* ---------- navigation ---------- */
-const VIEWS = ["pleins","entretien","voyages","stats"];
-// ---------- animations (même moteur que Health) ----------
-const RM = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e) { return false; } };
-function vt(f, dir) { if (dir === 'none' || !document.startViewTransition || RM()) return f(); document.documentElement.dataset.dir = dir || 'fade'; try { document.startViewTransition(f); } catch(e) { f(); } }
-const FX_SEL = '.card,.tile,.hero,.proj,details.wk,.todo,.gg,.rcard,.fc,.vc,.uhead,.seg,.days,.month,.mhead,.duo,.sect,.quizq,.tip,.tw,.chips,.big,.empty';
-function animIn(el) {
-  if (!el || RM()) return; let i = 0;
-  el.querySelectorAll(FX_SEL).forEach(c => { const up = c.parentElement && c.parentElement.closest('[data-fx]'); if (up && el.contains(up)) return; c.setAttribute('data-fx', ''); c.style.setProperty('--fx-i', Math.min(i++, 10)); });
-  el.classList.remove('anim'); void el.offsetWidth; el.classList.add('anim'); clearTimeout(el._at); el._at = setTimeout(() => el.classList.remove('anim'), 1400);
-}
-
-function setView(v){ const a = VIEWS.indexOf(S.view), b = VIEWS.indexOf(v); return vt(() => { setView0(v); animIn($("v-" + v)); }, a < 0 || a === b ? "fade" : b > a ? "left" : "right"); }
+const VIEWS = ["cockpit","pleins","voyages","entretien","stats"];
+const setView = pageStack(VIEWS, () => S.view, setView0);
 function setView0(v){
   S.view = v;
   for (const n of VIEWS) $("v-"+n).hidden = n !== v;
   document.querySelectorAll(".nav button").forEach(b => b.setAttribute("aria-current", String(b.dataset.view === v)));
-  $("fab").hidden = v === "stats";
-  $("fabTxt").textContent = v === "entretien" ? "Facture garage" : v === "voyages" ? "Plein de voyage" : "Nouveau plein";
+  carHeader();
   try { history.replaceState(null, "", "#" + v); } catch(e) {}
   window.scrollTo({top: 0, behavior: "instant"});
 }
@@ -777,6 +816,15 @@ document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click
 document.addEventListener("keydown", e => { if (e.key === "Escape" && stack.length) closeSheet(); });
 
 document.addEventListener("click", e => {
+  if (e.target.closest("[data-new-fill]")) return openFill(null, null);
+  if (e.target.closest("[data-trip-fill]")) return openFill(null, "v");
+  const duration = e.target.closest("[data-period]");
+  if (duration) {
+    periodDays = Number(duration.dataset.period);
+    renderCockpit(calc(), S.veh.tipo || {}, tipoOdo());
+    $("v-cockpit").querySelector('[aria-pressed=true]').focus({preventScroll:true});
+    return;
+  }
   const f = e.target.closest("[data-fill]"); if (f) return openFill(f.dataset.fill);
   const ln = e.target.closest("[data-leg-new]"); if (ln) return openLeg(null, ln.dataset.legNew);
   const lg = e.target.closest("[data-leg]"); if (lg) return openLeg(lg.dataset.leg);
@@ -1313,7 +1361,7 @@ async function maybeSnapshot(){
 function watch(coll, fn){
   const timer = setTimeout(() => { if (!S.loaded[coll]) { const m = document.getElementById("loadMsg"); if (m) m.textContent = "Les données ne répondent pas encore. Vérifie la connexion."; } }, 10000);
   db.collection(coll).onSnapshot(snap => { if (!snap.metadata.fromCache) clearTimeout(timer); fn(snap.docs.filter(d => d.exists).map(d => ({ id: d.id, ...d.data() }))); S.loaded[coll] = true; render(); },
-    err => { clearTimeout(timer); S.loaded[coll] = true; render(); if (coll === "fills") $("v-pleins").innerHTML = `<div class="empty">Impossible de lire les données (${esc(err && err.code || "erreur")}).</div>`; });
+    err => { clearTimeout(timer); S.loaded[coll] = true; render(); if (coll === "fills") $("v-cockpit").innerHTML = $("v-pleins").innerHTML = `<div class="empty">Impossible de lire les données (${esc(err && err.code || "erreur")}).</div>`; });
 }
 function ok(x){ return x && typeof x === "object"; }
 async function boot(){
@@ -1321,7 +1369,7 @@ async function boot(){
   const [d, s, m] = await Promise.all([ claude.use("db"), claude.use("sample").catch(()=>null), claude.use("mcp").catch(()=>null) ]);
   db = d; sample = s; mcp = m;
   if (sample) { try { const lim = await sample.limits(); if (!lim || !lim.images) sample = null; } catch(e) { sample = null; } }
-  if (!db) { $("v-pleins").innerHTML = `<div class="empty">Impossible de joindre la base de données. Vérifie ta connexion et recharge la page.</div>`; $("subtitle").textContent = ""; return; }
+  if (!db) { $("v-pleins").innerHTML = `<div class="empty">Impossible de joindre la base de données. Vérifie ta connexion et recharge la page.</div>`; $("v-cockpit").innerHTML = $("v-pleins").innerHTML; return; }
   if (!mcp) setSync("bad", "Mise à jour du vault indisponible ici.");
   watch("fills", docs => { S.fills = docs.filter(x => ok(x) && typeof x.date === "string" && num(x.odo) != null).map(x => ({ ...x, odo: num(x.odo), litres: num(x.litres) || 0, chf: num(x.chf) || 0 })); });
   watch("tasks", docs => { S.tasks = docs.filter(ok); });
@@ -1337,12 +1385,12 @@ async function boot(){
   db.doc("config/sync").onSnapshot(sn => { S.cfg = sn.exists ? sn.data() : null;
     if (S.cfg && S.cfg.at && !syncing && !$("sync").classList.contains("bad")) { const d = new Date(S.cfg.at); setSync("ok", `Vault à jour · ${ddmmyy(S.cfg.at.slice(0,10))} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`); } }, () => {});
 }
-const start = location.hash.slice(1); if (VIEWS.includes(start)) setView(start);
+const start = location.hash.slice(1); if (VIEWS.includes(start)) { setView0(start); document.querySelector('.nav').style.setProperty('--index', VIEWS.indexOf(start)); }
 render();
 let tries = 0;
 (function wait(){ if (window.claude && typeof window.claude.use === "function") return boot();
   if (++tries < 60) return setTimeout(wait, 200);
-  $("v-pleins").innerHTML = `<div class="empty">Impossible de joindre la base de données. Vérifie ta connexion et recharge la page.</div>`; $("subtitle").textContent = ""; })();
+  $("v-pleins").innerHTML = `<div class="empty">Impossible de joindre la base de données. Vérifie ta connexion et recharge la page.</div>`; $("v-cockpit").innerHTML = $("v-pleins").innerHTML; })();
 }
 </script>
 </body>
