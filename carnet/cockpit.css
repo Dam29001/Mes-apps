@@ -60,3 +60,76 @@ body .ma-card .ma-msg{color:var(--err)!important}
 @media(max-width:365px){.quickbar .btn{font-size:14px}.eff small{font-size:12px}.serviceA{padding:12px;gap:7px}.readings em{font-size:12px}.readings b{font-size:5.9vw}.shortcut h2{font-size:20px}}
 .app .btn.block,.sheet .btn{white-space:normal;padding:9px 12px}
 .app .btn[data-bike]{font-size:15px}
+
+/* Bilan et historique des pleins */
+body .top .fab.add-receipt{display:flex;width:auto;padding:0 14px;border-radius:14px;font-size:14px;gap:5px;font-weight:700}
+.period button{height:42px}
+.period [data-archive]{display:flex;align-items:center;justify-content:center;gap:3px}
+.period [data-archive] svg{transform:rotate(90deg)}
+.timeframe,.paid-line,.totals,.now-label,.archive-head,.legend{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.timeframe{min-height:48px;color:var(--ink2);font-size:13px;font-variant-numeric:tabular-nums}
+.timeframe button{background:none;border:none;color:var(--accent);font-weight:700;min-height:44px;cursor:pointer}
+.timeframe button:disabled{opacity:.23;cursor:default}
+.timeframe [data-step="1"] svg{transform:rotate(180deg)}
+.timeframe .icon-btn+button{font:700 18px var(--display);text-transform:capitalize}
+.period+.timeframe:has(.icon-btn){margin-block:3px}
+.totals{margin-top:5px;align-items:baseline}
+.totals>div+div{text-align:right}
+.totals small,.paid-line,.now-label span,.how,.legend,.month-row small{font-size:13px;color:var(--ink2)}
+.totals strong{font:700 clamp(25px,7.9vw,39px)/1.18 var(--display);letter-spacing:-.055em;display:block;overflow-wrap:anywhere}
+.totals em{font:700 14px var(--font);color:var(--ink2);letter-spacing:0}
+.split-track,.month-track{height:6px;border-radius:6px;background:var(--line);display:flex;overflow:hidden;gap:0;margin:15px 0}
+.split-track i,.month-track i,.legend span:before{background:var(--accent)}
+.split-track i+i,.month-track i+i,.legend span+span:before{background:var(--voy)}
+.report-body .duo .card{padding:13px 16px;background:var(--s2)}
+.report-body .duo .lbl{color:var(--ink2);font-size:14px;opacity:1}
+.report-body .duo .card:first-child .big{color:var(--accent)}
+.report-body .duo .big{font-size:clamp(19px,5.9vw,26px)}
+.paid-line{margin-top:13px;flex-wrap:wrap}
+.paid-line b{color:var(--ink);margin-left:3px}
+.how{line-height:1.5;padding-bottom:9px;border-bottom:1px solid var(--line)}
+.how summary{padding:10px 0;cursor:pointer}
+.now-label{font-weight:700;margin-top:16px;margin-bottom:10px;flex-wrap:wrap}
+.now-label span{font-weight:400}
+.now-block .row{padding:12px 14px}
+.now-block .h{font-size:14px;white-space:normal}
+.now-block .d{margin-top:1px}
+.now-block .row>.ic:first-child{width:20px}
+.ticket-head h2{font-size:19px}
+.ticket-row{background:none;border:0;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.ticket-row .h,.ticket-row .d{display:block}
+.receipt b{display:block;overflow-wrap:anywhere;font-size:16px;margin:2px 0}
+.receipt span+span{flex:none;max-width:45%}
+.receipt small{font-size:13px}
+body:has(#monthsDialog[open]){overflow:hidden}
+#monthsDialog{margin:auto;width:min(94vw,510px);max-height:83dvh;overscroll-behavior:contain;border:1px solid var(--line);border-radius:24px;background:var(--s2);color:var(--ink);padding:0 18px 10px}
+#monthsDialog::backdrop{background:#050608ba}
+#monthsDialog[open]{animation:rise-months .29s cubic-bezier(.2,.68,.13,1)}
+@keyframes rise-months{from{opacity:.2;transform:translateY(25px)}to{opacity:1;transform:none}}
+.archive-head{background:var(--s2);padding:12px 0 4px;position:sticky;top:0}
+.archive-head h2{font:700 clamp(19px,5.5vw,24px) var(--display);letter-spacing:-.03em}
+.legend{justify-content:start;gap:18px;margin-bottom:12px}
+.legend span:before{content:"";width:9px;height:9px;display:inline-block;border-radius:50%;margin-right:6px}
+.month-row{width:100%;display:grid;grid-template-columns:1fr auto;text-align:left;border:0;border-top:1px solid var(--line);background:none;cursor:pointer;padding:17px 0;align-items:baseline;gap:5px}
+.month-row b{text-transform:capitalize;font-size:16px}
+.month-row span small{display:block;color:var(--accent)}
+.month-row strong,.month-row small:last-child{text-align:right}
+.month-row strong{font:700 18px var(--display)}
+.month-row[aria-pressed=true] b,.month-row:hover b{color:var(--accent)}
+.month-track{grid-column:1/-1;height:5px;margin:6px 0}
+@media(max-width:365px){
+ body .top .fab.add-receipt{font-size:13px;padding:0 10px}
+ .period button,.timeframe,.paid-line,.now-label span,.month-row small{font-size:12px}
+ .timeframe{gap:3px}
+ .report-body .duo .card{padding:12px}
+ .month-row b{font-size:14px}
+ .now-block .row{padding:11px}
+ .ticket-head h2{font-size:17px}
+}
+.month-row span small{text-align:left}
+.receipt span+span .badge{margin-top:5px}
+.now-block .h b{white-space:nowrap}
+@media(max-width:365px){
+ .top:has(.add-receipt) small.kicker{font-size:11px;letter-spacing:.06em}
+ .now-block .h,.now-block .d{font-size:12px}
+}

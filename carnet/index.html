@@ -235,6 +235,12 @@ details[open]>.body{animation:fxUp .25s cubic-bezier(.2,.7,.2,1)}
   <button data-view="stats" aria-current="false"><span class="pill"><svg class="ic"><use href="#i-chart"/></svg></span>Stats</button>
 </div></nav>
 
+<dialog id="monthsDialog" aria-labelledby="archiveTitle">
+  <div class="archive-head"><h2 id="archiveTitle">Historique mensuel</h2><form method="dialog"><button class="icon-btn" aria-label="Fermer" autofocus><svg class="ic"><use href="#i-close"/></svg></button></form></div>
+  <div class="legend"><span>Quotidien</span><span>Voyages</span></div>
+  <div id="monthRows"></div>
+</dialog>
+
 <!-- Sheet: fill -->
 <section class="sheet" id="sh-fill" aria-label="Plein"><div class="in">
   <div class="bar"><button class="icon-btn" data-close aria-label="Fermer"><svg class="ic"><use href="#i-close"/></svg></button><h2 id="fillTitle">Nouveau plein</h2>
@@ -576,8 +582,9 @@ function render(){
   maybeSnapshot();
   const c = calc(); const t = S.veh.tipo || {};
   const odo = tipoOdo();
-  carHeader(); renderCockpit(c,t,odo);
-  renderPleins(c, t, odo); renderEntretien(c, odo); renderStats(c, t); renderVoyages(c);
+  const r = report(c);
+  carHeader(); renderCockpit(c,t,odo,r);
+  renderPleins(c, t, odo,r); renderEntretien(c, odo); renderStats(c, t); renderVoyages(c);
   const names = Object.keys(c.trips); $("voyList").innerHTML = names.map(n=>`<option value="${esc(n)}">`).join("");
 }
 function serviceInfo(v, odo){
@@ -596,87 +603,164 @@ function carHeader() {
     : `<small class="kicker">Fiat Tipo · ${count}</small>${carTitles[S.view]}`;
   const label = {pleins:"Nouveau plein",voyages:"Plein de voyage",entretien:"Facture garage"}[S.view];
   $("fab").hidden = !label;
+  $("fab").classList.toggle("add-receipt",S.view==="pleins");
+  $("fab").innerHTML = icon("add","ic s") + (S.view==="pleins" ? "Nouveau plein" : "");
   $("fab").setAttribute("aria-label", label || "Ajouter");
   $("fab").title = label || "";
 }
 
-// Count a measured interval at the date of its closing fill. Keep partial
-// fills inside that interval, including a top-up just before the date range.
-function cockpitTotals(rows) {
-  const start = addDays(today(), 1-periodDays);
-  let previous = null, litres = 0, paid = 0, distance = 0, measured = 0, fuel = 0;
-  for (const row of rows) {
-    if (row.date > today()) continue;
-    const included = row.date >= start;
-    if (included) { paid += row.chf; distance += row.km || 0; }
-    litres += row.litres;
-    if (row.complet === false) continue;
-    if (included && previous !== null && row.odo > previous) {
-      measured += row.odo - previous;
+// Distance and cost follow the same daily allocation as the monthly statistics.
+// A receipt belongs to its payment date. Consumption closes on a complete fill.
+let selectedMonth = null;
+let allTickets = false;
+const monthLabel = ym => new Intl.DateTimeFormat('fr-CH', {month:'long',year:'numeric',timeZone:'UTC'}).format(toUTC(ym+'-01'));
+function monthKeys(c) {
+  const now = today().slice(0,7);
+  return [...new Set([now, ...Object.keys(c.months).filter(m => /^\d{4}-(0[1-9]|1[0-2])$/.test(m) && m <= now)])].sort().reverse();
+}
+function report(c) {
+  const end = today(), months = monthKeys(c);
+  if (!months.includes(selectedMonth)) selectedMonth = null;
+  const start = selectedMonth ? selectedMonth+'-01' : addDays(end,1-periodDays);
+  const until = selectedMonth && selectedMonth < end.slice(0,7) ? monthEnd(selectedMonth) : end;
+  const tickets = c.rows.filter(r => r.date >= start && r.date <= until).reverse();
+  const paid = tickets.reduce((a,r)=>a+r.chf,0);
+  let kmQ=0, kmV=0, costQ=0, costV=0, previous=null, litres=0, measured=0, fuel=0;
+  c.rows.forEach((r,i) => {
+    if (r.date > until) return;
+    if (!selectedMonth && r.date >= start && r.km > 0) {
+      const days = Math.max(dayDiff(c.rows[i-1].date,r.date),1);
+      const w = Math.min(1,(dayDiff(start,r.date)+1)/days);
+      kmQ += r.kmQ*w; kmV += r.kmV*w; costQ += r.costQ*w; costV += r.costV*w;
+    }
+    litres += r.litres;
+    if (r.complet === false) return;
+    if (r.date >= start && previous !== null && r.odo > previous) {
+      measured += r.odo-previous;
       fuel += litres;
     }
-    previous = row.odo;
+    previous = r.odo;
     litres = 0;
+  });
+  // Reuse the Stats allocation, including the part of a later fill covering this month.
+  if (selectedMonth && c.months[selectedMonth]) {
+    ({kmQ,kmV,costQ,costV} = c.months[selectedMonth]);
   }
-  return {distance, paid, average: measured ? 100 * fuel / measured : null};
+  return {start,until,months,tickets,paid,kmQ,kmV,costQ,costV,distance:kmQ+kmV,cost:costQ+costV,average:measured ? 100*fuel/measured : null};
 }
-function renderCockpit(c,t,odo) {
-  const {distance, paid, average} = cockpitTotals(c.rows);
+function periodBar(r) {
+  const idx = r.months.indexOf(selectedMonth);
+  const step = (dir,label) => {
+    const m = r.months[idx+dir];
+    return `<button class="icon-btn" data-step="${dir}" aria-label="${label}" ${m?'':'disabled'}>${icon("chev")}</button>`;
+  };
+  return `<div class="period" role="group" aria-label="Période">
+   ${[7,30,60].map(n=>`<button data-period="${n}" aria-pressed="${!selectedMonth && periodDays===n}">${n} jours</button>`).join('')}
+   <button data-archive aria-haspopup="dialog" aria-label="Historique mensuel" aria-pressed="${!!selectedMonth}">Mois ${icon('chev','ic s')}</button>
+  </div>
+  <div class="timeframe" aria-live="polite">${selectedMonth
+    ? step(1,'Mois précédent')+`<button data-archive>${monthLabel(selectedMonth)}</button>`+step(-1,'Mois suivant')
+    : `<span>${ddmmyy(r.start)} – ${ddmmyy(r.until)}</span><button data-archive>Historique mensuel</button>`}</div>`;
+}
+function showMonths() {
+  const c=calc(), months=monthKeys(c);
+  const counts = new Map();
+  for (const r of c.rows) {
+    const m=r.date.slice(0,7);
+    counts.set(m,(counts.get(m)||0)+1);
+  }
+  const max = Math.max(1,...months.map(m=>{ const x=c.months[m]; return x ? x.kmQ+x.kmV : 0; }));
+  $('monthRows').innerHTML=months.map((m,i)=>{
+    const o=c.months[m] || {kmQ:0,kmV:0,costQ:0,costV:0,paid:0}, n=counts.get(m)||0;
+    return `<button class="month-row" data-month="${m}" aria-pressed="${m===selectedMonth}">
+      <span><b>${monthLabel(m)}</b>${i===0?'<small>En cours</small>':''}</span><strong>${km(o.kmQ+o.kmV)}</strong>
+      <span class="month-track"><i style="width:${100*o.kmQ/max}%"></i><i style="width:${100*o.kmV/max}%"></i></span>
+      <small>Trajets · ${chf(o.costQ+o.costV)}</small><small>${n} ticket${n>1?'s':''} · ${chf(o.paid)}</small>
+    </button>`;
+  }).join('');
+  $('monthsDialog').showModal();
+  $('monthsDialog').scrollTop=0;
+}
+function updatePeriod(focus) {
+  allTickets=false;
+  const c=calc(), t=S.veh.tipo||{}, odo=tipoOdo(), r=report(c);
+  renderCockpit(c,t,odo,r);
+  renderPleins(c,t,odo,r);
+  const panel=$("v-"+S.view);
+  (panel.querySelector(focus+":not(:disabled)") || panel.querySelector(".period [aria-pressed=true]"))?.focus({preventScroll:true});
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    panel.querySelector('.report-body,.meters')?.animate([{opacity:.63,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'});
+  }
+}
+function renderCockpit(c,t,odo,r) {
+  const {distance, paid, average} = r;
   const marks = Array.from({length:63}, (_,i) => {
     const a = (-113 + i*226/62)*Math.PI/180, x=Math.sin(a), y=-Math.cos(a), r=i%5 ? 86 : 82;
     return `<line x1="${103+97*x}" y1="${103+97*y}" x2="${103+r*x}" y2="${103+r*y}" stroke="${average != null && i/62<=average/12 ? 'var(--accent)' : '#41464f'}" stroke-width="3"/>`;
   }).join("");
   const si = serviceInfo(t,odo);
-  const list = [...c.rows].reverse().slice(0,3).map(r => `
+  const list = r.tickets.slice(0,3).map(r => `
     <div class="row" data-fill="${esc(r.id)}" tabindex="0" role="button"><div class="av">${icon('fuel','ic s')}</div>
     <div class="t"><div class="h">${esc(r.station||'Plein')}</div><div class="d">${ddmm(r.date)} · ${fmtN(r.litres,2)} L${r.complet===false?' · partiel':''}</div></div>
     <div class="amt">${chf(r.chf)}<small>${r.litres?fmtN(r.chf/r.litres,3)+' CHF/L':''}</small></div></div>`).join('');
   $("v-cockpit").innerHTML = `
     <div class="meters">
       <button class="eff" data-goto="stats"><svg viewBox="0 0 206 148" aria-hidden="true">${marks}</svg><strong>${fmtN(average,1)}</strong><small>L / 100 km</small></button>
-      <div class="readings"><button data-goto="stats"><small>Distance</small><b>${fmtN(distance)} <em>km</em></b></button>
-      <button data-goto="pleins"><small>Carburant</small><b>${fmtN(paid,2)} <em>CHF</em></b></button></div>
+      <div class="readings"><button data-goto="pleins"><small>Distance estimée</small><b>${fmtN(distance)} <em>km</em></b></button>
+      <button data-goto="pleins"><small>Tickets payés</small><b>${fmtN(paid,2)} <em>CHF</em></b></button></div>
     </div>
-    <div class="period" role="group" aria-label="Période">${[30,60,90].map(n=>`<button data-period="${n}" aria-pressed="${periodDays===n}">${n} jours</button>`).join('')}</div>
+    ${periodBar(r)}
     ${average==null && S.loaded.fills ? '<p class="note">La consommation nécessite deux pleins complets, dont le dernier sur la période.</p>' : ''}
     <div class="quickbar"><button class="btn fill" data-new-fill>${icon('add','ic s')} Nouveau plein</button><button class="btn ton" data-leg-new="q">${icon('car','ic s')} Trajet</button></div>
     <div class="shortcut"><h2>Entretien</h2><button data-goto="entretien">Détails</button></div>
     <button class="serviceA" ${t.id?'data-veh="tipo"':'data-goto="entretien"'}>${icon('wrench')}<span><b>Prochain service</b><small>${si?'À '+km(si.target):'Échéance à compléter'}</small></span>
     ${si?`<b class="${si.left<0?'late':''}">${si.left>=0?'Dans ':'Dépassé de '}${km(Math.abs(si.left))}</b><div class="prog"><span style="width:${si.pct}%"></span></div>`:icon('chev')}</button>
-    <div class="shortcut"><h2>Derniers pleins</h2><button data-goto="pleins">Tout voir</button></div>
-    ${list || '<div class="empty">'+(S.loaded.fills?'Aucun plein enregistré.':'Chargement…')+'</div>'}
+    <div class="shortcut"><h2>Pleins de la période</h2><button data-goto="pleins">Détails</button></div>
+    ${list || '<div class="empty">'+(S.loaded.fills?'Aucun ticket sur cette période.':'Chargement…')+'</div>'}
     <div class="shortcut"><h2>Bilan</h2><button data-goto="stats">Statistiques</button></div>
-    <p class="note">Les montants correspondent aux tickets payés sur la période. La distance est comptée à chaque relevé. La consommation inclut les appoints entre deux pleins complets.</p>`;
+    <p class="note">Les montants correspondent aux tickets payés sur la période. La distance est répartie par jour entre les relevés du compteur. La consommation inclut les appoints entre deux pleins complets.</p>`;
 }
-function renderPleins(c, t, odo){
+function renderPleins(c, t, odo, r){
   const el = $("v-pleins");
   if (!S.loaded.fills) { el.innerHTML = `<div class="empty" id="loadMsg">Chargement des pleins…</div>`; return; }
-  if (!S.fills.length) { el.innerHTML = `<div class="empty">Aucun plein pour l'instant. Touche « Nouveau plein » à la pompe : photo du ticket, photo du compteur, c'est tout.</div>`; return; }
-  const ym = c.last.date.slice(0,7); const m = c.months[ym] || { kmQ:0, kmV:0, costQ:0, costV:0, paid:0 };
+  if (!c.rows.length) { el.innerHTML = `<div class="empty">Aucun plein pour l’instant. Touche « Nouveau plein » pour ajouter ton premier ticket.</div>`; return; }
   const auto = c.conso ? Math.round((num(t.reservoir)||50) * 100 / c.conso) : null;
   const si = serviceInfo(t, odo);
-  const list = [...c.rows].reverse().slice(0, 30).map(r => {
-    const cat = r.kmV > 0 && r.kmQ > 0 ? `<span class="badge v">Mixte</span>` : r.kmV > 0 ? `<span class="badge v">Voyage</span>` : r.km ? `<span class="badge q">Quotidien</span>` : `<span class="badge q">Départ</span>`;
-    const d = [ddmm(r.date), fmtN(r.litres,2)+" L", r.km ? km(r.km) : null, r.conso ? fmtN(r.conso,2)+" L/100" : null, r.complet===false ? "partiel" : null].filter(Boolean).join(" · ");
-    return `<div class="row" data-fill="${esc(r.id)}" role="button" tabindex="0"><div class="av">${icon("fuel","ic s")}</div><div class="t"><div class="h">${esc(r.station || "Plein")}</div><div class="d">${esc(d)}</div></div><div class="amt">${esc(fmtN(r.chf,2))}<small>${cat}</small></div></div>`;
+  const archive = selectedMonth && selectedMonth < today().slice(0,7);
+  const tickets=allTickets ? [...c.rows].reverse() : r.tickets;
+  const latest = tickets[0];
+  const badge = r => r.kmV > 0 && r.kmQ > 0 ? `<span class="badge v">Mixte</span>` : r.kmV > 0 ? `<span class="badge v">Voyage</span>` : r.km ? `<span class="badge q">Quotidien</span>` : `<span class="badge q">Départ</span>`;
+  const list = tickets.slice(1).map(r => {
+    const d = [ddmmyy(r.date), fmtN(r.litres,2)+" L", r.km ? km(r.km) : null, r.conso ? fmtN(r.conso,2)+" L/100" : null, r.complet===false ? "partiel" : null].filter(Boolean).join(" · ");
+    return `<button class="row ticket-row" data-fill="${esc(r.id)}"><span class="av">${icon("fuel","ic s")}</span><span class="t"><span class="h">${esc(r.station || "Plein")}</span><span class="d">${esc(d)}</span></span><span class="amt">${esc(fmtN(r.chf,2))}<small>${badge(r)}</small></span></button>`;
   }).join("");
-  el.innerHTML = `
-  <button class="receipt" data-fill="${esc(c.last.id)}"><span><small>Dernier plein · ${ddmmyy(c.last.date)}</small><strong>${fmtN(c.last.chf,2)} <em>CHF</em></strong></span>
-    <span><b>${fmtN(c.last.litres,2)} L</b><small>${c.last.litres ? fmtN(c.last.chf/c.last.litres,3)+' CHF/L':''}</small></span></button>
-  <div class="sect">Historique</div>${list}
-  <button class="btn fill block" data-new-fill>${icon('add')} Nouveau plein</button>
-  <div class="sect">${esc(monthName(ym))} · ${esc(km(m.kmQ + m.kmV))}</div>
-  <div class="sub">${esc(chf(m.costQ + m.costV))} d’essence · ${esc(c.costKm ? fmtN(c.costKm,2) : "—")} CHF/km</div>
-  ${auto ? `<div class="sub mauto">Autonomie estimée · ${fmtN(auto)} km</div>` : ""}
-    <div class="duo"><div class="card f"><div class="lbl">Quotidien</div><div class="big">${esc(km(m.kmQ))}</div><div class="sub">${esc(chf(m.costQ))}</div></div>
-    <div class="card f"><div class="lbl">Voyages</div><div class="big voyn">${esc(km(m.kmV))}</div><div class="sub">${esc(chf(m.costV))}</div></div></div>
-
-  ${(() => { const L = latestPrice(); return L ? `<div class="card o row" data-goto="stats" role="button" tabindex="0" style="border-bottom:1px solid var(--line)">${icon("fuel")}<div class="t"><div class="h">Essence autour : <b>${esc(fmtN(num(L.avg) || num(L.g),3))}</b> CHF/L</div><div class="d">Gurmels ${esc(fmtN(num(L.g),3))} · économies ${esc(fmtN(savings(c).reduce((a,x)=>a+(x.eco||0),0),2))} CHF</div></div>${icon("chev","ic s")}</div>` : ""; })()}
+  const totalKm = Math.round(r.distance), dailyKm = Math.round(r.kmQ);
+  const totalCents = Math.round(r.cost*100), dailyCents = Math.round(r.costQ*100);
+  const part = (label,d,cost,travel) => `<div class="card f"><div class="lbl">${label}</div><div class="big ${travel?'voyn':''}">${km(d)}</div><div class="sub">${chf(cost/100)}</div></div>`;
+  el.innerHTML = `${periodBar(r)}
+  <div class="report-body" aria-live="polite">
+    <div class="totals"><div><small>Distance estimée</small><strong>${fmtN(totalKm)} <em>km</em></strong></div>
+    <div><small>Coût des trajets</small><strong>${fmtN(r.cost,2)} <em>CHF</em></strong></div></div>
+    <div class="split-track" aria-hidden="true"><i style="width:${r.distance?100*r.kmQ/r.distance:0}%"></i><i style="width:${r.distance?100*r.kmV/r.distance:0}%"></i></div>
+    <div class="duo">${part("Quotidien",dailyKm,dailyCents,false)}${part("Voyages",totalKm-dailyKm,totalCents-dailyCents,true)}</div>
+    <div class="paid-line"><span>${r.distance ? fmtN(r.cost/r.distance,2)+' CHF/km' : 'Coût au km indisponible'}</span><span>Tickets payés <b>${chf(r.paid)}</b></span></div>
+    ${!r.distance ? '<p class="note">Aucune distance mesurable sur cette période. Deux relevés du compteur sont nécessaires.</p>' : ''}
+    <details class="how"><summary>Comment lire le bilan ?</summary>Les kilomètres et le coût des trajets sont répartis par jour entre deux relevés du compteur. Chaque ticket est compté en entier à la date du plein. Dernier relevé du carnet le ${ddmmyy(c.last.date)}.</details>
+  </div>
+  ${archive ? '' : `<div class="now-block"><div class="now-label">Aujourd’hui${auto ? `<span>Autonomie estimée · ${km(auto)}</span>` : ''}</div>
+  ${(() => { const L = latestPrice(); return L ? `<div class="card o row" data-goto="stats" role="button" tabindex="0" style="border-bottom:1px solid var(--line)">${icon("fuel")}<div class="t"><div class="h">Essence à proximité · <b>${esc(fmtN(num(L.avg) || num(L.g),3))} CHF/L</b></div><div class="d">Gurmels ${esc(fmtN(num(L.g),3))} · économies ${esc(fmtN(savings(c).reduce((a,x)=>a+(x.eco||0),0),2))} CHF</div></div>${icon("chev","ic s")}</div>` : ""; })()}
   ${(() => { const b = estimateBase(c); if (!b) return ""; const nx = nextYm(today().slice(0,7)); const n = estimateMonth(b, nx);
-    return `<div class="card o row" data-goto="stats" role="button" tabindex="0" style="border-bottom:1px solid var(--line)">${icon("chart")}<div class="t"><div class="h">Prévu en ${esc(monthName(nx))} : ≈ <b>${esc(chf(n.chf))}</b></div><div class="d">trajets quotidiens · ${esc(km(n.km))}</div></div>${icon("chev")}</div>`; })()}
+    return `<div class="card o row" data-goto="stats" role="button" tabindex="0" style="border-bottom:1px solid var(--line)">${icon("chart")}<div class="t"><div class="h">Prévu en ${esc(monthName(nx))} · ≈ <b>${esc(chf(n.chf))}</b></div><div class="d">trajets quotidiens · ${esc(km(n.km))}</div></div>${icon("chev")}</div>`; })()}
   ${si ? `<div class="card o row" data-veh="tipo" role="button" tabindex="0" style="border-bottom:1px solid var(--line)">${icon("wrench")}<div class="t"><div class="h">Service ${si.left >= 0 ? "dans <b>" + esc(km(si.left)) + "</b>" : "<b>dépassé de " + esc(km(-si.left)) + "</b>"}</div><div class="d">à ${esc(km(si.target))}</div></div>${icon("chev")}</div>` : ""}
 
-  <p class="note">Coût d'essence = ce que tu as roulé (chaque plein payé réparti sur les km depuis le précédent). Tickets payés ce mois : ${esc(chf(m.paid))}.</p>`;
+
+  </div>`}
+  <div class="shortcut ticket-head"><h2>${allTickets?'Tous les tickets':'Tickets de la période'}</h2>
+    ${r.tickets.length<c.rows.length ? `<button data-all-tickets>${allTickets?'Filtrer':'Tout voir'}</button>`:''}</div>
+  ${latest ? `<button class="receipt" data-fill="${esc(latest.id)}"><span><small>${ddmmyy(latest.date)}${latest.complet===false?' · partiel':''}</small><b>${esc(latest.station||'Plein')}</b>
+    <small>${fmtN(latest.litres,2)} L${latest.litres ? ' · '+fmtN(latest.chf/latest.litres,3)+' CHF/L':''}</small></span>
+    <span><b>${chf(latest.chf)}</b><small>${latest.km?km(latest.km):''}${latest.conso?' · '+fmtN(latest.conso,2)+' L/100':''}</small>${badge(latest)}</span></button>`+list
+    : '<div class="empty">Aucun ticket payé sur cette période.</div>'}`;
 }
 function vehCard(id, v, odo){
   const si = serviceInfo(v, odo); const open = S.tasks.filter(x => x.vehicule === id && !x.fait);
@@ -818,11 +902,30 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && stack.leng
 document.addEventListener("click", e => {
   if (e.target.closest("[data-new-fill]")) return openFill(null, null);
   if (e.target.closest("[data-trip-fill]")) return openFill(null, "v");
+  if (e.target.closest("[data-archive]")) return showMonths();
+  const month = e.target.closest("[data-month]");
+  if (month) {
+    selectedMonth=month.dataset.month;
+    $("monthsDialog").close();
+    return updatePeriod(".period [data-archive]");
+  }
+  const step = e.target.closest("[data-step]");
+  if (step) {
+    const keys=monthKeys(calc()), dir=Number(step.dataset.step);
+    selectedMonth=keys[keys.indexOf(selectedMonth)+dir] || selectedMonth;
+    return updatePeriod(`[data-step="${dir}"]`);
+  }
   const duration = e.target.closest("[data-period]");
   if (duration) {
-    periodDays = Number(duration.dataset.period);
-    renderCockpit(calc(), S.veh.tipo || {}, tipoOdo());
-    $("v-cockpit").querySelector('[aria-pressed=true]').focus({preventScroll:true});
+    selectedMonth=null;
+    periodDays=Number(duration.dataset.period);
+    return updatePeriod(`[data-period="${periodDays}"]`);
+  }
+  if (e.target.closest("[data-all-tickets]")) {
+    allTickets=!allTickets;
+    const c=calc();
+    renderPleins(c,S.veh.tipo||{},tipoOdo(),report(c));
+    $("v-pleins").querySelector("[data-all-tickets]")?.focus({preventScroll:true});
     return;
   }
   const f = e.target.closest("[data-fill]"); if (f) return openFill(f.dataset.fill);
