@@ -422,7 +422,23 @@ html{scroll-behavior:smooth}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../shared/shim.js"></script>
 <script src="statues.js"></script>
-<script>window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="IMG"&&/avatars\//.test(t.src)){const f=document.createElement("span");f.className="avt";f.textContent=t.dataset.initials || t.src.split("/").pop().slice(0,2).toUpperCase();t.replaceWith(f);}},true);</script>
+<script>
+// Sur un réseau lent ou en cas de fichier manquant, conserver une image de secours.
+window.addEventListener("error", event => {
+  const img=event.target;
+  if(!(img instanceof HTMLImageElement))return;
+  const match=/^(portraits|avatars)\/([a-z0-9_-]+)\.webp$/.exec(img.getAttribute("src") || "");
+  if(!match)return;
+  if(match[1]==="portraits"){
+    img.src="avatars/"+match[2]+".webp";
+    return;
+  }
+  const label=document.createElement("span");
+  label.className="avt";
+  label.textContent=match[2].slice(0,2).toUpperCase();
+  img.replaceWith(label);
+},true);
+</script>
 <script>
 {
 const APP_URL = "";
@@ -814,6 +830,7 @@ function roundsOf(g, mode){
 }
 const trimRest = l => { const c = l.slice(); while (c.length && !c[c.length - 1][1]) c.pop(); return c; };
 function roundsHtml(g, mode){
+  if (g.nos) return `<p class="nos">${esc(g.nos)}</p>`;
   const ro = roundsOf(g, mode); if (!ro) return exList(g, mode);
   const n = ro.rounds.length, tot = {};
   for (const r of ro.rounds) for (const [q, k] of r) if (k && typeof q === "number") tot[k] = (tot[k] || 0) + q;
@@ -855,7 +872,7 @@ function godDetail(k){ return `<div class="gdet" id="gdet"><div class="ghead"><h
 function cardGrid(keys, active) {
   const at = active ? keys.indexOf(UI.open) : -1;
   const after = at < 0 ? -1 : Math.min(at + 1 - at % 2, keys.length - 1);
-  return keys.map((k,i) => godCard(k) + (i === after ? godDetail(k) : "")).join("");
+  return keys.map((k,i) => godCard(k) + (i === after ? godDetail(keys[at]) : "")).join("");
 }
 function renderProgramme(){
   const w = curWeek();
@@ -1090,7 +1107,7 @@ function closeSheet(){ const id = stack.pop(); if (id) $(id).classList.remove("o
 document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", closeSheet));
 document.addEventListener("keydown", e => { if (e.key === "Escape" && stack.length && !$("dlg").classList.contains("on")) closeSheet(); });
 function openLog(id){ const l = S.logs.find(x => x.id === id); if (!l) return; if (l.wod === "max") openMax({ logId: l.id }); else openWod(l.wod, { logId: l.id }); }
-document.addEventListener("click", e => {
+document.addEventListener("click", async e => {
   const focusGod = e.target.closest("[data-focus-god]");
   if (focusGod) {
     UI.godsTab = "all"; UI.flame = 0; UI.query = G[focusGod.dataset.focusGod].n;
@@ -1099,12 +1116,23 @@ document.addEventListener("click", e => {
   const lg = e.target.closest("[data-log]"); if (lg) return openLog(lg.dataset.log);
   const hd = e.target.closest("[data-hdet]"); if (hd) { UI.hdet = !UI.hdet; hd.setAttribute("aria-expanded", String(UI.hdet)); hd.firstElementChild.textContent = UI.hdet ? "Masquer les exercices" : "Voir les exercices"; const c = hd.querySelector(".chev"); if (c) c.classList.toggle("up", UI.hdet); const p = hd.nextElementSibling; if (p) p.classList.toggle("open", UI.hdet); return; }
   const pe = e.target.closest("[data-pedit]"); if (pe) { UI.pEdit = pe.dataset.pedit === "1"; renderProgres(stats()); if (UI.pEdit) { const f = $("pName"); if (f) f.focus(); } return; }
-  if (e.target.closest("[data-psave]")) { const name = ($("pName").value || "").trim().slice(0, 30) || "Damien", pseudo = ($("pPseudo").value || "").trim().slice(0, 30);
-    const avatar = S.prof?.avatar || "";
-    S.prof = { name, pseudo, avatar }; UI.pEdit = false; render();
-    if (db) db.doc("config/profile").set({ name, pseudo, avatar, at: new Date().toISOString() }).then(() => toast("Profil enregistré")).catch(() => toast("Profil pas enregistré. Réessaie."));
-    else toast("Profil pas enregistré : recharge la page.");
-    return; }
+  const saveProfile=e.target.closest("[data-psave]");
+  if(saveProfile){
+    if(!db){toast("Profil non enregistré. Vérifie ta connexion.");return;}
+    const name=$("pName").value.trim().slice(0,30)||"Damien";
+    const pseudo=$("pPseudo").value.trim().slice(0,30);
+    saveProfile.disabled=true;
+    try {
+      const ref=db.doc("config/profile"), previous=await ref.get();
+      const current=previous.exists?previous.data():{};
+      const updated={...current,name,pseudo,at:new Date().toISOString()};
+      await ref.set(updated);
+      S.prof={name,pseudo,avatar:pantheon.includes(updated.avatar)?updated.avatar:""};
+      UI.pEdit=false;render();toast("Profil enregistré");
+    } catch {toast("Profil non enregistré. Réessaie.");}
+    finally {saveProfile.disabled=false;}
+    return;
+  }
   const vo = e.target.closest("[data-vote]"); if (vo) { e.stopPropagation(); const [k, v] = vo.dataset.vote.split("|"); const nv = voteOf(k) === +v ? 0 : +v;
     if (!db) { toast("Vote pas enregistré : recharge la page."); return; }
     S.votes[k] = { v: nv, at: new Date().toISOString() }; render();
