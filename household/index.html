@@ -253,9 +253,7 @@ section.on{animation:none}
 <style>
 .app:has(>#v-linge.on){padding:6px 6px calc(68px + env(safe-area-inset-bottom))}
 .app:has(>#v-linge.on)>.top{display:none}
-#linen-tab>div{height:calc(100dvh - 116px - env(safe-area-inset-bottom));margin:0}
-#v-linge details{margin:0 12px}
-#v-linge summary{line-height:40px;cursor:pointer;font-weight:600}
+#linen-tab>div{height:clamp(540px,calc(100dvh - 80px - env(safe-area-inset-bottom)),850px)}
 </style></head>
 <body>
 <div class="app">
@@ -280,7 +278,7 @@ section.on{animation:none}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../shared/stack.js"></script>
 <script src="../shared/shim.js"></script>
-<script src="./linen.js?v=full15"></script>
+<script src="./linen.js?v=compact17"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -523,11 +521,7 @@ function projets() {
 let laundryLoaded=false, laundryError=false;
 const linenHistory=[];
 function linge(){
- $('v-linge').innerHTML='<div id="linen-tab"></div><details><summary>Derniers lavages</summary><div class="card" id="linen-dates"></div></details>';
-}
-function linenDates(){
- const el=$('linen-dates');
- if(el)el.innerHTML=LG.map(({k,n})=>`<div class="lg"><span class="t">${esc(n.replace('Maléo','M'))}${(k==='d_dj'||k==='d_maleo')?`<span class="d" style="display:block">${LINGE.last[k]?'À laver auto le '+new Date(Date.parse(LINGE.last[k])+21*864e5).toISOString().slice(0,10).split('-').reverse().slice(0,2).join('.'):'Mets la date du dernier lavage pour l’auto 3 sem.'}</span>`:''}</span><input type="date" data-lgdate="${k}" aria-label="Dernier lavage · ${esc(n.replace('Maléo','M'))}" max="${T0}" value="${esc(LINGE.last[k]||'')}" style="width:9rem;max-width:48%"></div>`).join('');
+ $('v-linge').innerHTML='<div id="linen-tab"></div>';
 }
 function refreshLinen(){
  const slot=TAB==='linge'?$('linen-tab'):TAB==='jour' && $('linen-day');
@@ -535,8 +529,7 @@ function refreshLinen(){
  if(!laundryLoaded){slot.textContent=laundryError?'Linge indisponible. Recharge la page pour réessayer.':'Chargement du linge…';return;}
  const host=document.createElement('div');
  slot.replaceChildren(host);
- linenDates();
- mountLinen(host,{data:LINGE,historyStack:linenHistory,part,restore,putL,uid,today,refresh:refreshLinen,dates:linenDates});
+ mountLinen(host,{data:LINGE,historyStack:linenHistory,part,restore,putL,uid,today,refresh:refreshLinen});
 }
 
 const tabTitles = {jour:'Jour',agenda:'Agenda',taches:'Tâches',projets:'Projets',linge:'Linge'};
@@ -688,7 +681,6 @@ function undoLoad(id) {
   const end = e => { if (!sw || (e && e.pointerType === 'touch')) return; const {r, dx, on} = sw; sw = null; r.classList.remove('drag'); if (on) swT = Date.now(); const lim = Math.max(90, Math.min(140, r.offsetWidth * .4)); if (on && dx < -lim) { r.style.transform = ''; r.style.opacity = ''; swT = Date.now(); setTimeout(redo, 150); } else if (on && dx > lim) { r.style.transform = 'translateX(110%)'; r.style.opacity = '0'; swT = Date.now(); const id = r.dataset.swipe, wk = r.dataset.swipeW; setTimeout(() => id ? undoLoad(id) : undoWash(wk), 200); } else { r.style.transform = ''; r.style.opacity = ''; } };
   document.addEventListener('touchstart', start, {passive: true}); document.addEventListener('touchmove', move, {passive: false}); document.addEventListener('touchend', end); document.addEventListener('touchcancel', end);
   document.addEventListener('pointerdown', start); document.addEventListener('pointermove', move); document.addEventListener('pointerup', end); }
-document.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.lgdate; if (!k) return; const v = e.target.value; if (v && v > T0) return; if (v) LINGE.last[k] = v; else delete LINGE.last[k]; render(); putL(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); if (e.key === 'Enter' && e.target.id && /^n[sl]-/.test(e.target.id)) { const pid = e.target.id.slice(3); const btn = document.querySelector(`[data-${e.target.id[1] === 's' ? 'addstep' : 'addlog'}="${pid}"]`); if (btn) btn.click(); } });
 document.addEventListener('keydown', e => {
   if (e.target.matches('.eventsA') && (e.key === ' ' || e.key === 'Enter')) {e.preventDefault();e.target.click();}
