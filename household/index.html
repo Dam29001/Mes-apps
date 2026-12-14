@@ -254,13 +254,48 @@ section.on{animation:none}
 .app:has(>#v-linge.on){padding:6px 6px calc(68px + env(safe-area-inset-bottom))}
 .app:has(>#v-linge.on)>.top{display:none}
 #linen-tab>div{height:clamp(540px,calc(100dvh - 80px - env(safe-area-inset-bottom)),850px)}
+body:has(#v-agenda.on) :is(.top,.sync,.nav),.nav [data-tab="jour"],.nav [data-tab="projets"]{display:none}
+.nav-in{grid-template-columns:repeat(3,1fr)}
+.app:has(#v-agenda.on){padding:10px 12px}
+body.wide .app:has(#v-agenda.on){max-width:1440px}
+.homebar,.shortcuts{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.homebar strong{font:600 clamp(16px,3vw,26px) var(--disp);margin-right:auto}
+.homebar{flex-wrap:wrap}
+.homegrid{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);margin:8px 0}
+.shortcuts>*{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;flex:1;align-self:stretch;min-width:0;border:1px solid #233c2525;border-radius:18px;text-decoration:none;background:#dee9cd;color:#193e30;font-size:28px;padding:14px 2px}
+.shortcuts span{font:600 13px system-ui}
+.shortcuts button{background:#d5e7f3}
+.shortcuts button:last-child{background:#ffedbf}
+.wide .homegrid{grid-template-columns:minmax(0,4fr) minmax(90px,1fr)}
+.wide .shortcuts{flex-direction:column}
+.wide .shortcuts>*{font-size:clamp(24px,4vw,50px)}
+.wide .shortcuts span{font-size:clamp(12px,1.6vw,20px)}
+.mtitle{display:none}
+.mcard .md{min-height:clamp(54px,10svh,96px)}
+.wide .md u,.wide .md .e,.wide .md .e b{font-size:clamp(10px,1.3vw,16px)}
+#gem{border:none;border-radius:22px;background:var(--bg);color:var(--ink);padding:14px;width:min(96vw,510px);max-height:94dvh;margin:auto}
+#gem::backdrop{background:#11281d66}
+#gem .alog{max-height:50dvh}
+#gem .homebar{gap:2px;margin-bottom:8px}
+#threads button{display:block;text-align:left;width:100%;padding:14px;border-bottom:1px solid var(--hair);overflow-wrap:anywhere}
+#archive input{width:100%}
+#gem .card{padding:8px}
+#chatInfo{display:block;min-height:20px}
+@media(max-width:500px){.homebar .btn{padding:0 9px;font-size:13px}.legend{gap:5px 9px}.shortcuts span{font-size:12px}.app:has(#v-agenda.on){padding:8px}}
 </style></head>
 <body>
 <div class="app">
 <header class="top"><h1 id="pageTitle">Household</h1><button class="fab" id="fab" aria-label="Nouvelle tâche"><svg class="ic" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg></button><button class="icon-btn" id="syncBtn" aria-label="Update the vault"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46A7.93 7.93 0 0 0 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74A7.93 7.93 0 0 0 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg></button></header>
 <div class="sync" id="sync"><span class="dot"></span><span id="syncTxt">Chargement…</span></div>
 <section id="v-jour"></section>
-<section id="v-agenda"><div id="ag7"></div><div style="display:flex;align-items:center"><button style="overflow-wrap:anywhere" class="btn txt sm" id="gconnect">Connecter Google Calendar</button><button class="btn txt sm" hidden id="gexit">Déconnecter</button></div><div id="asst"></div><div id="agv"></div></section>
+<section id="v-agenda">
+<div class="homebar"><strong>Household</strong><button id="mode" class="btn out sm"></button><button class="btn acc" id="askOpen" aria-haspopup="dialog">✦ Ask Gemini</button></div>
+<div class="homegrid"><div><div id="agv"></div></div>
+<aside class="shortcuts"><a href="../core-memory-meals/">📖<span>Recettes</span></a><button data-tab="linge">🧺<span>Lingerie</span></button><button data-tab="taches">☑<span>Weekly Tasks</span></button></aside></div>
+<div hidden id="ag7"></div><div style="display:flex;align-items:center"><button style="overflow-wrap:anywhere" class="btn txt sm" id="gconnect">Connecter Google · Family</button><button class="btn txt sm" hidden id="gexit">Déconnecter</button></div></section>
+<dialog id="gem"><div class="homebar"><button class="btn out sm" id="past">Historique</button><button class="btn txt sm" id="fresh">Nouvelle discussion</button><button class="btn sm" aria-label="Fermer" id="dismiss">✕</button></div>
+<div id="archive" hidden><input type="search" class="fld" id="query" placeholder="Rechercher"><div id="threads"></div></div>
+<div id="asst">Connexion à Gemini…</div><small id="chatInfo" role="status"></small></dialog>
 <section id="v-taches"></section>
 <section id="v-projets"></section>
 <section id="v-linge"></section>
@@ -365,7 +400,7 @@ const agoTxt = n => n <= 0 ? 'aujourd’hui' : n === 1 ? 'hier' : `il y a ${n} j
 
 // ---------- état ----------
 let db = null, mcp = null, TASKS = [], PROJ = [], CFG = null, EVENTS = [], EVT_AT = null, loaded = {t:false, p:false};
-let TAB = new URLSearchParams(location.search).get('tab')==='linge'?'linge':'jour', SEL = T0, MON = T0.slice(0, 7) + '-01', TSEG = 'avenir', OPENP = null;
+let TAB = new URLSearchParams(location.search).get('tab')==='linge'?'linge':'agenda', SEL = T0, MON = T0.slice(0, 7) + '-01', TSEG = 'routine', OPENP = null;
 const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2600); };
 const setSync = () => {}; /* plus de vault Obsidian */
 
@@ -374,11 +409,25 @@ const tasksOn = day => TASKS.filter(t => !t.done && t.due === day);
 const overdue = () => TASKS.filter(t => !t.done && t.due && t.due < T0).sort((a, b) => a.due < b.due ? -1 : 1);
 const doneOn = day => TASKS.filter(t => (t.hist || []).includes(day) || (t.done && t.doneAt === day));
 
-const endpoint = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
+let endpoint = '';
+async function findFamily(){
+  let page='';
+  do{
+    const list=await googleRequest('https://www.googleapis.com/calendar/v3/users/me/calendarList?showHidden=true&maxResults=250'+(page?'&pageToken='+encodeURIComponent(page):''));
+    for(const cal of list.items||[]){
+      if(cal.accessRole!=='owner')continue;
+      const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(cal.id));
+      if(Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')==='a6bfe0d8e0277f1cd9535b206641fdb4d6388b3ece9e9e2c186fbb8871707f88')
+        return 'https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(cal.id)+'/events';
+    }
+    page=list.nextPageToken;
+  }while(page);
+  throw Error('Agenda Family introuvable. Vérifie le compte Google.');
+}
 let access='', expiry=0, batch=0, syncedMonth='', account='';
 function disconnect(){
-  access=''; account=''; batch++; syncedMonth=''; EVSRC.g=[]; EVT_AT=null;
-  $('gconnect').textContent='Connecter Google Calendar';
+  access=''; endpoint=''; account=''; batch++; syncedMonth=''; EVSRC.g=[]; EVT_AT=null;
+  $('gconnect').textContent='Connecter Google · Family';
   $('gexit').hidden=true; mergeEv(); render();
 }
 async function googleRequest(url, body){
@@ -396,13 +445,18 @@ async function refreshGoogle(){
   syncedMonth=month;
   const items=[];
   try{
+    if(!endpoint){
+      const target=await findFamily();
+      if(batch!==id)return;
+      endpoint=target;
+    }
     for(const start of new Set([month,T0.slice(0,7)+'-01'])){
       const params=new URLSearchParams({singleEvents:'true',timeMin:parse(addD(start,-7)).toISOString(),timeMax:parse(addD(addM(start,2),8)).toISOString(),maxResults:'2500'});
       let data;
       do{
         data=await googleRequest(endpoint+'?'+params);
         if(batch!==id)return;
-        account=data.summary||'Agenda principal';
+        account='Family';
         items.push(...normEvents(data));
         if(data.nextPageToken)params.set('pageToken',data.nextPageToken);
       }while(data.nextPageToken);
@@ -414,14 +468,14 @@ async function refreshGoogle(){
 function initCalendar(){
   $('gexit').onclick=disconnect;
   $('gconnect').onclick=()=>{
-    if(access && Date.now()<expiry)return refreshGoogle();
+    if(access && Date.now()<expiry&&endpoint)return refreshGoogle();
     disconnect();
     let client=localStorage.getItem('hh.calendar.client')||prompt('Google Calendar · Identifiant client OAuth Web public pour '+location.origin+' (jamais de clé secrète)');
     if(!client)return;
     client=client.trim();
     if(!/^\d+-[\w-]+\.apps\.googleusercontent\.com$/.test(client))return toast('Identifiant client incorrect.');
     const login=()=>google.accounts.oauth2.initTokenClient({
-      client_id:client,scope:'https://www.googleapis.com/auth/calendar.events.owned',
+      client_id:client,scope:'https://www.googleapis.com/auth/calendar.events.owned https://www.googleapis.com/auth/calendar.calendarlist.readonly',
       error_callback:()=>{localStorage.removeItem('hh.calendar.client');toast('Connexion interrompue.')},
       callback:r=>{
         if(!r.access_token)return toast('Accès Google refusé.');
@@ -437,6 +491,7 @@ function initCalendar(){
     script.onerror=()=>toast('Connexion Google indisponible.');
     document.head.append(script);
   };
+  setInterval(()=>{if(access&&!document.hidden)refreshGoogle()},120000);
   window.addEventListener('focus',()=>{if(access)refreshGoogle()});
 }
 function voice(){
@@ -474,10 +529,10 @@ function normEvents(p) {
   });
 }
 const evOn = day => EVENTS.filter(e => e.s <= day && e.e >= day).sort((a, b) => (a.tm || '00') < (b.tm || '00') ? -1 : 1);
-const FAM = '';
+const FAM = 'family';
 const EVSRC = {g: [], p: [], f: []}; let LOCALEV = [];
 let PEND = [], PVOLD = new Set();
-function mergeEv() { const seen = new Set(), out = []; PVOLD = new Set(PEND.map(x => x.spec.old).filter(Boolean)); [...EVSRC.g, ...EVSRC.p, ...EVSRC.f, ...LOCALEV, ...PEND.map(x => x.spec.neu).filter(Boolean)].forEach(e => { const id = e.title + '|' + e.s + '|' + e.tm; if (!seen.has(id)) { seen.add(id); out.push(e); } }); EVENTS = out; }
+function mergeEv() { const seen = new Set(), out = []; PVOLD = new Set(PEND.map(x => x.spec.old).filter(Boolean)); [...EVSRC.g, ...(access?[]:EVSRC.f), ...LOCALEV, ...PEND.map(x => x.spec.neu).filter(Boolean)].forEach(e => { const id = e.title + '|' + e.s + '|' + e.tm; if (!seen.has(id)) { seen.add(id); out.push(e); } }); EVENTS = out; }
 let AGENDA_ON = false;
 function loadAgenda() {
   if (!db || AGENDA_ON) return; AGENDA_ON = true;
@@ -506,7 +561,7 @@ let JUST = null, OPENED = false;
 // ---------- rendu ----------
 const evRow = e => `<div class="ev"><span class="tm">${e.tm || 'Journée'}</span><span class="pill p-${e.cat}">${esc(e.title)}${e.s !== e.e ? ` <small>· jusqu’au ${ddmm(e.e)}</small>` : ''}</span></div>`;
 const taskRow = (t, day) => { const isDone = day && (t.hist || []).includes(day) || t.done; return `<div class="row ${isDone ? 'done' : ''} ${JUST === t.id ? 'just' : ''}"><button class="ck" data-ck="${t.id}" data-day="${day || ''}" aria-label="${isDone ? 'Décocher' : 'Cocher'}: ${esc(t.t)}">${isDone ? '✓' : ''}</button><span class="cat">${catImg(t.cat)}</span><span class="t" data-edit="${t.id}"><span class="h">${esc(t.t)}</span><span class="d">${t.rec ? REC[t.rec].toLowerCase() + ' · ' : ''}${(CATS[t.cat] || CATS.maison)[0]}${t.due && t.due !== day ? ' · ' + ddmm(t.due) : ''}${whoName(t.who) ? ' · ' + whoName(t.who) : ''}${t.prio === 'h' ? ' · <span class="badge h">important</span>' : ''}</span></span></div>`; };
-const agendaNote = () => '';
+
 
 function jour() {
   const ws = monday(T0), od = overdue(), todayT = tasksOn(SEL), doneT = doneOn(SEL), evs = evOn(SEL);
@@ -531,7 +586,7 @@ const isPiq = e => /piquet|on[- ]?call/i.test(e.title);
 const isDog = e => !isPiq(e) && /pension|boarding|kennel|daycare|day care/i.test(e.title);
 const isTrip = e => !isPiq(e) && !isDog(e) && /allemagne|germany|deutschland|voyage|trip|travel/i.test(e.title);
 const isHol = e => !isPiq(e) && !isDog(e) && !isTrip(e) && /vacances|holiday|vacation|congé|conge|ferien|day off|leave/i.test(e.title);
-const LINES = [['hol', isHol, 'Vacances'], ['piq', isPiq, 'Piquet'], ['dog', isDog, 'Pension'], ['trip', isTrip, 'Allemagne']];
+const LINES = [['hol', isHol, 'Vacances'], ['piq', isPiq, 'Piquet'], ['dog', isDog, 'Pension'], ['trip', isTrip, 'Voyage']];
 const isSpan = e => LINES.some(l => l[1](e));
 const pvc = e => e.pv ? 'pv' : PVOLD.has(e) ? 'pvold' : '';
 function monthGrid(m0) {
@@ -548,25 +603,12 @@ function openDay(d) {
   <div class="acts"><button class="btn out" data-new-on="${d}">+ Tâche ce jour-là</button></div><p class="note"></p>`);
 }
 function agenda() { if(access && syncedMonth!==MON)refreshGoogle();
-  const ma = MON.slice(0, 7) + '-01', mb = addM(ma, 1), m1 = T0.slice(0, 7), m2 = addM(T0.slice(0, 7) + '-01', 1).slice(0, 7), endM2 = addD(addM(m2 + '-01', 1), -1);
-  const upAll = EVENTS.filter(e => e.e >= T0 && e.s <= endM2).sort((a, b) => a.s < b.s ? -1 : 1), upOff = upAll.filter(e => isHol(e) || isPiq(e)), upRdv = upAll.filter(e => !isHol(e) && !isPiq(e));
-  const evLine = e => `<div class="ev"><span class="tm">${ddmm(e.s)}</span><span class="pill ${isSpan(e) ? 'p-' + LINES.find(l => l[1](e))[0] : 'p-rdv'}">${esc(e.title)}${e.tm ? ' · ' + e.tm : ''}${e.s !== e.e ? ` <small>→ ${ddmm(e.e)}</small>` : ''}</span></div>`;
-  const byMonth = (list, empty) => [m1, m2].map(m => { const v = list.filter(e => (e.s < T0 ? T0 : e.s).slice(0, 7) === m); return `<div class="grp">${MOIS[+m.slice(5) - 1]}${m === m1 ? ' (fin du mois)' : ''}</div>${v.length ? v.map(evLine).join('') : `<div class="empty">${empty}</div>`}`; }).join('');
-  const w7 = [...Array(7)].map((_, i) => addD(T0, i)), wEnd = w7[6];
-  const tagL = e => { const l = LINES.find(x => x[1](e)); return l ? 'p-' + l[0] : 'p-rdv'; };
-  const wk = w7.map(d => ({d, ev: EVENTS.filter(e => (e.s < T0 ? T0 : e.s) === d && e.e >= T0).sort((a, b) => (a.tm || '00') < (b.tm || '00') ? -1 : 1), ts: TASKS.filter(t => !t.done && t.due === d)})).filter(x => x.ev.length || x.ts.length);
-  const od7 = TASKS.filter(t => !t.done && t.due && t.due < T0);
-  $('ag7').innerHTML = `<div class="sect" style="margin-top:8px"><b>7 prochains jours</b><small style="font-weight:400"></small><span>${EVT_AT instanceof Date ? 'à ' + p2(EVT_AT.getHours()) + ':' + p2(EVT_AT.getMinutes()) : ''}</span></div>
-  <div class="card">${agendaNote() || ''}${od7.length ? `<div class="grp" style="color:var(--err)">Tâches en retard</div>${od7.map(t => taskRow(t)).join('')}` : ''}${wk.length ? wk.map(x => `<div class="grp">${x.d === T0 ? 'Aujourd’hui' : x.d === addD(T0, 1) ? 'Demain' : longDate(x.d)}</div>${x.ev.map(e => `<div class="ev ${pvc(e)}" data-dayopen="${x.d}"><span class="tm">${e.s !== e.e ? (e.allDay ? 'Jours' : 'Dès') : e.tm || 'Journée'}</span><span class="pill ${tagL(e)}">${esc(e.title)}${e.s !== e.e ? ` <small>${e.s < T0 ? 'depuis ' : ''}${JOURS[parse(e.s).getDay()].slice(0, 3)} ${ddmm(e.s)}${e.tm ? ' ' + e.tm : ''} → ${JOURS[parse(e.e).getDay()].slice(0, 3)} ${ddmm(e.e)}${e.etm && !e.allDay ? ' ' + e.etm : ''}</small>` : ''}</span></div>`).join('')}${x.ts.map(t => taskRow(t)).join('')}`).join('') : (agendaNote() ? '' : '<div class="empty">Rien de prévu cette semaine.</div>')}</div>`;
-  $('agv').innerHTML = `<div class="mhead"><button class="icon-btn" data-mon="-1" aria-label="Mois précédents"><svg class="ic" viewBox="0 0 24 24"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg></button><h2>${MOIS[+ma.slice(5, 7) - 1]} – ${MOIS[+mb.slice(5, 7) - 1]}</h2><button class="icon-btn" data-mon="1" aria-label="Mois suivants"><svg class="ic" viewBox="0 0 24 24"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></button></div>
+  const ma = MON.slice(0, 7) + '-01';
+  $('agv').innerHTML = `<div class="mhead"><button class="icon-btn" data-mon="-1" aria-label="Mois précédents"><svg class="ic" viewBox="0 0 24 24"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg></button><h2>${MOIS[+ma.slice(5, 7) - 1]} ${ma.slice(0,4)}</h2><button class="icon-btn" data-mon="1" aria-label="Mois suivants"><svg class="ic" viewBox="0 0 24 24"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></button></div>
   <div class="legend">${LINES.map(l => `<span><i class="ln ${l[0]} st en"></i>${l[2]}</span>`).join('')}<span><i class="lg-rdv"></i>Rendez-vous</span><span class="n">✓ tâche</span></div>
-  <div class="card mcard">${monthGrid(ma)}</div><div class="card mcard">${monthGrid(mb)}</div>
+  <div class="card mcard">${monthGrid(ma)}</div>
   ${MON.slice(0, 7) !== T0.slice(0, 7) ? `<button class="btn txt" data-mon-today style="margin:0 auto;display:flex">Revenir au mois actuel</button>` : ''}
-  <div class="sect"><b>Rendez-vous</b><span>${EVT_AT instanceof Date ? 'à ' + p2(EVT_AT.getHours()) + ':' + p2(EVT_AT.getMinutes()) : ''}</span></div>
-  <div class="card">${agendaNote() || byMonth(upRdv, 'Aucun rendez-vous.')}</div>
-  <div class="sect"><b>Vacances, congés et piquet</b></div>
-  <div class="card">${agendaNote() || byMonth(upOff, 'Rien de prévu.')}</div>
-  <p class="note">Touche une date pour afficher les tâches et les rendez-vous de tes agendas personnel et familial.</p>`;
+`;
 }
 
 function taches() {
@@ -577,13 +619,13 @@ function taches() {
     body = Object.keys(groups).length ? Object.entries(groups).map(([k, v]) => `<div class="sect"><b>${k}</b><span>${v.length}</span></div><div class="card">${v.map(t => taskRow(t)).join('')}</div>`).join('') : '<div class="card"><div class="empty">Aucune tâche ponctuelle en attente.</div></div>';
   }
   if (TSEG === 'routine') {
-    body = ['day','week','month'].map(r => { const v = TASKS.filter(t => t.rec === r && !t.done); return v.length ? `<div class="sect"><b>${REC[r]}</b><span>${v.length}</span></div><div class="card">${v.map(t => taskRow(t)).join('')}</div>` : ''; }).join('') || '<div class="card"><div class="empty">Aucune routine.</div></div>';
+    body = ['week'].map(r => { const v = TASKS.filter(t => t.rec === r && !t.done); return v.length ? `<div class="sect"><b>${REC[r]}</b><span>${v.length}</span></div><div class="card">${v.map(t => taskRow(t)).join('')}</div>` : ''; }).join('') || '<div class="card"><div class="empty">Aucune routine.</div></div>';
   }
   if (TSEG === 'fait') {
     const out = []; for (let i = 0; i < 14; i++) { const d = addD(T0, -i), v = doneOn(d); if (v.length) out.push(`<div class="sect"><b>${i === 0 ? 'Aujourd’hui' : i === 1 ? 'Hier' : longDate(d)}</b><span>${v.length}</span></div><div class="card">${v.map(t => taskRow(t, d)).join('')}</div>`); }
     body = out.join('') || '<div class="card"><div class="empty">Aucune tâche terminée ces 14 derniers jours.</div></div>';
   }
-  $('v-taches').innerHTML = `<div class="seg" role="group" aria-label="Filtrer">${[['avenir','À faire'],['routine','Routines'],['fait','Terminées']].map(s => `<button data-tseg="${s[0]}" aria-pressed="${TSEG === s[0]}">${s[1]}</button>`).join('')}</div>${body}
+  $('v-taches').innerHTML = `<div class="seg" role="group" aria-label="Filtrer">${[['avenir','À faire'],['routine','Semaine'],['fait','Terminées']].map(s => `<button data-tseg="${s[0]}" aria-pressed="${TSEG === s[0]}">${s[1]}</button>`).join('')}</div>${body}
   `;
 }
 
@@ -615,7 +657,7 @@ function refreshLinen(){
 }
 
 const tabTitles = {jour:'Jour',agenda:'Agenda',taches:'Tâches',projets:'Projets',linge:'Linge'};
-const changeTab = pageStack(Object.keys(tabTitles), () => TAB, next => {
+const changeTab = pageStack(['agenda','taches','linge'], () => TAB, next => {
   TAB = next;
   if (next === 'jour') SEL = T0;
   render();
@@ -655,7 +697,7 @@ const openSheet = (title, html) => { $('shT').textContent = title; $('shB').inne
 const closeSheet = () => $('sheet').classList.remove('open');
 let ED = null;
 function editTask(t, isNew) {
-  ED = Object.assign({id: uid(), t:'', cat:'maison', due:T0, rec:'', prio:'', note:''}, t || {}); ED.isNew = !!isNew;
+  ED = Object.assign({id: uid(), t:'', cat:'maison', due:T0, rec:TAB==='taches'&&TSEG==='routine'?'week':'', prio:'', note:''}, t || {}); ED.isNew = !!isNew;
   openSheet(isNew ? 'Nouvelle tâche' : 'Modifier la tâche', `<label class="lbl" for="ft">Tâche</label><input class="fld" id="ft" value="${esc(ED.t)}" placeholder="Changer les draps">
   <label class="lbl" for="fd">Date</label><input class="fld" type="date" id="fd" value="${esc(ED.due || '')}">
   <div class="chips" style="margin-top:8px">${[['Aujourd’hui',T0],['Demain',addD(T0,1)],['Samedi',addD(monday(T0),5)],['Sans date','']].map(c => `<button class="chip" data-fd="${c[1]}">${c[0]}</button>`).join('')}</div>
@@ -678,7 +720,7 @@ function newProject() {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-tab],[data-sel],[data-ck],[data-edit],[data-mon],[data-tseg],[data-openp],[data-step],[data-delstep],[data-addstep],[data-addlog],[data-ptask],[data-delp],[data-newp],[data-new-on],[data-all-today],[data-go-od],[data-close],[data-fd],[data-frec],[data-fcat],[data-fprio],[data-fwho],[data-fsave],[data-fdel],[data-fmove],[data-pprio],[data-psave],[data-dayopen],[data-mon-today],[data-lvl],[data-lgwash],[data-lgstep],[data-lgready]');
   if (!b) return; const D = b.dataset;
-  if (D.tab) return changeTab(D.tab);
+  if (D.tab) { if(D.tab==='taches')TSEG='routine'; return changeTab(D.tab); }
   if (D.lvl || D.lgwash || D.lgstep || D.lgready) { if (swJust()) return; REDO.length = 0; }
   if (D.lvl) { const k = D.lvl, n = +LINGE.lv[k] || 0; rec(k); LINGE.la[k] = {t: 'lvl', from: n}; LINGE.lv[k] = n >= 4 ? 0 : n + 1; BUMP = n >= 4 ? null : k; render(); BUMP = null; return putL(); }
   if (D.lgwash) { const k = D.lgwash, x = LG.find(y => y.k === k) || {}; if (LINGE.loads.filter(l => l.k === k).length >= MAXL) { b.classList.remove('fx-shake'); void b.offsetWidth; b.classList.add('fx-shake'); return toast(`${x.n}: ${MAXL} lessives en cours, termine une lessive avant de continuer`); } rec(k); const lv0 = +LINGE.lv[k] || 0, rd0 = LINGE.ready[k] !== false; LINGE.lv[k] = 0; if (x.guest || x.chip) LINGE.ready[k] = false; const lid = uid(); LINGE.loads.push({id: lid, k, st: x.dry ? 'secher' : 'etendre', w: T0, lv0, rd0}); LINGE.la[k] = {t: 'wash', id: lid}; render(); toast(x.dry ? 'Linge lavé, à sécher' : 'Linge lavé, à étendre'); return putL(); }
@@ -841,13 +883,20 @@ let SAMPLE = null, DICT = null, CHAT = [], ACTL = null;
 const STOPI = '<svg class="ic" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
 const MIC = '<svg class="ic" viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11z"/></svg>';
 function asstInit() {
-  if (!SAMPLE) { $('asst').innerHTML = ''; return; }
+  if (!SAMPLE) { $('asst').textContent = 'Gemini indisponible. Connecte-toi à Household.'; return; }
   $('asst').innerHTML = `<div class="card asst"><div class="ah"><span class="ahr"><b>✦ Demander à Gemini</b><button class="btn txt sm" id="aclr" hidden>Effacer</button></span><span class="d">Dicte ou écris un rendez-vous ou une tâche.</span></div><div class="alog" id="alog" aria-live="polite"></div>
   <div class="listen" id="alisten" hidden><span class="dot"></span><span class="lt" id="alt">Écoute…</span><button class="btn sm stopb" id="astop">■ Stop</button><button class="btn txt sm" id="acancel">Annuler</button></div>
   <div class="arow"><button class="icon-btn mic ${DICT ? '' : 'off'}" id="amic" aria-label="Dicter">${MIC}</button><input class="fld" id="ain" placeholder="Dentiste vendredi à 10 h" aria-label="Message to Gemini" autocomplete="off"><button class="btn acc sm" id="asend">Envoyer</button></div></div>`;
   $('asend').onclick = () => { if (DICT && DICT.active()) { try { DICT.stop(); } catch(e) {} return; } ACTL ? ACTL.abort() : ask(); };
   $('ain').onkeydown = e => { if (e.key === 'Enter') ask(); };
-  $('aclr').onclick = () => { if(ACTL||PEND.some(p=>p.busy))return toast('Opération en cours'); PEND=[];mergeEv();render(); CHAT = []; OUTB = null; $('alog').innerHTML = ''; $('aclr').hidden = true; toast('Historique effacé'); };
+  $('aclr').onclick = async()=>{
+    if(!canSwitch()||!confirm('Supprimer cette discussion ?'))return;
+    const id=thread;
+    try {
+      await Promise.all(turns.filter(t=>t.thread===id).map(t=>db.doc('geminiTurns/'+t.id).delete()));
+      newThread();
+    } catch { $('chatInfo').textContent='Suppression incomplète.'; }
+  };
   // the mic stays visible; if voice can't run here, a tap explains why instead of the button disappearing
   const micHelp = async denied => {
     let perm = null; try { perm = await claude.use('permissions'); } catch(e) {}
@@ -871,7 +920,7 @@ let OUTB = null;
 function bub(cls, text) { const d = document.createElement('div'); d.className = 'bub ' + cls; d.textContent = text; if (cls === 'x' && OUTB && OUTB.isConnected) $('alog').insertBefore(d, OUTB); else $('alog').appendChild(d); $('alog').scrollTop = 1e6; const c = $('aclr'); if (c) c.hidden = false; return d; }
 function asstContext() {
   const days = [...Array(15)].map((_, i) => { const d = addD(T0, i); return `${JOURS[parse(d).getDay()]} ${d}`; }).join(', ');
-  REFS = {}; const ev = EVENTS.filter(e=>!EVSRC.g.includes(e)).filter(e => e.e >= addD(T0, -7)).sort((a, b) => a.s < b.s ? -1 : 1).slice(0, 40).map((e, i) => { const ref = 'E' + (i + 1); REFS[ref] = e; return `[${ref}] ${e.s}${e.e !== e.s ? '→' + e.e : ''} ${e.tm || 'Journée'} ${e.title} (${e.calName || 'calendar'})`; }).join('\n') || '(none)';
+  REFS = {}; const ev = EVENTS.filter(e=>!e.pv).filter(e => e.e >= addD(T0, -7)).sort((a, b) => a.s < b.s ? -1 : 1).slice(0, 40).map((e, i) => { const ref = 'E' + (i + 1); REFS[ref] = e; return `[${ref}] ${e.s}${e.e !== e.s ? '→' + e.e : ''} ${e.tm || 'Journée'} ${e.title} (${e.calName || 'calendar'})`; }).join('\n') || '(none)';
   TREFS = {}; const tk = TASKS.filter(t => !t.done || (t.doneAt && t.doneAt >= addD(T0, -14))).sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || ((a.due || '9') < (b.due || '9') ? -1 : 1)).slice(0, 40).map((t, i) => { const ref = 'T' + (i + 1); TREFS[ref] = t; return `[${ref}] ${t.due || 'no date'} ${t.t} (${(CATS[t.cat] || CATS.maison)[0]}${t.prio === 'h' ? ', important' : ''}${t.rec ? ', repeats ' + REC[t.rec].toLowerCase() : ''}${t.done ? ', DONE' : ''})`; }).join('\n') || '(none)';
   return `You are the family assistant inside the "Household" app of Damien, Janine and their baby Maléo (Switzerland; time zone Europe/Zurich). Today is ${JOURS[parse(T0).getDay()]} ${T0}. Next days: ${days}.
 Calendar events (last 7 days and upcoming, with their reference):\n${ev}\nTasks (open, plus done in the last 14 days), with their reference:\n${tk}
@@ -888,7 +937,7 @@ const whoHint = (kind, w) => !w.d && !w.j ? 'Tick who it is for.' : kind === 'ta
 const whoBox = it => `<div class="who"><div class="chips">${[['d', 'Damien'], ['j', 'Janine']].map(([k, n]) => `<button class="chip" data-pvwho="${it.pid}|${k}" aria-pressed="${!!it.who[k]}">${it.who[k] ? '☑' : '☐'} ${n}</button>`).join('')}</div><div class="d">${whoHint(it.kind, it.who)}</div></div>`;
 function propose(label, spec, commit, when, who, kind) {
   const pid = uid(), it = {pid, label, spec, commit, who, kind}; PEND.push(it); mergeEv();
-  const m = (when || '').slice(0, 7); if (m && m !== MON.slice(0, 7) && m !== addM(MON.slice(0, 7) + '-01', 1).slice(0, 7)) MON = m + '-01';
+  const m = (when || '').slice(0, 7); if (m && m !== MON.slice(0, 7)) MON = m + '-01';
   render();
   const d = document.createElement('div'); d.className = 'bub pvcard'; d.dataset.pid = pid;
   d.innerHTML = `<div class="k">À confirmer · non enregistré</div><div>${esc(label)}</div>${who ? whoBox(it) : ''}<div class="acts"><button class="btn acc sm" data-pvok="${pid}"${who && !who.d && !who.j ? ' disabled' : ''}>Confirmer</button><button class="btn out sm" data-pvno="${pid}">Annuler</button>${when ? `<button class="btn txt sm" data-pvsee="${when}">Voir la date</button>` : ''}</div>`;
@@ -907,7 +956,7 @@ async function pvDecide(pid, ok) {
   catch (e) { it.busy = false; card && card.querySelectorAll('[data-pvwho]').forEach(b => b.disabled = false); if (acts) acts.innerHTML = `<span class="d" style="color:var(--err)">Échec : ${esc((e && e.message) || 'error')}</span><button class="btn sm" data-pvok="${pid}">Réessayer</button><button class="btn out sm" data-pvno="${pid}">Annuler</button>`; }
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-pvwho]'); if (!b) return; const [pid, k] = b.dataset.pvwho.split('|'), it = PEND.find(x => x.pid === pid); if (!it || it.busy) return; it.who[k] = !it.who[k]; const card = b.closest('.pvcard'); card.querySelector('.who').outerHTML = whoBox(it); const ok = card.querySelector('[data-pvok]'); if (ok) ok.disabled = !it.who.d && !it.who.j; });
-document.addEventListener('click', e => { const b = e.target.closest('[data-pvok],[data-pvno],[data-pvsee]'); if (!b) return; if (b.dataset.pvsee) { const c = document.querySelector(`.mcard [data-dayopen="${b.dataset.pvsee}"]`); if (c) c.scrollIntoView({behavior: 'smooth', block: 'center'}); return; } pvDecide(b.dataset.pvok || b.dataset.pvno, !!b.dataset.pvok); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-pvok],[data-pvno],[data-pvsee]'); if (!b) return; if (b.dataset.pvsee) { const c = document.querySelector(`.mcard [data-dayopen="${b.dataset.pvsee}"]`); $('gem').close(); if (c) c.scrollIntoView({behavior: 'smooth', block: 'center'}); return; } pvDecide(b.dataset.pvok || b.dataset.pvno, !!b.dataset.pvok); });
 const ASST_TOOLS = () => [
   {name: 'update_event', description: 'Change an existing calendar event, found by its [E#] reference. Only pass the fields to change. For several days (holidays, on-call week, trips) pass date AND end_date (last day, inclusive). Returns "ok" or throws.',
    inputSchema: {type: 'object', properties: {ref: {type: 'string', description: 'e.g. E3'}, title: {type: 'string'}, date: {type: 'string', description: 'new first day YYYY-MM-DD'}, end_date: {type: 'string', description: 'new last day YYYY-MM-DD (inclusive), for events over several days'}, start: {type: 'string', description: 'new start HH:MM'}, end: {type: 'string', description: 'new end HH:MM'}, all_day: {type: 'boolean'}, location: {type: 'string'}}, required: ['ref']},
@@ -936,7 +985,7 @@ const ASST_TOOLS = () => [
      return propose(`Delete “${e.title}” · ${ddmm(e.s)}${e.e !== e.s ? ' → ' + ddmm(e.e) : ''}${e.tm ? ' ' + e.tm : ''}`, {old: e}, async () => {
        await mcp.callTool('Google Calendar', 'delete_event', {calendarId: e.cal || 'primary', eventId: e.id}); dropEv(e); render(); }, e.s);
    }},
-  {name: 'add_event', description: 'Preview one event in the primary Google calendar. No invitations. For several days (holidays, on-call week, trips, Cado boarding) pass date and end_date (last day, inclusive) in ONE event. Returns "ok" or throws an error.',
+  {name: 'add_event', description: 'Preview one event in the shared Family Google calendar. No invitations. For several days (holidays, on-call week, trips, Cado boarding) pass date and end_date (last day, inclusive) in ONE event. Returns "ok" or throws an error.',
    inputSchema: {type: 'object', properties: {title: {type: 'string'}, date: {type: 'string', description: 'first day YYYY-MM-DD'}, end_date: {type: 'string', description: 'last day YYYY-MM-DD (inclusive), only for events over several days'}, start: {type: 'string', description: 'HH:MM, omit for all day'}, end: {type: 'string', description: 'HH:MM, default duration one hour'}, all_day: {type: 'boolean'}, location: {type: 'string'}, who: {type: 'array', items: {type: 'string', enum: ['Damien', 'Janine']}, description: 'only if the user said who it is for; otherwise omit'}}, required: ['title', 'date']},
    async execute(i){
      const title=String(i.title||'').trim(), date=i.date, last=i.end_date||date;
@@ -949,7 +998,7 @@ const ASST_TOOLS = () => [
      const body={id:crypto.randomUUID().replaceAll('-',''),summary:title,location:String(i.location||''),
        start:allDay?{date}:{...at(date,st)},end:allDay?{date:addD(last,1)}:at(last,en)};
      const fmt=d=>parse(d).toLocaleDateString('fr-CH',{weekday:'short',day:'numeric',month:'long',year:'numeric'});
-     const label=[title,fmt(date)+(last===date?'':' → '+fmt(last)),allDay?'Journée entière':st+' à '+en+' · heure suisse',body.location,'Google Calendar · Agenda principal'].filter(Boolean).join('\n');
+     const label=[title,fmt(date)+(last===date?'':' → '+fmt(last)),allDay?'Journée entière':st+' à '+en+' · heure suisse',body.location,'Google Calendar · Family'].filter(Boolean).join('\n');
      for(const p of [...PEND])if(p.kind==='google'&&!p.busy)await pvDecide(p.pid,false);
      const draft={title,s:date,e:last,tm:allDay?'':st,etm:allDay?'':en,allDay,cat:evCat(title),pv:'add'};
      return propose(label,{neu:draft},async()=>{
@@ -993,6 +1042,7 @@ async function ask() {
   try {
     const {text} = await SAMPLE([{role: 'user', content: asstContext()}, {role: 'assistant', content: 'OK.'}, ...CHAT], {tools: ASST_TOOLS().filter(t => t.name==='add_event'||/_task$/.test(t.name)), signal: ACTL.signal, onText: ({text}) => { out.textContent = text; $('alog').scrollTop = 1e6; }});
     out.textContent = text || 'Vérifie la proposition.'; CHAT.push({role: 'assistant', content: text || 'Vérifie la proposition.'});
+    await saveTurn(q,[out.textContent,...PEND.map(t=>'Proposition à vérifier · '+t.label)].join('\n'));
   } catch(e) {
     const c = e && e.code; out.textContent = (e && e.text) || (c === 'cancelled' ? 'Stopped.' : c === 'not_granted' ? 'This account isn’t allowed to use the assistant.' : c === 'rate_limited' ? 'Too many questions at once — try again in a moment.' : 'Something went wrong. Réessayer.');
     CHAT.pop();
@@ -1000,9 +1050,79 @@ async function ask() {
 }
 // data from the database can be read-only (frozen): always work on a private copy
 const own = v => v == null ? v : JSON.parse(JSON.stringify(v));
+function layout(wide){
+  document.body.classList.toggle('wide',wide);
+  $('mode').textContent=(wide?'Tablette':'Téléphone')+' ⇄';
+  $('mode').title=wide?'Passer en mode téléphone':'Passer en mode tablette';
+}
+const screenMode=matchMedia('(min-width: 780px)');
+const preferred=localStorage.getItem('hh.mode');
+layout(preferred?preferred==='wide':screenMode.matches);
+screenMode.onchange=()=>{if(!localStorage.getItem('hh.mode'))layout(screenMode.matches)};
+$('mode').onclick=()=>{
+  const wide=!document.body.classList.contains('wide');
+  layout(wide);
+  localStorage.setItem('hh.mode',wide?'wide':'phone');
+};
+let turns=[],thread=crypto.randomUUID();
+$('askOpen').onclick=()=>{ $('gem').showModal(); $('ain')?.focus(); };
+$('dismiss').onclick=()=>$('gem').close();
+$('gem').onclose=()=>{if(DICT?.active())$('acancel').click()};
+function canSwitch(){
+  if(!ACTL&&!PEND.length&&!DICT?.active())return true;
+  $('chatInfo').textContent='Termine la demande ou annule la proposition.';
+  return false;
+}
+function archive(show){
+  $('archive').hidden=!show;
+  $('asst').hidden=show;
+  $('past').textContent=show?'Retour':'Historique';
+  if(show)showThreads();
+}
+function newThread(id=crypto.randomUUID()){
+  if(!canSwitch())return;
+  thread=id; CHAT=[]; OUTB=null;
+  $('alog').replaceChildren(); $('ain').value=''; $('aclr').hidden=true;
+  for(const t of turns.filter(t=>t.thread===id)){
+    bub('u',t.q); bub('a',t.answer);
+    CHAT.push({role:'user',content:t.q},{role:'assistant',content:t.answer});
+  }
+  CHAT=CHAT.slice(-12);
+  archive(false);
+  $('alog').scrollTop=1e6;
+}
+function showThreads(){
+  const list=$('threads'), seen=new Set();
+  list.replaceChildren();
+  for(const t of [...turns].reverse()){
+    if(seen.has(t.thread)||!(t.q+' '+t.answer).toLowerCase().includes($('query').value.toLowerCase()))continue;
+    seen.add(t.thread);
+    const b=document.createElement('button');
+    b.textContent=new Date(t.at).toLocaleDateString('fr-CH')+' · '+t.q.slice(0,80);
+    b.onclick=()=>newThread(t.thread);
+    list.append(b);
+  }
+  if(!seen.size)list.textContent='Aucune discussion.';
+}
+$('query').oninput=showThreads;
+$('past').onclick=()=>{if($('alog')&&canSwitch())archive($('archive').hidden)};
+$('fresh').onclick=()=>{if($('alog'))newThread()};
+function watchHistory(){
+  if(!db||!SAMPLE)return;
+  $('chatInfo').textContent='Historique partagé dans Household';
+  db.collection('geminiTurns').onSnapshot(snap=>{
+    turns=snap.docs.filter(d=>d.exists).map(d=>({...d.data(),id:d.id})).sort((a,b)=>a.at-b.at);
+    if(!$('archive').hidden)showThreads();
+  },()=>{$('chatInfo').textContent='Historique indisponible.'});
+}
+async function saveTurn(q,answer){
+  try{await db.doc('geminiTurns/'+crypto.randomUUID()).set({thread,q,answer,at:Date.now()})}
+  catch{$('chatInfo').textContent='Conversation non synchronisée.'}
+}
+
 async function boot() {
   const [d, m, sp, dc] = await Promise.all([claude.use('db'), claude.use('mcp').catch(() => null), claude.use('sample').catch(() => null), claude.use('dictation').catch(() => null)]);
-  db = d; mcp = m; SAMPLE = sp; DICT = dc||voice(); asstInit(); initCalendar();
+  db = d; mcp = m; SAMPLE = sp; DICT = dc||voice(); asstInit(); initCalendar(); watchHistory();
   if (!db) { loaded.t = loaded.p = true; TASKS = SEED_T.map((s, i) => ({id: 's' + i, t: s[0], cat: s[1], due: s[2], rec: s[3] || '', prio: s[4] || ''})); PROJ = JSON.parse(JSON.stringify(SEED_P)); setSync('bad', 'Preview only: reload the page and sign in to save.'); return render(); }
   if (!mcp) setSync('bad', 'Mise à jour du coffre indisponible ici.'); else setSync('', 'Coffre Obsidian prêt');
   let cfgReady = false, seeding = false, firstT = null;
@@ -1020,3 +1140,4 @@ let tries = 0;
 </script>
 </body>
 </html>
+
