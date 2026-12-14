@@ -163,7 +163,7 @@ textarea.fld{min-height:80px;padding:12px 12px}
 .bub.a{align-self:flex-start;background:var(--s1);border:1px solid var(--line);border-bottom-left-radius:4px}
 .bub.x{align-self:flex-start;font-size:12px;color:var(--acc);background:none;padding:0 4px}
 .arow{display:flex;gap:8px;align-items:center;padding:8px 0 12px}
-.arow .fld{min-height:44px}
+.arow .fld{min-height:44px;min-width:0;flex:1}.arow button{flex:none;width:auto}.arow #amic{width:44px}.arow #asend{min-width:78px}
 .listen{display:flex;align-items:center;gap:8px;background:#FBE4E1;border-radius:14px;padding:8px 8px 8px 12px;margin:4px 0}
 .listen .dot{width:10px;height:10px;border-radius:50%;background:var(--err);animation:pulse 1s infinite;flex:none}
 .listen .lt{flex:1;font-size:13px;color:#5A1A14;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -260,7 +260,7 @@ section.on{animation:none}
 <header class="top"><h1 id="pageTitle">Household</h1><button class="fab" id="fab" aria-label="Nouvelle tâche"><svg class="ic" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg></button><button class="icon-btn" id="syncBtn" aria-label="Update the vault"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46A7.93 7.93 0 0 0 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74A7.93 7.93 0 0 0 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg></button></header>
 <div class="sync" id="sync"><span class="dot"></span><span id="syncTxt">Chargement…</span></div>
 <section id="v-jour"></section>
-<section id="v-agenda"><div id="ag7"></div><div id="asst"></div><div id="agv"></div></section>
+<section id="v-agenda"><div id="ag7"></div><div style="display:flex;align-items:center"><button style="overflow-wrap:anywhere" class="btn txt sm" id="gconnect">Connecter Google Calendar</button><button class="btn txt sm" hidden id="gexit">Déconnecter</button></div><div id="asst"></div><div id="agv"></div></section>
 <section id="v-taches"></section>
 <section id="v-projets"></section>
 <section id="v-linge"></section>
@@ -374,7 +374,89 @@ const tasksOn = day => TASKS.filter(t => !t.done && t.due === day);
 const overdue = () => TASKS.filter(t => !t.done && t.due && t.due < T0).sort((a, b) => a.due < b.due ? -1 : 1);
 const doneOn = day => TASKS.filter(t => (t.hist || []).includes(day) || (t.done && t.doneAt === day));
 
-// ---------- agenda Google ----------
+const endpoint = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
+let access='', expiry=0, batch=0, syncedMonth='', account='';
+function disconnect(){
+  access=''; account=''; batch++; syncedMonth=''; EVSRC.g=[]; EVT_AT=null;
+  $('gconnect').textContent='Connecter Google Calendar';
+  $('gexit').hidden=true; mergeEv(); render();
+}
+async function googleRequest(url, body){
+  if(!access || Date.now()>=expiry) { disconnect(); throw Error('Reconnecte Google Calendar.'); }
+  const token=access;
+  const res=await fetch(url,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+  if(access!==token) throw Error('Compte changé. Vérifie ton agenda.');
+  if(res.status===401) disconnect();
+  if(!res.ok) throw Error(res.status===409?'Déjà envoyé, actualise l’agenda.':res.status===403?'Accès refusé. Vérifie les autorisations Calendar.':'Erreur Google '+res.status);
+  return res.json();
+}
+async function refreshGoogle(){
+  if(!access)return;
+  const id=++batch, month=MON;
+  syncedMonth=month;
+  const items=[];
+  try{
+    for(const start of new Set([month,T0.slice(0,7)+'-01'])){
+      const params=new URLSearchParams({singleEvents:'true',timeMin:parse(addD(start,-7)).toISOString(),timeMax:parse(addD(addM(start,2),8)).toISOString(),maxResults:'2500'});
+      let data;
+      do{
+        data=await googleRequest(endpoint+'?'+params);
+        if(batch!==id)return;
+        account=data.summary||'Agenda principal';
+        items.push(...normEvents(data));
+        if(data.nextPageToken)params.set('pageToken',data.nextPageToken);
+      }while(data.nextPageToken);
+    }
+    EVSRC.g=items; EVT_AT=new Date(); mergeEv(); render();
+    $('gconnect').textContent='↻ '+account;
+  }catch(e){if(batch===id)$('gconnect').textContent='Réessayer la synchro';toast(e.message)}
+}
+function initCalendar(){
+  $('gexit').onclick=disconnect;
+  $('gconnect').onclick=()=>{
+    if(access && Date.now()<expiry)return refreshGoogle();
+    disconnect();
+    let client=localStorage.getItem('hh.calendar.client')||prompt('Google Calendar · Identifiant client OAuth Web public pour '+location.origin+' (jamais de clé secrète)');
+    if(!client)return;
+    client=client.trim();
+    if(!/^\d+-[\w-]+\.apps\.googleusercontent\.com$/.test(client))return toast('Identifiant client incorrect.');
+    const login=()=>google.accounts.oauth2.initTokenClient({
+      client_id:client,scope:'https://www.googleapis.com/auth/calendar.events.owned',
+      error_callback:()=>{localStorage.removeItem('hh.calendar.client');toast('Connexion interrompue.')},
+      callback:r=>{
+        if(!r.access_token)return toast('Accès Google refusé.');
+        localStorage.setItem('hh.calendar.client',client);
+        access=r.access_token;expiry=Date.now()+1000*(r.expires_in-30);
+        $('gexit').hidden=false;refreshGoogle();
+      }
+    }).requestAccessToken({prompt:'select_account'});
+    if(window.google?.accounts?.oauth2)return login();
+    const script=document.createElement('script');
+    script.src='https://accounts.google.com/gsi/client';
+    script.onload=()=>{$('gconnect').textContent='Choisir le compte Google';$('gconnect').onclick=()=>{initCalendar();login()}};
+    script.onerror=()=>toast('Connexion Google indisponible.');
+    document.head.append(script);
+  };
+  window.addEventListener('focus',()=>{if(access)refreshGoogle()});
+}
+function voice(){
+  const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!Recognition)return null;
+  let rec,final,partial,state;
+  return {active:()=>!!rec,onFinal:f=>final=f,onPartial:f=>partial=f,onState:f=>state=f,
+    stop:()=>rec?.stop(),async start(){
+      rec=new Recognition();rec.lang='fr-CH';rec.interimResults=true;
+      rec.onresult=e=>{
+        for(let i=e.resultIndex;i<e.results.length;i++){
+          const r=e.results[i];(r.isFinal?final:partial)({text:' '+r[0].transcript});
+        }
+      };
+      rec.onerror=()=>toast('Dictée indisponible. Vérifie le micro ou utilise le clavier.');
+      rec.onend=()=>{rec=null;state({state:'idle',reason:'review'})};
+      try{rec.start();state({state:'listening'})}catch(e){rec=null;throw e}
+    }};
+}
+
 const isOff = e => /vacances|holiday|vacation|congé|conge|ferien|piquet|on[- ]?call|day off|leave/i.test(e.title);
 function evCat(s) { s = s.toLowerCase(); if (/piquet|travail|couvoir|service/.test(s)) return 'work'; if (/cado|pension|toiletteur|véto|veto/.test(s)) return 'dog'; if (/vacances|holiday|congé|anna|goran|anniv|fête|noël/.test(s)) return 'fam'; return 'rdv'; }
 function normEvents(p) {
@@ -393,9 +475,9 @@ function normEvents(p) {
 }
 const evOn = day => EVENTS.filter(e => e.s <= day && e.e >= day).sort((a, b) => (a.tm || '00') < (b.tm || '00') ? -1 : 1);
 const FAM = '';
-const EVSRC = {p: [], f: []}; let LOCALEV = [];
+const EVSRC = {g: [], p: [], f: []}; let LOCALEV = [];
 let PEND = [], PVOLD = new Set();
-function mergeEv() { const seen = new Set(), out = []; PVOLD = new Set(PEND.map(x => x.spec.old).filter(Boolean)); [...EVSRC.p, ...EVSRC.f, ...LOCALEV, ...PEND.map(x => x.spec.neu).filter(Boolean)].forEach(e => { const id = e.title + '|' + e.s + '|' + e.tm; if (!seen.has(id)) { seen.add(id); out.push(e); } }); EVENTS = out; }
+function mergeEv() { const seen = new Set(), out = []; PVOLD = new Set(PEND.map(x => x.spec.old).filter(Boolean)); [...EVSRC.g, ...EVSRC.p, ...EVSRC.f, ...LOCALEV, ...PEND.map(x => x.spec.neu).filter(Boolean)].forEach(e => { const id = e.title + '|' + e.s + '|' + e.tm; if (!seen.has(id)) { seen.add(id); out.push(e); } }); EVENTS = out; }
 let AGENDA_ON = false;
 function loadAgenda() {
   if (!db || AGENDA_ON) return; AGENDA_ON = true;
@@ -465,7 +547,7 @@ function openDay(d) {
   openSheet(longDate(d).replace(/^./, c => c.toUpperCase()), `<div class="card">${ev.map(e => `<div class="ev"><span class="tm">${e.tm || 'Journée'}</span><span class="pill p-rdv">${tag(e)}${esc(e.title)}${e.s !== e.e ? ` <small>${ddmm(e.s)} → ${ddmm(e.e)}</small>` : ''}</span></div>`).join('')}${ts.map(t => taskRow(t, d)).join('')}${!ev.length && !ts.length ? '<div class="empty">Rien de prévu.</div>' : ''}</div>
   <div class="acts"><button class="btn out" data-new-on="${d}">+ Tâche ce jour-là</button></div><p class="note"></p>`);
 }
-function agenda() {
+function agenda() { if(access && syncedMonth!==MON)refreshGoogle();
   const ma = MON.slice(0, 7) + '-01', mb = addM(ma, 1), m1 = T0.slice(0, 7), m2 = addM(T0.slice(0, 7) + '-01', 1).slice(0, 7), endM2 = addD(addM(m2 + '-01', 1), -1);
   const upAll = EVENTS.filter(e => e.e >= T0 && e.s <= endM2).sort((a, b) => a.s < b.s ? -1 : 1), upOff = upAll.filter(e => isHol(e) || isPiq(e)), upRdv = upAll.filter(e => !isHol(e) && !isPiq(e));
   const evLine = e => `<div class="ev"><span class="tm">${ddmm(e.s)}</span><span class="pill ${isSpan(e) ? 'p-' + LINES.find(l => l[1](e))[0] : 'p-rdv'}">${esc(e.title)}${e.tm ? ' · ' + e.tm : ''}${e.s !== e.e ? ` <small>→ ${ddmm(e.e)}</small>` : ''}</span></div>`;
@@ -760,12 +842,12 @@ const STOPI = '<svg class="ic" viewBox="0 0 24 24"><rect x="6" y="6" width="12" 
 const MIC = '<svg class="ic" viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11z"/></svg>';
 function asstInit() {
   if (!SAMPLE) { $('asst').innerHTML = ''; return; }
-  $('asst').innerHTML = `<div class="card asst"><div class="ah"><span class="ahr"><b>Demander à Gemini</b><button class="btn txt sm" id="aclr" hidden>Effacer l’historique</button></span><span class="d">Ajoute, modifie ou supprime des tâches.</span></div><div class="alog" id="alog" aria-live="polite"></div>
-  <div class="listen" id="alisten" hidden><span class="dot"></span><span class="lt" id="alt">Listening…</span><button class="btn sm stopb" id="astop">■ Stop</button><button class="btn txt sm" id="acancel">Annuler</button></div>
-  <div class="arow"><button class="icon-btn mic ${DICT ? '' : 'off'}" id="amic" aria-label="Talk">${MIC}</button><input class="fld" id="ain" placeholder="Dentiste vendredi à 10 h" aria-label="Message to Gemini" autocomplete="off"><button class="btn acc sm" id="asend">Envoyer</button></div></div>`;
+  $('asst').innerHTML = `<div class="card asst"><div class="ah"><span class="ahr"><b>✦ Demander à Gemini</b><button class="btn txt sm" id="aclr" hidden>Effacer</button></span><span class="d">Dicte ou écris un rendez-vous ou une tâche.</span></div><div class="alog" id="alog" aria-live="polite"></div>
+  <div class="listen" id="alisten" hidden><span class="dot"></span><span class="lt" id="alt">Écoute…</span><button class="btn sm stopb" id="astop">■ Stop</button><button class="btn txt sm" id="acancel">Annuler</button></div>
+  <div class="arow"><button class="icon-btn mic ${DICT ? '' : 'off'}" id="amic" aria-label="Dicter">${MIC}</button><input class="fld" id="ain" placeholder="Dentiste vendredi à 10 h" aria-label="Message to Gemini" autocomplete="off"><button class="btn acc sm" id="asend">Envoyer</button></div></div>`;
   $('asend').onclick = () => { if (DICT && DICT.active()) { try { DICT.stop(); } catch(e) {} return; } ACTL ? ACTL.abort() : ask(); };
   $('ain').onkeydown = e => { if (e.key === 'Enter') ask(); };
-  $('aclr').onclick = () => { if (ACTL) ACTL.abort(); CHAT = []; OUTB = null; $('alog').innerHTML = ''; $('aclr').hidden = true; toast('Historique effacé'); };
+  $('aclr').onclick = () => { if(ACTL||PEND.some(p=>p.busy))return toast('Opération en cours'); PEND=[];mergeEv();render(); CHAT = []; OUTB = null; $('alog').innerHTML = ''; $('aclr').hidden = true; toast('Historique effacé'); };
   // the mic stays visible; if voice can't run here, a tap explains why instead of the button disappearing
   const micHelp = async denied => {
     let perm = null; try { perm = await claude.use('permissions'); } catch(e) {}
@@ -780,8 +862,8 @@ function asstInit() {
     $('acancel').onclick = () => stopMic(true);
     $('amic').onclick = () => { if (DENIED) return micHelp(true); if (DICT.active()) { stopMic(false); return; } DISCARD = false; DICT.start().catch(e => { const c = e && e.code; if (c === 'not_granted') { DENIED = true; $('amic').classList.add('off'); micHelp(true); } else if (c === 'unavailable') { $('amic').classList.add('off'); micHelp(false); } else if (c !== 'stopped' && c !== 'dismissed') toast('Dictée indisponible. Réessaie.'); }); };
     DICT.onFinal(({text}) => { const f = $('ain'); f.value = (f.value + text).replace(/^\s+/, ''); });
-    DICT.onPartial(({text}) => { const f = $('ain'), l = $('alt'); if (f) f.placeholder = text || 'Dentiste vendredi à 10 h'; if (l) l.textContent = text ? '“' + text + '”' : 'Listening…'; });
-    DICT.onState(({state, reason}) => { const m = $('amic'); if (!m) return; const on = state !== 'idle'; m.classList.toggle('on', on); m.innerHTML = on ? STOPI : MIC; m.setAttribute('aria-label', on ? 'Stop listening' : 'Talk'); $('alisten').hidden = !on; if (on) $('alt').textContent = 'Listening…'; $('asend').textContent = ACTL ? 'Stop' : 'Envoyer';
+    DICT.onPartial(({text}) => { const f = $('ain'), l = $('alt'); if (f) f.placeholder = text || 'Dentiste vendredi à 10 h'; if (l) l.textContent = text ? '“' + text + '”' : 'Écoute…'; });
+    DICT.onState(({state, reason}) => { const m = $('amic'); if (!m) return; const on = state !== 'idle'; m.classList.toggle('on', on); m.innerHTML = on ? STOPI : MIC; m.setAttribute('aria-label', on ? 'Stop listening' : 'Talk'); $('alisten').hidden = !on; if (on) $('alt').textContent = 'Écoute…'; $('asend').textContent = ACTL ? 'Stop' : 'Envoyer';
       if (state === 'idle') { if (reason === 'unavailable' || reason === 'not_granted') m.classList.add('off'); if (DISCARD) { DISCARD = false; $('ain').value = ''; return; } if ((reason === 'stopped' || reason === 'viewer_stopped') && $('ain').value.trim()) ask(); } });
   }
 }
@@ -789,11 +871,11 @@ let OUTB = null;
 function bub(cls, text) { const d = document.createElement('div'); d.className = 'bub ' + cls; d.textContent = text; if (cls === 'x' && OUTB && OUTB.isConnected) $('alog').insertBefore(d, OUTB); else $('alog').appendChild(d); $('alog').scrollTop = 1e6; const c = $('aclr'); if (c) c.hidden = false; return d; }
 function asstContext() {
   const days = [...Array(15)].map((_, i) => { const d = addD(T0, i); return `${JOURS[parse(d).getDay()]} ${d}`; }).join(', ');
-  REFS = {}; const ev = EVENTS.filter(e => e.e >= addD(T0, -7)).sort((a, b) => a.s < b.s ? -1 : 1).slice(0, 40).map((e, i) => { const ref = 'E' + (i + 1); REFS[ref] = e; return `[${ref}] ${e.s}${e.e !== e.s ? '→' + e.e : ''} ${e.tm || 'Journée'} ${e.title} (${e.calName || 'calendar'})`; }).join('\n') || '(none)';
+  REFS = {}; const ev = EVENTS.filter(e=>!EVSRC.g.includes(e)).filter(e => e.e >= addD(T0, -7)).sort((a, b) => a.s < b.s ? -1 : 1).slice(0, 40).map((e, i) => { const ref = 'E' + (i + 1); REFS[ref] = e; return `[${ref}] ${e.s}${e.e !== e.s ? '→' + e.e : ''} ${e.tm || 'Journée'} ${e.title} (${e.calName || 'calendar'})`; }).join('\n') || '(none)';
   TREFS = {}; const tk = TASKS.filter(t => !t.done || (t.doneAt && t.doneAt >= addD(T0, -14))).sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || ((a.due || '9') < (b.due || '9') ? -1 : 1)).slice(0, 40).map((t, i) => { const ref = 'T' + (i + 1); TREFS[ref] = t; return `[${ref}] ${t.due || 'no date'} ${t.t} (${(CATS[t.cat] || CATS.maison)[0]}${t.prio === 'h' ? ', important' : ''}${t.rec ? ', repeats ' + REC[t.rec].toLowerCase() : ''}${t.done ? ', DONE' : ''})`; }).join('\n') || '(none)';
   return `You are the family assistant inside the "Household" app of Damien, Janine and their baby Maléo (Switzerland; time zone Europe/Zurich). Today is ${JOURS[parse(T0).getDay()]} ${T0}. Next days: ${days}.
 Calendar events (last 7 days and upcoming, with their reference):\n${ev}\nTasks (open, plus done in the last 14 days), with their reference:\n${tk}
-Rules: the user types or dictates, often in French. ALWAYS reply in English, very briefly, even when the user writes French. Write every event title, location and task title in English (translate from French; keep names like Maléo, Cado, Janine, Damien and place names as they are). To add a to-do, with or without a date, call add_task. Never ask in text who it is for: the preview card has Damien / Janine tick boxes; pass who only if the user said it ("family" or "us" means both). To change a task (title, date, category, importance, done / not done) call update_task with its [T#] reference; to remove one call delete_task. Task changes and deletions are also shown as a preview with Confirm / Cancel. If several tasks match, ask which one. Never invent details. Every change (add, change, delete) is shown to the user as a preview with Confirm / Cancel buttons; after calling the tool, say in one short line what you prepared and ask them to check it and tap Confirm. Never say it is saved.`;
+Rules: the user types or dictates, often in French. Answer and write titles in French. For appointments and calendar requests call add_event, including corrections with all fields. Ask for missing date or start unless explicitly all day. Default to one hour if no duration. Only create events, never invite, delete or edit existing events. To add a to-do, with or without a date, call add_task. Never ask in text who it is for: the preview card has Damien / Janine tick boxes; pass who only if the user said it ("family" or "us" means both). To change a task (title, date, category, importance, done / not done) call update_task with its [T#] reference; to remove one call delete_task. Task changes and deletions are also shown as a preview with Confirm / Cancel. If several tasks match, ask which one. Never invent details. Every change (add, change, delete) is shown to the user as a preview with Confirm / Cancel buttons; after calling the tool, say in one short line what you prepared and ask them to check it and tap Confirm. Never say it is saved.`;
 }
 let REFS = {}, TREFS = {};
 const evRef = ref => { const e = REFS[String(ref || '').toUpperCase()]; if (!e) throw new Error('unknown event reference ' + ref); if (!e.id) throw new Error('this event was just created; reopen the app to change it'); return e; };
@@ -809,20 +891,20 @@ function propose(label, spec, commit, when, who, kind) {
   const m = (when || '').slice(0, 7); if (m && m !== MON.slice(0, 7) && m !== addM(MON.slice(0, 7) + '-01', 1).slice(0, 7)) MON = m + '-01';
   render();
   const d = document.createElement('div'); d.className = 'bub pvcard'; d.dataset.pid = pid;
-  d.innerHTML = `<div class="k">Preview · not saved yet</div><div>${esc(label)}</div>${who ? whoBox(it) : ''}<div class="acts"><button class="btn acc sm" data-pvok="${pid}"${who && !who.d && !who.j ? ' disabled' : ''}>Confirm</button><button class="btn out sm" data-pvno="${pid}">Annuler</button>${when ? `<button class="btn txt sm" data-pvsee="${when}">See on calendar</button>` : ''}</div>`;
+  d.innerHTML = `<div class="k">À confirmer · non enregistré</div><div>${esc(label)}</div>${who ? whoBox(it) : ''}<div class="acts"><button class="btn acc sm" data-pvok="${pid}"${who && !who.d && !who.j ? ' disabled' : ''}>Confirmer</button><button class="btn out sm" data-pvno="${pid}">Annuler</button>${when ? `<button class="btn txt sm" data-pvsee="${when}">Voir la date</button>` : ''}</div>`;
   if (OUTB && OUTB.isConnected) $('alog').insertBefore(d, OUTB); else $('alog').appendChild(d); $('alog').scrollTop = 1e6;
   return 'Preview shown to the user with Confirm / Cancel buttons. Nothing is saved until they tap Confirm. Do not call the tool again for this change; just tell them to check the preview.';
 }
 async function pvDecide(pid, ok) {
   const it = PEND.find(x => x.pid === pid), card = document.querySelector(`.pvcard[data-pid="${pid}"]`); if (!it) return;
   const acts = card && card.querySelector('.acts');
-  if (!ok) { PEND = PEND.filter(x => x !== it); mergeEv(); render(); if (acts) acts.innerHTML = '<span class="d">Cancelled</span>'; return; }
+  if(it.busy)return; if (!ok) { PEND = PEND.filter(x => x !== it); mergeEv(); render(); if(card)card.remove(); return; }
   if (it.who && !it.who.d && !it.who.j) return toast('Sélectionne au moins une personne.');
   if (it.busy) return; it.busy = true;
   card && card.querySelectorAll('[data-pvwho]').forEach(b => b.disabled = true);
-  if (acts) acts.innerHTML = '<span class="d">Saving…</span>';
-  try { await it.commit(it.who); PEND = PEND.filter(x => x !== it); mergeEv(); render(); if (acts) acts.innerHTML = '<span class="d" style="color:var(--ok)">✓ Saved</span>'; }
-  catch (e) { it.busy = false; card && card.querySelectorAll('[data-pvwho]').forEach(b => b.disabled = false); if (acts) acts.innerHTML = `<span class="d" style="color:var(--err)">Not saved: ${esc((e && e.message) || 'error')}</span><button class="btn sm" data-pvok="${pid}">Try again</button><button class="btn out sm" data-pvno="${pid}">Annuler</button>`; }
+  if (acts) acts.innerHTML = '<span class="d">Enregistrement…</span>';
+  try { await it.commit(it.who); PEND = PEND.filter(x => x !== it); mergeEv(); render(); if (acts) acts.innerHTML = '<span class="d" style="color:var(--ok)">✓ Enregistré</span>'; if(card)card.querySelector(".k").textContent="Validé"; }
+  catch (e) { it.busy = false; card && card.querySelectorAll('[data-pvwho]').forEach(b => b.disabled = false); if (acts) acts.innerHTML = `<span class="d" style="color:var(--err)">Échec : ${esc((e && e.message) || 'error')}</span><button class="btn sm" data-pvok="${pid}">Réessayer</button><button class="btn out sm" data-pvno="${pid}">Annuler</button>`; }
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-pvwho]'); if (!b) return; const [pid, k] = b.dataset.pvwho.split('|'), it = PEND.find(x => x.pid === pid); if (!it || it.busy) return; it.who[k] = !it.who[k]; const card = b.closest('.pvcard'); card.querySelector('.who').outerHTML = whoBox(it); const ok = card.querySelector('[data-pvok]'); if (ok) ok.disabled = !it.who.d && !it.who.j; });
 document.addEventListener('click', e => { const b = e.target.closest('[data-pvok],[data-pvno],[data-pvsee]'); if (!b) return; if (b.dataset.pvsee) { const c = document.querySelector(`.mcard [data-dayopen="${b.dataset.pvsee}"]`); if (c) c.scrollIntoView({behavior: 'smooth', block: 'center'}); return; } pvDecide(b.dataset.pvok || b.dataset.pvno, !!b.dataset.pvok); });
@@ -854,23 +936,28 @@ const ASST_TOOLS = () => [
      return propose(`Delete “${e.title}” · ${ddmm(e.s)}${e.e !== e.s ? ' → ' + ddmm(e.e) : ''}${e.tm ? ' ' + e.tm : ''}`, {old: e}, async () => {
        await mcp.callTool('Google Calendar', 'delete_event', {calendarId: e.cal || 'primary', eventId: e.id}); dropEv(e); render(); }, e.s);
    }},
-  {name: 'add_event', description: 'Create a calendar event. The user ticks Damien and/or Janine on the preview, which decides the calendar and the invitation. For several days (holidays, on-call week, trips, Cado boarding) pass date and end_date (last day, inclusive) in ONE event. Returns "ok" or throws an error.',
-   inputSchema: {type: 'object', properties: {title: {type: 'string'}, date: {type: 'string', description: 'first day YYYY-MM-DD'}, end_date: {type: 'string', description: 'last day YYYY-MM-DD (inclusive), only for events over several days'}, start: {type: 'string', description: 'HH:MM, omit for all day'}, end: {type: 'string', description: 'HH:MM, optional'}, all_day: {type: 'boolean'}, location: {type: 'string'}, who: {type: 'array', items: {type: 'string', enum: ['Damien', 'Janine']}, description: 'only if the user said who it is for; otherwise omit'}}, required: ['title', 'date']},
-   async execute(i, ctx) {
-     const title = String(i.title || '').trim(), date = String(i.date || ''); if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('title and date YYYY-MM-DD needed');
-     const allDay = !!i.all_day || !i.start, st = String(i.start || '').slice(0, 5), endDate = /^\d{4}-\d{2}-\d{2}$/.test(String(i.end_date || '')) && String(i.end_date) >= date ? String(i.end_date) : date;
-     let input;
-     if (allDay) input = {calendarId: FAM, summary: title, startTime: date + 'T00:00:00', endTime: addD(endDate, 1) + 'T00:00:00', allDay: true};
-     else { if (!/^\d{2}:\d{2}$/.test(st)) throw new Error('start must be HH:MM'); let en = String(i.end || '').slice(0, 5); if (!/^\d{2}:\d{2}$/.test(en) || (en <= st && endDate === date)) { const h = Math.min(23, +st.slice(0, 2) + 1); en = p2(h) + ':' + st.slice(3); if (en <= st) en = '23:59'; } input = {calendarId: FAM, summary: title, startTime: `${date}T${st}:00`, endTime: `${endDate}T${en}:00`}; }
-     if (i.location) input.location = String(i.location);
-     if (!mcp) throw new Error('Google Calendar is not connected');
-     const ne = {id: '', cal: FAM, calName: 'Family', title, s: date, e: endDate, tm: allDay ? '' : st, allDay, cat: 'fam'};
-     return propose(`Add event: “${title}” · ${ddmm(date)}${endDate !== date ? ' → ' + ddmm(endDate) : ''}${allDay ? ' (all day)' : ' ' + st}${input.location ? ' · ' + input.location : ''}`, {neu: Object.assign({}, ne, {pv: 'add'})}, async who => {
-       const send = Object.assign({}, input);
-       if (who.j) Object.assign(send, {calendarId: FAM, attendees: [{email: JANINE}], notificationLevel: 'ALL'});
-       else { delete send.calendarId; Object.assign(ne, {cal: 'primary', calName: 'personal', cat: evCat(title)}); }
-       const r = await mcp.callTool('Google Calendar', 'create_event', send); const pl = r && r.payload; try { ne.id = (typeof pl === 'string' ? JSON.parse(pl) : pl || {}).id || ''; } catch(x) {}
-       LOCALEV.push(ne); mergeEv(); render(); }, date, whoFlags(i.who), 'event');
+  {name: 'add_event', description: 'Preview one event in the primary Google calendar. No invitations. For several days (holidays, on-call week, trips, Cado boarding) pass date and end_date (last day, inclusive) in ONE event. Returns "ok" or throws an error.',
+   inputSchema: {type: 'object', properties: {title: {type: 'string'}, date: {type: 'string', description: 'first day YYYY-MM-DD'}, end_date: {type: 'string', description: 'last day YYYY-MM-DD (inclusive), only for events over several days'}, start: {type: 'string', description: 'HH:MM, omit for all day'}, end: {type: 'string', description: 'HH:MM, default duration one hour'}, all_day: {type: 'boolean'}, location: {type: 'string'}, who: {type: 'array', items: {type: 'string', enum: ['Damien', 'Janine']}, description: 'only if the user said who it is for; otherwise omit'}}, required: ['title', 'date']},
+   async execute(i){
+     const title=String(i.title||'').trim(), date=i.date, last=i.end_date||date;
+     const valid=d=>/^\d{4}-\d\d-\d\d$/.test(d)&&iso(parse(d))===d;
+     if(!title||!valid(date)||!valid(last)||last<date)throw Error('Demande une date valide.');
+     const allDay=i.all_day===true, st=i.start, en=i.end;
+     const time=t=>/^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+     if(!allDay&&(!time(st)||!time(en)||(date===last&&en<=st)))throw Error('Précise les horaires.');
+     const at=(d,t)=>({dateTime:d+'T'+t+':00',timeZone:'Europe/Zurich'});
+     const body={id:crypto.randomUUID().replaceAll('-',''),summary:title,location:String(i.location||''),
+       start:allDay?{date}:{...at(date,st)},end:allDay?{date:addD(last,1)}:at(last,en)};
+     const fmt=d=>parse(d).toLocaleDateString('fr-CH',{weekday:'short',day:'numeric',month:'long',year:'numeric'});
+     const label=[title,fmt(date)+(last===date?'':' → '+fmt(last)),allDay?'Journée entière':st+' à '+en+' · heure suisse',body.location,'Google Calendar · Agenda principal'].filter(Boolean).join('\n');
+     for(const p of [...PEND])if(p.kind==='google'&&!p.busy)await pvDecide(p.pid,false);
+     const draft={title,s:date,e:last,tm:allDay?'':st,etm:allDay?'':en,allDay,cat:evCat(title),pv:'add'};
+     return propose(label,{neu:draft},async()=>{
+       if(!access||!account)throw Error('Connecte ton agenda puis confirme à nouveau.');
+       const saved=await googleRequest(endpoint,body);
+       if(!saved.id)throw Error('Enregistrement à vérifier.');
+       EVSRC.g.push(...normEvents([saved]));refreshGoogle();
+     },date,null,'google');
    }},
   {name: 'update_task', description: 'Change a task by its [T#] reference: title, date, category, importance, or mark it done / not done. Shows a preview with Confirm / Cancel.',
    inputSchema: {type: 'object', properties: {ref: {type: 'string', description: 'e.g. T2'}, title: {type: 'string'}, date: {type: 'string', description: 'YYYY-MM-DD, or "none" to remove the date'}, category: {type: 'string', enum: Object.keys(CATS).filter(c => c !== 'projet')}, important: {type: 'boolean'}, done: {type: 'boolean'}}, required: ['ref']},
@@ -900,14 +987,14 @@ const ASST_TOOLS = () => [
      return propose(`Add task: “${title}”${due ? ' · ' + ddmm(due) : ''}${t.prio ? ' · important' : ''}`, {}, async who => { if (!db) throw new Error('reload the page and sign in'); t.who = whoCode(who); await db.collection('tasks').doc(t.id).set(JSON.parse(JSON.stringify(t))); if (!TASKS.some(x => x.id === t.id)) TASKS.push(t); render(); queueSync(); }, '', whoFlags(i.who), 'task');
    }}];
 async function ask() {
-  const f = $('ain'), q = f.value.trim(); if (!q || ACTL) return; f.value = ''; f.placeholder = 'Dentiste vendredi à 10 h';
+  const f = $('ain'), q = f.value.trim(); if (!q || ACTL || DICT?.active()) return; f.value = ''; f.placeholder = 'Dentiste vendredi à 10 h';
   bub('u', q); CHAT.push({role: 'user', content: q}); CHAT = CHAT.slice(-12); while (CHAT.length && CHAT[0].role !== 'user') CHAT.shift();
   const out = OUTB = bub('a', 'Réflexion…'); ACTL = new AbortController(); $('asend').textContent = 'Stop';
   try {
-    const {text} = await SAMPLE([{role: 'user', content: asstContext()}, {role: 'assistant', content: 'OK.'}, ...CHAT], {tools: ASST_TOOLS().filter(t => /_task$/.test(t.name)), signal: ACTL.signal, onText: ({text}) => { out.textContent = text; $('alog').scrollTop = 1e6; }});
-    out.textContent = text || 'Done.'; CHAT.push({role: 'assistant', content: text || 'Done.'});
+    const {text} = await SAMPLE([{role: 'user', content: asstContext()}, {role: 'assistant', content: 'OK.'}, ...CHAT], {tools: ASST_TOOLS().filter(t => t.name==='add_event'||/_task$/.test(t.name)), signal: ACTL.signal, onText: ({text}) => { out.textContent = text; $('alog').scrollTop = 1e6; }});
+    out.textContent = text || 'Vérifie la proposition.'; CHAT.push({role: 'assistant', content: text || 'Vérifie la proposition.'});
   } catch(e) {
-    const c = e && e.code; out.textContent = (e && e.text) || (c === 'cancelled' ? 'Stopped.' : c === 'not_granted' ? 'This account isn’t allowed to use the assistant.' : c === 'rate_limited' ? 'Too many questions at once — try again in a moment.' : 'Something went wrong. Try again.');
+    const c = e && e.code; out.textContent = (e && e.text) || (c === 'cancelled' ? 'Stopped.' : c === 'not_granted' ? 'This account isn’t allowed to use the assistant.' : c === 'rate_limited' ? 'Too many questions at once — try again in a moment.' : 'Something went wrong. Réessayer.');
     CHAT.pop();
   } finally { ACTL = null; const b = $('asend'); if (b) b.textContent = 'Envoyer'; }
 }
@@ -915,7 +1002,7 @@ async function ask() {
 const own = v => v == null ? v : JSON.parse(JSON.stringify(v));
 async function boot() {
   const [d, m, sp, dc] = await Promise.all([claude.use('db'), claude.use('mcp').catch(() => null), claude.use('sample').catch(() => null), claude.use('dictation').catch(() => null)]);
-  db = d; mcp = m; SAMPLE = sp; DICT = dc; asstInit();
+  db = d; mcp = m; SAMPLE = sp; DICT = dc||voice(); asstInit(); initCalendar();
   if (!db) { loaded.t = loaded.p = true; TASKS = SEED_T.map((s, i) => ({id: 's' + i, t: s[0], cat: s[1], due: s[2], rec: s[3] || '', prio: s[4] || ''})); PROJ = JSON.parse(JSON.stringify(SEED_P)); setSync('bad', 'Preview only: reload the page and sign in to save.'); return render(); }
   if (!mcp) setSync('bad', 'Mise à jour du coffre indisponible ici.'); else setSync('', 'Coffre Obsidian prêt');
   let cfgReady = false, seeding = false, firstT = null;
