@@ -358,6 +358,18 @@ html:has(#reader[open]){overflow:hidden}
 #assistStatus{font-size:12px;color:#555650;margin:10px 0}
 #assist details{margin-top:13px}
 #assist .dark:hover{background:#333;color:white}
+#askPop{position:absolute;z-index:60;display:flex;align-items:center;gap:2px;padding:4px;background:#fff;border-radius:999px;box-shadow:0 8px 28px #1519201f,0 1px 3px #15192014;border:1px solid var(--line);font:600 13px Inter,system-ui,sans-serif;animation:popIn .16s ease-out}
+#askPop[hidden]{display:none}
+@keyframes popIn{from{opacity:0;transform:translateY(6px) scale(.96)}}
+#askPop button{position:relative;display:flex;align-items:center;gap:6px;height:36px;padding:0 11px;border:0;background:none;border-radius:999px;color:var(--ink);font:inherit;cursor:pointer}
+#askPop button:active{background:var(--soft)}
+#askPop img{width:17px;height:17px}
+#askPop .more{width:36px;padding:0;justify-content:center;color:var(--mute);font-size:18px}
+#askPop .sep{width:1px;height:18px;background:var(--line)}
+#askPop .live::after{content:'';position:absolute;top:7px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--red)}
+#askPop::after{content:'';position:absolute;left:var(--ax,40px);top:var(--ay,auto);bottom:var(--ab,-6px);width:11px;height:11px;background:#fff;border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:rotate(var(--ar,45deg))}
+#askToast{position:fixed;z-index:61;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);background:#181917;color:#fff;padding:11px 16px;border-radius:999px;font:500 13px Inter,system-ui,sans-serif;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+#askToast[hidden]{display:none}
 </style>
 <div class="top"><header><a class="brand" href="./"><b>D</b> Dashboard</a>
 <nav><a href="./">Accueil</a><a href="household/">Household</a><a href="carnet/">Carnet voiture</a><a href="olympe/">Olympe</a><a href="core-memory-meals/">Recettes</a><a href="cockpit/#projets">Projets</a></nav>
@@ -407,7 +419,7 @@ SOFTWARE.
 <section id="automation"><div class="flex"><h2>Automatisations</h2></div><div id="jobs"></div></section><section id="threads"><div class="flex"><h2>Conversations à reprendre</h2><button class="light" id="add">+ Lien</button></div>
 <div id="chats" class="scroll"></div><small>Liens et clôtures sur cet appareil · <button class="red" id="toggle">Terminées</button></small></section></div>
 <div class="stack">
-<section id="mission"><div class="flex"><h2>Priorités IA</h2><span class="tag" id="left"></span></div><small>Appui long sur une priorité pour choisir une IA</small><div id="queue"></div></section>
+<section id="mission"><div class="flex"><h2>Priorités IA</h2><span class="tag" id="left"></span></div><small>Appui long sur une tâche : Claude, ChatGPT ou Gemini reprend où ça s’est arrêté</small><div id="queue"></div></section>
 <section id="journal"><div class="flex"><h2>Ce que les IA ont fait</h2><small>Journal</small></div><div id="activity" class="scroll"></div></section></div></div>
 <footer><span id="stamp"></span><button onclick="maSignOut()">Se déconnecter</button></footer>
 </div>
@@ -421,6 +433,7 @@ SOFTWARE.
   </div>
   <div id="pages"></div>
 </dialog>
+<div id="askPop" role="menu" aria-label="Demander à une IA" hidden></div><div id="askToast" role="status" hidden></div>
 <dialog id="assist" aria-labelledby="assistTitle">
  <div class="flex"><h2 id="assistTitle">Choisir une IA</h2><button type="button" class="close" id="dismissAI" aria-label="Fermer">×</button></div>
  <p id="taskName"></p>
@@ -704,7 +717,7 @@ function populate(docs,all){
    job('core-memory-meals/','Import recettes','Core Memory Meals','Ouvrir ↗'))
  showActivity([])
 }
-let logEntries=[]
+let logEntries=[],lastActivity=[]
 function showActivity(commits){
  const entries=turns.map(t=>({at:t.at,agent:'Gemini · Household',title:t.q,body:t.answer}))
  for(const row of logEntries)entries.push({at:Date.parse(row.quand),agent:row.agent,title:row.titre,body:row.detail})
@@ -712,6 +725,7 @@ function showActivity(commits){
   const agent=(commit.author?.name+' '+commit.message.split('\n').filter(l=>/^co-authored-by:/i.test(l)).join(' ')).match(/Claude|Codex|ChatGPT|Gemini/i)
   if(agent)entries.push({at:Date.parse(commit.author.date),agent:agent[0]+' · GitHub',title:commit.message.split('\n')[0],body:commit.message})
  }
+ lastActivity=entries.slice().sort((a,b)=>b.at-a.at)
  $('activity').innerHTML=entries.sort((a,b)=>b.at-a.at).slice(0,25).map(a=>'<details><summary>'+esc(String(a.title).slice(0,100))+'<small>'+esc(a.agent)+' · '+short(a.at)+' · '+time(a.at)+'</small></summary><p>'+esc(a.body)+'</p></details>').join('')||empty('Aucune activité IA disponible')
 }
 async function github(path){
@@ -946,24 +960,88 @@ async function saveAssociation(url){
   if(selectedTask.id===task)$('assistStatus').textContent='Modification synchronisée avec ton compte.'
  }catch{ /* The local association stays usable offline. */ }
 }
-function showAssist(row){
+function prepareTask(row){
  const title=row.querySelector('.grow b,.grow').textContent.trim()
  const note=row.querySelector('small')?.textContent||'Priorités IA'
  const id=row.querySelector('[data-item]')?.dataset.item||row.dataset.task
  const project=id.startsWith('project:')?allProjects.find(p=>'project:'+p.id===id):null
  const context=project?[project.nom,project.statut,project.pct+' %',project.prochaine_etape].filter(Boolean).join(' · '):note
+ const blocker=row.querySelector('.tag.hold')?.textContent.trim()||project?.en_attente||''
+ const words=title.toLowerCase().split(/[^a-zà-ÿ0-9]+/).filter(w=>w.length>4)
+ const trace=lastActivity.find(a=>words.some(w=>String(a.title).toLowerCase().includes(w)))
  selectedTask={id,title}
  $('taskName').textContent=title
  $('requestDetails').open=false
  $('requestText').value=[
   'Aide-moi à terminer cette tâche : '+title,
   'Contexte : '+context+'. Dashboard Mes-apps, branche main, utilisation sur Android Pixel.',
+  blocker?'Bloqué par : '+blocker+'.':'',
+  trace?'Dernière trace : '+String(trace.title).slice(0,140)+' ('+trace.agent+', '+short(trace.at)+').':'',
+  'Reprends la tâche là où elle s’est arrêtée : trouve d’abord l’erreur ou ce qui manque (table projets, journal, derniers commits), puis termine-la en une seule fois.',
   'Vérifie les accès et l’état actuel avant de proposer une correction. Pour Mes-apps, consulte AGENTS.md dans Dam29001/Mes-apps.',
   'Montre-moi un aperçu avant toute modification ou publication. Indique les vérifications effectuées et ce qui reste à faire. Ne demande aucune clé secrète dans le chat.'
- ].join('\n')
+ ].filter(Boolean).join('\n')
+}
+function showAssist(row){
+ prepareTask(row)
  renderChoices()
  assist.showModal()
 }
+const askPop=$('askPop'),askToast=$('askToast')
+let toastTimer,popRow
+function toast(text){
+ askToast.textContent=text
+ askToast.hidden=false
+ clearTimeout(toastTimer)
+ toastTimer=setTimeout(()=>askToast.hidden=true,2600)
+}
+function closePop(){askPop.hidden=true;popRow=null}
+function showPop(row){
+ prepareTask(row)
+ popRow=row
+ askPop.replaceChildren()
+ for(const service of services){
+  const b=document.createElement('button')
+  b.type='button'
+  b.setAttribute('role','menuitem')
+  const url=linked(service)
+  if(url)b.className='live'
+  b.innerHTML='<img alt="" src="'+service.logo+'">'+service.name
+  b.setAttribute('aria-label',(url?'Reprendre avec ':'Demander à ')+service.name)
+  b.onclick=async()=>{
+   closePop()
+   if(url){open(url,'_blank','noopener');toast('Reprise de la conversation '+service.name+'…');return}
+   let copied=true
+   try{await navigator.clipboard.writeText($('requestText').value)}catch{copied=false}
+   if(!copied){renderChoices();$('requestDetails').open=true;assist.showModal();return}
+   const q=encodeURIComponent($('requestText').value)
+   const prefill={Claude:'https://claude.ai/new?q='+q,ChatGPT:'https://chatgpt.com/?q='+q}[service.name]
+   open(prefill||service.url,'_blank','noopener')
+   toast(prefill?'Demande envoyée à '+service.name+'…':'Demande copiée · colle-la dans '+service.name)
+  }
+  askPop.append(b)
+ }
+ const sep=document.createElement('span');sep.className='sep'
+ const more=document.createElement('button')
+ more.type='button';more.className='more';more.textContent='⋯'
+ more.setAttribute('aria-label','Plus d’options : lier une conversation, modifier la demande')
+ more.onclick=()=>{closePop();renderChoices();assist.showModal()}
+ askPop.append(sep,more)
+ askPop.hidden=false
+ const r=row.getBoundingClientRect(),w=askPop.offsetWidth,h=askPop.offsetHeight
+ const left=Math.max(8,Math.min(innerWidth-w-8,r.left+24))
+ const above=r.top-h-10>8
+ askPop.style.left=left+scrollX+'px'
+ askPop.style.top=(above?r.top-h-10:r.bottom+10)+scrollY+'px'
+ askPop.style.setProperty('--ax',Math.max(14,Math.min(w-24,r.left+44-left))+'px')
+ askPop.style.setProperty('--ab',above?'-6px':'auto')
+ askPop.style.setProperty('--ay',above?'auto':'-6px')
+ askPop.style.setProperty('--ar',above?'45deg':'225deg')
+}
+document.addEventListener('pointerdown',e=>{if(!askPop.hidden&&!askPop.contains(e.target))closePop()},true)
+addEventListener('scroll',()=>{if(!askPop.hidden)closePop()},{passive:true,capture:true})
+addEventListener('resize',closePop)
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!askPop.hidden)closePop()})
 $('dismissAI').onclick=()=>assist.close()
 function cancelHold(){
  if(!hold)return
@@ -983,7 +1061,7 @@ document.addEventListener('pointerdown',e=>{
   cancelHold()
   blockedTap=performance.now()+900
   lastTap=null
-  showAssist(row)
+  showPop(row)
  },520)
 },true)
 document.addEventListener('pointermove',e=>{
@@ -1002,7 +1080,7 @@ document.addEventListener('click',e=>{
 },true)
 document.addEventListener('keydown',e=>{
  const row=e.target.closest(taskSelector)
- if(row&&e.shiftKey&&e.key==='F10'){e.preventDefault();showAssist(row)}
+ if(row&&e.shiftKey&&e.key==='F10'){e.preventDefault();showPop(row)}
 })
 
 // Native clicks exclude swipe and pinch gestures. Keep links and form controls independent.
