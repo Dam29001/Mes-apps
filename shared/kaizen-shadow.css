@@ -1,0 +1,5 @@
+/* Composants Shadow DOM (ex. le linge) en thème sombre : on garde leurs couleurs claires puis on les inverse. */
+:host{--bg:#F3EDE1;--s1:#F8F4EB;--s2:#FCFAF4;--s3:#E9E1D0;--s4:#E4DAC6;--ink:#1E3A2A;--ink2:#5C7062;--line:#DDD3C0;--hair:rgba(30,58,42,.08);
+  --acc:#2F6B45;--on-acc:#FFFFFF;--accc:#DCEAD6;--ok:#2E7D32;--okc:#DCEFD8;--err:#B3261E;--errc:#F9DEDA;--primary:#2F6B45;--on-primary:#fff;
+  filter:invert(.93) hue-rotate(180deg) saturate(.85)}
+img,video,picture{filter:invert(1) hue-rotate(180deg)}

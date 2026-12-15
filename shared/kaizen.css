@@ -1,0 +1,38 @@
+/* Thème sombre « Kaizen » : actif seulement quand <html> a la classe ma-kaizen. */
+.ma-theme-btn{position:fixed;bottom:calc(var(--ma-btn-b,16px) + env(safe-area-inset-bottom));right:12px;z-index:9000;width:40px;height:40px;border-radius:50%;border:1px solid rgba(0,0,0,.12);background:rgba(255,255,255,.85);color:#1e3a2a;display:flex;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(8px);box-shadow:0 2px 10px rgba(0,0,0,.12)}
+html.ma-kaizen .ma-theme-btn{background:rgba(24,24,27,.85);color:#f4f4f5;border-color:#2a2a2f}
+html.ma-kaizen:root{color-scheme:dark;
+  --bg:#070708;--s1:#121214;--s2:#18181b;--s3:#1f1f23;--s4:#2a2a2f;--ink:#f4f4f5;--ink2:#9a9aa3;--line:#26262b;--hair:rgba(255,255,255,.07);--outline:#5a5a63;
+  --primary:#f4f4f5;--on-primary:#0a0a0b;--pc:#232328;--on-pc:#f4f4f5;--sc:#1f1f23;--on-sc:#f4f4f5;
+  --acc:#f4f4f5;--on-acc:#0a0a0b;--accc:#232328;--accent:#f4f4f5;--contrast:#0a0a0b;--navbg:#0d0d10;
+  --ok:#9fe0c0;--okc:#15302a;--err:#ff8f8f;--errc:#3a1717;
+  --voy:#ffb26b;--voyc:#3a2614;--on-voyc:#ffd9b0;
+  --fam:#15302a;--on-fam:#c8f0dc;--dog:#3a2e10;--on-dog:#f3dfb6;--work:#2a2a2f;--on-work:#f4f4f5;--rdv:#172540;--on-rdv:#cfe0ff;
+  --grad:linear-gradient(90deg,#6aa8ff,#b48cff 30%,#ff7ac6 60%,#ffb26b 85%,#ff8a5c);
+  --font:Inter,system-ui,-apple-system,sans-serif;--display:Inter,system-ui,sans-serif;--disp:Inter,system-ui,sans-serif}
+html.ma-kaizen body{background:#070708;color:#f4f4f5;-webkit-font-smoothing:antialiased}
+html.ma-kaizen input,html.ma-kaizen select,html.ma-kaizen textarea{background:#0d0d10;color:#f4f4f5;border-color:#2a2a2f}
+html.ma-kaizen dialog{background:#121214;color:#f4f4f5}
+/* Household : couleurs fixes du thème clair */
+html.ma-kaizen .mcard .md.we{background:#141417}
+html.ma-kaizen .pvcard{background:#1a160d;border-color:#8a6a2a}
+html.ma-kaizen .p-hol{background:#15302a;color:#c8f0dc}html.ma-kaizen .p-piq{background:#2a1838;color:#e7d2f5}html.ma-kaizen .p-dog{background:#38172a;color:#f8d0e4}html.ma-kaizen .p-trip{background:#332a0c;color:#f6e3a0}
+html.ma-kaizen .full-t{background:#3a2614;color:#ffd9b0}
+html.ma-kaizen .focus{background:#f4f4f5;color:#0a0a0b}
+html.ma-kaizen .eventsA{background:#1f1a14;color:#ffcfa8}
+html.ma-kaizen .toast{background:#f4f4f5;color:#0a0a0b}
+/* Cockpit : son thème d'origine est le sombre ; « base » le remet en beige et vert */
+html.ma-base[data-app=cockpit]{--bg:#f4efe3;--card:#fffaf0;--card2:#fffaf0;--line:#e4dccb;--soft:#efe8da;--ink:#1f2a1f;--mute:#5c6658;--g3:#efe8da;--g2:#2f6b47}
+html.ma-base[data-app=cockpit] .tabs button[aria-selected=true],html.ma-base[data-app=cockpit] .chip.on{background:#2f6b47;border-color:#2f6b47;color:#fff}
+html.ma-base[data-app=cockpit] .badge{background:#eaf0e6!important;color:#2f6b47!important;border-color:#d9e6d3}
+html.ma-base[data-app=cockpit] a,html.ma-base[data-app=cockpit] .foot button{color:#2f6b47}
+html.ma-base[data-app=cockpit] .gantt .now{background:#b4531a}html.ma-base[data-app=cockpit] .gantt .sp{background:#d9e6d3}
+html.ma-base[data-app=cockpit] .bar i,html.ma-base[data-app=cockpit] .gantt .sp i{background:#2f6b47!important}
+html.ma-base[data-app=cockpit] dialog input,html.ma-base[data-app=cockpit] dialog select,html.ma-base[data-app=cockpit] dialog textarea{background:#fff;color:#1f2a1f;color-scheme:light}
+html.ma-base[data-app=cockpit] .btns .ok{background:#2f6b47;border-color:#2f6b47;color:#fff}
+html.ma-kaizen .shortcuts>*{background:linear-gradient(180deg,#18181b,#121214);color:#f4f4f5;border-color:#26262b}
+html.ma-kaizen .shortcuts>*:first-child{box-shadow:inset 0 -2px 0 #6aa8ff}html.ma-kaizen .shortcuts button{box-shadow:inset 0 -2px 0 #ff7ac6}html.ma-kaizen .shortcuts button:last-child{box-shadow:inset 0 -2px 0 #ffb26b}
+html.ma-base[data-app=cockpit] .hero{--ink:#f4f4f5;color:#f4f4f5}
+html.ma-base[data-app=cockpit] .hero .nx b{color:#f4f4f5}
+html[data-app=carnet],html[data-app=household]{--ma-btn-b:88px}
+html.ma-kaizen .shortcuts button:last-child{background:linear-gradient(180deg,#18181b,#121214)}
