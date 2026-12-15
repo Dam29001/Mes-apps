@@ -45,7 +45,7 @@ small{display:block;line-height:1.5}
 .red,.eventDate{color:var(--red)}
 .eventDate{width:50px;text-align:center;font-size:12px;font-weight:bold}
 .month{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;margin:12px 0}
-.month span{color:var(--mute);font-size:11px;padding:5px}
+.month>span{color:var(--mute);font-size:11px;padding:5px}
 .month button{height:36px;border-radius:12px;position:relative;font-variant-numeric:tabular-nums}
 .month button:hover,.project[aria-pressed=true]{background:#e3efdf}
 .month .today{box-shadow:inset 0 0 0 1px var(--red)}
@@ -155,6 +155,9 @@ body{background:#f7f8f5}
 .month button:not([aria-pressed=true]):hover{background:#efefea}
 .month button.marked:after{display:none}
 .month .entry{display:block;width:100%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;padding:2px 4px;background:#eceee9;color:#292c28;border-radius:4px;font-size:10px;font-weight:500}
+.portrait-settings{display:none}
+.month .entry.extra{display:none}
+.month .entry .subject{padding:0;color:inherit;font:inherit}
 .month button[aria-pressed=true] .entry{background:#ffffff35;color:white}
 #selected{padding:12px 14px;border-radius:12px;background:var(--soft);margin-bottom:9px}
 #selected>b{display:block}#selected>b:first-letter{text-transform:uppercase}
@@ -188,13 +191,34 @@ body{background:#f7f8f5}
 #events{max-height:190px}}
 @media(max-width:680px){
 .rail{display:flex;gap:10px}
-#calendar{padding:12px}
-#month{font-size:18px}
-.month{margin:6px 0 12px}
-.month button{min-height:40px;align-items:center;justify-content:center;padding:0 0 5px}
-.month .entry{display:none}
-.month button.marked:after{display:block;bottom:4px;background:var(--red)}
-.month button[aria-pressed=true]:after{background:white}
+header,main{width:calc(100% - 16px)}
+header{padding:6px 0;gap:5px}
+nav a{padding:5px 0}
+.ask a{padding:7px 2px}
+#calendar{padding:9px 5px;border-radius:14px}
+#calendar>.flex{padding:0 5px;gap:4px}
+#month{font-size:clamp(15px,4.6vw,20px);letter-spacing:-.45px}
+.tools button{padding:4px 8px;min-width:32px}
+.month{margin:0 0 8px;gap:2px}
+.month>span{letter-spacing:0;padding:3px 0 6px}
+.month button{min-height:63px;padding:4px 1px;gap:2px;border-radius:6px;align-items:center;font-size:12px}
+.month .entry{font-size:clamp(10px,2.65vw,12px);line-height:1.15;padding:2px;text-align:left;white-space:normal;overflow-wrap:anywhere;letter-spacing:-.18px}
+.month .entry time{display:block;font-weight:700;letter-spacing:0}
+.month .entry .subject{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:inherit;font:inherit;padding:0}
+.month .entry.project-date{background:#fce9e5;color:#8e241e}
+.month .entry.extra{display:block}
+.month .entry.overflow-count{display:none}
+.portrait-settings{display:flex;justify-content:flex-end;margin:-4px 5px 4px;color:var(--mute);font-size:12px}
+.portrait-settings label{display:flex;align-items:center;gap:4px;padding-block:4px}
+.portrait-settings input{accent-color:var(--red)}
+#days.full .subject{display:block;overflow:visible;-webkit-line-clamp:unset}
+#days #selected{grid-column:1/-1;margin:3px 0 5px;text-align:left;font-size:13px}
+#days #selected span{padding:0;color:var(--ink);font-size:11px}
+#days #selected .row{padding:5px 0;margin-top:4px}
+#days #selected .eventDate{color:#b83027}
+#days #selected .grow{text-align:left}
+#selected{margin-inline:4px}
+@media(max-width:350px){.tools button{padding:3px 5px;min-width:28px}}
 #selected{padding:10px}
 #calendar>.flex:last-child{flex-wrap:wrap;gap:4px}
 #upcoming{padding:10px 14px}
@@ -217,6 +241,7 @@ h1{font-size:26px}
 <div id="status" role="status">Chargement…</div>
 <div id="board" hidden>
 <div class="schedule"><section id="calendar"><div class="flex"><h2 id="month"></h2><div class="tools"><button id="prev" aria-label="Mois précédent">‹</button><button id="today">Aujourd’hui</button><button id="next" aria-label="Mois suivant">›</button></div></div>
+<div class="portrait-settings"><label><input type="checkbox" id="fullTitles"> Titres complets</label></div>
 <div id="days" class="month"></div><div id="selected"></div>
 <div class="flex"><small id="sync"></small><a class="red muted" href="https://calendar.google.com/calendar/" target="_blank" rel="noreferrer">Google Agenda ↗</a></div></section><div class="rail"><section id="upcoming"><div class="flex"><h2>À venir</h2><small>90 jours</small></div><div id="events" class="scroll"></div></section><section id="projects"><div class="flex"><h2>Avancement des projets</h2><a class="muted" href="cockpit/#projets">Gérer ↗</a></div>
 <div id="filters"></div><div class="visual"><div id="focus"><div id="dial"><strong id="pct"></strong></div><div class="grow"><b id="name"></b><small id="step"></small></div></div>
@@ -252,6 +277,28 @@ const label=(name,note)=>'<div class="grow"><b>'+esc(name)+'</b><small>'+esc(not
 const external=' target="_blank" rel="noreferrer"'
 let chosen=new Date(), events=[], projects=[], turns=[], saved, key, archived=false
 let gauge=0, animation, busy=false
+const portrait=matchMedia('(max-width:680px)')
+function placeDetails(){
+ const days=$('days'), details=$('selected')
+ const active=days.querySelector('[aria-pressed="true"]')
+ if(!active||!portrait.matches){
+   days.after(details)
+   return
+ }
+ const remaining=(7-chosen.getDay())%7
+ const cells=days.querySelectorAll('button')
+ cells[Math.min(cells.length,chosen.getDate()+remaining)-1].after(details)
+}
+portrait.addEventListener('change',placeDetails)
+$('fullTitles').onchange=()=>daysMode($('fullTitles').checked)
+function daysMode(full){
+ $('days').classList.toggle('full',full)
+ try{localStorage.setItem('dashboard-full-titles',String(full))}catch{}
+}
+try{
+ $('fullTitles').checked=localStorage.getItem('dashboard-full-titles')!=='false'
+ $('days').classList.toggle('full',$('fullTitles').checked)
+}catch{}
 function calendar(){
  const year=chosen.getFullYear(), month=chosen.getMonth()
  $('month').textContent=chosen.toLocaleDateString('fr-CH',{month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase())
@@ -260,14 +307,22 @@ function calendar(){
  for(let i=1;i<=new Date(year,month+1,0).getDate();i++){
    const d=day(new Date(year,month,i))
    const marks=events.filter(e=>e.start<=d&&e.end>=d)
-   const previews=marks.slice(0,2).map(e=>'<span class="entry">'+esc([e.hour,e.title].filter(Boolean).join(' '))+'</span>').join('')
-   const more=marks.length>2?'<span class="entry">+'+(marks.length-2)+'</span>':''
-   grid+='<button data-day="'+d+'" aria-label="'+d+' · '+marks.length+' événements" aria-pressed="'+(d===day(chosen))+'" class="'+(d===day(Date.now())?'today ':'')+(marks.length?'marked':'')+'" style="'+(i===1?'grid-column:'+(offset+1):'')+'">'+i+previews+more+'</button>'
+   const previews=marks.map((e,index)=>{
+     const classes=['entry']
+     if(index>=2)classes.push('extra')
+     if(e.source==='Fin prévue')classes.push('project-date')
+     const hour=e.hour?'<time>'+esc(e.hour)+'</time> ':''
+     return '<span class="'+classes.join(' ')+'">'+hour+'<span class="subject">'+esc(e.title)+'</span></span>'
+   }).join('')
+   const more=marks.length>2?'<span class="entry overflow-count">+'+(marks.length-2)+'</span>':''
+   grid+='<button data-day="'+d+'" aria-label="'+d+' · '+esc(marks.map(e=>[e.hour,e.title].filter(Boolean).join(' ')).join(', ')||'Aucun événement')+'" aria-pressed="'+(d===day(chosen))+'" class="'+(d===day(Date.now())?'today ':'')+(marks.length?'marked':'')+'" style="'+(i===1?'grid-column:'+(offset+1):'')+'">'+i+previews+more+'</button>'
  }
+ $('days').after($('selected'))
  $('days').innerHTML=grid
  const selected=events.filter(e=>e.start<=day(chosen)&&e.end>=day(chosen))
  const heading=chosen.toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long'})
  $('selected').innerHTML='<b>'+heading+'</b>'+(selected.map(eventRow).join('')||empty('Aucun événement dans la copie de l’agenda pour cette journée.'))
+ placeDetails()
 }
 function eventRow(e){
  const period=e.end!==e.start?short(e.start)+' au '+short(e.end):short(e.start)
