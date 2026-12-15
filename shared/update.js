@@ -1,0 +1,130 @@
+// Bouton crayon « mise à jour » commun à toutes les pages.
+// Appui sur le crayon : les logos Claude et ChatGPT sortent à côté.
+// Appui sur un logo : l'IA s'ouvre avec une demande déjà écrite (lien de la
+// page, fichiers à modifier, dernière modif et quelle IA l'a faite). Damien
+// n'a plus qu'à écrire ce qu'il veut changer.
+// Réglages par app : <script src="../shared/update.js" data-app="Household"
+//   data-files="household/index.html" data-pages='{"Linge":"household/linen.js"}'>
+(function () {
+  const me = document.currentScript;
+  const REPO = 'Dam29001/mes-apps';
+  const APP = me.dataset.app || document.title;
+  const FILES = (me.dataset.files || 'index.html').split(/\s+/).filter(Boolean);
+  let PAGES = {};
+  try { PAGES = JSON.parse(me.dataset.pages || '{}'); } catch (_) {}
+  const AIS = {
+    Claude: {logo: 'data:image/svg+xml;base64,PHN2ZyBoZWlnaHQ9IjFlbSIgc3R5bGU9ImZsZXg6bm9uZTtsaW5lLWhlaWdodDoxIiB2aWV3Qm94PSIwIDAgMjQgMjQiIHdpZHRoPSIxZW0iIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHRpdGxlPkNsYXVkZTwvdGl0bGU+PHBhdGggZD0iTTQuNzA5IDE1Ljk1NWw0LjcyLTIuNjQ3LjA4LS4yMy0uMDgtLjEyOEg5LjJsLS43OS0uMDQ4LTIuNjk4LS4wNzMtMi4zMzktLjA5Ny0yLjI2Ni0uMTIyLS41NzEtLjEyMUwwIDExLjc4NGwuMDU1LS4zNTIuNDgtLjMyMS42ODYuMDYgMS41Mi4xMDMgMi4yNzguMTU4IDEuNjUyLjA5NyAyLjQ0OS4yNTVoLjM4OWwuMDU1LS4xNTctLjEzNC0uMDk4LS4xMDMtLjA5Ny0yLjM1OC0xLjU5Ni0yLjU1Mi0xLjY4OC0xLjMzNi0uOTcyLS43MjQtLjQ5MS0uMzY0LS40NjItLjE1OC0xLjAwOC42NTYtLjcyMi44ODEuMDYuMjI1LjA2MS44OTMuNjg2IDEuOTA4IDEuNDc2IDIuNDkxIDEuODMzLjM2NS4zMDQuMTQ1LS4xMDMuMDE5LS4wNzMtLjE2NC0uMjc0LTEuMzU1LTIuNDQ2LTEuNDQ2LTIuNDktLjY0NC0xLjAzMi0uMTctLjYxOWEyLjk3IDIuOTcgMCAwMS0uMTA0LS43MjlMNi4yODMuMTM0IDYuNjk2IDBsLjk5Ni4xMzQuNDIuMzY0LjYyIDEuNDE0IDEuMDAyIDIuMjI5IDEuNTU1IDMuMDMuNDU2Ljg5OC4yNDMuODMyLjA5MS4yNTVoLjE1OFY5LjAxbC4xMjgtMS43MDYuMjM3LTIuMDk1LjIzLTIuNjk1LjA4LS43Ni4zNzYtLjkxLjc0Ny0uNDkyLjU4NC4yOC40OC42ODUtLjA2Ny40NDQtLjI4NiAxLjg1MS0uNTU5IDIuOTAzLS4zNjQgMS45NDJoLjIxMmwuMjQzLS4yNDIuOTg1LTEuMzA2IDEuNjUyLTIuMDY0LjczLS44Mi44NS0uOTA0LjU0Ny0uNDMxaDEuMDMzbC43NiAxLjEyOS0uMzQgMS4xNjYtMS4wNjQgMS4zNDctLjg4MSAxLjE0Mi0xLjI2NCAxLjctLjc5IDEuMzYuMDczLjExLjE4OC0uMDIgMi44NTYtLjYwNiAxLjU0My0uMjggMS44NDEtLjMxNS44MzMuMzg4LjA5MS4zOTUtLjMyOC44MDctMS45NjkuNDg2LTIuMzA5LjQ2Mi0zLjQzOS44MTMtLjA0Mi4wMy4wNDkuMDYxIDEuNTQ5LjE0Ni42NjIuMDM2aDEuNjIybDMuMDIuMjI1Ljc5LjUyMi40NzQuNjM4LS4wNzkuNDg1LTEuMjE1LjYyLTEuNjQtLjM4OS0zLjgyOS0uOTEtMS4zMTItLjMyOWgtLjE4MnYuMTFsMS4wOTMgMS4wNjggMi4wMDYgMS44MSAyLjUwOSAyLjMzLjEyNy41NzgtLjMyMi40NTUtLjM0LS4wNDktMi4yMDUtMS42NTctLjg1MS0uNzQ3LTEuOTI2LTEuNjJoLS4xMjh2LjE3bC40NDQuNjQ5IDIuMzQ1IDMuNTIxLjEyMiAxLjA4LS4xNy4zNTMtLjYwOC4yMTMtLjY2OC0uMTIyLTEuMzc0LTEuOTI1LTEuNDE1LTIuMTY3LTEuMTQzLTEuOTQzLS4xNC4wOC0uNjc0IDcuMjU0LS4zMTYuMzctLjcyOS4yOC0uNjA3LS40NjEtLjMyMi0uNzQ3LjMyMi0xLjQ3Ni4zODktMS45MjQuMzE1LTEuNTMuMjg2LTEuOS4xNy0uNjMyLS4wMTItLjA0Mi0uMTQuMDE4LTEuNDM0IDEuOTY3LTIuMTggMi45NDUtMS43MjYgMS44NDUtLjQxNC4xNjQtLjcxNy0uMzcuMDY3LS42NjIuNDAxLS41ODkgMi4zODgtMy4wMzYgMS40NC0xLjg4Mi45My0xLjA4Ni0uMDA2LS4xNThoLS4wNTVMNC4xMzIgMTguNTZsLTEuMTMuMTQ2LS40ODctLjQ1Ni4wNjEtLjc0Ni4yMzEtLjI0MyAxLjkwOC0xLjMxMi0uMDA2LjAwNnoiIGZpbGw9IiNEOTc3NTciIGZpbGwtcnVsZT0ibm9uemVybyI+PC9wYXRoPjwvc3ZnPg==', open: q => 'https://claude.ai/new?q=' + q},
+    ChatGPT: {logo: 'data:image/svg+xml;base64,PHN2ZyBmaWxsPSJjdXJyZW50Q29sb3IiIGZpbGwtcnVsZT0iZXZlbm9kZCIgaGVpZ2h0PSIxZW0iIHN0eWxlPSJmbGV4Om5vbmU7bGluZS1oZWlnaHQ6MSIgdmlld0JveD0iMCAwIDI0IDI0IiB3aWR0aD0iMWVtIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjx0aXRsZT5PcGVuQUk8L3RpdGxlPjxwYXRoIGQ9Ik05LjIwNSA4LjY1OHYtMi4yNmMwLS4xOS4wNzItLjMzMy4yMzgtLjQyOGw0LjU0My0yLjYxNmMuNjE5LS4zNTcgMS4zNTYtLjUyMyAyLjExNy0uNTIzIDIuODU0IDAgNC42NjIgMi4yMTIgNC42NjIgNC41NjYgMCAuMTY3IDAgLjM1Ny0uMDI0LjU0N2wtNC43MS0yLjc1OWEuNzk3Ljc5NyAwIDAwLS44NTYgMGwtNS45NyAzLjQ3M3ptMTAuNjA5IDguOFYxMi4wNmMwLS4zMzMtLjE0My0uNTctLjQyOS0uNzM3bC01Ljk3LTMuNDczIDEuOTUtMS4xMThhLjQzMy40MzMgMCAwMS40NzYgMGw0LjU0MyAyLjYxN2MxLjMwOS43NiAyLjE4OSAyLjM3OCAyLjE4OSAzLjk0OCAwIDEuODA4LTEuMDcgMy40NzMtMi43NiA0LjE2M3pNNy44MDIgMTIuNzAzbC0xLjk1LTEuMTQyYy0uMTY3LS4wOTUtLjIzOS0uMjM4LS4yMzktLjQyOFY1Ljg5OWMwLTIuNTQ1IDEuOTUtNC40NzIgNC41OTEtNC40NzIgMSAwIDEuOTI3LjMzMyAyLjcxMi45MjhMOC4yMyA1LjA2N2MtLjI4NS4xNjYtLjQyOC40MDQtLjQyOC43Mzd2Ni44OTh6TTEyIDE1LjEyOGwtMi43OTUtMS41N3YtMy4zM0wxMiA4LjY1OGwyLjc5NSAxLjU3djMuMzNMMTIgMTUuMTI4em0xLjc5NiA3LjIzYy0xIDAtMS45MjctLjMzMi0yLjcxMi0uOTI3bDQuNjg2LTIuNzEyYy4yODUtLjE2Ni40MjgtLjQwNC40MjgtLjczN3YtNi44OThsMS45NzQgMS4xNDJjLjE2Ny4wOTUuMjM4LjIzOC4yMzguNDI4djUuMjMzYzAgMi41NDUtMS45NzQgNC40NzItNC42MTQgNC40NzJ6bS01LjYzNy01LjMwM2wtNC41NDQtMi42MTdjLTEuMzA4LS43NjEtMi4xODgtMi4zNzgtMi4xODgtMy45NDhBNC40ODIgNC40ODIgMCAwMTQuMjEgNi4zMjd2NS40MjNjMCAuMzMzLjE0My41NzEuNDI4LjczOGw1Ljk0NyAzLjQ0OS0xLjk1IDEuMTE4YS40MzIuNDMyIDAgMDEtLjQ3NiAwem0tLjI2MiAzLjljLTIuNjg4IDAtNC42NjItMi4wMjEtNC42NjItNC41MTkgMC0uMTkuMDI0LS4zOC4wNDctLjU3bDQuNjg2IDIuNzFjLjI4Ni4xNjcuNTcxLjE2Ny44NTYgMGw1Ljk3LTMuNDQ4djIuMjZjMCAuMTktLjA3LjMzMy0uMjM3LjQyOGwtNC41NDMgMi42MTZjLS42MTkuMzU3LTEuMzU2LjUyMy0yLjExNy41MjN6bTUuODk5IDIuODNhNS45NDcgNS45NDcgMCAwMDUuODI3LTQuNzU2QzIyLjI4NyAxOC4zMzkgMjQgMTUuODQgMjQgMTMuMjk2YzAtMS42NjUtLjcxMy0zLjI4Mi0xLjk5OC00LjQ0OC4xMTktLjUuMTktLjk5OS4xOS0xLjQ5OCAwLTMuNDAxLTIuNzU5LTUuOTQ3LTUuOTQ2LTUuOTQ3LS42NDIgMC0xLjI2LjA5NS0xLjg4LjMxQTUuOTYyIDUuOTYyIDAgMDAxMC4yMDUgMGE1Ljk0NyA1Ljk0NyAwIDAwLTUuODI3IDQuNzU3QzEuNzEzIDUuNDQ3IDAgNy45NDUgMCAxMC40OWMwIDEuNjY2LjcxMyAzLjI4MyAxLjk5OCA0LjQ0OC0uMTE5LjUtLjE5IDEtLjE5IDEuNDk5IDAgMy40MDEgMi43NTkgNS45NDYgNS45NDYgNS45NDYuNjQyIDAgMS4yNi0uMDk1IDEuODgtLjMwOWE1Ljk2IDUuOTYgMCAwMDQuMTYyIDEuNzEzeiI+PC9wYXRoPjwvc3ZnPg==', open: q => 'https://chatgpt.com/?q=' + q}
+  };
+  const PEN = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/><path d="M18.4 2.6a2 2 0 0 1 2.9 2.9L12 14.8l-3.6.8.8-3.6z"/></svg>';
+
+  const style = document.createElement('style');
+  style.textContent = `
+.upd{position:fixed;z-index:60;bottom:calc(var(--upd-b,0px) + env(safe-area-inset-bottom) + 12px);left:max(12px,calc(50% - 288px));display:flex;align-items:center;gap:8px}
+.upd button{display:grid;place-items:center;padding:0;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.upd .pen{width:44px;height:44px;border-radius:12px;background:#1f4d34;box-shadow:0 2px 8px #0000004d;transition:transform .2s}
+.upd .pen svg{width:24px;height:24px}
+.upd .pen:active{transform:scale(.92)}
+.upd .ai{width:38px;height:38px;border-radius:50%;background:#fff;box-shadow:0 2px 8px #00000033;opacity:0;transform:translateX(-14px) scale(.6);pointer-events:none;transition:opacity .18s,transform .22s cubic-bezier(.3,1.4,.5,1)}
+.upd .ai:nth-of-type(3){transition-delay:.04s}
+.upd .ai img{width:20px;height:20px}
+.upd.on .ai{opacity:1;transform:none;pointer-events:auto}
+.upd-t{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 100px);z-index:70;transform:translateX(-50%);padding:10px 16px;border-radius:12px;background:#1d1d1a;color:#fff;font:14px system-ui,sans-serif;max-width:90vw}
+@media(prefers-reduced-motion:reduce){.upd .ai{transition:none}}`;
+  document.head.append(style);
+
+  // Page affichée : bouton actif de la barre du bas, onglet sélectionné, sinon l'app.
+  function page() {
+    const el = document.querySelector('.nav [aria-current=true], .nav [aria-current=page], [role=tab][aria-selected=true]');
+    return el ? el.textContent.replace(/\s+/g, ' ').trim() : '';
+  }
+  function files(p) {
+    const extra = [].concat(PAGES[p] || []);
+    return extra.concat(FILES.filter(f => !extra.includes(f)));
+  }
+  const label = p => p && p !== APP ? APP + ' › ' + p : APP;
+  const day = d => new Date(d).toLocaleDateString('fr-CH', {day: '2-digit', month: '2-digit', year: 'numeric'});
+
+  // Quelle IA a fait un commit : ligne « IA: X », sinon auteur / co-auteur.
+  function whoDid(c) {
+    const msg = c.commit.message;
+    const tag = msg.match(/^IA:\s*(.+)$/im);
+    if (tag) return tag[1].trim();
+    const hit = (c.commit.author.name + ' ' + msg).match(/Claude|Codex|ChatGPT|Gemini/i);
+    if (!hit) return 'Damien';
+    const n = hit[0].toLowerCase();
+    return n === 'codex' || n === 'chatgpt' ? 'ChatGPT' : n === 'gemini' ? 'Gemini' : 'Claude';
+  }
+
+  // Dernière modif de chaque fichier, chargée d'avance (l'ouverture de l'IA
+  // doit suivre l'appui tout de suite, sinon le navigateur la bloque).
+  const last = {};
+  function preload(file) {
+    if (file in last) return;
+    last[file] = null;
+    const key = 'upd:' + file;
+    try {
+      const hit = JSON.parse(sessionStorage.getItem(key) || 'null');
+      if (hit && Date.now() - hit.at < 5 * 60e3) { last[file] = hit.c; return; }
+    } catch (_) {}
+    fetch('https://api.github.com/repos/' + REPO + '/commits?per_page=1&path=' + encodeURIComponent(file),
+      {credentials: 'omit', signal: AbortSignal.timeout(8000)})
+      .then(r => r.ok ? r.json() : [])
+      .then(list => {
+        const c = list[0] && {ia: whoDid(list[0]), at: list[0].commit.author.date, title: list[0].commit.message.split('\n')[0]};
+        last[file] = c || null;
+        try { sessionStorage.setItem(key, JSON.stringify({at: Date.now(), c: last[file]})); } catch (_) {}
+      }).catch(() => {});
+  }
+
+  function prompt(ai, p) {
+    const fl = files(p), prev = last[fl[0]];
+    return [
+      'Mise à jour · ' + label(p),
+      'Page : ' + location.href,
+      'Dépôt GitHub : ' + REPO + ' (branche main). Repars de la dernière version sur GitHub, pas d’une ancienne conversation.',
+      'Fichiers de cette page : ' + fl.join(', ') + '. Ne modifie que cette page.',
+      'Lis d’abord AGENTS.md et les derniers commits de ces fichiers (la ligne « IA: » dit quelle IA a fait quoi).',
+      prev ? 'Dernière modif : ' + prev.ia + ' · ' + day(prev.at) + ' · « ' + prev.title + ' »' : '',
+      'Montre-moi un aperçu avant de publier, puis fais un commit « ' + (p || APP) + ' : <résumé> » qui se termine par « IA: ' + ai + ' » et « Page: ' + label(p) + ' ».',
+      '',
+      'Ce que je veux changer : '
+    ].filter((l, i, a) => l || i === a.length - 2).join('\n');
+  }
+
+  function toast(msg) {
+    const t = document.createElement('div');
+    t.className = 'upd-t'; t.setAttribute('role', 'status'); t.textContent = msg;
+    document.body.append(t); setTimeout(() => t.remove(), 3000);
+  }
+
+  const bar = document.createElement('div');
+  bar.className = 'upd';
+  bar.innerHTML = '<button class="pen" type="button" aria-expanded="false" aria-label="Mettre à jour cette page avec une IA">' + PEN + '</button>' +
+    Object.keys(AIS).map(a => '<button class="ai" type="button" data-ai="' + a + '" aria-label="Modifier cette page avec ' + a + '" tabindex="-1"><img alt="" src="' + AIS[a].logo + '"></button>').join('');
+  const pen = bar.querySelector('.pen');
+  const toggle = on => {
+    bar.classList.toggle('on', on);
+    pen.setAttribute('aria-expanded', on);
+    bar.querySelectorAll('.ai').forEach(b => b.tabIndex = on ? 0 : -1);
+    if (on) preload(files(page())[0]);
+  };
+  pen.onclick = () => toggle(!bar.classList.contains('on'));
+  bar.querySelectorAll('.ai').forEach(b => b.onclick = () => {
+    const ai = b.dataset.ai;
+    window.open(AIS[ai].open(encodeURIComponent(prompt(ai, page()))), '_blank', 'noopener');
+    toggle(false);
+    toast('Ouverture de ' + ai + ' · écris ce que tu veux changer');
+  });
+  document.addEventListener('pointerdown', e => { if (!bar.contains(e.target)) toggle(false); }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') toggle(false); });
+
+  const start = () => {
+    document.body.append(bar);
+    // Juste au-dessus de la barre du bas, à gauche (le bouton + des apps est à droite).
+    const place = () => { const n = document.querySelector('nav.nav'); bar.style.setProperty('--upd-b', n ? n.getBoundingClientRect().height + 'px' : '0px'); };
+    place(); addEventListener('resize', place); setTimeout(place, 1500);
+    preload(files(page())[0]);
+  };
+  document.body ? start() : addEventListener('DOMContentLoaded', start);
+})();

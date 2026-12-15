@@ -12,3 +12,18 @@ Lis d'abord les données, pas le code.
 4. **En fin de session** : mets à jour la ligne du projet (`pct`, `statut`, `prochaine_etape`, `en_attente`, `maj = now()`).
 
 Pages : `cockpit/` lit tout ça en direct (onglets Cockpit et Projets).
+
+## Bouton « Update » (toutes les pages)
+
+Chaque page a un bouton crayon vert (en bas à gauche) qui ouvre Claude ou ChatGPT, dans `shared/update.js`.
+La demande qui t'arrive commence par `Mise à jour · <App> › <Page>`, donne le lien de la page et liste ses fichiers.
+
+- Repars toujours de la dernière version sur GitHub (`main`), jamais d'une ancienne conversation.
+- Avant de coder, lis les derniers commits des fichiers de la page : la ligne `IA:` dit quelle IA a fait chaque changement (une autre IA a pu passer après toi).
+- Ne modifie que la page demandée. Montre un aperçu à Damien avant de publier.
+- Termine chaque commit par ces deux lignes (obligatoire, c'est ce que lit le bouton) :
+  ```
+  IA: Claude        (ou ChatGPT)
+  Page: Household › Linge
+  ```
+- Une nouvelle page ou un nouveau fichier : ajoute-le dans `data-files` / `data-pages` de la balise `update.js` de l'app.

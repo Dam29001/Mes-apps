@@ -723,7 +723,7 @@ function showActivity(commits){
  const entries=turns.map(t=>({at:t.at,agent:'Gemini · Household',title:t.q,body:t.answer}))
  for(const row of logEntries)entries.push({at:Date.parse(row.quand),agent:row.agent,title:row.titre,body:row.detail})
  for(const {commit} of commits){
-  const agent=(commit.author?.name+' '+commit.message.split('\n').filter(l=>/^co-authored-by:/i.test(l)).join(' ')).match(/Claude|Codex|ChatGPT|Gemini/i)
+  const agent=(commit.message.match(/^IA:\s*(Claude|ChatGPT|Gemini)/im)?.slice(1)||(commit.author?.name+' '+commit.message.split('\n').filter(l=>/^co-authored-by:/i.test(l)).join(' ')).match(/Claude|Codex|ChatGPT|Gemini/i))
   if(agent)entries.push({at:Date.parse(commit.author.date),agent:agent[0]+' · GitHub',title:commit.message.split('\n')[0],body:commit.message})
  }
  lastActivity=entries.slice().sort((a,b)=>b.at-a.at)
@@ -1108,4 +1108,5 @@ $('refresh').onclick=load
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('modal').open&&!assist.open)load()})
 load()
 </script>
+<script src="shared/update.js?v=upd2" data-app="Dashboard" data-files="index.html"></script>
 </html>
