@@ -170,6 +170,7 @@
       kpi("Projets actifs", PROJ.filter(function(p){ return p.pct < 100; }).length) + '</div>';
 
     h += '<div class="grid">';
+    h += card("Ce que les IA ont fait", '<div id="activity-log" aria-live="polite">Chargement…</div>');
     h += card("Sources", src.map(function(s){ var ok = s[1] && s[2]; return '<div class="row"><span class="dot" style="background:' + (ok ? "var(--g2)" : "var(--o)") + '"></span><div class="t">' + esc(s[0]) + '<small>' + (s[1] ? "mis à jour " + ago(s[1]) : "aucune donnée") + (s[0].indexOf("Agenda") === 0 && !s[2] ? " · synchro à réparer" : "") + '</small></div></div>'; }).join(""));
     h += card("Voiture · " + esc(veh.nom || "Fiat Tipo"),
       line("Compteur", lf.odo ? lf.odo.toLocaleString("fr-CH") + " km" : "—") +
@@ -185,6 +186,21 @@
     h += '</div>';
     $("v-cockpit").innerHTML = h;
     var go = $("nx-go"); if (go) go.onclick = function(){ tab("projets"); edit(go.dataset.id); };
+  }
+  async function loadActivity(){
+    const target = $("activity-log");
+    if (!target) return;
+    try {
+      const client = await maClient();
+      const {data, error} = await client.from("activite").select("agent,titre,detail,quand")
+        .order("quand", {ascending:false}).limit(25);
+      if (error) throw error;
+      target.innerHTML = data.map(row => '<details class="meta" style="padding:8px 0"><summary style="cursor:pointer"><b>' +
+        esc(row.titre) + '</b> · ' + esc(row.agent) + ' · ' + esc(fd(row.quand)) +
+        '</summary><p>' + esc(row.detail) + '</p></details>').join("") || "Aucune activité enregistrée.";
+    } catch {
+      target.textContent = "Journal indisponible.";
+    }
   }
   function kpi(k, v){ return '<div class="card"><div class="k">' + esc(k) + '</div><div class="v">' + esc(v) + '</div></div>'; }
   function card(t, body){ return '<div class="card"><h2>' + t + '</h2>' + body + '</div>'; }
@@ -242,7 +258,7 @@
   }
 
   async function all(){
-    try { await loadProjets(); await loadCockpit(); $("upd").textContent = "Actualisé à " + new Date().toLocaleTimeString("fr-CH", { hour:"2-digit", minute:"2-digit" }); }
+    try { await loadProjets(); await loadCockpit(); loadActivity(); $("upd").textContent = "Actualisé à " + new Date().toLocaleTimeString("fr-CH", { hour:"2-digit", minute:"2-digit" }); }
     catch(e){ console.error(e); $("v-cockpit").innerHTML = '<p class="msg">Lecture impossible : ' + esc(e.message || e) + '</p>'; }
   }
   all();
