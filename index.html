@@ -373,7 +373,7 @@ html:has(#reader[open]){overflow:hidden}
 #askToast[hidden]{display:none}
 </style>
 <div class="top"><header><a class="brand" href="./"><b>D</b> Dashboard</a>
-<nav><a href="./">Accueil</a><a href="household/">Household</a><a href="carnet/">Carnet voiture</a><a href="olympe/">Olympe</a><a href="core-memory-meals/">Recettes</a><a href="cockpit/#projets">Projets</a></nav>
+<nav><a href="#learning" id="learnOpen" aria-haspopup="dialog">AI Learning</a><a href="household/">Household</a><a href="carnet/">Carnet voiture</a><a href="olympe/">Olympe</a><a href="core-memory-meals/">Recettes</a><a href="cockpit/#projets">Projets</a></nav>
 <button id="enlarge" class="light" aria-controls="board" aria-pressed="false">Agrandir</button><button id="refresh" class="light">Actualiser</button></header></div>
 <main>
 <div class="flex intro"><div><div id="date"></div><h1 id="hello">Bonjour</h1><div id="overview" hidden></div></div>
@@ -1108,5 +1108,6 @@ $('refresh').onclick=load
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('modal').open&&!assist.open)load()})
 load()
 </script>
-<script src="shared/update.js?v=upd2" data-app="Dashboard" data-files="index.html"></script>
+<script src="ai-learning.js"></script>
+<script src="shared/update.js?v=upd2" data-app="Dashboard" data-files="index.html ai-learning.js"></script>
 </html>
