@@ -220,9 +220,9 @@ const priorities=[
 const personal=['Configurer le secret Gemini dans Supabase','Tester le Cockpit sur le Pixel','Entrer les dates des draps D+J et M']
 let allProjects=[], category=0
 function checklist(){
- const done=saved.completed||{}
+ const done={...saved.completed,ia0:true}
  const line=(title,id,number='',status='')=>'<label class="row">'+(number?'<span class="num">'+String(number).padStart(2,'0')+'</span>':'')+
- '<input class="check" type="checkbox" data-item="'+id+'" '+(done[id]?'checked':'')+'><span class="grow">'+esc(title)+'</span>'+
+ '<input class="check" type="checkbox" data-item="'+id+'" '+(id==='ia0'?'disabled ':'')+(done[id]?'checked':'')+'><span class="grow">'+esc(title)+'</span>'+
  (status&&!done[id]?'<span class="tag hold">'+status+'</span>':'')+'</label>'
  $('mine').innerHTML=personal.map((title,i)=>line(title,'user'+i)).join('')
  $('queue').innerHTML=priorities.map((title,i)=>(i===0?'<h3>Supabase</h3>':i===5?'<h3>Applications et suivi</h3>':'')+line(title,'ia'+i,i+1,i===9?'En pause':i===4&&!done.user0?'Clé requise':'')).join('')
