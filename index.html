@@ -227,6 +227,9 @@ nav a{padding:5px 0}
 .intro{margin:12px 0;gap:8px}
 h1{font-size:26px}
 }
+@media(pointer:coarse) and (min-width:1001px){
+ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+}
 </style>
 <div class="top"><header><a class="brand" href="./"><b>D</b> Dashboard</a>
 <nav><a href="./">Accueil</a><a href="household/">Household</a><a href="carnet/">Carnet voiture</a><a href="olympe/">Olympe</a><a href="core-memory-meals/">Recettes</a><a href="cockpit/#projets">Projets</a></nav>
@@ -556,6 +559,10 @@ async function load(){
   if(docs.error||all.error)throw docs.error||all.error
   logEntries=log
   populate(docs.data,all.data)
+  if($('board').hidden && matchMedia('(max-width: 920px) and (pointer: coarse)').matches){
+    // Keep the tablet grid at its native proportions. The browser handles pinch zoom.
+    document.querySelector('meta[name="viewport"]').content='width=1260'
+  }
   $('board').hidden=false
   $('status').textContent=''
   $('stamp').textContent='Actualisé à '+time(Date.now())
