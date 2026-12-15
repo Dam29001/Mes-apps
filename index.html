@@ -295,6 +295,39 @@ h1{font-size:26px}
 @media(prefers-reduced-motion:no-preference){
  ::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}
 }
+#board section,#reader section{touch-action:manipulation}
+html:has(#reader[open]){overflow:hidden}
+#reader{margin:0;padding:0;border:none;border-radius:0;background:#f7f8f5;color:var(--ink);width:100%;max-width:none;max-height:none;height:100dvh;overflow:hidden}
+#reader[open]{display:flex;flex-direction:column}
+.reader-bar{display:flex;align-items:center;justify-content:space-between;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;gap:8px}
+.reader-bar button{min-height:42px;min-width:42px;border:1px solid var(--line);background:white;border-radius:22px;font-weight:600}
+.reader-bar button:disabled{opacity:.35}
+#exitReader{padding:0 15px;color:#fff;background:var(--ink);font-size:13px}
+#position{flex:1;text-align:center;font-size:13px;font-weight:600}
+#pages{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;flex:1;min-height:0}
+.reader-page{flex:0 0 100%;min-width:0;overflow-y:auto;overscroll-behavior-y:contain;scroll-snap-align:start;scroll-snap-stop:always;padding:0 6px calc(16px + env(safe-area-inset-bottom))}
+#reader section{max-width:930px;margin:0 auto;min-height:calc(100% - 2px);animation:none}
+#reader section .scroll{max-height:none;overflow:visible}
+#reader #projects{padding:15px}
+#reader #projects h2{font-size:19px}
+#reader #filters{margin:14px 0;justify-content:space-between}
+#reader #filters button{flex:1;padding:10px 4px;font-size:12px}
+#reader #focus{flex-direction:column;text-align:center;gap:9px;padding:16px}
+#reader #dial{zoom:1}
+#reader #name{font-size:18px}
+#reader #step{font-size:13px}
+#reader #list{max-height:none;overflow:visible;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:15px}
+#reader #list .project{display:grid;grid-template-rows:auto auto auto;gap:7px;justify-items:center;padding:12px 2px;min-width:0;font-size:12px;background:#f7f8f5}
+#reader #list .project[aria-pressed=true]{background:#ffedea;color:#a4261d}
+#reader #list strong{font-size:16px}
+#reader .column{width:74%;height:7px;display:block;background:#e4e5e1}
+#reader .column i{display:block;height:100%!important;width:var(--pct);background:#8a918b;animation:none}
+#reader #list [aria-pressed=true] .column i{background:var(--red)}
+#reader #calendar .month{flex:none}
+#reader #calendar .month button{min-height:64px}
+#reader #calendar .entry{font-size:clamp(10px,2.6vw,12px)}
+#reader #calendar #selected{text-align:left}
+@media(min-width:690px){#reader #calendar .month button{min-height:90px}}
 </style>
 <div class="top"><header><a class="brand" href="./"><b>D</b> Dashboard</a>
 <nav><a href="./">Accueil</a><a href="household/">Household</a><a href="carnet/">Carnet voiture</a><a href="olympe/">Olympe</a><a href="core-memory-meals/">Recettes</a><a href="cockpit/#projets">Projets</a></nav>
@@ -326,6 +359,15 @@ h1{font-size:26px}
 <footer><span id="stamp"></span><button onclick="maSignOut()">Se déconnecter</button></footer>
 </div>
 </main>
+<dialog id="reader" aria-label="Vue agrandie">
+  <div class="reader-bar">
+    <button id="exitReader" autofocus>Vue d’ensemble</button>
+    <button id="previousCard" aria-label="Carte précédente">←</button>
+    <span id="position" aria-live="polite"></span>
+    <button id="nextCard" aria-label="Carte suivante">→</button>
+  </div>
+  <div id="pages"></div>
+</dialog>
 <dialog id="modal"><form id="saveForm"><h2>Reprendre une conversation</h2>
 <label>Titre<input name="title" maxlength="110" required></label>
 <label>Lien privé Claude, ChatGPT ou Gemini<input name="url" type="url" required placeholder="https://chatgpt.com/c/…"></label>
@@ -488,7 +530,7 @@ function showProjects(){
  const shortNames={'Household · Linge':'Linge','Mes-apps · Supabase':'Supabase','Second cerveau Obsidian':'Obsidian','Core Memory Meals':'Recettes','Household · appli':'Household','Widget Android':'Widget','Nos courses · Lidl':'Lidl','Carnet voiture':'Voiture'}
  $('list').innerHTML=projects.map((p,i)=>{
    const pct=Math.min(100,Math.max(0,Number(p.pct)||0))
-   return '<button class="project" data-index="'+i+'" title="'+esc(p.nom)+'"><strong>'+pct+' %</strong><span class="column"><i style="height:'+pct+'%;animation-delay:'+i*45+'ms"></i></span><span>'+esc(shortNames[p.nom]||p.nom)+'</span></button>'
+   return '<button class="project" data-index="'+i+'" title="'+esc(p.nom)+'"><strong>'+pct+' %</strong><span class="column"><i style="--pct:'+pct+'%;height:var(--pct);animation-delay:'+i*45+'ms"></i></span><span>'+esc(shortNames[p.nom]||p.nom)+'</span></button>'
  }).join('')||empty('Aucun projet')
  if(projects.length)focusProject(Math.max(0,projects.findIndex(p=>p.nom===previous)))
 }
@@ -620,6 +662,7 @@ async function load(){
    window.watchingSession=true
    client.auth.onAuthStateChange?.((event,session)=>{
     if(event==='SIGNED_OUT'||(session&&key&&key!=='accueil-a:'+session.user.id)){
+     if(reader.open)reader.close()
      $('board').hidden=true
      location.reload()
     }
@@ -653,6 +696,95 @@ async function load(){
   $('status').textContent='Actualisation impossible. Vérifie ta connexion et réessaie.'
  }finally{busy=false;$('refresh').disabled=false}
 }
+// The preceding page is revealed by moving the finger to the right.
+const pageIds=['journal','mission','tasks','projects','calendar','upcoming','personal','automation','threads']
+const reader=$('reader')
+const pages=$('pages')
+const cards=pageIds.map(id=>({
+  element:$(id),
+  marker:document.createComment(id),
+  page:document.createElement('div')
+}))
+for(const card of cards){
+  card.page.className='reader-page'
+  pages.append(card.page)
+}
+let activeIndex=-1
+let returnY=0
+let lastTap=null
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
+function updatePage(index){
+  if(index===activeIndex)return
+  activeIndex=index
+  $('position').textContent=(index+1)+' / '+cards.length
+  $('previousCard').disabled=index===0
+  $('nextCard').disabled=index===cards.length-1
+  cards.forEach((c,i)=>c.page.inert=i!==index)
+}
+function goTo(index){
+  if(index<0||index>=cards.length)return
+  pages.scrollTo({left:index*pages.clientWidth,behavior:reduceMotion.matches?'instant':'smooth'})
+}
+function openCard(section){
+  const index=pageIds.indexOf(section.id)
+  if(index<0||reader.open)return
+  returnY=window.scrollY
+  const origin=section.getBoundingClientRect()
+  for(const card of cards){
+    card.element.replaceWith(card.marker)
+    card.page.append(card.element)
+  }
+  reader.showModal()
+  updatePage(index)
+  pages.scrollLeft=index*pages.clientWidth
+  for(const card of cards)card.page.scrollTop=0
+  if(!reduceMotion.matches){
+    const rect=section.getBoundingClientRect()
+    const scale=Math.min(1,origin.width/rect.width)
+    section.animate([
+      {transformOrigin:'0 0',transform:'translate('+(origin.left-rect.left)+'px,'+(origin.top-rect.top)+'px) scale('+scale+')',opacity:.65},
+      {transformOrigin:'0 0',transform:'none',opacity:1}
+    ],{duration:270,easing:'cubic-bezier(.18,.85,.3,1)'})
+  }
+}
+reader.addEventListener('close',()=>{
+  lastTap=null
+  const current=cards[activeIndex]
+  for(const card of cards)card.marker.replaceWith(card.element)
+  activeIndex=-1
+  window.scrollTo({top:returnY,behavior:'instant'})
+  if(current&&!reduceMotion.matches)current.element.animate([{opacity:.5},{opacity:1}],{duration:190})
+})
+pages.addEventListener('scroll',()=>{
+  if(reader.open&&pages.clientWidth)updatePage(Math.max(0,Math.min(cards.length-1,Math.round(pages.scrollLeft/pages.clientWidth))))
+},{passive:true})
+$('previousCard').onclick=()=>goTo(activeIndex-1)
+$('nextCard').onclick=()=>goTo(activeIndex+1)
+$('exitReader').onclick=()=>reader.close()
+reader.addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft')goTo(activeIndex-1)
+  if(e.key==='ArrowRight')goTo(activeIndex+1)
+})
+// Native clicks exclude swipe and pinch gestures. Keep links and form controls independent.
+document.addEventListener('click',e=>{
+  const target=e.target
+  const section=target.closest('#board section,#reader section')
+  const control=target.closest('a,button,input,label,summary,select,textarea')
+  if(!section||!e.detail||(control&&!control.matches('[data-day],.project'))){
+    lastTap=null
+    return
+  }
+  const now=performance.now()
+  if(lastTap&&lastTap.section===section&&now-lastTap.at<355&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<32){
+    lastTap=null
+    e.preventDefault()
+    e.stopPropagation()
+    if(reader.open)reader.close()
+    else openCard(section)
+  }else{
+    lastTap={section,at:now,x:e.clientX,y:e.clientY}
+  }
+},true)
 $('refresh').onclick=load
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('modal').open)load()})
 load()
