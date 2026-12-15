@@ -1110,9 +1110,23 @@ $('past').onclick=()=>{if($('alog')&&canSwitch())archive($('archive').hidden)};
 $('fresh').onclick=()=>{if($('alog'))newThread()};
 function watchHistory(){
   if(!db||!SAMPLE)return;
+  let requestedThread=new URLSearchParams(location.hash.slice(1)).get('thread');
   $('chatInfo').textContent='Historique partagé dans Household';
   db.collection('geminiTurns').onSnapshot(snap=>{
     turns=snap.docs.filter(d=>d.exists).map(d=>({...d.data(),id:d.id})).sort((a,b)=>a.at-b.at);
+    if(requestedThread){
+      const id=requestedThread;
+      requestedThread=null;
+      history.replaceState(null,'',location.pathname+location.search);
+      if(!CHAT.length && canSwitch()){
+        $('askOpen').click();
+        if(turns.some(t=>t.thread===id))newThread(id);
+        else {
+          archive(true);
+          $('chatInfo').textContent='Fil introuvable dans cet historique.';
+        }
+      }
+    }
     if(!$('archive').hidden)showThreads();
   },()=>{$('chatInfo').textContent='Historique indisponible.'});
 }

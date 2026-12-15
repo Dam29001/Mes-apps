@@ -1,14 +1,13 @@
 <!DOCTYPE html>
-<html lang="fr" data-app="cockpit" data-theme-default="kaizen">
+<html lang="fr" data-app="cockpit">
 <head>
-<script src="../shared/theme.js?v=1"></script>
+<script>if(location.hash !== '#projets') location.replace('../'+location.search)</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#070708">
+<meta name="theme-color" content="#f5efe4">
 <title>Dashboard · Mes apps</title>
 <style>
-  :root{--bg:#070708;--card:#121214;--card2:#18181b;--line:#232327;--soft:#1f1f23;--ink:#f4f4f5;--mute:#8a8a93;--g:#f4f4f5;--g2:#9fe0c0;--g3:#2a2a2f;--o:#ff8a5c;--y:#e6c27a;
-    --grad:linear-gradient(90deg,#6aa8ff,#b48cff 30%,#ff7ac6 60%,#ffb26b 85%,#ff8a5c)}
+  :root{--bg:#f5efe4;--card:#fffaf1;--card2:#fffaf1;--line:#dddcd1;--soft:#f2eddf;--ink:#183f31;--mute:#5e675e;--g:#276446;--g2:#528660;--g3:#e3ebdf;--o:#995424;--y:#bc9249;--grad:linear-gradient(90deg,#276446,#669665)}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
   main{max-width:1100px;margin:0 auto;padding:18px 14px 90px}
@@ -16,7 +15,7 @@
   .sub{color:var(--mute);font-size:12px;margin:3px 0 14px}
   .tabs{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}
   .tabs button,.chip{min-height:40px;padding:0 16px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 13px Inter,system-ui,sans-serif;cursor:pointer}
-  .tabs button[aria-selected=true],.chip.on{background:#f4f4f5;border-color:#f4f4f5;color:#0a0a0b}
+  .tabs button[aria-selected=true],.chip.on{background:#183f31;border-color:#183f31;color:#fffaf1}
   .grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));align-items:start}
   .kpis{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-bottom:10px}
   .card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;padding:14px}
@@ -34,7 +33,7 @@
   .wait{margin-top:8px;font-size:12px;color:var(--o);font-weight:600}
   .gantt .l{display:flex;align-items:center;gap:8px;padding:5px 0}.gantt .n{width:120px;font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .gantt .tr{flex:1;position:relative;height:6px;background:var(--g3);border-radius:3px}
-  .gantt .sp{position:absolute;top:0;bottom:0;background:#34343a;border-radius:3px;overflow:hidden}.gantt .sp i{display:block;height:100%;background:var(--grad)!important}
+  .gantt .sp{position:absolute;top:0;bottom:0;background:#dce5d7;border-radius:3px;overflow:hidden}.gantt .sp i{display:block;height:100%;background:var(--grad)!important}
   .gantt .now{position:absolute;top:-4px;bottom:-4px;width:2px;background:#fff}
   .msg{color:var(--mute);padding:20px 0}
   .hero{position:relative;overflow:hidden;border-radius:18px;border:1px solid var(--line);min-height:210px;padding:16px;margin-bottom:10px;display:flex;flex-direction:column;justify-content:space-between;background:#0d0d10}
@@ -43,23 +42,23 @@
     filter:blur(28px) saturate(1.2);opacity:.85;transform:rotate(-18deg)}
   .hero::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.07) 0 2px,transparent 2px 22px),linear-gradient(90deg,rgba(7,7,8,.85),rgba(7,7,8,.2) 55%,rgba(7,7,8,.6))}
   .hero>*{position:relative;z-index:1}
-  .hero .lab{font-size:11px;color:#d4d4d8}
+  .hero .lab{font-size:11px;color:#276446}
   .hero .big{font-size:72px;font-weight:600;letter-spacing:-.05em;line-height:1}.hero .big span{color:rgba(255,255,255,.45)}
   .hero .segs{display:flex;gap:4px;max-width:260px}.hero .segs i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.18)}
   .hero .nx{position:absolute;right:14px;bottom:14px;width:min(230px,55%);background:rgba(18,18,20,.78);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px}
-  .hero .nx small{display:block;font-size:10px;color:#a1a1aa}.hero .nx b{display:block;font-size:13px;margin:2px 0}.hero .nx p{margin:0 0 10px;font-size:11px;color:#d4d4d8}
-  .pill{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:36px;padding:0 6px 0 14px;border-radius:18px;border:0;background:#f4f4f5;color:#0a0a0b;font:600 12px Inter,system-ui,sans-serif;cursor:pointer}
-  .pill span{width:24px;height:24px;border-radius:50%;background:#0a0a0b;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px}
+  .hero .nx small{display:block;font-size:10px;color:#a1a1aa}.hero .nx b{display:block;font-size:13px;margin:2px 0}.hero .nx p{margin:0 0 10px;font-size:11px;color:#276446}
+  .pill{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:36px;padding:0 6px 0 14px;border-radius:18px;border:0;background:#183f31;color:#fffaf1;font:600 12px Inter,system-ui,sans-serif;cursor:pointer}
+  .pill span{width:24px;height:24px;border-radius:50%;background:#fffaf1;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px}
   dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:18px;width:min(420px,92vw)}
   dialog::backdrop{background:rgba(0,0,0,.6)}
   dialog label{display:block;font-size:12px;color:var(--mute);margin:10px 0 4px}
-  dialog input,dialog select,dialog textarea{width:100%;font:15px Inter,system-ui,sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px;background:#0d0d10;color:var(--ink);color-scheme:dark}
+  dialog input,dialog select,dialog textarea{width:100%;font:15px Inter,system-ui,sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fffaf1;color:var(--ink);color-scheme:light}
   dialog input[type=range]{padding:0;accent-color:#ff7ac6}
   .btns{display:flex;gap:8px;margin-top:14px}.btns button{flex:1;min-height:44px;border-radius:22px;border:1px solid var(--line);background:var(--card2);font:600 14px Inter,system-ui,sans-serif;color:var(--ink)}
-  .btns .ok{background:#f4f4f5;border-color:#f4f4f5;color:#0a0a0b}
-  a{color:#d4d4d8}
+  .btns .ok{background:#183f31;border-color:#183f31;color:#fffaf1}
+  a{color:#276446}
   .foot{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;margin-top:16px}
-  .foot button{border:0;background:none;color:#d4d4d8;font:inherit;text-decoration:underline;cursor:pointer;min-height:40px}
+  .foot button{border:0;background:none;color:#276446;font:inherit;text-decoration:underline;cursor:pointer;min-height:40px}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 </head>
@@ -109,7 +108,7 @@
     ["cockpit","projets"].forEach(function(n){ $("v-"+n).hidden = n !== t; $("tb-"+n).setAttribute("aria-selected", n === t); });
     try { localStorage.setItem("cockpit-tab", t); } catch(e) {}
   };
-  $("tb-cockpit").onclick = function(){ tab("cockpit"); };
+  $("tb-cockpit").onclick = function(){ location.href="../"; };
   $("tb-projets").onclick = function(){ tab("projets"); };
   try { if (localStorage.getItem("cockpit-tab") === "projets" || location.hash === "#projets") tab("projets"); } catch(e) {}
 
@@ -170,6 +169,7 @@
       kpi("Projets actifs", PROJ.filter(function(p){ return p.pct < 100; }).length) + '</div>';
 
     h += '<div class="grid">';
+    h += card("Ce que les IA ont fait", '<div id="activity-log" aria-live="polite">Chargement…</div>');
     h += card("Sources", src.map(function(s){ var ok = s[1] && s[2]; return '<div class="row"><span class="dot" style="background:' + (ok ? "var(--g2)" : "var(--o)") + '"></span><div class="t">' + esc(s[0]) + '<small>' + (s[1] ? "mis à jour " + ago(s[1]) : "aucune donnée") + (s[0].indexOf("Agenda") === 0 && !s[2] ? " · synchro à réparer" : "") + '</small></div></div>'; }).join(""));
     h += card("Voiture · " + esc(veh.nom || "Fiat Tipo"),
       line("Compteur", lf.odo ? lf.odo.toLocaleString("fr-CH") + " km" : "—") +
@@ -185,6 +185,21 @@
     h += '</div>';
     $("v-cockpit").innerHTML = h;
     var go = $("nx-go"); if (go) go.onclick = function(){ tab("projets"); edit(go.dataset.id); };
+  }
+  async function loadActivity(){
+    const target = $("activity-log");
+    if (!target) return;
+    try {
+      const client = await maClient();
+      const {data, error} = await client.from("activite").select("agent,titre,detail,quand")
+        .order("quand", {ascending:false}).limit(25);
+      if (error) throw error;
+      target.innerHTML = data.map(row => '<details class="meta" style="padding:8px 0"><summary style="cursor:pointer"><b>' +
+        esc(row.titre) + '</b> · ' + esc(row.agent) + ' · ' + esc(fd(row.quand)) +
+        '</summary><p>' + esc(row.detail) + '</p></details>').join("") || "Aucune activité enregistrée.";
+    } catch {
+      target.textContent = "Journal indisponible.";
+    }
   }
   function kpi(k, v){ return '<div class="card"><div class="k">' + esc(k) + '</div><div class="v">' + esc(v) + '</div></div>'; }
   function card(t, body){ return '<div class="card"><h2>' + t + '</h2>' + body + '</div>'; }
@@ -242,7 +257,7 @@
   }
 
   async function all(){
-    try { await loadProjets(); await loadCockpit(); $("upd").textContent = "Actualisé à " + new Date().toLocaleTimeString("fr-CH", { hour:"2-digit", minute:"2-digit" }); }
+    try { await loadProjets(); await loadCockpit(); loadActivity(); $("upd").textContent = "Actualisé à " + new Date().toLocaleTimeString("fr-CH", { hour:"2-digit", minute:"2-digit" }); }
     catch(e){ console.error(e); $("v-cockpit").innerHTML = '<p class="msg">Lecture impossible : ' + esc(e.message || e) + '</p>'; }
   }
   all();

@@ -1,29 +1,455 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Mes apps</title>
+<!doctype html>
+<html lang="fr" data-app="cockpit">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mes apps · Accueil</title>
 <style>
-  body{margin:0;background:#f4efe3;color:#1f3a2b;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-  main{max-width:420px;margin:0 auto;padding:28px 18px}
-  h1{font-size:24px;margin:0 0 4px}p.s{margin:0 0 20px;color:#4b6355;font-size:14px}
-  a.c{display:block;background:#fffaf0;border:1px solid #d9cfb8;border-radius:16px;padding:16px 18px;margin:0 0 12px;text-decoration:none;color:inherit}
-  a.c b{display:block;font-size:18px;margin-bottom:2px}a.c span{font-size:13px;color:#4b6355}
-  a.o{background:#111;color:#f2f2f2;border-color:#111}a.o span{color:#bdbdbd}
-  small{display:block;margin-top:18px;color:#6b7d72;font-size:12px}
+*{box-sizing:border-box}
+:root{--paper:#fffaf1;--line:#e5e1d9;--red:#276446;--mute:#696760;--soft:#f2eddf;--ink:#183f31}
+body{margin:0;background:#f5efe4;color:var(--ink);font:14px/1.4 Inter,Arial,sans-serif}
+a,button{font:inherit;color:inherit;cursor:pointer;text-decoration:none;border:0;background:none;padding:0}
+a:hover,button:hover{color:var(--red)}
+.top{position:relative;z-index:100000;background:var(--paper);border-bottom:1px solid var(--line)}
+header,main{width:min(1280px,96%);margin:auto}
+header,nav,.flex,.row,.ask,.tools,footer{display:flex;align-items:center;gap:10px}
+header,.flex,footer{justify-content:space-between}
+header{min-height:64px}
+.brand{font-size:18px;font-weight:750;white-space:nowrap}
+.brand b,.dark,nav a:first-child{background:var(--ink);color:white}
+.brand b{display:inline-block;border-radius:10px;padding:4px 10px;margin-right:6px}
+nav a,.ask a,.tools button,.dark,.light{padding:9px 14px;border-radius:24px;white-space:nowrap;font-weight:600;font-size:13px}
+nav a:hover,.tools button:hover,.light:hover{background:var(--soft)}
+.ask a,.light,.tools button{background:var(--paper);border:1px solid var(--line)}
+.ask a:hover,.dark:hover{background:var(--ink);color:white;transform:translateY(-2px)}
+.ask b{font-size:17px;margin-right:6px;color:var(--red)}
+.ask a:last-child b{color:#276446}
+.ask a:nth-child(2) b{color:#276446}
+.intro{margin:25px 0 21px}
+#date{letter-spacing:1.6px;font-size:11px;text-transform:uppercase;color:var(--mute);font-weight:bold}
+h1{font-size:clamp(30px,3vw,44px);letter-spacing:-1.7px;margin:3px 0 0;line-height:1.15}
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;align-items:start}
+.stack{display:grid;gap:14px;min-width:0}
+section,dialog{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:17px;min-width:0;box-shadow:0 2px 4px #38291503}
+section{animation:rise .54s ease-out backwards}
+.stack:nth-child(2) section{animation-delay:.09s}
+.stack:nth-child(3) section{animation-delay:.17s}
+.stack section+section{animation-delay:.25s}
+h2{margin:0;font-size:17px;letter-spacing:-.4px}
+section>.flex{min-height:32px;margin-bottom:8px}
+small,.muted,footer{font-size:12px;color:var(--mute)}
+small{display:block;line-height:1.5}
+.row{padding:11px 1px;border-top:1px solid var(--line);font-size:13px;overflow-wrap:anywhere}
+.grow{flex:1;min-width:0}
+.row b{font-weight:600}
+.tag{font-size:11px;font-weight:600;background:var(--soft);padding:4px 8px;border-radius:7px;white-space:nowrap}
+.red,.eventDate{color:var(--red)}
+.eventDate{width:50px;text-align:center;font-size:12px;font-weight:bold}
+.month{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;margin:12px 0}
+.month span{color:var(--mute);font-size:11px;padding:5px}
+.month button{height:36px;border-radius:12px;position:relative;font-variant-numeric:tabular-nums}
+.month button:hover,.project[aria-pressed=true]{background:#e3efdf}
+.month .today{box-shadow:inset 0 0 0 1px var(--red)}
+.month button[aria-pressed=true]{background:var(--red);color:white}
+.dot,.month .marked:after{background:var(--red);width:6px;height:6px;border-radius:50%;flex:none}
+.month .marked:after{content:'';position:absolute;left:calc(50% - 2px);bottom:3px;width:4px;height:4px;background:currentColor}
+.tools{gap:4px}
+.tools button{padding:5px 10px}
+#focus{background:var(--soft);border-radius:13px;text-align:center;padding:15px 8px;margin:10px 0}
+#dial{position:relative;width:168px;height:90px;margin:auto auto 8px}
+#dial i{position:absolute;left:82px;bottom:0;width:4px;height:14px;border-radius:2px;transform-origin:2px 0;background:#dfd7ca}
+#dial i.on{background:var(--red)}
+#pct{position:absolute;bottom:-5px;left:0;width:100%;font-size:40px;letter-spacing:-2px}
+.project{width:100%;text-align:left;padding:12px 8px;border-radius:9px;border:0;transition:background .35s}
+.project strong{width:40px;text-align:right}
+.track{background:#ece6db;border-radius:5px;width:23%;overflow:hidden}
+.track i{display:block;height:6px;background:var(--red);border-radius:5px;transform-origin:left;animation:fill 1s ease-out backwards}
+.scroll{max-height:292px;overflow:auto;scrollbar-width:thin}
+summary{cursor:pointer;font-size:13px;overflow-wrap:anywhere}
+details{padding:10px 0;border-top:1px solid var(--line)}
+details p{white-space:pre-wrap;overflow-wrap:anywhere}
+.done{font-size:12px;padding:7px;color:var(--mute)}
+footer{padding:18px 0}
+dialog{width:min(420px,94%)}
+dialog::backdrop{background:#25211666}
+#saveForm input{width:100%;display:block;padding:12px;font:inherit;border:1px solid #ccc;border-radius:10px;margin:5px 0 15px}
+#saveForm h2{margin-bottom:18px}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+@keyframes fill{from{transform:scaleX(0)}}
+@media(max-width:1000px){
+.grid{grid-template-columns:1fr 1fr}.stack:last-child{grid-column:1/-1;grid-template-columns:1fr 1fr}
+nav{gap:1px}nav a{padding:9px}.intro{flex-wrap:wrap}}
+@media(max-width:760px){
+header{flex-wrap:wrap;padding:10px 0;gap:8px}nav{order:3;width:100%;overflow:auto}
+.grid,.stack:last-child{grid-template-columns:1fr}
+.stack{display:contents}#calendar{order:1}#upcoming{order:2}#tasks{order:3}#projects{order:4}#threads{order:5}#journal{order:6}#automation{order:7}
+header,main{width:94%}.intro{margin:18px 0 12px}.ask{gap:5px;width:100%}.ask a{padding:9px 3px;flex:1;text-align:center;font-size:12px}.ask b{margin-right:3px;font-size:13px}
+section{padding:14px}.tools button{min-height:36px}.month button{height:39px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+#mission .row,#personal .row{gap:9px;padding:9px 0;align-items:center}
+#mission .row{font-size:12.5px}
+.num{font-size:11px;color:#567762;font-weight:bold;width:19px}
+#mission .tag,#personal .tag{color:#296242;background:#e6efdf}
+#mission .hold{color:#945312;background:#f6e6cd}
+#personal{background:#e6efdf;border-color:#d0dfc9}
+#personal .row{border-color:#cbdac4}
+#personal .tag{background:#fffaf1}
+.check{appearance:none;flex:none;width:17px;height:17px;border:1.5px solid #789580;border-radius:5px;margin:0;cursor:pointer}
+.check:checked{background:#276446;box-shadow:inset 0 0 0 3px #fffaf1}
+.check:checked~.grow{text-decoration:line-through;opacity:.65}
+#list{max-height:390px}.project{padding:9px 7px}
+#mission h3{font-size:11px;letter-spacing:1px;text-transform:uppercase;margin:12px 0 6px;color:#657661}
+#focus{display:flex;align-items:center;text-align:left;gap:13px;padding:9px}
+#dial{margin:0;flex:none;zoom:.8;text-align:center}
+#filters{display:flex;gap:7px;margin:8px 0 12px;flex-wrap:wrap}
+#filters button{padding:5px 10px;border-radius:18px;background:var(--soft);font-size:12px}
+#filters [aria-pressed=true]{background:var(--ink);color:white}
+#overview{font-size:13px;margin-top:8px;color:var(--mute)}
+#activity.scroll{max-height:195px}
+section{padding:14px}
+@media(max-width:760px){#personal{order:0}#mission{order:3}#projects{order:2}.stack{display:contents}}
+
+#projects{position:relative;margin-bottom:14px;padding:18px 22px}
+#filters{position:absolute;right:110px;top:14px;margin:0}
+.visual{display:grid;grid-template-columns:260px 1fr;gap:22px;margin-top:15px;align-items:stretch}
+#focus{flex-direction:column;text-align:center;justify-content:center;padding:16px;gap:8px;background:#f2ecdf;border-radius:18px}
+#focus[hidden]{display:none}
+#focus .grow{flex:none}
+#dial{zoom:1.12}
+#list{display:flex;align-items:stretch;gap:6px;overflow-x:auto;scrollbar-width:thin;min-width:0}
+#list .project{display:flex;flex-direction:column;align-items:center;gap:9px;padding:8px 0;font-size:12px;min-width:76px;flex:1;background:transparent}
+#list strong{width:auto;font-size:13px}
+.column{width:44px;height:142px;display:flex;align-items:end;border-radius:26px;background:#f3f0e7;overflow:hidden}
+.column i{width:100%;background:#cfddcc;transition:background .35s;border-radius:26px;transform-origin:bottom;animation:growBar .9s backwards}
+#list [aria-pressed=true] .column i{background:#277451}
+#list [aria-pressed=true] span:last-child{font-weight:700}
+#list .project:hover .column i{background:#599271}
+@keyframes growBar{from{transform:scaleY(0)}}
+#personal{background:#163e30;color:#fffaf1}
+#personal .row{border-color:#ffffff28}
+#personal .check{border-color:#d1dfce}
+#personal .tag{background:#ffffff20;color:#fffaf1}
+@media(max-width:760px){
+ #projects{padding:14px}#filters{position:static;margin:4px 0 10px}
+ .visual{display:block;margin:0}
+ #focus{flex-direction:row;text-align:left;gap:14px;padding:12px}
+ #focus .grow{flex:1}
+ #dial{zoom:.8}#list{margin-top:9px;gap:2px}
+ #list .project{min-width:64px;font-size:11px;gap:5px}
+ .column{width:30px;height:85px}
+ #list strong{font-size:11px}
+ nav{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;text-align:center}
+ nav a{padding:6px 0;font-size:12px}
+}
 </style>
-</head>
-<body>
+<div class="top"><header><a class="brand" href="./"><b>D</b> Dashboard</a>
+<nav><a href="./">Accueil</a><a href="household/">Household</a><a href="carnet/">Carnet voiture</a><a href="olympe/">Olympe</a><a href="core-memory-meals/">Recettes</a><a href="cockpit/#projets">Projets</a></nav>
+<button id="refresh" class="light">Actualiser</button></header></div>
 <main>
-  <h1>Mes apps</h1>
-  <p class="s">Chaque application indique son mode d’accès.</p>
-  <a class="c" href="cockpit/"><b>Cockpit</b><span>Tout en un coup d’œil · projets et avancement</span></a>
-  <a class="c" href="carnet/"><b>Carnet voiture</b><span>Pleins, trajets, entretien, consommation</span></a>
-  <a class="c" href="household/"><b>Household</b><span>Tâches, agenda, projets, linge</span></a>
-  <a class="c o" href="olympe/"><b>Olympe</b><span>Programme sport, séances, tests max</span></a>
-  <a class="c" href="core-memory-meals/"><b>Core Memory Meals</b><span>Recettes et mode cuisine · Carnet local sans compte</span></a>
-  <small>Astuce : dans Chrome, menu ⋮ puis « Ajouter à l'écran d'accueil » pour garder l'app sur ton téléphone.</small>
+<div class="flex intro"><div><div id="date"></div><h1 id="hello">Bonjour</h1><div id="overview" hidden></div></div>
+<div class="ask">
+<a href="https://claude.ai/new" target="_blank" rel="noreferrer"><b>✳︎</b>Ask Claude</a>
+<a href="https://chatgpt.com/" target="_blank" rel="noreferrer"><b>◎</b>Ask ChatGPT</a>
+<a href="https://gemini.google.com/app" target="_blank" rel="noreferrer"><b>✦</b>Ask Gemini</a>
+</div></div>
+<div id="status" role="status">Chargement…</div>
+<div id="board" hidden>
+<section id="projects"><div class="flex"><h2>Avancement des projets</h2><a class="muted" href="cockpit/#projets">Gérer ↗</a></div>
+<div id="filters"></div><div class="visual"><div id="focus"><div id="dial"><strong id="pct"></strong></div><div class="grow"><b id="name"></b><small id="step"></small></div></div>
+<div id="list"></div></div></section><div class="grid">
+<div class="stack">
+<section id="personal"><div class="flex"><h2>Actions de Damien</h2><span class="tag" id="mineCount"></span></div><div id="mine"></div></section>
+<section id="calendar"><div class="flex"><h2 id="month"></h2><div class="tools"><button id="prev" aria-label="Mois précédent">‹</button><button id="today">Aujourd’hui</button><button id="next" aria-label="Mois suivant">›</button></div></div>
+<div id="days" class="month"></div><div id="selected"></div>
+<div class="flex"><small id="sync"></small><a class="red muted" href="https://calendar.google.com/calendar/" target="_blank" rel="noreferrer">Google Agenda ↗</a></div></section><section id="upcoming"><div class="flex"><h2>À venir</h2><small>90 jours</small></div><div id="events" class="scroll"></div></section><section id="tasks"><div class="flex"><h2>À faire</h2><span class="tag" id="count"></span></div><div id="todo" class="scroll"></div></section></div>
+<div class="stack">
+<section id="automation"><div class="flex"><h2>Automatisations</h2></div><div id="jobs"></div></section><section id="threads"><div class="flex"><h2>Conversations à reprendre</h2><button class="light" id="add">+ Lien</button></div>
+<div id="chats" class="scroll"></div><small>Liens et clôtures sur cet appareil · <button class="red" id="toggle">Terminées</button></small></section></div>
+<div class="stack">
+<section id="mission"><div class="flex"><h2>Priorités IA</h2><span class="tag" id="left"></span></div><div id="queue"></div></section>
+<section id="journal"><div class="flex"><h2>Ce que les IA ont fait</h2><small>Journal</small></div><div id="activity" class="scroll"></div></section></div></div>
+<footer><span id="stamp"></span><button onclick="maSignOut()">Se déconnecter</button></footer>
+</div>
 </main>
-</body>
+<dialog id="modal"><form id="saveForm"><h2>Reprendre une conversation</h2>
+<label>Titre<input name="title" maxlength="110" required></label>
+<label>Lien privé Claude, ChatGPT ou Gemini<input name="url" type="url" required placeholder="https://chatgpt.com/c/…"></label>
+<div class="flex"><button type="button" id="cancel">Annuler</button><button class="dark">Enregistrer</button></div></form></dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="shared/shim.js"></script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+const dateOf=v=>new Date(typeof v==='string' && v.length===10?v+'T12:00:00':v)
+const day=v=>dateOf(v).toLocaleDateString('sv-SE')
+const short=v=>dateOf(v).toLocaleDateString('fr-CH',{day:'numeric',month:'short'})
+const time=v=>dateOf(v).toLocaleTimeString('fr-CH',{hour:'2-digit',minute:'2-digit'})
+const empty=s=>'<p class="muted">'+esc(s)+'</p>'
+const label=(name,note)=>'<div class="grow"><b>'+esc(name)+'</b><small>'+esc(note)+'</small></div>'
+const external=' target="_blank" rel="noreferrer"'
+let chosen=new Date(), events=[], projects=[], turns=[], saved, key, archived=false
+let gauge=0, animation, busy=false
+function calendar(){
+ const year=chosen.getFullYear(), month=chosen.getMonth()
+ $('month').textContent=chosen.toLocaleDateString('fr-CH',{month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase())
+ let grid=[...'LMMJVSD'].map(d=>'<span>'+d+'</span>').join('')
+ const offset=(new Date(year,month,1).getDay()+6)%7
+ for(let i=1;i<=new Date(year,month+1,0).getDate();i++){
+   const d=day(new Date(year,month,i))
+   const marks=events.filter(e=>e.start<=d&&e.end>=d)
+   grid+='<button data-day="'+d+'" aria-label="'+d+' · '+marks.length+' événements" aria-pressed="'+(d===day(chosen))+'" class="'+(d===day(Date.now())?'today ':'')+(marks.length?'marked':'')+'" style="'+(i===1?'grid-column:'+(offset+1):'')+'">'+i+'</button>'
+ }
+ $('days').innerHTML=grid
+ const selected=events.filter(e=>e.start<=day(chosen)&&e.end>=day(chosen))
+ $('selected').innerHTML=selected.map(eventRow).join('')||empty('Rien de prévu le '+short(chosen))
+}
+function eventRow(e){
+ return '<a class="row" href="'+e.href+'"><span class="eventDate">'+short(e.start)+'</span>'+label(e.title,[e.hour,e.source].filter(Boolean).join(' · '))+'</a>'
+}
+$('days').onclick=e=>{if(e.target.dataset.day){chosen=dateOf(e.target.dataset.day);calendar()}}
+$('today').onclick=()=>{chosen=new Date();calendar()}
+for(const [id,delta] of [['prev',-1],['next',1]]) $(id).onclick=()=>{
+ chosen=new Date(chosen.getFullYear(),chosen.getMonth()+delta,1)
+ calendar()
+}
+const ticks=Array.from({length:31},(_,i)=>{
+ const tick=document.createElement('i')
+ tick.style.transform='rotate('+(-90+i*6)+'deg) translateY(-84px)'
+ $('dial').append(tick)
+ return tick
+})
+function focusProject(index){
+ const p=projects[index]
+ $('name').textContent=p.nom
+ $('step').textContent=p.prochaine_etape||p.statut
+ Array.from($('list').children).forEach((b,i)=>b.setAttribute('aria-pressed',i===index))
+ cancelAnimationFrame(animation)
+ const start=performance.now(), from=gauge, goal=Math.max(0,Math.min(100,Number(p.pct)||0))
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ function frame(t){
+   const k=reduced?1:Math.min(1,Math.max(0,(t-start)/(from?550:1100)))
+   gauge=goal+(from-goal)*(1-k)**3
+   ticks.forEach((tick,i)=>tick.classList.toggle('on',i<Math.round(gauge*.31)))
+   $('pct').textContent=Math.round(gauge)+' %'
+   if(k<1)animation=requestAnimationFrame(frame)
+ }
+ frame(start)
+}
+const priorities=[
+ 'Créer le journal d’activité et l’afficher dans le Dashboard',
+ 'Planifier la synchronisation de l’agenda',
+ 'Vérifier les accès et la sécurité des comptes',
+ 'Configurer les rôles par application',
+ 'Activer l’import de recettes avec Gemini',
+ 'Household · Accès famille et agenda Family',
+ 'Olympe · Restaurer les avatars des dieux',
+ 'VoxFlow · Synchroniser paroles et traduction',
+ 'Terminer le widget Android',
+ 'Lidl · Choisir entre app partagée et Obsidian',
+ 'Obsidian · Sauvegarder les coffres chaque semaine',
+ 'Actualiser AGENTS.md et le suivi du Dashboard'
+]
+const personal=['Configurer le secret Gemini dans Supabase','Tester le Dashboard sur le Pixel','Entrer les dates des draps D+J et M']
+let allProjects=[], category=0
+function checklist(){
+ const done={...saved.completed,ia0:true}
+ const line=(title,id,number='',status='')=>'<label class="row">'+(number?'<span class="num">'+String(number).padStart(2,'0')+'</span>':'')+
+ '<input class="check" type="checkbox" data-item="'+id+'" '+(id==='ia0'?'disabled ':'')+(done[id]?'checked':'')+'><span class="grow">'+esc(title)+'</span>'+
+ (status&&!done[id]?'<span class="tag hold">'+status+'</span>':'')+'</label>'
+ $('mine').innerHTML=personal.map((title,i)=>line(title,'user'+i)).join('')
+ $('queue').innerHTML=priorities.map((title,i)=>(i===0?'<h3>Supabase</h3>':i===5?'<h3>Applications et suivi</h3>':'')+line(title,'ia'+i,i+1,i===9?'En pause':i===4&&!done.user0?'Clé requise':'')).join('')
+ const pending=(items,prefix)=>items.filter((_,i)=>!done[prefix+i]).length
+ $('mineCount').textContent=pending(personal,'user')+' à faire'
+ $('left').textContent=pending(priorities,'ia')+' / '+priorities.length+' à faire'
+}
+for(const id of ['queue','mine'])$(id).onchange=e=>{
+ const input=e.target
+ if(!persist({...saved,completed:{...saved.completed,[input.dataset.item]:input.checked}}))input.checked=!input.checked
+ checklist()
+}
+function filterProjects(){
+ const groups=[[],[],[]]
+ for(const p of allProjects)groups[p.statut==='Terminé'||p.pct===100?2:p.statut==='En pause'?1:0].push(p)
+ if(!groups[category].length)category=Math.max(0,groups.findIndex(g=>g.length))
+ $('filters').innerHTML=['En cours','En pause','Terminés'].map((s,i)=>'<button data-group="'+i+'" aria-pressed="'+(i===category)+'" '+(groups[i].length?'':'disabled')+'>'+s+' · '+groups[i].length+'</button>').join('')
+ projects=groups[category]
+ showProjects()
+}
+$('filters').onclick=e=>{if(e.target.dataset.group){category=Number(e.target.dataset.group);filterProjects()}}
+function showProjects(){
+ const previous=$('name').textContent
+ $('focus').hidden=!projects.length
+ const shortNames={'Household · Linge':'Linge','Mes-apps · Supabase':'Supabase','Second cerveau Obsidian':'Obsidian','Core Memory Meals':'Recettes','Household · appli':'Household','Widget Android':'Widget','Nos courses · Lidl':'Lidl','Carnet voiture':'Voiture'}
+ $('list').innerHTML=projects.map((p,i)=>{
+   const pct=Math.min(100,Math.max(0,Number(p.pct)||0))
+   return '<button class="project" data-index="'+i+'" title="'+esc(p.nom)+'"><strong>'+pct+' %</strong><span class="column"><i style="height:'+pct+'%;animation-delay:'+i*45+'ms"></i></span><span>'+esc(shortNames[p.nom]||p.nom)+'</span></button>'
+ }).join('')||empty('Aucun projet')
+ if(projects.length)focusProject(Math.max(0,projects.findIndex(p=>p.nom===previous)))
+}
+$('list').onclick=e=>{const b=e.target.closest('button');if(b)focusProject(+b.dataset.index)}
+function provider(url){
+ try{
+  const u=new URL(url)
+  if(u.protocol!=='https:'||u.username||u.password||u.port)return
+  return [['Claude','claude.ai',/^\/chat\/[\w-]+/],['ChatGPT','chatgpt.com',/^\/(g\/[^/]+\/)?c\/[\w-]+/],['Gemini','gemini.google.com',/^\/(u\/\d+\/)?app\/[\w-]+/]].find(([,host,path])=>host===u.hostname&&path.test(u.pathname))?.[0]
+ }catch{return}
+}
+function conversations(){
+ const unique=new Map()
+ for(const t of turns)if(t.thread&&!unique.has(t.thread))unique.set(t.thread,{
+  id:'gem:'+t.thread,title:t.q,at:t.at,source:'Gemini · Household',url:'household/#thread='+encodeURIComponent(t.thread)
+ })
+ const items=[...unique.values(),...saved.links.filter(l=>provider(l.url))]
+   .filter(t=>(Number(saved.closed[t.id]||0)>=t.at)===archived).sort((a,b)=>b.at-a.at)
+ $('chats').innerHTML=items.map(t=>'<div class="row"><a class="grow" href="'+esc(t.url)+'"'+external+'>'+label(String(t.title).slice(0,90),t.source+' · '+short(t.at)+' ↗')+'</a><button class="done" data-id="'+esc(t.id)+'">'+(archived?'Rouvrir':'Terminer')+'</button></div>').join('')||empty(archived?'Aucune conversation terminée':'Aucune conversation à reprendre')
+ $('toggle').textContent=archived?'En cours':'Terminées'
+}
+function persist(next){
+ try{localStorage.setItem(key,JSON.stringify(next))}
+ catch{alert('Enregistrement local impossible.');return false}
+ saved=next
+ conversations()
+ return true
+}
+$('chats').onclick=e=>{
+ const id=e.target.dataset.id
+ if(!id)return
+ const closed={...saved.closed}
+ if(archived)delete closed[id]
+ else closed[id]=Date.now()
+ persist({...saved,closed})
+}
+$('toggle').onclick=()=>{archived=!archived;conversations()}
+$('add').onclick=()=>$('modal').showModal()
+$('cancel').onclick=()=>$('modal').close()
+const form=$('saveForm')
+form.oninput=()=>form.elements.url.setCustomValidity('')
+form.onsubmit=e=>{
+ e.preventDefault()
+ const url=form.elements.url.value.trim(), source=provider(url)
+ if(!source){
+  form.elements.url.setCustomValidity('Colle l’adresse de la conversation ouverte dans ton navigateur.')
+  return form.reportValidity()
+ }
+ const record={id:crypto.randomUUID(),title:form.elements.title.value.trim()||source,url,source,at:Date.now()}
+ archived=false
+ if(persist({...saved,links:[record,...saved.links.filter(l=>l.url!==url)]})){form.reset();$('modal').close()}
+}
+function populate(docs,all){
+ const today=day(Date.now()), limit=new Date()
+ limit.setDate(limit.getDate()+90)
+ allProjects=all
+ filterProjects()
+ checklist()
+ $('overview').textContent='Suivi des projets · Cases cochées sur cet appareil'
+ const active=all.filter(p=>p.pct<100&&!['Terminé','En pause'].includes(p.statut))
+ const calendars=docs.filter(d=>d.app==='household'&&d.coll==='calendar')
+ const tasks=active.filter(p=>p.en_attente).map(p=>[p.en_attente,p.nom,'cockpit/#projets'])
+ events=[]
+ for(const c of calendars){
+  for(const e of c.data.events||[]){
+   const start=e.start?.dateTime||e.start?.date
+   if(!start||e.status==='cancelled')continue
+   const end=dateOf(e.end?.dateTime||e.end?.date||start)
+   if(e.end?.date)end.setDate(end.getDate()-1)
+   else if(e.end?.dateTime)end.setMilliseconds(end.getMilliseconds()-1)
+   events.push({title:e.summary||'Sans titre',start:day(start),end:day(end)<day(start)?day(start):day(end),hour:e.start.dateTime?time(start):'',source:c.id==='family'?'Famille':'Personnel',href:'household/'})
+  }
+ }
+ for(const p of active)if(p.fin)events.push({title:p.nom,start:p.fin,end:p.fin,source:'Fin prévue',href:'cockpit/#projets'})
+ for(const {app,coll,data:t} of docs){
+  if(coll!=='tasks')continue
+  if(app==='household'&&!t.done){
+   tasks.push([t.t||t.title,'Household'+(t.due?' · '+short(t.due):''),'household/'])
+   if(t.due)events.push({title:t.t||t.title,start:t.due,end:t.due,source:'Tâche',href:'household/'})
+  }
+  if(app==='carnet'&&!t.fait)tasks.push([t.texte,'Carnet voiture','carnet/'])
+ }
+ events.sort((a,b)=>(a.start+(a.hour||'')).localeCompare(b.start+(b.hour||'')))
+ calendar()
+ $('events').innerHTML=events.filter(e=>e.end>=today&&e.start<=day(limit)).map(eventRow).join('')||empty('Aucune échéance sur 90 jours')
+ $('count').textContent=tasks.length
+ $('todo').innerHTML=tasks.map(([name,note,href])=>'<a class="row" href="'+href+'"><span class="dot"></span>'+label(name,note)+'↗</a>').join('')||empty('Aucune tâche ouverte')
+ turns=docs.filter(d=>d.app==='household'&&d.coll==='geminiTurns').map(d=>d.data).sort((a,b)=>b.at-a.at)
+ conversations()
+ const sync=calendars.map(c=>(c.id==='family'?'Famille':'Perso')+' · '+short(c.updated_at)).join(' / ')||'Aucune copie disponible'
+ $('sync').textContent=sync
+ const stale=!calendars.length||calendars.some(c=>Date.now()-Date.parse(c.updated_at)>172800000)
+ $('jobs').innerHTML='<div class="row">'+label('Copie du calendrier',sync)+'<span class="tag '+(stale?'red':'')+'">'+(stale?'À vérifier':'Récente')+'</span></div><a class="row" href="https://github.com/Dam29001/Mes-apps/actions/workflows/keepalive.yml" '+external+'>'+label('Maintien de la base','GitHub Actions')+'<span class="tag" id="run">Voir ↗</span></a>'
+ const linen=docs.find(d=>d.app==='household'&&d.coll==='linge'&&d.id==='etat')?.data
+ const due=Object.entries(linen?.last||{}).filter(([k,v])=>k.startsWith('d_')&&v&&Number.isFinite(+dateOf(v))).map(([,v])=>{
+  const deadline=dateOf(v)
+  deadline.setDate(deadline.getDate()+21)
+  return day(deadline)
+ }).sort()[0]
+ const job=(href,name,note,state)=>'<a class="row" href="'+href+'">'+label(name,note)+'<span class="tag">'+esc(state)+'</span></a>'
+ $('jobs').insertAdjacentHTML('beforeend',
+   job('household/','Rappel draps · 21 jours','Household · Linge',due?(due<=today?'À faire':short(due)):'Dates à saisir')+
+   job('household/','Assistant Gemini','Household',turns.length?'Dernier fil · '+short(turns[0].at):'Ouvrir ↗')+
+   job('core-memory-meals/','Import recettes','Core Memory Meals','Ouvrir ↗'))
+ showActivity([])
+}
+let logEntries=[]
+function showActivity(commits){
+ const entries=turns.map(t=>({at:t.at,agent:'Gemini · Household',title:t.q,body:t.answer}))
+ for(const row of logEntries)entries.push({at:Date.parse(row.quand),agent:row.agent,title:row.titre,body:row.detail})
+ for(const {commit} of commits){
+  const agent=(commit.author?.name+' '+commit.message.split('\n').filter(l=>/^co-authored-by:/i.test(l)).join(' ')).match(/Claude|Codex|ChatGPT|Gemini/i)
+  if(agent)entries.push({at:Date.parse(commit.author.date),agent:agent[0]+' · GitHub',title:commit.message.split('\n')[0],body:commit.message})
+ }
+ $('activity').innerHTML=entries.sort((a,b)=>b.at-a.at).slice(0,25).map(a=>'<details><summary>'+esc(String(a.title).slice(0,100))+'<small>'+esc(a.agent)+' · '+short(a.at)+' · '+time(a.at)+'</small></summary><p>'+esc(a.body)+'</p></details>').join('')||empty('Aucune activité IA disponible')
+}
+async function github(path){
+ const response=await fetch('https://api.github.com/repos/Dam29001/Mes-apps/'+path,{credentials:'omit',signal:AbortSignal.timeout(8000)})
+ if(!response.ok)throw Error('GitHub indisponible')
+ return response.json()
+}
+async function load(){
+ if(busy)return
+ busy=true
+ $('refresh').disabled=true
+ try{
+  const client=await maClient()
+  if(!window.watchingSession){
+   window.watchingSession=true
+   client.auth.onAuthStateChange?.((event,session)=>{
+    if(event==='SIGNED_OUT'||(session&&key&&key!=='accueil-a:'+session.user.id)){
+     $('board').hidden=true
+     location.reload()
+    }
+   })
+  }
+  const user=(await client.auth.getSession()).data.session?.user
+  if(!user)throw Error('Session expirée')
+  key='accueil-a:'+user.id
+  saved=JSON.parse(localStorage.getItem(key)||'null')||{links:[],closed:{}}
+  $('hello').textContent='Bonjour '+(user.user_metadata?.first_name||user.user_metadata?.full_name?.split(' ')[0]||'')
+  $('date').textContent=new Date().toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long',year:'numeric'})
+  const [docs,all,log]=await Promise.all([
+   client.from('docs').select('app,coll,id,data,updated_at').in('app',['household','carnet']).in('coll',['calendar','tasks','geminiTurns','linge']),
+   client.from('projets').select('nom,pct,statut,fin,prochaine_etape,en_attente').order('pct',{ascending:false}),
+   client.from('activite').select('agent,titre,detail,quand').order('quand',{ascending:false}).limit(25).then(r=>r.data||[],()=>[])
+  ])
+  if(docs.error||all.error)throw docs.error||all.error
+  logEntries=log
+  populate(docs.data,all.data)
+  $('board').hidden=false
+  $('status').textContent=''
+  $('stamp').textContent='Actualisé à '+time(Date.now())
+  await Promise.allSettled([
+   github('actions/workflows/keepalive.yml/runs?per_page=1').then(result=>{
+    const run=result.workflow_runs[0]
+    if(run)$('run').textContent=(run.conclusion==='success'?'Réussi':run.conclusion?'À vérifier':'En cours')+' · '+short(run.created_at)
+   }),
+   github('commits?per_page=30').then(showActivity).catch(()=>$('activity').insertAdjacentHTML('beforeend',empty('Journal GitHub indisponible')))
+  ])
+ }catch(error){
+  $('status').textContent='Actualisation impossible. Vérifie ta connexion et réessaie.'
+ }finally{busy=false;$('refresh').disabled=false}
+}
+$('refresh').onclick=load
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('modal').open)load()})
+load()
+</script>
 </html>
