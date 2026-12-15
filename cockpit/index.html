@@ -25,7 +25,7 @@
   .row .t{flex:1;min-width:0}.row small{display:block;color:var(--mute);font-size:11px}
   .dot{flex:none;width:8px;height:8px;border-radius:50%}
   .bar{height:4px;border-radius:2px;background:var(--g3);overflow:hidden;flex:1}.bar i{display:block;height:100%;background:var(--grad)!important}
-  .badge{font-size:10px;font-weight:600;padding:3px 8px;border-radius:10px;white-space:nowrap;background:#1f1f23!important;color:var(--ink)!important;border:1px solid var(--line)}
+  .badge{font-size:10px;font-weight:600;padding:3px 8px;border-radius:10px;white-space:nowrap;border:1px solid var(--line)}
   .p{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;padding:14px;cursor:pointer;text-align:left;width:100%;font:inherit;color:inherit;display:block}
   .p .top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
   .p .nm{font-weight:600;font-size:15px}.p .meta{color:var(--mute);font-size:12px}
@@ -34,7 +34,7 @@
   .gantt .l{display:flex;align-items:center;gap:8px;padding:5px 0}.gantt .n{width:120px;font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .gantt .tr{flex:1;position:relative;height:6px;background:var(--g3);border-radius:3px}
   .gantt .sp{position:absolute;top:0;bottom:0;background:#ecece9;border-radius:3px;overflow:hidden}.gantt .sp i{display:block;height:100%;background:var(--grad)!important}
-  .gantt .now{position:absolute;top:-4px;bottom:-4px;width:2px;background:#fff}
+  .gantt .now{position:absolute;top:-4px;bottom:-4px;width:2px;background:#181917}
   .msg{color:var(--mute);padding:20px 0}
   .hero{position:relative;overflow:hidden;border-radius:18px;border:1px solid var(--line);min-height:210px;padding:16px;margin-bottom:10px;display:flex;flex-direction:column;justify-content:space-between;background:#0d0d10}
   .hero::before{content:"";position:absolute;inset:-40%;background:
@@ -42,18 +42,18 @@
     filter:blur(28px) saturate(1.2);opacity:.85;transform:rotate(-18deg)}
   .hero::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.07) 0 2px,transparent 2px 22px),linear-gradient(90deg,rgba(7,7,8,.85),rgba(7,7,8,.2) 55%,rgba(7,7,8,.6))}
   .hero>*{position:relative;z-index:1}
-  .hero .lab{font-size:11px;color:#181917}
+  .hero .lab{font-size:11px;color:#d4d4d8}
   .hero .big{font-size:72px;font-weight:600;letter-spacing:-.05em;line-height:1}.hero .big span{color:rgba(255,255,255,.45)}
   .hero .segs{display:flex;gap:4px;max-width:260px}.hero .segs i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.18)}
   .hero .nx{position:absolute;right:14px;bottom:14px;width:min(230px,55%);background:rgba(18,18,20,.78);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px}
-  .hero .nx small{display:block;font-size:10px;color:#a1a1aa}.hero .nx b{display:block;font-size:13px;margin:2px 0}.hero .nx p{margin:0 0 10px;font-size:11px;color:#181917}
+  .hero .nx small{display:block;font-size:10px;color:#a1a1aa}.hero .nx b{display:block;font-size:13px;margin:2px 0}.hero .nx p{margin:0 0 10px;font-size:11px;color:#d4d4d8}
   .pill{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:36px;padding:0 6px 0 14px;border-radius:18px;border:0;background:#181917;color:#ffffff;font:600 12px Inter,system-ui,sans-serif;cursor:pointer}
-  .pill span{width:24px;height:24px;border-radius:50%;background:#ffffff;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px}
+  .pill span{width:24px;height:24px;border-radius:50%;background:#ffffff;color:#181917;display:flex;align-items:center;justify-content:center;font-size:12px}
   dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:18px;width:min(420px,92vw)}
   dialog::backdrop{background:rgba(0,0,0,.6)}
   dialog label{display:block;font-size:12px;color:var(--mute);margin:10px 0 4px}
   dialog input,dialog select,dialog textarea{width:100%;font:15px Inter,system-ui,sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px;background:#ffffff;color:var(--ink);color-scheme:light}
-  dialog input[type=range]{padding:0;accent-color:#ff7ac6}
+  dialog input[type=range]{padding:0;accent-color:#e52d27}
   .btns{display:flex;gap:8px;margin-top:14px}.btns button{flex:1;min-height:44px;border-radius:22px;border:1px solid var(--line);background:var(--card2);font:600 14px Inter,system-ui,sans-serif;color:var(--ink)}
   .btns .ok{background:#181917;border-color:#181917;color:#ffffff}
   a{color:#181917}
@@ -206,7 +206,7 @@
   function line(k, v){ return '<div class="row"><span class="t" style="color:var(--mute)">' + esc(k) + '</span><b style="text-align:right">' + esc(v) + '</b></div>'; }
 
   /* ---------- Projets ---------- */
-  var COL = { "Terminé":["#e3eedf","#2f6b47"], "Presque fini":["#e3eedf","#2f6b47"], "En pause":["#efe8da","#5c6658"], "En construction":["#f6e6d9","#8a3f12"], "En cours":["#eaf0e6","#3e5a35"] };
+  var COL = { "Terminé":["#f4f4f1","#181917"], "Presque fini":["#fdecea","#b3261e"], "En pause":["#f4f4f1","#60615f"], "En construction":["#fbeee4","#8a3f12"], "En cours":["#fdecea","#b3261e"] };
   async function loadProjets(){
     var t = await q("projets");
     var r = await t.select("*").order("pct", { ascending: false });
@@ -234,7 +234,7 @@
     h += '<div class="card gantt" style="margin-top:12px"><h2>Frise · ' + fd(t0.toISOString().slice(0,10)) + ' → ' + fd(t1.toISOString().slice(0,10)) + '</h2>' +
       PROJ.filter(function(p){ return p.debut && p.fin; }).map(function(p){ var L = pos(p.debut), W = Math.max(pos(p.fin) - L, 2);
         return '<div class="l"><span class="n">' + esc(p.nom) + '</span><div class="tr"><div class="sp" style="left:' + L + '%;width:' + W + '%"><i style="width:' + p.pct + '%;' + (p.pct === 100 ? "background:var(--g)" : "") + '"></i></div><div class="now" style="left:' + ((now - t0) / span * 100) + '%"></div></div></div>'; }).join("") +
-      '<p class="meta" style="color:var(--mute);font-size:12px;margin:8px 0 0">Trait blanc : aujourd’hui · partie colorée : avancement. Touche un projet pour le modifier.</p></div>';
+      '<p class="meta" style="color:var(--mute);font-size:12px;margin:8px 0 0">Trait noir : aujourd’hui · partie colorée : avancement. Touche un projet pour le modifier.</p></div>';
     $("v-projets").innerHTML = h;
     $("v-projets").querySelectorAll("[data-f]").forEach(function(b){ b.onclick = function(){ filter = b.dataset.f; renderProjets(); }; });
     $("v-projets").querySelectorAll("[data-id]").forEach(function(b){ b.onclick = function(){ edit(b.dataset.id); }; });

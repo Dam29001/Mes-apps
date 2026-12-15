@@ -202,7 +202,7 @@ nav a{padding:5px 0}
 .month{margin:0 0 8px;gap:2px}
 .month>span{letter-spacing:0;padding:3px 0 6px}
 .month button{min-height:63px;padding:4px 1px;gap:2px;border-radius:6px;align-items:center;font-size:12px}
-.month .entry{font-size:clamp(10px,2.65vw,12px);line-height:1.15;padding:2px;text-align:left;white-space:normal;overflow-wrap:anywhere;letter-spacing:-.18px}
+.month .entry{font-size:clamp(10px,2.65vw,12px);line-height:1.15;padding:2px;text-align:left;white-space:normal;overflow-wrap:break-word;hyphens:auto;letter-spacing:-.18px}
 .month .entry time{display:block;font-weight:700;letter-spacing:0}
 .month .entry .subject{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:inherit;font:inherit;padding:0}
 .month .entry.project-date{background:#fce9e5;color:#8e241e}
@@ -243,7 +243,8 @@ h1{font-size:26px}
  #board:not(.large) .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
  #board:not(.large) .stack{display:grid;grid-column:auto;grid-template-columns:minmax(0,1fr);gap:10px}
  #board:not(.large) .stack section{order:initial}
- #board:not(.large) section{padding:12px;overflow-wrap:anywhere}
+ #board:not(.large) section{padding:12px;overflow-wrap:break-word;hyphens:auto}
+ #board:not(.large) .row>.grow{min-width:min(100%,8.5em)}
  #board:not(.large) #events{max-height:390px}
  #board:not(.large) #events .row{display:block}
  #board:not(.large) .eventDate{display:block;width:auto;text-align:left}
