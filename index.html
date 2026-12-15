@@ -230,10 +230,75 @@ h1{font-size:26px}
 @media(pointer:coarse) and (min-width:1001px){
  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 }
+
+#enlarge{display:none}
+@media(max-width:920px){
+ #enlarge{display:block;background:var(--ink);color:white;min-height:38px}
+ header{flex-wrap:wrap}
+ header nav{order:3;width:100%;justify-content:space-around}
+ header .brand{margin-right:auto}
+ #board:not(.large) .schedule{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:10px}
+ #board:not(.large) .rail{display:flex;flex-direction:column;margin:0;gap:10px}
+ #board:not(.large) #projects{order:2}
+ #board:not(.large) .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+ #board:not(.large) .stack{display:grid;grid-column:auto;grid-template-columns:minmax(0,1fr);gap:10px}
+ #board:not(.large) .stack section{order:initial}
+ #board:not(.large) section{padding:12px;overflow-wrap:anywhere}
+ #board:not(.large) #events{max-height:390px}
+ #board:not(.large) #events .row{display:block}
+ #board:not(.large) .eventDate{display:block;width:auto;text-align:left}
+ #board:not(.large) section>.flex{flex-wrap:wrap;gap:5px}
+ #board:not(.large) .row{flex-wrap:wrap;gap:5px}
+ #board:not(.large) #focus{flex-wrap:wrap;justify-content:center}
+ #board:not(.large) #focus .grow{flex-basis:100%}
+ #board:not(.large) #calendar{order:0;padding:10px 6px}
+ #board:not(.large) .month button{height:auto;min-height:76px}
+ #board:not(.large) .month .entry{font-size:12px}
+ #board:not(.large) #days{gap:2px}
+ #board:not(.large) .month .entry .subject{font-size:inherit}
+ #board:not(.large) #filters button{padding:6px}
+ #board:not(.large) #filters{gap:3px}
+ #board:not(.large) #list .project{min-width:55px}
+ #board:not(.large) .check{width:21px;height:21px}
+ #board:not(.large) .tools button{min-height:38px}
+ #board:not(.large) .scroll{max-height:none}
+ #board:not(.large) #activity{max-height:280px}
+}
+@media(max-width:680px){
+ header,main{width:calc(100% - 12px)}
+ header .light{padding:8px 10px;font-size:12px}
+ #board:not(.large){zoom:.65}
+ #board:not(.large) .month button{padding:6px 1px;font-size:15px}
+ #board:not(.large) .month .entry{font-size:13px}
+ #board:not(.large) .month>span{font-size:12px}
+ #board:not(.large) h2{font-size:16px}
+ #board:not(.large) .row{font-size:14px}
+ #board:not(.large) .tag{white-space:normal}
+ #board:not(.large) #jobs .grow{flex-basis:100%}
+ #board:not(.large) #mission .tag{margin-left:auto}
+ #board:not(.large) #selected .row{display:block}
+ #board:not(.large) .month{flex:0}
+ #board:not(.large) #calendar{align-self:start}
+ #board:not(.large) .portrait-settings label{font-size:13px}
+ #board:not(.large) #projects{padding:9px}
+ #board:not(.large) #upcoming{flex:0 1 auto}
+ #board:not(.large) #events{max-height:385px}
+ #board.large .month button{height:auto}
+}
+@media(max-width:370px){
+ header .brand{font-size:15px}
+ header .light{padding-inline:7px}
+ #board:not(.large){zoom:.58}
+}
+@media(min-width:500px) and (max-width:680px){#board:not(.large){zoom:.79}}
+@media(min-width:681px) and (max-width:920px){#board:not(.large){zoom:.90}}
+@media(prefers-reduced-motion:no-preference){
+ ::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}
+}
 </style>
 <div class="top"><header><a class="brand" href="./"><b>D</b> Dashboard</a>
 <nav><a href="./">Accueil</a><a href="household/">Household</a><a href="carnet/">Carnet voiture</a><a href="olympe/">Olympe</a><a href="core-memory-meals/">Recettes</a><a href="cockpit/#projets">Projets</a></nav>
-<button id="refresh" class="light">Actualiser</button></header></div>
+<button id="enlarge" class="light" aria-controls="board" aria-pressed="false">Agrandir</button><button id="refresh" class="light">Actualiser</button></header></div>
 <main>
 <div class="flex intro"><div><div id="date"></div><h1 id="hello">Bonjour</h1><div id="overview" hidden></div></div>
 <div class="ask">
@@ -280,6 +345,21 @@ const label=(name,note)=>'<div class="grow"><b>'+esc(name)+'</b><small>'+esc(not
 const external=' target="_blank" rel="noreferrer"'
 let chosen=new Date(), events=[], projects=[], turns=[], saved, key, archived=false
 let gauge=0, animation, busy=false
+const enlarge=$('enlarge')
+function setReadingView(large){
+ $('board').classList.toggle('large',large)
+ enlarge.textContent=large?'Vue tablette':'Agrandir'
+ enlarge.setAttribute('aria-pressed',String(large))
+}
+try{setReadingView(localStorage.getItem('dashboard-reading')==='true')}catch{}
+enlarge.onclick=()=>{
+ const large=!$('board').classList.contains('large')
+ const update=()=>setReadingView(large)
+ if(document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+   document.startViewTransition(update)
+ }else update()
+ try{localStorage.setItem('dashboard-reading',String(large))}catch{}
+}
 const portrait=matchMedia('(max-width:680px)')
 function placeDetails(){
  const days=$('days'), details=$('selected')
@@ -559,10 +639,6 @@ async function load(){
   if(docs.error||all.error)throw docs.error||all.error
   logEntries=log
   populate(docs.data,all.data)
-  if($('board').hidden && matchMedia('(max-width: 920px) and (pointer: coarse)').matches){
-    // Keep the tablet grid at its native proportions. The browser handles pinch zoom.
-    document.querySelector('meta[name="viewport"]').content='width=1260'
-  }
   $('board').hidden=false
   $('status').textContent=''
   $('stamp').textContent='Actualisé à '+time(Date.now())
