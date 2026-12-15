@@ -107,7 +107,7 @@
     ".ma-card button.ma-alt{background:transparent;color:#2f6b47;font-weight:500;margin-top:6px}" +
     ".ma-msg{min-height:18px;font-size:13px;color:#a33;margin:0 0 6px}";
   var st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
-  var TITLES = { carnet: "Carnet voiture", household: "Household", olympe: "Olympe" };
+  var TITLES = { carnet: "Carnet voiture", household: "Household", olympe: "Olympe", cockpit: "Cockpit" };
 
   function showLogin() {
     return new Promise(function (resolve) {
@@ -210,6 +210,9 @@
     if (r.error) throw err(r.error.code || "unavailable", r.error.message);
     return r.data ? { data: r.data.data, updatedAt: r.data.updated_at } : null;
   };
+
+  // Client Supabase après connexion, pour lire une table directement (ex. "projets" pour le Cockpit). Les règles RLS s'appliquent.
+  window.maClient = async function () { await getDb(); return sb; };
 
   window.claude = {
     use: function (name) {
