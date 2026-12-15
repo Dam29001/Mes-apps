@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr" data-app="carnet">
 <head>
-<script src="../shared/theme.js?v=1"></script>
+<meta name="theme-color" content="#f7f8f5">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Carnet voiture</title>
@@ -9,11 +9,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;
-  --primary:#2F6B45;--on-primary:#FFFFFF;
-  --pc:#D6E8CF;--on-pc:#133222;
-  --sc:#DDE6D0;--on-sc:#1E3A2A;
-  --bg:#F3EDE1;--s1:#F8F4EB;--s2:#FCFAF4;--s3:#EDE6D6;--s4:#E4DAC6;
-  --ink:#1E3A2A;--ink2:#5C7062;--line:#DDD3C0;--outline:#8E8B78;
+  --primary:#181917;--on-primary:#FFFFFF;
+  --pc:#f4f4f1;--on-pc:#181917;
+  --sc:#f4f4f1;--on-sc:#181917;
+  --bg:#f7f8f5;--s1:#ffffff;--s2:#ffffff;--s3:#f4f4f1;--s4:#ecece9;
+  --ink:#181917;--ink2:#60615f;--line:#ecece9;--outline:#8E8B78;
   --voy:#8A5A00;--voyc:#F3DFB6;--on-voyc:#2B1700;
   --err:#B3261E;--errc:#F9DEDA;--ok:#2E7D32;
   --font:Roboto,"Google Sans",system-ui,-apple-system,sans-serif}
@@ -107,7 +107,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}
 th{font-weight:500;color:var(--ink2);font-size:12px}
 .scroll{overflow-x:auto}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:100px;background:#1E3A2A;color:#F3EDE1;padding:12px 16px;border-radius:6px;font-size:14px;z-index:40;max-width:92vw;display:none}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:100px;background:#181917;color:#f7f8f5;padding:12px 16px;border-radius:6px;font-size:14px;z-index:40;max-width:92vw;display:none}
 .toast.on{display:block}
 .dlg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:50;display:none;align-items:center;justify-content:center;padding:24px}
 .dlg.on{display:flex}.dlg .box{background:var(--s3);border-radius:28px;padding:24px;max-width:340px;width:100%}
@@ -162,7 +162,7 @@ details[open]>.body{animation:fxUp .25s cubic-bezier(.2,.7,.2,1)}
 .minif{display:flex;gap:8px;align-items:center;margin-top:8px}.minif input{height:40px;border:1px solid var(--outline);border-radius:8px;background:transparent;padding:0 12px;font-size:16px;flex:1}
 
 /* unslop (direction: tableau de bord et carnet de la boîte à gants) */
-:root{--mono:"Roboto Mono",ui-monospace,monospace;--hair:rgba(30,58,42,.08)}
+:root{--mono:"Roboto Mono",ui-monospace,monospace;--hair:rgba(24,25,23,.08)}
 .big,.amt,.gv,.odo,td,.prog-l{font-variant-numeric:tabular-nums}
 .big,.amt,.gv,.odo{font-family:var(--mono)}
 .big{font-weight:500;letter-spacing:0}
@@ -175,16 +175,16 @@ details[open]>.body{animation:fxUp .25s cubic-bezier(.2,.7,.2,1)}
 .row{border-bottom-color:var(--hair)}
 .av{border-radius:10px;background:var(--s1);color:var(--primary);width:36px;height:36px}
 .sect{color:var(--ink2);font-size:13px;margin:20px 0 8px}
-.mcard{background:var(--ink);color:#F3EDE1;border-radius:20px;padding:20px}
-.mcard .lbl,.mcard .sub{color:#B9C9B4}
+.mcard{background:var(--ink);color:#f7f8f5;border-radius:20px;padding:20px}
+.mcard .lbl,.mcard .sub{color:#d6d6d4}
 .mcard .big{font-size:36px;line-height:1.1;margin-top:4px}
 .mtop{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .gauge{flex:none;width:104px;text-align:center}
 .gauge svg{width:96px;height:60px;display:block;margin:0 auto}
-.gv{font-size:15px;margin-top:-4px}.gv small{font-size:11px;color:#B9C9B4}
+.gv{font-size:15px;margin-top:-4px}.gv small{font-size:11px;color:#d6d6d4}
 .odo{display:flex;gap:4px;align-items:center;margin-top:16px;font-size:15px}
-.odo span{background:#2A4A36;border-radius:4px;padding:4px 6px;line-height:1.2}
-.odo em{font-style:normal;font-family:var(--font);font-size:12px;color:#B9C9B4;margin-left:8px}
+.odo span{background:#181917;border-radius:4px;padding:4px 6px;line-height:1.2}
+.odo em{font-style:normal;font-family:var(--font);font-size:12px;color:#d6d6d4;margin-left:8px}
 .mauto{margin-top:8px}
 .toast{border-radius:12px}
 .gal .ic{width:16px;height:16px}
@@ -192,7 +192,7 @@ details[open]>.body{animation:fxUp .25s cubic-bezier(.2,.7,.2,1)}
 </style>
 <style>#sync,#syncBtn{display:none!important}</style>
 <link rel="stylesheet" href="../shared/stack.css">
-<link rel="stylesheet" href="cockpit.css?v=mini3">
+<link rel="stylesheet" href="cockpit.css?v=dash1">
 <style>
 .nav > div{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center}
 .nav button,.nav .dashboard-tab{width:100%;min-width:0;padding-inline:0;font-size:clamp(10px,2.65vw,12px)}
