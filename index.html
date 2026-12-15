@@ -5,8 +5,8 @@
 <title>Mes apps · Accueil</title>
 <style>
 *{box-sizing:border-box}
-:root{--paper:#fffefa;--line:#e5e1d9;--red:#bc422d;--mute:#696760;--soft:#f5f1ea;--ink:#24241f}
-body{margin:0;background:#f2f0ea;color:var(--ink);font:14px/1.4 Inter,Arial,sans-serif}
+:root{--paper:#fffaf1;--line:#e5e1d9;--red:#276446;--mute:#696760;--soft:#f2eddf;--ink:#183f31}
+body{margin:0;background:#f5efe4;color:var(--ink);font:14px/1.4 Inter,Arial,sans-serif}
 a,button{font:inherit;color:inherit;cursor:pointer;text-decoration:none;border:0;background:none;padding:0}
 a:hover,button:hover{color:var(--red)}
 .top{position:relative;z-index:100000;background:var(--paper);border-bottom:1px solid var(--line)}
@@ -22,8 +22,8 @@ nav a:hover,.tools button:hover,.light:hover{background:var(--soft)}
 .ask a,.light,.tools button{background:var(--paper);border:1px solid var(--line)}
 .ask a:hover,.dark:hover{background:var(--ink);color:white;transform:translateY(-2px)}
 .ask b{font-size:17px;margin-right:6px;color:var(--red)}
-.ask a:last-child b{color:#3863c7}
-.ask a:nth-child(2) b{color:#228063}
+.ask a:last-child b{color:#276446}
+.ask a:nth-child(2) b{color:#276446}
 .intro{margin:25px 0 21px}
 #date{letter-spacing:1.6px;font-size:11px;text-transform:uppercase;color:var(--mute);font-weight:bold}
 h1{font-size:clamp(30px,3vw,44px);letter-spacing:-1.7px;margin:3px 0 0;line-height:1.15}
@@ -47,7 +47,7 @@ small{display:block;line-height:1.5}
 .month{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;margin:12px 0}
 .month span{color:var(--mute);font-size:11px;padding:5px}
 .month button{height:36px;border-radius:12px;position:relative;font-variant-numeric:tabular-nums}
-.month button:hover,.project[aria-pressed=true]{background:#f9ebe3}
+.month button:hover,.project[aria-pressed=true]{background:#e3efdf}
 .month .today{box-shadow:inset 0 0 0 1px var(--red)}
 .month button[aria-pressed=true]{background:var(--red);color:white}
 .dot,.month .marked:after{background:var(--red);width:6px;height:6px;border-radius:50%;flex:none}
@@ -85,14 +85,37 @@ header{flex-wrap:wrap;padding:10px 0;gap:8px}nav{order:3;width:100%;overflow:aut
 header,main{width:94%}.intro{margin:18px 0 12px}.ask{gap:5px;width:100%}.ask a{padding:9px 3px;flex:1;text-align:center;font-size:12px}.ask b{margin-right:3px;font-size:13px}
 section{padding:14px}.tools button{min-height:36px}.month button{height:39px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+#mission .row,#personal .row{gap:9px;padding:9px 0;align-items:center}
+#mission .row{font-size:12.5px}
+.num{font-size:11px;color:#567762;font-weight:bold;width:19px}
+#mission .tag,#personal .tag{color:#296242;background:#e6efdf}
+#mission .hold{color:#945312;background:#f6e6cd}
+#personal{background:#e6efdf;border-color:#d0dfc9}
+#personal .row{border-color:#cbdac4}
+#personal .tag{background:#fffaf1}
+.check{appearance:none;flex:none;width:17px;height:17px;border:1.5px solid #789580;border-radius:5px;margin:0;cursor:pointer}
+.check:checked{background:#276446;box-shadow:inset 0 0 0 3px #fffaf1}
+.check:checked~.grow{text-decoration:line-through;opacity:.65}
+#list{max-height:390px}.project{padding:9px 7px}
+#mission h3{font-size:11px;letter-spacing:1px;text-transform:uppercase;margin:12px 0 6px;color:#657661}
+#focus{display:flex;align-items:center;text-align:left;gap:13px;padding:9px}
+#dial{margin:0;flex:none;zoom:.8;text-align:center}
+#filters{display:flex;gap:7px;margin:8px 0 12px;flex-wrap:wrap}
+#filters button{padding:5px 10px;border-radius:18px;background:var(--soft);font-size:12px}
+#filters [aria-pressed=true]{background:var(--ink);color:white}
+#overview{font-size:13px;margin-top:8px;color:var(--mute)}
+#activity.scroll{max-height:195px}
+section{padding:14px}
+@media(max-width:760px){#personal{order:0}#mission{order:3}#projects{order:2}.stack{display:contents}}
 </style>
 <div class="top"><header><a class="brand" href="./"><b>D</b> Mes apps</a>
 <nav><a href="./">Accueil</a><a href="household/">Household</a><a href="carnet/">Carnet voiture</a><a href="olympe/">Olympe</a><a href="core-memory-meals/">Recettes</a><a href="cockpit/">Cockpit</a></nav>
 <button id="refresh" class="light">Actualiser</button></header></div>
 <main>
-<div class="flex intro"><div><div id="date"></div><h1 id="hello">Bonjour</h1></div>
+<div class="flex intro"><div><div id="date"></div><h1 id="hello">Bonjour</h1><div id="overview"></div></div>
 <div class="ask">
-<a href="https://claude.ai/new" target="_blank" rel="noreferrer"><b>✳</b>Ask Claude</a>
+<a href="https://claude.ai/new" target="_blank" rel="noreferrer"><b>✳︎</b>Ask Claude</a>
 <a href="https://chatgpt.com/" target="_blank" rel="noreferrer"><b>◎</b>Ask ChatGPT</a>
 <a href="https://gemini.google.com/app" target="_blank" rel="noreferrer"><b>✦</b>Ask Gemini</a>
 </div></div>
@@ -100,23 +123,18 @@ section{padding:14px}.tools button{min-height:36px}.month button{height:39px}}
 <div id="board" hidden>
 <div class="grid">
 <div class="stack">
+<section id="personal"><div class="flex"><h2>Actions de Damien</h2><span class="tag" id="mineCount"></span></div><div id="mine"></div></section>
 <section id="calendar"><div class="flex"><h2 id="month"></h2><div class="tools"><button id="prev" aria-label="Mois précédent">‹</button><button id="today">Aujourd’hui</button><button id="next" aria-label="Mois suivant">›</button></div></div>
 <div id="days" class="month"></div><div id="selected"></div>
-<div class="flex"><small id="sync"></small><a class="red muted" href="https://calendar.google.com/calendar/" target="_blank" rel="noreferrer">Google Agenda ↗</a></div></section>
-<section id="upcoming"><div class="flex"><h2>À venir</h2><small>90 jours</small></div><div id="events" class="scroll"></div></section>
-</div>
+<div class="flex"><small id="sync"></small><a class="red muted" href="https://calendar.google.com/calendar/" target="_blank" rel="noreferrer">Google Agenda ↗</a></div></section><section id="upcoming"><div class="flex"><h2>À venir</h2><small>90 jours</small></div><div id="events" class="scroll"></div></section><section id="tasks"><div class="flex"><h2>À faire</h2><span class="tag" id="count"></span></div><div id="todo" class="scroll"></div></section></div>
 <div class="stack">
-<section id="projects"><div class="flex"><h2>Projets en cours</h2><a class="muted" href="cockpit/#projets">Gérer ↗</a></div>
-<div id="focus"><div id="dial"><strong id="pct"></strong></div><b id="name"></b><small id="step"></small></div>
-<div id="list" class="scroll"></div></section>
-<section id="tasks"><div class="flex"><h2>À faire</h2><span class="tag" id="count"></span></div><div id="todo" class="scroll"></div></section>
-</div>
+<section id="projects"><div class="flex"><h2>Projets</h2><a class="muted" href="cockpit/#projets">Gérer ↗</a></div>
+<div id="filters"></div><div id="focus"><div id="dial"><strong id="pct"></strong></div><div class="grow"><b id="name"></b><small id="step"></small></div></div>
+<div id="list" class="scroll"></div></section><section id="automation"><div class="flex"><h2>Automatisations</h2></div><div id="jobs"></div></section><section id="threads"><div class="flex"><h2>Conversations à reprendre</h2><button class="light" id="add">+ Lien</button></div>
+<div id="chats" class="scroll"></div><small>Liens et clôtures sur cet appareil · <button class="red" id="toggle">Terminées</button></small></section></div>
 <div class="stack">
-<section id="threads"><div class="flex"><h2>Conversations à reprendre</h2><button class="light" id="add">+ Lien</button></div>
-<div id="chats" class="scroll"></div><small>Liens et clôtures sur cet appareil · <button class="red" id="toggle">Terminées</button></small></section>
-<section id="journal"><div class="flex"><h2>Ce que les IA ont fait</h2><small>Journal</small></div><div id="activity" class="scroll"></div></section>
-<section id="automation"><div class="flex"><h2>Automatisations</h2></div><div id="jobs"></div></section>
-</div></div>
+<section id="mission"><div class="flex"><h2>Priorités IA</h2><span class="tag" id="left"></span></div><div id="queue"></div></section>
+<section id="journal"><div class="flex"><h2>Ce que les IA ont fait</h2><small>Journal</small></div><div id="activity" class="scroll"></div></section></div></div>
 <footer><span id="stamp"></span><button onclick="maSignOut()">Se déconnecter</button></footer>
 </div>
 </main>
@@ -185,6 +203,47 @@ function focusProject(index){
  }
  frame(start)
 }
+const priorities=[
+ 'Créer le journal d’activité et l’afficher dans le Cockpit',
+ 'Planifier la synchronisation de l’agenda',
+ 'Vérifier les accès et la sécurité des comptes',
+ 'Configurer les rôles par application',
+ 'Activer l’import de recettes avec Gemini',
+ 'Household · Accès famille et agenda Family',
+ 'Olympe · Restaurer les avatars des dieux',
+ 'VoxFlow · Synchroniser paroles et traduction',
+ 'Terminer le widget Android',
+ 'Lidl · Choisir entre app partagée et Obsidian',
+ 'Obsidian · Sauvegarder les coffres chaque semaine',
+ 'Actualiser AGENTS.md et le suivi du Cockpit'
+]
+const personal=['Configurer le secret Gemini dans Supabase','Tester le Cockpit sur le Pixel','Entrer les dates des draps D+J et M']
+let allProjects=[], category=0
+function checklist(){
+ const done=saved.completed||{}
+ const line=(title,id,number='',status='')=>'<label class="row">'+(number?'<span class="num">'+String(number).padStart(2,'0')+'</span>':'')+
+ '<input class="check" type="checkbox" data-item="'+id+'" '+(done[id]?'checked':'')+'><span class="grow">'+esc(title)+'</span>'+
+ (status&&!done[id]?'<span class="tag hold">'+status+'</span>':'')+'</label>'
+ $('mine').innerHTML=personal.map((title,i)=>line(title,'user'+i)).join('')
+ $('queue').innerHTML=priorities.map((title,i)=>(i===0?'<h3>Supabase</h3>':i===5?'<h3>Applications et suivi</h3>':'')+line(title,'ia'+i,i+1,i===9?'En pause':i===4&&!done.user0?'Clé requise':'')).join('')
+ const pending=(items,prefix)=>items.filter((_,i)=>!done[prefix+i]).length
+ $('mineCount').textContent=pending(personal,'user')+' à faire'
+ $('left').textContent=pending(priorities,'ia')+' / '+priorities.length+' à faire'
+}
+for(const id of ['queue','mine'])$(id).onchange=e=>{
+ const input=e.target
+ if(!persist({...saved,completed:{...saved.completed,[input.dataset.item]:input.checked}}))input.checked=!input.checked
+ checklist()
+}
+function filterProjects(){
+ const groups=[[],[],[]]
+ for(const p of allProjects)groups[p.statut==='Terminé'||p.pct===100?2:p.statut==='En pause'?1:0].push(p)
+ if(!groups[category].length)category=Math.max(0,groups.findIndex(g=>g.length))
+ $('filters').innerHTML=['En cours','En pause','Terminés'].map((s,i)=>'<button data-group="'+i+'" aria-pressed="'+(i===category)+'" '+(groups[i].length?'':'disabled')+'>'+s+' · '+groups[i].length+'</button>').join('')
+ projects=groups[category]
+ showProjects()
+}
+$('filters').onclick=e=>{if(e.target.dataset.group){category=Number(e.target.dataset.group);filterProjects()}}
 function showProjects(){
  const previous=$('name').textContent
  $('focus').hidden=!projects.length
@@ -243,10 +302,13 @@ form.onsubmit=e=>{
 function populate(docs,all){
  const today=day(Date.now()), limit=new Date()
  limit.setDate(limit.getDate()+90)
- projects=all.filter(p=>p.pct<100&&!['Terminé','En pause'].includes(p.statut))
- showProjects()
+ allProjects=all
+ filterProjects()
+ checklist()
+ $('overview').textContent='Suivi des projets · Cases cochées sur cet appareil'
+ const active=all.filter(p=>p.pct<100&&!['Terminé','En pause'].includes(p.statut))
  const calendars=docs.filter(d=>d.app==='household'&&d.coll==='calendar')
- const tasks=projects.filter(p=>p.en_attente).map(p=>[p.en_attente,p.nom,'cockpit/#projets'])
+ const tasks=active.filter(p=>p.en_attente).map(p=>[p.en_attente,p.nom,'cockpit/#projets'])
  events=[]
  for(const c of calendars){
   for(const e of c.data.events||[]){
@@ -258,7 +320,7 @@ function populate(docs,all){
    events.push({title:e.summary||'Sans titre',start:day(start),end:day(end)<day(start)?day(start):day(end),hour:e.start.dateTime?time(start):'',source:c.id==='family'?'Famille':'Personnel',href:'household/'})
   }
  }
- for(const p of projects)if(p.fin)events.push({title:p.nom,start:p.fin,end:p.fin,source:'Fin prévue',href:'cockpit/#projets'})
+ for(const p of active)if(p.fin)events.push({title:p.nom,start:p.fin,end:p.fin,source:'Fin prévue',href:'cockpit/#projets'})
  for(const {app,coll,data:t} of docs){
   if(coll!=='tasks')continue
   if(app==='household'&&!t.done){
@@ -291,8 +353,10 @@ function populate(docs,all){
    job('core-memory-meals/','Import recettes','Core Memory Meals','Ouvrir ↗'))
  showActivity([])
 }
+let logEntries=[]
 function showActivity(commits){
  const entries=turns.map(t=>({at:t.at,agent:'Gemini · Household',title:t.q,body:t.answer}))
+ for(const row of logEntries)entries.push({at:Date.parse(row.quand),agent:row.agent,title:row.titre,body:row.detail})
  for(const {commit} of commits){
   const agent=(commit.author?.name+' '+commit.message.split('\n').filter(l=>/^co-authored-by:/i.test(l)).join(' ')).match(/Claude|Codex|ChatGPT|Gemini/i)
   if(agent)entries.push({at:Date.parse(commit.author.date),agent:agent[0]+' · GitHub',title:commit.message.split('\n')[0],body:commit.message})
@@ -325,11 +389,13 @@ async function load(){
   saved=JSON.parse(localStorage.getItem(key)||'null')||{links:[],closed:{}}
   $('hello').textContent='Bonjour '+(user.user_metadata?.first_name||user.user_metadata?.full_name?.split(' ')[0]||'')
   $('date').textContent=new Date().toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long',year:'numeric'})
-  const [docs,all]=await Promise.all([
+  const [docs,all,log]=await Promise.all([
    client.from('docs').select('app,coll,id,data,updated_at').in('app',['household','carnet']).in('coll',['calendar','tasks','geminiTurns','linge']),
-   client.from('projets').select('nom,pct,statut,fin,prochaine_etape,en_attente').order('pct',{ascending:false})
+   client.from('projets').select('nom,pct,statut,fin,prochaine_etape,en_attente').order('pct',{ascending:false}),
+   client.from('activite').select('agent,titre,detail,quand').order('quand',{ascending:false}).limit(25).then(r=>r.data||[],()=>[])
   ])
   if(docs.error||all.error)throw docs.error||all.error
+  logEntries=log
   populate(docs.data,all.data)
   $('board').hidden=false
   $('status').textContent=''
