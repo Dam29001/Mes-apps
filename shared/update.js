@@ -83,8 +83,10 @@
       'Mise à jour · ' + label(p),
       'Page : ' + location.href,
       'Dépôt GitHub : ' + REPO + ' (branche main). Repars de la dernière version sur GitHub, pas d’une ancienne conversation.',
-      'Fichiers de cette page : ' + fl.join(', ') + '. Ne modifie que cette page.',
-      'Lis d’abord AGENTS.md et les derniers commits de ces fichiers (la ligne « IA: » dit quelle IA a fait quoi).',
+      PAGES[p]
+        ? 'Fichier de cette page : ' + [].concat(PAGES[p]).join(', ') + ' (commence par là, souvent ça suffit). Seulement si besoin : ' + FILES.join(', ') + ' (fonctions communes, HTML, styles). Ne modifie que cette page.'
+        : 'Fichiers de cette page : ' + fl.join(', ') + '. Ne modifie que cette page.',
+      'Lis AGENTS.md et le dernier commit de ce fichier (la ligne « IA: » dit quelle IA l’a fait). Ne relis pas tout le dépôt.',
       prev ? 'Dernière modif : ' + prev.ia + ' · ' + day(prev.at) + ' · « ' + prev.title + ' »' : '',
       'Montre-moi un aperçu avant de publier, puis fais un commit « ' + (p || APP) + ' : <résumé> » qui se termine par « IA: ' + ai + ' » et « Page: ' + label(p) + ' ».',
       '',

@@ -13,6 +13,21 @@ Lis d'abord les données, pas le code.
 
 Pages : `cockpit/` lit tout ça en direct (onglets Cockpit et Projets).
 
+## Où est le code de chaque page (pour économiser les tokens)
+
+Ouvre seulement le fichier de la page concernée. `index.html` de chaque app ne garde que le HTML, les styles et les fonctions communes : ne l'ouvre que si la page en a besoin.
+
+| App | Page | Fichier |
+|---|---|---|
+| Carnet voiture | Cockpit · Pleins · Trajets · Entretien · Stats | `carnet/pages/cockpit.js` · `pleins.js` · `trajets.js` · `entretien.js` · `stats.js` |
+| Household | Jour · Agenda · Tâches · Projets | `household/pages/jour.js` · `agenda.js` · `taches.js` · `projets.js` |
+| Household | Linge | `household/linen.js` (le tableau) + `household/pages/linge.js` (lien avec l'app) |
+| Household | Assistant Gemini | `household/pages/assistant.js` |
+| Olympe | Accueil · Programme · Gods · Progrès | `olympe/pages/accueil.js` · `programme.js` · `gods.js` · `progres.js` |
+| Olympe | Fiche Séance (chrono) | `olympe/pages/seance.js` |
+
+Les fichiers `pages/*.js` sont chargés avant le script principal et utilisent ses variables (`S`, `$`, `esc`…) au moment de l'appel. Une nouvelle fonction de page va dans son fichier `pages/` ; une nouvelle page ajoute aussi son fichier dans `data-pages` de la balise `update.js`.
+
 ## Bouton « Update » (toutes les pages)
 
 Chaque page a un bouton crayon vert (en bas à gauche) qui ouvre Claude ou ChatGPT, dans `shared/update.js`.

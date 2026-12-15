@@ -452,8 +452,13 @@ window.addEventListener("error", event => {
   img.replaceWith(label);
 },true);
 </script>
+<script src="pages/accueil.js?v=p1"></script>
+<script src="pages/programme.js?v=p1"></script>
+<script src="pages/gods.js?v=p1"></script>
+<script src="pages/progres.js?v=p1"></script>
+<script src="pages/seance.js?v=p1"></script>
 <script>
-{
+// Script principal (fonctions communes). Les pages sont dans pages/.
 const APP_URL = "";
 const DRIVE = "", FOLDER = "";
 const $ = id => document.getElementById(id);
@@ -595,34 +600,7 @@ const pattern=PLAN_SRC.split("|").map(s=>{
   return {offset:(Date.parse(date)-Date.parse("2026-12-01"))/86400000,wods};
 });
 let DAYS, SLOTS, anchor=null;
-function calendar(first){
-  START=addDays(first,-1);
-  DAYS=pattern.map(({offset,wods})=>{
-    const date=addDays(first,offset);
-    return {date,wods,week:weekOf(date)};
-  });
-  SLOTS=DAYS.flatMap(d=>d.wods.map(wod=>({id:d.date+"|"+wod,date:d.date,wod,week:d.week})));
-}
 calendar(today());
-function startPlan(slot){
-  if(!slot || anchor || !db || !S.loaded)return;
-  // Si la fiche est restée ouverte pendant la nuit, conserver le même créneau.
-  if(DAYS[0].date!==today()){
-    const index=SLOTS.findIndex(s=>s.id===slot);
-    if(index<0)return;
-    calendar(today());
-    const holder=SLOTS[index].wod==="max"?M:O;
-    holder.slot=SLOTS[index].id;
-    $(holder===M?"mDate":"lDate").value=today();
-  }
-  anchor=DAYS[0].date;
-  db.collection(JOURNAL).doc("depart").set({start:anchor})
-    .catch(()=>toast("Départ non synchronisé. Vérifie ta connexion."));
-}
-function refreshPlan(){
-  if(document.hidden || !S.loaded || anchor || DAYS[0].date===today() || stack.length)return;
-  calendar(today());UI.exp=null;UI.day=null;render();
-}
 document.addEventListener("visibilitychange",refreshPlan);
 setInterval(refreshPlan,60000);
 const PHASE = w => w === 7 ? "Hell Days" : w === 15 ? "Hell Week" : "";
@@ -696,66 +674,17 @@ function slotState(s){ const l = logFor(s.id); if (l) return l.skip ? "skip" : "
 const XCAT = { Force:["Haut du corps","Full body"], Run:["Course","Jambes"], Cardio:["Jambes","Full body"], Combo:["Full body","Abdos"] };
 const CATFR = { Force:"force", Run:"course", Cardio:"cardio", Combo:"combo" };
 const hsh = t => { let h = 7; for (const c of t) h = (h * 31 + c.charCodeAt(0)) % 9973; return h; };
-function extras(){
-  const w = curWeek();
-  if (w === 7 || w === 15) return { off: w === 7 ? "Hell Days : pas d'extra cette semaine, garde tout pour les 3 WOD par jour." : "Hell Week : pas d'extra, tout pour la finale." };
-  const L = realLogs().filter(l => G[l.wod] && !G[l.wod].nw && !G[l.wod].exo && l.sec).sort((a,b) => b.date.localeCompare(a.date)).slice(0, 8);
-  const stars = L.filter(l => l.star).length, rate = L.length ? stars / L.length : 0;
-  const good = L.filter(l => { const m = medal(l.wod, l.sec, l.star, l.mode); return m === "or" || m === "argent"; }).length;
-  const maxF = !L.length || rate < .5 ? 1 : good >= 2 ? 3 : 2;
-  const byCat = {};
-  for (const l of L) { const g = G[l.wod], ref = g.pb ?? g.gh; if (!ref) continue; const r = (l.sec / ref) * (l.star ? 1 : 1.3); (byCat[g.cat] = byCat[g.cat] || []).push(r); }
-  let weak = null, wv = 0; for (const c in byCat) { const v = byCat[c].reduce((a,b) => a + b, 0) / byCat[c].length; if (v > wv) { wv = v; weak = c; } }
-  const want = weak ? XCAT[weak] || [] : [];
-  const cand = Object.keys(G).filter(k => { const g = G[k]; return voteOf(k) >= 0 && g.nw && !g.nos && g.ex.length && g.f && g.f <= maxF && !g.pull && !/barre|corde/.test(g.eq || ""); });
-  const tried = k => realLogs().some(l => l.wod === k);
-  const score = k => (voteOf(k) > 0 ? 2 : 0) + (want.includes(G[k].cat) ? 2 : 0) + (G[k].f === maxF ? 1 : 0) + (tried(k) ? 0 : 1);
-  const pick = cand.sort((a,b) => score(b) - score(a) || hsh(a + w) - hsh(b + w)).slice(0, 3);
-  const why = !L.length ? "Pas encore de résultat : niveau débutant pour commencer."
-    : `${maxF === 1 ? "Moins de la moitié de tes dernières séances en ★ : on reste débutant." : maxF === 2 ? "Tu fais tes Gods en ★ : niveau intermédiaire." : "Tu bats ou frôles tes PB : tu peux viser avancé."}${weak ? ` Ton point faible en ce moment : ${CATFR[weak] || weak} (le plus loin de tes PB 2014).` : ""}`;
-  return { pick, why, weak, want };
-}
 const voteOf = k => { const v = S.votes[k]; return v && typeof v.v === "number" ? Math.sign(v.v) : 0; };
 const TUP = "M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z";
 const TDN = "M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05c-.09.23-.14.47-.14.73v2c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L9.83 23l6.59-6.59c.36-.36.58-.86.58-1.41V5c0-1.1-.9-2-2-2zm4 0v12h4V3h-4z";
 const voteBtns = k => { const v = voteOf(k); return `<span class="vote"><button data-vote="${k}|1" aria-pressed="${v > 0}" aria-label="Je le ferai"><svg viewBox="0 0 24 24"><path d="${TUP}"/></svg></button><button data-vote="${k}|-1" aria-pressed="${v < 0}" aria-label="Ne plus me le proposer"><svg viewBox="0 0 24 24"><path d="${TDN}"/></svg></button></span>`; };
 const voteNote = `<p class="note">Vote : pouce en haut = tu veux le faire (proposé plus souvent), pouce en bas = ne plus te le proposer.</p>`;
-function coachHtml(){
-  const c = S.coach; if (!c || typeof c !== "object") return "";
-  const wk = Number(c.week) || 0; if (wk < curWeek() - 1) return "";
-  const tips = Array.isArray(c.tips) ? c.tips.filter(t => typeof t === "string").slice(0, 6) : [];
-  const wods = Array.isArray(c.wods) ? c.wods.filter(k => typeof k === "string" && G[k] && G[k].nw).slice(0, 4) : [];
-  const why = c.why && typeof c.why === "object" ? c.why : {};
-  const at = typeof c.at === "string" ? c.at.slice(0, 10) : "";
-  return `  ${wods.length ? `<div class="sect"><b>Extra optionnel</b><span>choisi par le coach</span></div>
-  <div class="card" style="padding:2px 16px">${wods.map(k => { const g = G[k], b = best(k); return rowX(k, "x:s:" + k, esc(typeof why[k] === "string" ? why[k].slice(0, 120) : g.cat + (g.f ? " · " + LVL[g.f] : "")) + (voteOf(k) < 0 ? ' · <span class="badge w">pas pour moi</span>' : ""), "", voteBtns(k) + (b ? `<small>${esc(fmt(b.sec))}</small>` : ""), null); }).join("")}</div>` : ""}`;
-}
-function extrasHtml(){
-  const ch = coachHtml(); if (ch && S.coach.wods && S.coach.wods.length) return ch;
-  const x = extras();
-  if (x.off) return ch;
-  if (!x.pick.length) return ch;
-  const t = today(), todo = DAYS.some(d => d.date === t && d.wods.some(w => !logFor(d.date + "|" + w)));
-  return ch + `<div class="sect"><b>Extra optionnel</b><span>Nouveaux Gods</span></div>
-  <div class="card" style="padding:2px 16px">${x.pick.map(k => { const g = G[k], b = best(k);
-    return rowX(k, "x:s:" + k, esc(g.cat + " · " + LVL[g.f] + (x.want.includes(g.cat) ? " · cible " + (CATFR[x.weak] || x.weak) : "")), "", voteBtns(k) + (b ? `<small>${esc(fmt(b.sec))}</small>` : ""), null); }).join("")}</div>`;
-}
 
 /* ---------- render ---------- */
 const UI = { godsTab: "all", query: "", open: null, seg2: "semaines", exp: null, mode: {}, wk: {} };
 /* Profil et avatar, manuel ou lié au niveau. */
 const profName = () => (S.prof && S.prof.name) || "Damien";
 const profPseudo = () => (S.prof && S.prof.pseudo) || "";
-function pAvatar(L, size){
-  const key = S.prof?.avatar;
-  if(!key || matchesRank(key))return crest(L,subOf(L).g,"big");
-  const inner = avImg(key, "s");
-  return `<span class="pav ${size || ""}${L ? "" : " l0"}"><span class="pin">${inner}</span><b class="pl">${L}</b></span>`; }
-function profileCard(st){ const L = st.lv.L, x = subOf(L), ed = UI.pEdit;
-  return `<div class="card prof"><button class="portrait-edit" ${ed ? "disabled" : ""} data-avatar-edit aria-label="Choisir mon avatar">${pAvatar(L, "big")}<span>Changer</span></button><div class="pt">
-    ${ed ? `<label class="field" style="margin:0 0 6px"><span>Nom</span><input id="pName" value="${esc(profName())}" maxlength="30" autocomplete="off"></label><label class="field" style="margin:0 0 8px"><span>Pseudo</span><input id="pPseudo" value="${esc(profPseudo())}" maxlength="30" placeholder="ex. Damien le Spartiate" autocomplete="off"></label><div class="acts" style="margin:0"><button class="btn txt" data-pedit="0">Annuler</button><button class="btn gold" data-psave>Enregistrer</button></div>`
-    : `<div class="pn">${esc(profName())}</div><div class="pp">${profPseudo() ? "@" + esc(profPseudo()) : "Ajoute un pseudo"}</div>
-    <div class="pr">Niveau ${L} · ${esc(subName(x))}</div><button class="btn txt pe" data-pedit="1">Modifier</button>`}</div></div>`; }
 function render(){
   const st = stats(), w = curWeek();
   activeLevel=st.lv.L;
@@ -771,226 +700,14 @@ function render(){
 let rq = 0;
 const queueRender = () => { if (!rq) rq = requestAnimationFrame(() => { rq = 0; render(); }); };
 const refLine = w => w === "max" ? "5 min par test · 7 tests" : [G[w].pb != null ? "PB ★ " + fmt(G[w].pb) : "PB à conquérir", G[w].gh != null ? "Ghost " + fmt(G[w].gh) : null].filter(Boolean).join(" · ");
-function nextDay(){
-  return DAYS.find(d => d.wods.some(w => !logFor(d.date + "|" + w))) || null;
-}
-function briefing(w) {
-  const g=G[w];
-  if(!g) return '<div class="brief"><strong>7 tests de 5 minutes</strong><span>Sans matériel · 100 pts de base</span></div>';
-  const mode=modeOf(w), moves=stepsOf(w,mode).filter(s=>s.k);
-  const kit=[];
-  if(moves.some(s=>s.k==="pullups"))kit.push(g.pull?"Haltères et banc incliné":"Barre de traction");
-  if(moves.some(s=>s.k==="hspushups"))kit.push("Mur");
-  if(moves.some(s=>["run","sprint","burpeefrogs","lungewalk"].includes(s.k)))kit.push("Espace extérieur");
-  const n=roundsOf(g,mode)?.rounds.length||g.r||1;
-  const list=g.lad ? g.lad.join(" · ")+" par exercice" : "Par tour";
-  const items=moves.filter(m=>m.rd===moves[0]?.rd).map(m=>g.lad?exI(m.k==="pullups"&&g.pull?"tirage":m.k)[0]:m.l);
-  return `<div class="brief"><div><strong>${n} tour${n>1?'s':''}</strong><span>${esc(list)}</span></div>
-    <p>${esc(items.join(" · "))}</p>
-    <div><span>${kit.join(" · ")||"Sans matériel"}</span><strong>${Math.round(g.pts*(mode==="2x2" ? .8 : 1))} pts de base</strong></div></div>`;
-}
-function renderAccueil(st){
-  const el = $("v-accueil"), t = today();
-  if (!S.loaded) { el.innerHTML = `<div class="empty" id="loadMsg">Chargement de tes séances…</div>`; return; }
-  const nd = nextDay();
-  let hero = "";
-  if (!nd) hero = `<div class="hero"><img src="portraits/zeus.webp" alt=""><div class="in"><div class="k">Programme terminé</div><h2>Bravo</h2><div class="s">Garde 2 Gods par semaine pour ne pas reperdre le niveau.</div></div></div>`;
-  else {
-    const todo = nd.wods.filter(w => !logFor(nd.date + "|" + w)), w0 = todo[0], d = dObj(nd.date), lab = dayLabel(nd);
-    const others = todo.filter(w => w !== w0);
-    const g = G[w0], day = d.toLocaleDateString("fr-CH",{weekday:"long",day:"numeric",month:"long"});
-    const title = wodName(w0);
-    hero = `<article class="stage"><div class="hero live">
-      <img src="portraits/${AVF[w0] || 'atlas'}.webp" alt="" fetchpriority="high">${stamp(w0)}
-      ${AVF[w0] ? `<button class="expand" data-portrait="${w0 === 'metis3' ? 'metis' : w0}" aria-label="Avatar de ${esc(title)}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Portrait</button>` : ""}
-      <div class="in">
-        <div class="k">Prochaine séance</div>
-        <h2 class="${title.length > 7 ? "long" : ""}">${esc(title)}</h2>
-        <div class="spec">${g ? flames(g,1) + esc(g.cat) : "7 tests · 5 min chacun"}</div>
-        <div class="s">${g ? `<div>Record 2014<b>${g.pb != null ? esc(fmt(g.pb)) : "—"}</b></div>${g.gh != null ? `<div>Ghost<b>${esc(fmt(g.gh))}</b></div>` : ""}` : ""}</div>
-        <div class="date">${anchor ? (nd.date<t?"Prévue le ":"")+esc(day) : "Jour 1 · À ton rythme"}${lab ? " · "+esc(lab) : ""}</div>
-      </div></div>
-    <div class="todo">${briefing(w0)}<button class="btn gold go block" data-slot="${esc(nd.date + "|" + w0)}">${icon("play","ic")}Démarrer la séance</button>
-      <button class="dtg" data-hdet aria-expanded="${!!UI.hdet}"><span>${UI.hdet ? "Masquer les exercices" : "Voir les exercices"}</span><span class="chev${UI.hdet ? " up" : ""}">${icon("chev","ic s")}</span></button>
-      <div class="hdet${UI.hdet ? " open" : ""}"><div><div class="hdin">${w0 === "max" ? maxList() : modeSwitch(w0) + roundsHtml(G[w0], modeOf(w0)) + godNotes(w0)}</div></div></div></div></article>
-    ${others.map(w => { const id = nd.date + "|" + w, l = logFor(id); return `<div class="card" style="padding:2px 16px">${rowX(w, "x:" + id, `${l && !l.skip ? "Fait" : "Puis"} · ${esc(refLine(w))}`, l && !l.skip ? "done" : "", l && l.sec ? esc(fmt(l.sec)) : "", id)}</div>`; }).join("")}`;
-  }
-  const w = curWeek(), mon = addDays(START, (w-1)*7);
-  const wkDays = DAYS.filter(d => d.week === w);
-  const doneDays = wkDays.filter(d => d.wods.every(x => { const l = logFor(d.date+"|"+x); return l && !l.skip; })).length;
-  const days = Array.from({length:7}, (_, i) => { const ds = addDays(mon, i), dd = DAYS.find(x => x.date === ds);
-    if (!dd) return `<div class="day${ds === t ? " td" : ""}">${WDL[dObj(ds).getDay()].slice(0,2)}<span class="av none"></span>${dObj(ds).getDate()}</div>`;
-    const sts = dd.wods.map(x => slotState({ id: ds+"|"+x, date: ds })), done = sts.every(x => x === "done"), miss = sts.some(x => x === "miss");
-    return `<button class="day${ds === t ? " td" : ""}${UI.day === ds ? " sel" : ""}" data-day="${ds}" aria-expanded="${UI.day === ds}" aria-label="${esc(WD[dObj(ds).getDay()] + " " + ddmm(ds) + " : " + dd.wods.map(wodName).join(" + ") + (done ? ", fait" : miss ? ", à noter" : ""))}">${WDL[dObj(ds).getDay()].slice(0,2)}${av(dd.wods.find(x=>!logFor(ds+"|"+x))||dd.wods[0], done ? "done" : miss ? "miss" : "")}${dObj(ds).getDate()}</button>`; }).join("");
-  const selDay = UI.day ? DAYS.find(x => x.date === UI.day) : null;
-  const dayPanel = selDay ? `<div class="card" style="padding:2px 16px">${selDay.wods.map(x => { const id = selDay.date + "|" + x, l = logFor(id), stt = slotState({ id, date: selDay.date });
-    return rowX(x, "x:" + id, `${esc(WD[dObj(selDay.date).getDay()] + " " + ddmm(selDay.date))} · ${stt === "done" ? "fait" : stt === "miss" ? "à noter" : stt === "skip" ? "pas faite" : esc(refLine(x))}`, stt === "done" ? "done" : "", l && l.sec ? esc(fmt(l.sec)) : "", id); }).join("")}</div>` : "";
-  const miss = SLOTS.filter(s => slotState(s) === "miss");
-  const pct = Math.round((st.total - st.lv.from) / (st.lv.to - st.lv.from) * 100);
-  const last = realLogs().slice().sort((a,b) => (b.date + (b.at||"")).localeCompare(a.date + (a.at||"")))[0];
-  let lastHtml = "";
-  if (last) { const m = last.wod === "max" ? null : medal(last.wod, last.sec, last.star, last.mode);
-    lastHtml = `<div class="sect"><b>Dernière séance</b></div><div class="card last" data-log="${esc(last.id)}" role="button" tabindex="0" style="cursor:pointer">${av(last.wod)}
-      <div style="flex:1"><div style="font-size:16px">${esc(wodName(last.wod))} ${m ? medalBadge(m, last.wod) : ""}</div><div class="note" style="margin:2px 0 0">${esc(WD[dObj(last.date).getDay()] + " " + ddmm(last.date))} · ${last.wod === "max" ? esc(maxScore(last.vals).pb + " PB battus") : (last.mode === "2x2" ? "2x2 · " : "") + (last.star ? "★" : "facile")} · ${points(last)} pts</div></div>
-      <div class="amt" style="font-size:22px">${last.wod === "max" ? "" : esc(fmt(last.sec))}</div></div>`; }
-  const featured = ["zeus","athena","ares","poseidon","rhea","aph","herakles","nyx"];
-  el.innerHTML = hero + `
-  ${levelGallery(st.lv.L)}
-  <div class="sect headline"><b>Semaine ${w}${PHASE(w) ? " · " + esc(PHASE(w)) : ""}</b><button data-goto="programme">${doneDays}/${wkDays.length} jours validés ${icon("chev")}</button></div>
-  <div class="days">${days}</div>${dayPanel}
-  <div class="sect headline"><b>Panthéon</b><button data-goto="gods">Tout voir ${icon("chev")}</button></div>
-  <div class="gallery">${featured.map(k => `<button class="bust" data-focus-god="${k}">${avImg(k)}${stamp(k)}<span>${esc(G[k].n)}</span></button>`).join("")}</div>
-  <div class="sect headline"><b>Ma progression</b></div>
-  <div class="tiles" style="margin-bottom:12px">
-    <button class="tile" data-goto="progres" data-seg2="points"><div class="v">${st.lv.L}</div><div class="l">Niveau</div><div class="bar"><span style="width:${pct}%"></span></div></button>
-    <button class="tile" data-goto="progres" data-seg2="records"><div class="v">${st.pbN}<small> /16</small></div><div class="l">PB battus</div><div class="bar"><span style="width:${st.pbN/16*100}%"></span></div></button>
-    <button class="tile" data-goto="progres" data-seg2="semaines"><div class="v">${doneDays}<small> /${wkDays.length}</small></div><div class="l">Cette semaine</div><div class="bar"><span style="width:${wkDays.length ? doneDays/wkDays.length*100 : 0}%"></span></div></button>
-  </div>
-  ${miss.length ? `<div class="sect"><b>À noter</b><span>${miss.length} séance${miss.length > 1 ? "s" : ""}</span></div><div class="card" style="padding:2px 16px">${miss.slice(0,6).map(s => rowX(s.wod, "x:" + s.id, esc(WD[dObj(s.date).getDay()] + " " + ddmm(s.date)), "", '<span class="badge w">Noter</span>', s.id)).join("")}</div>` : ""}
-  ${extrasHtml()}
-  ${lastHtml}
-  <p class="warn">Douleur à la poitrine pendant l'effort → stop et 144.</p>`;
-}
 /* one row whose name toggles the exercises right below it */
-function toggleRow(row){
-  const k = row.dataset.exp; UI.exp = UI.exp === k ? null : k;
-  document.querySelectorAll(".row.open").forEach(r => { r.classList.remove("open"); r.setAttribute("aria-expanded", "false"); r.querySelector(".chev")?.classList.remove("up");
-    const n = r.nextElementSibling; if (n && n.classList.contains("xp")) n.remove(); });
-  if (UI.exp !== k) return;
-  row.classList.add("open"); row.setAttribute("aria-expanded", "true"); row.querySelector(".chev")?.classList.add("up");
-  row.insertAdjacentHTML("afterend", exPanel(row.dataset.rw, row.dataset.rs || null));
-}
-function rowX(w, uid, sub, avc, right, slot){
-  const open = UI.exp === uid;
-  return `<div class="row${open ? " open" : ""}" data-exp="${esc(uid)}" data-rw="${esc(w)}"${slot ? ` data-rs="${esc(slot)}"` : ""} role="button" tabindex="0" aria-expanded="${open}">${av(w, avc)}
-    <div class="t"><div class="h">${esc(wodName(w))} ${w !== "max" && G[w].pull ? '<span class="badge e">facile</span>' : ""}</div><div class="d">${sub}</div></div>
-    <div class="amt">${right || ""}</div><span class="chev${open ? " up" : ""}">${icon("chev","ic s")}</span></div>${open ? exPanel(w, slot) : ""}`;
-}
 const modeOf = w => (G[w] && G[w].alt && UI.mode[w] === "2x2") ? "2x2" : "std";
-function modeSwitch(w){
-  if (!G[w] || !G[w].alt) return "";
-  const m = modeOf(w);
-  return `<div class="seg mini" role="group" aria-label="Version de ${esc(G[w].n)}"><button data-mode="${w}|std" aria-pressed="${m === "std"}">Standard</button><button data-mode="${w}|2x2" aria-pressed="${m === "2x2"}">2x2 · sans course</button></div>`;
-}
-function maxList(){ return MAXEX.map(([k, n, p, g]) => `<div class="ex"><span class="q">5 min</span><span class="n">${esc(n)} <small style="color:var(--ink2)">PB ${p} · Ghost ${g}</small></span><a href="${esc(yt(k))}" target="_blank" rel="noopener">${icon("video")}Démo</a></div>`).join(""); }
-function godNotes(w){ const g = G[w], m = modeOf(w);
-  return (m === "2x2" ? `<div class="easybox" style="background:var(--goldc);color:var(--gold)">2x2 : ${esc(g.alt2)} Temps à part : il ne compte pas pour les PB 2014, et les points sont ×0,8.</div>` : "")
-    + (g.pull ? `<div class="easybox">Sans barre : tirage haltères, version facile.</div>` : ""); }
-function exPanel(w, slot){
-  if (w === "max") return `<div class="xp">${maxList()}<div class="acts"><button class="btn gold" data-${slot ? "slot" : "max-new"}="${esc(slot || "")}">${icon("play","ic")}Faire les tests</button></div></div>`;
-  const g = G[w], l = slot ? logFor(slot) : null, b = best(w);
-  const lvl = `<div class="lvlrow">${g.f ? flames(g, 1) + `<span>${LVL[g.f]}${g.fo ? "" : " · estimé"}</span>` : "<span>Niveau non publié</span>"}${g.eq ? `<span class="eq">${esc(g.eq)}</span>` : ""}</div>`;
-  if (g.nos) return `<div class="xp">${lvl}<p class="nos">${esc(g.nos)}</p><div class="acts"><button class="btn ton" data-start="${w}">${icon("play","ic")}Chrono libre</button></div></div>`;
-  return `<div class="xp">${lvl}${modeSwitch(w)}
-    ${g.pb == null && g.gh == null && !b ? "" : `<div class="refs"><div><div class="l">PB ★ 2014</div><div class="v">${g.pb != null ? esc(fmt(g.pb)) : "—"}</div></div><div><div class="l">Ghost</div><div class="v">${g.gh != null ? esc(fmt(g.gh)) : "—"}</div></div><div><div class="l">Record de saison</div><div class="v">${b ? esc(fmt(b.sec)) : "—"}</div></div></div>`}
-    ${roundsHtml(g, modeOf(w))}${godNotes(w)}
-    <div class="acts"><button class="btn gold" data-${slot ? "slot" : "start"}="${esc(slot || w)}">${icon("play","ic")}${l ? (l.skip ? "Noter quand même" : "Voir ou modifier") : "Démarrer"}</button></div></div>`;
-}
-function exList(g, mode){
-  const list = mode === "2x2" && g.alt ? g.alt : g.ex, R = g.r || 1;
-  const head = `<div class="exh"><span>${esc(g.cat)} · ${g.lad ? "échelle " + esc(g.lad.join("-")) : esc(g.sch)}</span><span>${g.pts} pts${g.est ? " (est.)" : ""}</span></div>`;
-  return head + list.map(([q, k, mult, est, rep]) => {
-    if (!k) return `<div class="ex rest"><span class="q"></span><span class="n">${esc(q)}</span></div>`;
-    const n = mult || R; let qq = q, tot = "";
-    if (g.lad && q === "") { qq = g.lad.join("-"); tot = "= " + g.lad.reduce((a,b) => a + b, 0) * (rep || 1) + (rep ? " (" + rep + " fois)" : ""); }
-    else if (typeof q === "number" && n > 1) tot = `× ${n} = ${q * n}`;
-    else if (typeof q !== "number" && n > 1) tot = `× ${n}`;
-    const name = exI(k)[0];
-    return `<div class="ex"><span class="q">${esc(qq)}</span><span class="n">${esc(name)}${k === "pullups" && g.pull ? ' <span class="badge e">→ tirage</span>' : ""}${est ? ' <span class="badge q">≈ estimé</span>' : ""}${tot ? `<small class="tot">${esc(tot)}</small>` : ""}</span>
-      <a href="${esc(yt(k === "pullups" && g.pull ? "tirage" : k))}" target="_blank" rel="noopener" aria-label="Démo ${esc(name)}">${icon("video")}Démo</a></div>`; }).join("");
-}
 /* the workout split into its rounds, for the home card */
-function roundsOf(g, mode){
-  const list = mode === "2x2" && g.alt ? g.alt : g.ex;
-  if (!list || !list.length) return null;
-  if (g.lad) { const rep = Math.max(1, ...list.map(x => x[4] || 1)), out = [];
-    for (let r = 0; r < rep; r++) g.lad.forEach(v => out.push(list.filter(x => x[1]).map(([q, k]) => [q === "" ? v : q, k])));
-    return { rounds: out, rest: list.filter(x => !x[1]).map(x => x[0]).join(" · ") }; }
-  const R = g.r || 1, pat = q => typeof q === "string" && /^\d+(-\d+)+$/.test(q) ? q.split("-").map(Number) : null;
-  const ns = [...new Set(list.map(([q, k, mult]) => { const p = pat(q); return p ? p.length : (mult || R); }))];
-  if (ns.length !== 1 || ns[0] < 2) return null;
-  const N = ns[0], one = r => list.map(([q, k, , est]) => { const p = pat(q); return [p ? p[r] : q, k, , est]; });
-  return { rounds: Array.from({ length: N }, (_, i) => i === N - 1 ? trimRest(one(i)) : one(i)), rest: "" };
-}
 const trimRest = l => { const c = l.slice(); while (c.length && !c[c.length - 1][1]) c.pop(); return c; };
-function roundsHtml(g, mode){
-  if (g.nos) return `<p class="nos">${esc(g.nos)}</p>`;
-  const ro = roundsOf(g, mode); if (!ro) return exList(g, mode);
-  const n = ro.rounds.length, tot = {};
-  for (const r of ro.rounds) for (const [q, k] of r) if (k && typeof q === "number") tot[k] = (tot[k] || 0) + q;
-  const nm = (k, q) => { const n = exI(k === "pullups" && g.pull ? "tirage" : k)[0]; return typeof q === "string" && /m\b/.test(q) ? n.replace(/\s*\d+\s*m$/, "") : n; };
-  const head = `<div class="exh"><span>${esc(g.cat)} · ${n} rounds${g.lad ? " · " + esc(g.lad.join("-")) : ""}</span><span>${g.pts} pts${g.est ? " (est.)" : ""}</span></div>`;
-  const body = ro.rounds.map((r, i) => `<div class="rnd"><div class="rh"><span>Round ${i + 1}</span><span>${i + 1} / ${n}</span></div>${r.map(([q, k, , est]) => !k
-      ? `<div class="rl rest"><span class="q"></span><span class="n">${esc(q)}</span></div>`
-      : `<div class="rl"><span class="q">${esc(q)}</span><span class="n">${esc(nm(k, q))}${est ? ' <span class="badge q">≈</span>' : ""}</span>${i === 0 ? `<a href="${esc(yt(k === "pullups" && g.pull ? "tirage" : k))}" target="_blank" rel="noopener" aria-label="Démo ${esc(nm(k))}">${icon("video")}Démo</a>` : ""}</div>`).join("")}</div>`
-    + (ro.rest && i < n - 1 ? `<div class="rsep">${esc(ro.rest)}</div>` : "")).join("");
-  const sum = Object.keys(tot).length ? `<div class="note" style="margin:8px 2px 0">Total : ${Object.entries(tot).map(([k, v]) => v + " " + esc(nm(k))).join(" · ")}</div>` : "";
-  return head + body + sum;
-}
 const FLAME = "M19.48 12.35c-1.57-4.08-7.16-4.3-5.81-10.23.1-.44-.37-.78-.75-.55C9.29 3.71 6.68 8 8.87 13.62c.18.46-.36.89-.75.59-1.81-1.37-2-3.34-1.84-4.75.06-.52-.62-.77-.91-.34C4.69 10.16 4 11.84 4 14.37c.38 5.6 5.11 7.32 6.81 7.54 2.43.31 5.06-.14 6.95-1.87 2.08-1.93 2.84-5.01 1.72-7.69z";
 const LVL = ["", "Débutant", "Intermédiaire", "Avancé"];
-function flames(g, big){ if (!g || !g.f) return ""; return `<span class="fl${big ? " big" : ""}" role="img" aria-label="Difficulté ${g.f} sur 3 : ${LVL[g.f]}${g.fo ? "" : " (estimé)"}">${[1,2,3].map(i => `<svg viewBox="0 0 24 24" class="${i <= g.f ? "on" : ""}"><path d="${FLAME}"/></svg>`).join("")}</span>`; }
 const inProg = k => SLOTS.some(s => s.wod === k);
-function godCard(k){
-  const g = G[k], b = best(k), n = realLogs().filter(l => l.wod === k).length, open = UI.open === k;
-  const m = b ? medal(k, b.sec, true) : null;
-  return `<button class="gcard" data-toggle="${k}" aria-expanded="${open}">${avImg(k)}${stamp(k)}${g.f ? `<span class="ftag">${flames(g)}</span>` : ""}
-    ${m ? `<span class="tag badge ${m}">${MEDAL[m][0]}</span>` : S.view !== "programme" && inProg(k) ? `<span class="tag badge or">programme</span>` : g.pull ? `<span class="tag badge e">tractions</span>` : g.alt ? `<span class="tag badge q">2x2 dispo</span>` : g.nos ? `<span class="tag badge q">Coach</span>` : ""}
-    <span class="cap"><span class="nm" style="display:block">${esc(g.n)}</span><span class="mt" style="display:block">${b ? "★ " + esc(fmt(b.sec)) : g.pb != null ? "PB " + esc(fmt(g.pb)) : g.gh != null ? "à conquérir" : esc(g.cat + (g.f ? " · " + LVL[g.f] : ""))}${n ? " · " + n + "×" : ""}</span></span></button>`;
-}
 const progSwitch = () => `<div class="seg mini" role="group" aria-label="Affichage du programme"><button data-pview="wk" aria-pressed="${(UI.progView || "wk") === "wk"}">Par semaine</button><button data-pview="all" aria-pressed="${UI.progView === "all"}">Tous les Gods</button></div>`;
-function progWeeks(){
-  const w0 = curWeek();
-  return progSwitch() + Array.from({ length: 15 }, (_, i) => i + 1).map(w => {
-    const sl = SLOTS.filter(s => s.week === w), done = sl.filter(s => slotState(s) === "done").length;
-    const uniq = [...new Set(sl.map(s => s.wod))].map(wodName);
-    return `<section class="pw${w === w0 ? " now" : ""}${w === 7 || w === 15 ? " hell" : ""}${w < w0 ? " past" : ""}" id="pw${w}">
-      <div class="pwh"><span class="wkn">${w}</span><div class="t"><div class="h">Semaine ${w}${wkTag(w) ? " · " + esc(wkTag(w)) : ""}${w === w0 ? ' <span class="badge or">en cours</span>' : ""}</div>
-      <div class="d">${esc(ddmm(addDays(START,(w-1)*7)))} → ${esc(ddmm(addDays(START,(w-1)*7+6)))} · ${done}/${sl.length} faits · ${esc(uniq.join(", "))}</div></div></div>
-      <div class="pwg">${sl.map(s => { const stt = slotState(s), d = DAYS.find(x => x.date === s.date), lab = dayLabel(d);
-        return `<button class="pwt ${stt}" data-slot="${esc(s.id)}" aria-label="${esc(wodName(s.wod) + ", " + WD[dObj(s.date).getDay()] + " " + ddmm(s.date) + (stt === "done" ? ", fait" : stt === "miss" ? ", à noter" : ""))}">${avImg(s.wod)}${stamp(s.wod)}
-          <span class="cap"><span class="nm">${esc(wodName(s.wod))}</span><span class="dt">${esc(WD[dObj(s.date).getDay()] + " " + ddmm(s.date))}${lab ? " · " + esc(lab.replace("Hell Day ", "J").replace("Hell Week · jour ", "J")) : ""}</span></span>
-          ${stt === "done" ? `<span class="st">${icon("check","ic s")}</span>` : stt === "miss" ? '<span class="st w">à noter</span>' : stt === "today" ? '<span class="st or">auj.</span>' : stt === "skip" ? '<span class="st q">pas faite</span>' : ""}</button>`; }).join("")}</div></section>`; }).join("");
-}
-function godDetail(k){ return `<div class="gdet" id="gdet"><div class="ghead"><h3>${esc(G[k].n)}</h3><button data-portrait="${k === 'metis3' ? 'metis' : k}">Portrait ${icon("chev")}</button></div>${exPanel(k, null)}</div>`; }
-function cardGrid(keys, active) {
-  const at = active ? keys.indexOf(UI.open) : -1;
-  const after = at < 0 ? -1 : Math.min(at + 1 - at % 2, keys.length - 1);
-  return keys.map((k,i) => godCard(k) + (i === after ? godDetail(keys[at]) : "")).join("");
-}
-function renderProgramme(){
-  const w = curWeek();
-  const keys = Object.keys(G).filter(k => !G[k].exo && !G[k].lib);
-  $("v-programme").innerHTML = `<h2 class="screen-title">Programme</h2>
-    <button class="jump" data-current-week>Semaine ${w} sur 15 ${icon("chev")}</button>` +
-    (UI.progView === "all" ? progSwitch() + `<div class="grid">${cardGrid(keys,S.view === "programme")}</div>` : progWeeks());
-}
-function galleryResults(){
-  const fold = text => text.toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g,"");
-  const q = fold(UI.query.trim()), f = UI.flame || 0;
-  const keys = pantheon.filter(k => (UI.godsTab === "all" || !!G[k].nw === (UI.godsTab === "new"))
-    && (!f || (f === 4 ? !G[k].f : G[k].f === f))
-    && fold(G[k].n).includes(q))
-    .sort((a,b) => Number(!!G[a].nos)-Number(!!G[b].nos));
-  $("godCount").textContent = keys.length + (keys.length === 1 ? " God" : " Gods");
-  $("godList").innerHTML = keys.length ? cardGrid(keys, S.view === "gods") : '<p class="empty">Aucun God trouvé.</p>';
-}
-function renderGods(){
-  const el = $("v-gods"), F = UI.flame || 0;
-  const head = `<h2 class="screen-title">Panthéon <small id="godCount" aria-live="polite"></small></h2>
-    <div class="seg collections" role="group" aria-label="Collection">${[["all","Tous"],["old","Classiques"],["new","Nouveaux"],["exo","Exercices"]].map(([v,l]) => `<button data-gtab="${v}" aria-pressed="${UI.godsTab===v}">${l}</button>`).join("")}</div>`;
-  if (UI.godsTab === "exo") {
-    el.innerHTML = head + '<div class="card">' + ["b50","b500","max"].map(w => {
-      const b = w === "max" ? null : best(w);
-      return rowX(w,"x:e:"+w,w === "max" ? "7 exercices · 5 min chacun · S1, S4, S9, S14" : refLine(w) + (w === "b500" ? " · finale le 14.3" : ""), "", b ? esc(fmt(b.sec)) : "",null);
-    }).join("") + "</div>";
-    return;
-  }
-  el.innerHTML = head + `<label class="find-god">${icon("search")}<input id="godQuery" aria-label="Rechercher un God" type="search" autocomplete="off" placeholder="Rechercher un God" value="${esc(UI.query)}"></label>
-    <div class="chips fchips" role="group" aria-label="Difficulté">${[[0,"Tous"],[1,""],[2,""],[3,""],[4,"Sans niveau"]].map(([v,l]) => `<button class="chip" data-flame="${v}" aria-pressed="${F === v}">${l || flames({f:v,fo:1})}${v>=1 && v<=3 ? `<span class="sr">${LVL[v]}</span>` : ""}</button>`).join("")}</div>
-    <div class="grid" id="godList"></div>`;
-  galleryResults();
-}
 document.addEventListener("input", e => {
   if(e.target.id === "godQuery"){ UI.query = e.target.value; UI.open = null; galleryResults(); }
 });
@@ -1001,63 +718,7 @@ document.body.append(picker);
 const roster=["athena","metis","zeus"];
 const metals=["#cdc4b2","#e3a176","#d5e2ec","#ffce68","#ff9c42","#ffe39c","#fff1b9"];
 const rewards=["Pierre sculptée","Lauriers de bronze","Lauriers d’argent","Couronne d’or","Flammes dorées","Foudre et or","Couronne divine"];
-function crest(L, key, size="") {
-  const {ri,g}=subOf(L);
-  const leaves=Array.from({length:9},(_,i)=>`<path transform="rotate(${-65+i*14} 60 60)" d="M13 60 Q3 57 5 44 Q14 50 13 60 M13 60 Q19 56 18 49 Q12 51 13 60"/>`).join("");
-  const sprig=ri ? `<path d="M44 104Q-4 79 22 32" fill="none" stroke="currentColor" stroke-width="1.4"/>${leaves}` : '<path d="M24 29L12 45V75L24 91L19 73V47Z"/>';
-  const sparks=ri===4 ? '<path class="ember" d="M23 88C-2 80 9 59 1 53Q10 57 12 65Q6 43 22 29C14 48 19 51 17 64Q16 77 23 88Z"/>' :
-    ri===5 ? '<path d="M25 18L1 63L11 60L5 86L26 47L15 51Z"/>' : '';
-  const crown=ri===3 || ri===6 ? `<path d="M41 19L36 6L49 12L60 1L71 12L84 6L79 19Q60 12 41 19Z" stroke="#6e471f"/><path fill="#925c26" d="M56 10L60 5L64 10L60 14Z"/>` : '';
-  const rays=ri===6? Array.from({length:24},(_,i)=>`<path transform="rotate(${15*i} 60 60)" d="M58 14L60 0L62 14Z"/>`).join(""):'';
-  return `<span class="crest tier-${ri} ${size}" style="--metal:${metals[ri]}" role="img" aria-label="${esc(subName(subOf(L)))} · niveau ${L}">
-    <span class="core">${avImg(key||g||"aph", size === "large" ? "" : "s")}</span>
-    <svg viewBox="0 0 120 120" fill="currentColor" aria-hidden="true">
-    <g class="rays">${rays}</g>
-    <g stroke="currentColor" fill="none"><circle cx="60" cy="60" r="41.5" stroke-width="2"/><circle cx="60" cy="60" r="45" stroke-dasharray="2 3.89"/></g>
-    <g>${sprig}${sparks}</g><g transform="translate(120) scale(-1 1)">${sprig}${sparks}</g>${crown}
-    <path class="gleam" fill="#fff9dd" d="M90 17L92 26L101 28L92 30L90 39L88 30L79 28L88 26Z"/>
-    <path d="M40 101L60 89L80 101L60 119Z" fill="#171410" stroke="currentColor" stroke-width="2.5"/>
-    <text x="60" y="110" text-anchor="middle" font-size="19" font-family="Arial" font-weight="bold">${L}</text></svg></span>`;
-}
 let activeLevel=0;
-function matchesRank(key) {
-  return !!key && subOf(activeLevel).g===(key==="metis3"?"metis":key);
-}
-function stamp(key) {
-  return matchesRank(key)?crest(activeLevel,key,"stamp"):"";
-}
-function levelGallery(L){
-  const st=stats(), x=subOf(L), next=nextSub(L);
-  return `<button class="ladder-link" data-ranking>${crest(L,x.g,"small")}
-    <span><strong>${esc(subName(x))} · Niv. ${L}</strong>
-      <span class="meter"><span style="width:${100*(st.total-st.lv.from)/(st.lv.to-st.lv.from)}%"></span></span>
-      <small>Encore ${fmtN(st.lv.to-st.total)} pts · ${next?esc(G[next.g].n):'Niveau '+(L+1)}</small>
-    </span>${icon("chev","ic")}</button>`;
-}
-function showLevel(value=activeLevel){
-  const L=Number(value), x=subOf(L), st=stats(), current=L===st.lv.L;
-  if(!x)return;
-  const next=nextSub(st.lv.L);
-  picker.className="picker ladder";
-  picker.innerHTML=`<header><h2 id="picker-title">Les rangs</h2>${closeControl}</header>
-    <div class="rank-stage" style="--metal:${metals[x.ri]}">
-      ${crest(L,x.g,"large")}
-      <div class="rank-status">${current?"Ton rang":L<st.lv.L?"Débloqué":"Aperçu"} · Niveau ${L}</div>
-      <h3>${esc(subName(x))}</h3>
-      <div class="prize">${rewards[x.ri]} · ${current?fmtN(st.total)+" pts":L<st.lv.L?fmtN(need(L))+" pts":fmtN(need(L)-st.total)+" pts à gagner"}</div>
-    </div>
-    <button class="rank-return" data-ranking>${current?`Prochain niveau · ${next?esc(G[next.g].n):st.lv.L+1} dans ${fmtN(st.lv.to-st.total)} pts`:"Revenir à mon rang"}</button>
-    ${RANKS.map((r,i)=>`<section><h4>${r.n}<small>${rewards[i]}</small></h4>
-      ${r.subs.map(([sl,k])=>{
-        const here=sl===subOf(st.lv.L).L, n=here?st.lv.L:sl;
-        return `<button class="rank-row" data-ranking="${n}" aria-pressed="${n===L}">
-         ${crest(n,k,"small")}<span>${esc(k?G[k].n:"Mortel")}<small>Niveau ${n} · ${fmtN(need(n))} pts</small></span>
-         <small>${here?"Ton rang":sl<st.lv.L?"Acquis":fmtN(need(sl)-st.total)+" pts restants"}</small></button>`;
-      }).join("")}</section>`).join("")}`;
-  if(!picker.open)picker.showModal();
-  picker.querySelector("[data-dismiss]").focus({preventScroll:true});
-  picker.scrollTop=0;
-}
 const titles={metis:["Métis","Déesse de la sagesse"],zeus:["Zeus","Roi de l’Olympe"],athena:["Athéna","Déesse de la stratégie"]};
 const closeControl='<button class="icon-btn" data-dismiss aria-label="Fermer">×</button>';
 picker.addEventListener("close",()=>{
@@ -1065,43 +726,6 @@ picker.addEventListener("close",()=>{
   picker.classList.remove("ladder","closeup");
   picker.replaceChildren();
 });
-function selectHero(key){
-  if(!pantheon.includes(key))return;
-  
-  const g=G[key],name=titles[key]?.[0]||g.n;
-  const order=[...roster,...pantheon.filter(k=>!roster.includes(k))];
-  const at=offset=>order[(order.indexOf(key)+offset+order.length)%order.length];
-  const chosen=S.prof?.avatar===key;
-  picker.className="picker closeup";
-  picker.innerHTML=`
-    <div class="portrait-art">
-      ${avImg(key)}${stamp(key)}
-      <div class="portrait-top"><button data-all-faces><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><path d="M1 1h5v5H1zM10 1h5v5h-5zM1 10h5v5H1zM10 10h5v5h-5z"/></svg> Tous les avatars</button>${closeControl}</div>
-      <button class="side left" data-portrait="${at(-1)}" aria-label="Portrait précédent">${icon("chev","ic")}</button>
-      <button class="side right" data-portrait="${at(1)}" aria-label="Portrait suivant">${icon("chev","ic")}</button>
-    </div>
-    <div class="portrait-info">
-      <h2 id="picker-title" aria-live="polite">${esc(name)}</h2>
-      <div>${flames(g,1)} ${esc(g.cat)}${g.f ? " · "+esc(LVL[g.f]) : ""}</div>
-    </div>
-    <div class="choose">
-      <div class="lineup">${[-2,-1,0,1,2].map(offset=>`<button class="face" data-portrait="${at(offset)}" aria-label="${esc(G[at(offset)].n)}" aria-pressed="${offset===0}">${avImg(at(offset), "s")}</button>`).join("")}</div>
-      <button class="btn gold block" data-pick="${key}" ${chosen?"disabled":""}>${chosen?"Avatar équipé":"Équiper "+esc(name)}</button><p role="alert"></p>
-    </div>`;
-  if(!picker.open)picker.showModal();
-  else picker.querySelector("[data-dismiss]")?.focus({preventScroll:true});
-  picker.scrollTop=0;
-  const art=picker.querySelector(".portrait-art");
-  let origin;
-  art.onpointerdown=e=>{if(e.isPrimary&&!e.target.closest("button"))origin=e;};
-  art.onpointercancel=()=>{origin=null;};
-  art.onpointerup=e=>{
-    if(!origin||origin.pointerId!==e.pointerId)return;
-    const dx=e.clientX-origin.clientX,dy=e.clientY-origin.clientY;
-    origin=null;
-    if(!picker.dataset.busy && Math.abs(dx)>Math.max(40,Math.abs(dy)*1.4))selectHero(at(dx>0?-1:1));
-  };
-}
 picker.addEventListener("keydown",e=>{
   if(e.key!=="ArrowLeft" && e.key!=="ArrowRight")return;
   const btn=picker.querySelector(e.key==="ArrowLeft"?".side.left":".side.right");
@@ -1148,52 +772,6 @@ document.addEventListener("click", async e => {
   finally { delete picker.dataset.busy; }
 });
 
-function weekHtml(w, w0){
-  const ds = DAYS.filter(d => d.week === w), sl = SLOTS.filter(s => s.week === w);
-  const done = sl.filter(s => slotState(s) === "done").length;
-  const isOpen = UI.wk[w] !== undefined ? UI.wk[w] : w === w0;
-  return `<details class="wk${w === w0 ? " now" : ""}${w === 7 || w === 15 ? " hell" : ""}" data-wk="${w}"${isOpen ? " open" : ""}><summary><span class="wkn">${w}</span>
-    <span class="t"><span class="h">Semaine ${w}${wkTag(w) ? " · " + esc(wkTag(w)) : ""}</span><span class="d">${esc(ddmm(addDays(START,(w-1)*7)))} → ${esc(ddmm(addDays(START,(w-1)*7+6)))} · ${done}/${sl.length}</span></span>
-    <span class="wkdots">${sl.map(s => `<i class="${slotState(s) === "done" ? "on" : ""}"></i>`).join("")}</span></summary>
-    <div class="body">${ds.map(d => { const lab = dayLabel(d); return d.wods.map(x => { const id = d.date+"|"+x, stt = slotState({ id, date: d.date }), l = logFor(id);
-      const m = stt === "done" && x !== "max" ? medal(x, l.sec, l.star, l.mode) : null;
-      const right = stt === "done" ? (x === "max" ? maxScore(l.vals).pb + " PB" : esc(fmt(l.sec)) + `<small>${l.mode === "2x2" ? "2x2 · " : ""}${l.star ? "★" : "facile"}${m ? " " + MEDAL[m][0] : ""}</small>`) : stt === "miss" ? '<span class="badge w">à noter</span>' : stt === "skip" ? "<small>pas faite</small>" : stt === "today" ? '<span class="badge or">aujourd\'hui</span>' : "";
-      return rowX(x, "x:" + id, esc(WD[dObj(d.date).getDay()] + " " + ddmm(d.date)) + (lab ? " · " + esc(lab) : ""), stt === "done" ? "done" : "", right, id); }).join(""); }).join("")}</div></details>`;
-}
-function renderProgres(st){
-  const el = $("v-progres"), s2 = UI.seg2, w0 = curWeek();
-  let body = "";
-  if (s2 === "semaines") body = Array.from({length:15}, (_, i) => weekHtml(i+1, w0)).join("");
-  else if (s2 === "records") { const rt = UI.recTab || "old";
-    const keys = rt === "exo" ? ["b50", "b500", "max"] : Object.keys(G).filter(k => !G[k].exo && !!G[k].nw === (rt === "new"));
-    keys.sort((a, b) => wodName(a).localeCompare(wodName(b), "fr"));
-    const q = (UI.rq || "").trim().toLowerCase();
-    const rows = keys.map(w => { const hid = q && !wodName(w).toLowerCase().includes(q) ? " hidden" : "";
-      let html;
-      if (w === "max") { const ml = S.logs.filter(l => l.wod === "max" && !l.skip).sort((a,b) => b.date.localeCompare(a.date)); const s = ml.length ? maxScore(ml[0].vals) : null;
-        html = rowX(w, "x:r:" + w, esc(refLine(w)), "", s ? s.pb + " PB<small>" + esc(ddmm(ml[0].date)) + "</small>" : "<small>pas encore</small>", null); }
-      else { const b = best(w), b2 = G[w].alt ? best(w, "2x2") : null, m = b ? medal(w, b.sec, true) : null;
-        const sub = G[w].nos ? "Structure pas publiée" : G[w].nw ? [G[w].cat, G[w].f ? LVL[G[w].f] : null].filter(Boolean).join(" · ") : refLine(w);
-        html = rowX(w, "x:r:" + w, esc(sub) + (b2 ? " · 2x2 " + esc(fmt(b2.sec)) : ""), pbBeaten(w) ? "done" : "", b ? esc(fmt(b.sec)) + `<small>${m ? MEDAL[m][0] + " " : ""}${esc(ddmm(b.date))}</small>` : "<small>pas de ★</small>", null); }
-      return `<div class="rrow" data-name="${esc(wodName(w).toLowerCase())}"${hid}>${html}</div>`; }).join("");
-    body = `<div class="seg mini" role="group" aria-label="Quels records">${[["old","Old School"],["new","Nouveaux"],["exo","Exercices"]].map(([k,l]) => `<button data-rtab="${k}" aria-pressed="${rt === k}">${l}</button>`).join("")}</div>
-    <label class="srch">${icon("search","ic s")}<input id="recQ" type="search" placeholder="Chercher un God" aria-label="Chercher un God" value="${esc(UI.rq || "")}" autocomplete="off"></label>
-    <div class="card" style="padding:2px 16px" id="recList">${rows}<p class="note" id="recNone"${keys.some(w => !q || wodName(w).toLowerCase().includes(q)) ? " hidden" : ""}>Aucun God ne correspond.</p></div>`; }
-  else if (s2 === "max") { const ml = S.logs.filter(l => l.wod === "max" && !l.skip).sort((a,b) => a.date.localeCompare(b.date));
-    body = `<div class="card"><div class="scroll"><table><thead><tr><th>5 min</th><th>PB ★</th><th>Ghost</th>${ml.map(l => `<th>S${weekOf(l.date)}</th>`).join("")}</tr></thead><tbody>${
-      MAXEX.map(([k, n, p, g]) => `<tr><td>${esc(n)}</td><td>${p}</td><td>${g}</td>${ml.map(l => { const v = +(l.vals||{})[k] || 0; return `<td style="${v > p ? "color:var(--gold);font-weight:500" : v > g ? "color:var(--brz)" : ""}">${v || "—"}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div><button class="btn gold block" data-max-new>Faire les tests</button></div>`; }
-  else { const L = st.lv.L, cur = subOf(L), nx = nextSub(L), pct = (st.total - st.lv.from) / (st.lv.to - st.lv.from), C = 2 * Math.PI * 36, med = { or: 0, argent: 0, bronze: 0 };
-    for (const w in G) { const b = best(w); const m = b ? medal(w, b.sec, true) : null; if (m) med[m]++; }
-    body = profileCard(st) + levelGallery(L) + `
-      <div class="card"><div class="lvlegend"><span>Niveau ${L}</span><span>Niveau ${L + 1}${nx && nx.L === L + 1 ? " · " + esc(subName(nx)) : ""}</span></div><div class="lvbar" role="progressbar" aria-label="Progression vers le niveau ${L + 1}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct * 100)}"><span style="width:${pct * 100}%"></span></div><div class="lvlegend"><span>${esc(fmtN(st.lv.from))} pts</span><span>encore ${esc(fmtN(st.lv.to - st.total))} pts</span><span>${esc(fmtN(st.lv.to))} pts</span></div></div>
-      <div class="card"><div class="medals"><div><b>Or ${med.or}</b><span>PB battus</span></div><div><b>Argent ${med.argent}</b><span>à 10 % du PB</span></div><div><b>Bronze ${med.bronze}</b><span>Ghost battus</span></div></div></div>
-      <div class="sect"><b>Rangs et sous-rangs</b><span>un God par niveau</span></div>
-      ${RANKS.map((r, ri) => { const got = L >= r.subs[0][0], here = cur.r === r;
-        return `<div class="card rk${here ? " cur" : got ? " got" : " lock"}"><div class="rkh"><span class="ri">${ri + 1}</span><div class="t"><div class="h">${esc(r.n)}${here ? ' <span class="badge or">actuel</span>' : ""}</div><div class="d">${esc(r.d)}</div></div></div>
-          ${r.subs.filter(([, g]) => g).map(([sl, g]) => { const ok = L >= sl, isC = cur.L === sl;
-            return `<div class="sub${isC ? " cur" : ok ? " got" : " lock"}">${av(g)}<div class="t"><div class="h">${esc(r.n)} · ${esc(G[g].n)}${isC ? ' <span class="badge or">toi</span>' : ""}</div><div class="d">Niveau ${sl} · ${esc(fmtN(need(sl)))} pts ${flames(G[g])}</div></div>${ok && !isC ? icon("check","ic s") : ""}</div>`; }).join("")}</div>`; }).join("")}`; }
-  el.innerHTML = `<h2 class="screen-title">Ma progression</h2><div class="seg" role="group" aria-label="Vue">${[["semaines","Semaines"],["records","Records"],["max","Max"],["points","Niveau"]].map(([k,l]) => `<button data-seg="${k}" aria-pressed="${s2 === k}">${l}</button>`).join("")}</div>` + body;
-}
 
 /* ---------- navigation & sheets ---------- */
 function animIn(el){ if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return; el.classList.remove("anim"); void el.offsetWidth; el.classList.add("anim"); clearTimeout(el._at); el._at = setTimeout(() => el.classList.remove("anim"), 1600); }
@@ -1213,7 +791,6 @@ function openSheet(id){ $(id).classList.add("open"); $(id).scrollTop = 0; if (!s
 function closeSheet(){ const id = stack.pop(); if (id) $(id).classList.remove("open"); if (!stack.length) document.body.style.overflow = ""; }
 document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", closeSheet));
 document.addEventListener("keydown", e => { if (e.key === "Escape" && stack.length && !$("dlg").classList.contains("on")) closeSheet(); });
-function openLog(id){ const l = S.logs.find(x => x.id === id); if (!l) return; if (l.wod === "max") openMax({ logId: l.id }); else openWod(l.wod, { logId: l.id }); }
 document.addEventListener("click", async e => {
   const focusGod = e.target.closest("[data-focus-god]");
   if (focusGod) {
@@ -1293,33 +870,7 @@ function confirmDel(t, p, yes){ return new Promise(res => { $("dlgT").textConten
   const done = v => { d.classList.remove("on"); $("dlgYes").onclick = $("dlgNo").onclick = null; res(v); }; $("dlgYes").onclick = () => done(true); $("dlgNo").onclick = () => done(false); }); }
 
 /* ---------- step-by-step chrono ---------- */
-function stepsOf(w, mode){
-  const g = G[w]; if (!g || !g.ex || !g.ex.length || g.nos) return [];
-  const list = mode === "2x2" && g.alt ? g.alt : g.ex;
-  const lbl = (q, k) => { let n = exI(k === "pullups" && g.pull ? "tirage" : k)[0];
-    if (typeof q === "string" && /m\b/.test(q)) n = n.replace(/\s*\d+\s*m$/, "");
-    return q === "" || q == null ? n : q + " " + n; };
-  const rest = q => { const m = /repos\s+(\d+)\s*(s|min)\b/.exec(q); return { l: q, rest: 1, dur: m && !/,/.test(q) ? +m[1] * (m[2] === "min" ? 60 : 1) : 0 }; };
-  const out = [];
-  if (g.lad) {
-    const rep = Math.max(1, ...list.map(x => x[4] || 1));
-    for (let r = 0; r < rep; r++) g.lad.forEach((v, i) => list.forEach(([q, k]) => {
-      if (!k) { if (i < g.lad.length - 1) out.push(rest(q)); return; }
-      const qq = q === "" ? v : q; out.push({ l: lbl(qq, k), k, n: typeof qq === "number" ? qq : 0, rd: r * g.lad.length + i }); }));
-    return fillRd(out);
-  }
-  const R = g.r || 1;
-  const items = list.map(([q, k, mult]) => { const pat = typeof q === "string" && /^\d+(-\d+)+$/.test(q) ? q.split("-") : null; return { q, k, n: pat ? pat.length : (mult || R), pat }; });
-  const groups = []; for (const it of items) { const L = groups[groups.length - 1]; if (L && L.n === it.n) L.items.push(it); else groups.push({ n: it.n, items: [it] }); }
-  groups.forEach((gr, gi) => { for (let r = 0; r < gr.n; r++) gr.items.forEach((it, ii) => {
-    if (!it.k) { const lastOne = gi === groups.length - 1 && r === gr.n - 1 && ii === gr.items.length - 1; if (!lastOne) out.push(rest(it.q)); return; }
-    const qq = it.pat ? +it.pat[r] : it.q; out.push({ l: lbl(qq, it.k), k: it.k, n: typeof qq === "number" ? qq : 0, rd: groups.length === 1 ? r : null }); }); });
-  return fillRd(out);
-}
-function fillRd(out){ let last = null; for (const x of out) { if (x.rd == null && x.rest && last != null) x.rd = last; else if (x.rd != null) last = x.rd; }
-  const n = new Set(out.filter(x => x.rd != null).map(x => x.rd)).size; out.nR = n > 1 ? n : 0; return out; }
 const splitsOf = marks => marks.map((m, i) => Math.round((m - (i ? marks[i - 1] : 0)) * 10) / 10);
-function bestSplitLog(w, mode, n){ return S.logs.filter(l => l.wod === w && !l.skip && l.splits && l.splits.length === n && ((l.mode === "2x2") === (mode === "2x2"))).sort((a,b) => a.sec - b.sec)[0] || null; }
 
 /* ---------- stopwatch (survives screen lock and reload) ---------- */
 const W = { wod: null, start: null, acc: 0, run: false, rounds: 0, marks: [], sm: "std" };
@@ -1328,69 +879,9 @@ if (!Array.isArray(W.marks)) W.marks = [];
 const saveW = () => { try { localStorage.setItem("olympe.watch.1", JSON.stringify(W)); } catch(e) {} };
 const elapsed = () => (W.acc + (W.run && W.start ? Date.now() - W.start : 0)) / 1000;
 let lock = null;
-async function wake(on){ try { if (on && navigator.wakeLock && !lock) { lock = await navigator.wakeLock.request("screen"); lock.addEventListener("release", () => { lock = null; }); } if (!on && lock) { await lock.release(); lock = null; } } catch(e) { lock = null; } }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && W.run) wake(true); });
-function drawWatch(){
-  const cur = O.wod, mine = W.wod === cur, e = mine ? elapsed() : 0, g = G[cur] || {};
-  $("sh-wod").classList.toggle("running", mine && W.run);
-  if (mine && W.run && UI.wtab !== "go") setWTab("go");
-  setTxt($("clock"), fmt(e));
-  setTxt($("wGo"), mine && W.run ? "Pause" : mine && e > 0 ? "Reprendre" : "Démarrer");
-  setTxt($("rounds"), mine && W.rounds ? `Round ${W.rounds} terminé` : (W.wod && !mine && (W.run || W.acc) ? `Chrono en cours sur ${wodName(W.wod)} : il sera remis à 0` : ""));
-  const marks = [g.gh, g.pb].filter(x => x != null), max = Math.max(...marks, e, 60) * 1.08;
-  $("raceFill").style.width = Math.min(e / max * 100, 100) + "%";
-  const rk = cur + "|" + max.toFixed(1); if ($("race").dataset.k !== rk) { $("race").dataset.k = rk;
-  $("race").querySelectorAll(".mk").forEach(m => m.remove());
-  const add = (v, cls, txt) => { if (v == null) return; const m = document.createElement("div"); m.className = "mk " + cls; m.style.left = (v / max * 100) + "%"; const s = document.createElement("span"); s.textContent = txt; m.append(s); $("race").append(m); };
-  if (g.gh != null && g.pb != null && g.gh === g.pb) add(g.pb, "pb", "PB = Ghost " + fmt(g.pb)); else { add(g.gh, "gh", "Ghost " + fmt(g.gh)); add(g.pb, "pb", "PB " + fmt(g.pb)); } }
-  $("race").hidden = !marks.length || O.mode === "2x2";
-  drawStep(mine, e);
-}
 let lastRd = null;
 const setTxt = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };
-function flashRound(r, n){ const f = $("rndFlash"); if (!f) return; f.innerHTML = `<b>Round ${r}</b><span>sur ${n}</span>`; f.classList.remove("on"); void f.offsetWidth; f.classList.add("on");
-  try { navigator.vibrate && navigator.vibrate([80, 60, 80]); } catch(e) {} }
-function drawStep(mine, e){
-  const st = stepsOf(O.wod, O.mode), b = $("wStep");
-  if (st.length < 2 || (mine && W.sm !== O.mode && W.marks.length)) { b.hidden = true; $("wUndo").hidden = true; $("wRound").hidden = false; return; }
-  $("wRound").hidden = true; b.hidden = false;
-  const i = mine ? Math.min(W.marks.length, st.length - 1) : 0, cur = st[i], nxt = st[i + 1];
-  const since = mine ? e - (W.marks.length ? W.marks[W.marks.length - 1] : 0) : 0;
-  if (mine && W.run && cur.rest && cur.dur && since >= cur.dur) { beep(); return tapStep(); }
-  const bl = bestSplitLog(O.wod, O.mode, st.length), ref = bl ? bl.splits[i] : null;
-  const timeTxt = cur.rest && cur.dur ? fmt(Math.max(0, Math.ceil(cur.dur - since))) : fmt(since);
-  const stepId = O.wod + ":" + O.mode + ":" + i;
-  const changed = b.dataset.stepId !== stepId;
-  const nR = st.nR, rd = cur.rd != null ? cur.rd : null;
-  const sig = [stepId, mine, W.run, mine && e > 0, ref].join("|");
-  if (mine && W.run && nR && rd !== lastRd) { if (lastRd != null && rd > lastRd) flashRound(rd + 1, nR); lastRd = rd; }
-  if (!(mine && W.run)) lastRd = mine && W.marks.length ? rd : null;
-  // Même étape, même état : seul le temps change, on ne réécrit pas le bouton.
-  if (b.dataset.sig === sig) { setTxt(b.querySelector(".st"), timeTxt); $("wUndo").hidden = !(mine && W.marks.length); return; }
-  b.dataset.sig = sig; b.dataset.stepId = stepId;
-  b.className = "step" + (cur.rest ? " rest" : "") + (changed ? " fresh" : "");
-  b.disabled = !(mine && W.run);
-  const rh = nR ? `<span class="srnd">Round ${rd + 1} / ${nR}</span><span class="sdots">${Array.from({ length: nR }, (_, j) => `<i class="${j < rd ? "on" : j === rd ? "cur" : ""}"></i>`).join("")}</span>` : "";
-  b.innerHTML = rh + `<span class="sk">Étape ${i + 1} / ${st.length}${ref != null ? " · meilleur " + esc(fmt(ref)) : ""}</span><span class="sb">${esc(cur.l)}</span><span class="st">${esc(timeTxt)}</span>`
-    + `<span class="sn">${!(mine && W.run) ? (mine && e > 0 ? "En pause" : "Démarre le chrono, puis touche ici à chaque exercice fini") : cur.rest && cur.dur ? "Repos : passe tout seul à la fin, ou touche pour sauter" : nxt ? "Touche quand c'est fini · puis " + esc(nxt.l) : "Dernière étape : touche pour finir le workout"}</span>`;
-  b.setAttribute("aria-label", `${nR ? "Round " + (rd + 1) + " sur " + nR + ", " : ""}étape ${i + 1} sur ${st.length} : ${cur.l}. Touche quand c'est fini.`);
-  $("wUndo").hidden = !(mine && W.marks.length);
-}
-function tapStep(){
-  if (W.wod !== O.wod || !W.run) return;
-  const st = stepsOf(O.wod, O.mode); if (W.marks.length >= st.length) return;
-  W.sm = O.mode; W.marks.push(elapsed()); try { navigator.vibrate && navigator.vibrate(40); } catch(e) {}
-  saveW();
-  if (W.marks.length === st.length) {
-    W.acc += Date.now() - W.start; W.run = false; W.start = null; saveW(); wake(false); beep();
-    $("lTime").value = fmt(elapsed()); preview(); drawWatch();
-    $("lSave").textContent = "Confirmer le WOD";
-    toast("Workout fini : " + fmt(elapsed()) + " · coche les exercices faits en facile, puis confirme");
-    setTimeout(() => { const w = $("easyEx"); (w && !w.hidden ? $("easyLbl") : $("lSave")).scrollIntoView({ behavior: RM() ? "auto" : "smooth", block: "start" }); }, 350);
-    return;
-  }
-  drawWatch();
-}
 $("wStep") && $("wStep").addEventListener("click", tapStep);
 $("wUndo") && $("wUndo").addEventListener("click", () => { if (W.wod !== O.wod || !W.marks.length) return; W.marks.pop(); saveW(); drawWatch(); });
 setInterval(() => { if ($("sh-wod").classList.contains("open")) drawWatch(); }, 250);
@@ -1413,122 +904,12 @@ $("useClock").addEventListener("click", () => { if (W.wod !== O.wod || !elapsed(
 const O = { wod: null, slot: null, logId: null, star: true, easy: [] };
 const exKeys = () => [...new Set(stepsOf(O.wod, O.mode).filter(x => !x.rest && x.k).map(x => x.k))];
 const exName = (k, w) => exI(k === "pullups" && G[w] && G[w].pull ? "tirage" : k)[0];
-function drawEasy(){ const box = $("easyEx"); if (!box) return; const ks = exKeys(); O.easy = O.easy.filter(k => ks.includes(k));
-  box.innerHTML = ks.map(k => `<button class="chip e" data-eex="${esc(k)}" aria-pressed="${O.easy.includes(k)}">${esc(exName(k, O.wod))}</button>`).join("");
-  box.hidden = $("easyLbl").hidden = !ks.length; }
-function setVer(star){ O.star = star; document.querySelectorAll("[data-ver]").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.ver === "star") === star))); preview(); }
 document.querySelectorAll("[data-ver]").forEach(b => b.addEventListener("click", () => { const s = b.dataset.ver === "star"; if (s) O.easy = []; setVer(s); drawEasy(); }));
 $("easyEx").addEventListener("click", e => { const b = e.target.closest("[data-eex]"); if (!b) return; const k = b.dataset.eex;
   O.easy = O.easy.includes(k) ? O.easy.filter(x => x !== k) : [...O.easy, k]; drawEasy(); setVer(!O.easy.length); });
-function openWod(wod, o){
-  const g = G[wod]; if (!g) return;
-  const l = o.logId ? S.logs.find(x => x.id === o.logId) : null;
-  Object.assign(O, { wod, slot: o.slot || (l && l.plan) || null, logId: l ? l.id : null });
-  const d = o.date || (l && l.date);
-  $("wodTitle").textContent = g.n;
-  const bn = $("wodBanner"); bn.querySelectorAll("img,.avt,.stamp").forEach(x => x.remove()); bn.insertAdjacentHTML("afterbegin", avImg(wod)+stamp(wod));
-  $("wodKick").textContent = [O.slot ? WD[dObj(O.slot.split("|")[0]).getDay()] + " " + ddmm(O.slot.split("|")[0]) : null, refLine(wod)].filter(Boolean).join(" · ");
-  O.mode = l ? (l.mode === "2x2" ? "2x2" : "std") : modeOf(wod);
-  wodBodyRender(!l);
-  $("lDate").value = l ? l.date : (d && d <= today() ? d : today());
-  $("lTime").value = l && l.sec ? fmt(l.sec) : "";
-  $("lNote").value = l ? l.note || "" : "";
-  O.easy = l ? (Array.isArray(l.easy) ? l.easy.filter(k => typeof k === "string") : []) : (g.pull ? ["pullups"] : []);
-  setVer(l ? !!l.star : !g.pull); drawEasy();
-  $("lDel").hidden = !l; $("lSkip").hidden = !(O.slot && !l);
-  $("lSave").textContent = l ? "Enregistrer les changements" : "Enregistrer";
-  $("lMsg").textContent = ""; $("lMsg").className = "msg";
-  renderWodHist();
-  setWTab("go"); openSheet("sh-wod"); drawWatch(); preview();
-}
-function wodBodyRender(open){
-  const g = G[O.wod], m = O.mode;
-  $("wodBody").innerHTML = (g.alt ? `<div class="seg mini" role="group" aria-label="Version"><button data-smode="std" aria-pressed="${m === "std"}">Standard</button><button data-smode="2x2" aria-pressed="${m === "2x2"}">2x2 · sans course</button></div>` : "")
-    + `<details class="wo"${open ? " open" : ""}><summary><span>Le workout${m === "2x2" ? " · 2x2" : ""}</span><span style="color:var(--ink2)">${icon("chev","ic s")}</span></summary><div class="b">${roundsHtml(g, m)}${(m === "2x2" ? `<div class="easybox" style="background:var(--goldc);color:var(--gold)">2x2 : ${esc(g.alt2)} Temps à part : ne compte pas pour les PB 2014, points ×0,8.</div>` : "") + (g.pull ? `<div class="easybox">Sans barre : tirage haltères poitrine sur banc incliné (30-45°, ventre contre le dossier, monter en 1 s, tenir 1 s, descendre en 2 s). 1 tirage = 1 traction : version facile, sans ★.</div>` : "")}</div></details>`;
-}
-function setWTab(t){ UI.wtab = t; document.querySelectorAll("[data-wtab]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.wtab === t))); $("wGoPane").hidden = t !== "go"; $("wodHist").hidden = t !== "ins"; if (t === "ins") renderWodHist(); }
 document.querySelectorAll("[data-wtab]").forEach(b => b.addEventListener("click", () => setWTab(b.dataset.wtab)));
 $("wodBody").addEventListener("click", e => { const b = e.target.closest("[data-smode]"); if (!b) return; O.mode = b.dataset.smode; UI.mode[O.wod] = O.mode; wodBodyRender(true); drawEasy(); if (O.easy.length) setVer(false); drawWatch(); preview(); render(); });
-function splitTable(w){
-  const withS = S.logs.filter(l => l.wod === w && !l.skip && l.splits && l.splits.length > 1).sort((a,b) => (b.date + (b.at||"")).localeCompare(a.date + (a.at||"")));
-  if (!withS.length) return "";
-  const last = withS[0], st = stepsOf(w, last.mode);
-  if (st.length !== last.splits.length) return "";
-  const same = withS.filter(l => l.splits.length === last.splits.length && l.mode === last.mode);
-  const prev = same.slice(1).sort((a,b) => a.sec - b.sec)[0] || null;
-  const fastest = last.splits.map((_, i) => Math.min(...same.map(l => l.splits[i])));
-  const rows = st.map((x, i) => { const a = last.splits[i], b = prev ? prev.splits[i] : null, d = b != null ? a - b : null;
-    return `<tr><td>${esc(x.l)}</td><td>${esc(fmt(a))}</td><td>${b != null ? esc(fmt(b)) : "—"}</td><td class="${d == null ? "" : d < 0 ? "up" : d > 0 ? "dn" : ""}">${d == null ? "" : (d < 0 ? "−" : "+") + esc(fmt(Math.abs(d)))}</td><td>${esc(fmt(fastest[i]))}</td></tr>`; }).join("");
-  // slowest exercise type vs its share
-  const byEx = {}; st.forEach((x, i) => { if (x.rest) return; const k = x.l.replace(/^[\d,.\s×m km]+/, "").trim() || x.l; byEx[k] = (byEx[k] || 0) + last.splits[i]; });
-  const tot = Object.values(byEx).reduce((a,b) => a + b, 0) || 1;
-  const share = Object.entries(byEx).sort((a,b) => b[1] - a[1]).map(([k, v]) => `<div class="ex"><span class="q">${Math.round(v / tot * 100)} %</span><span class="n">${esc(k)}<small class="tot">${esc(fmt(v))}</small></span></div>`).join("");
-  return `<details class="wo"><summary><span>Détail des ${st.length} étapes</span><span style="color:var(--ink2)">${icon("chev","ic s")}</span></summary><div class="b"><div class="scroll"><table class="splits"><thead><tr><th>Étape</th><th>Dernier</th><th>Meilleur</th><th>Écart</th><th>Record</th></tr></thead><tbody>${rows}</tbody></table></div></div></details>`;
-}
-function renderWodHist(){
-  const w = O.wod, g = G[w], el = $("wodHist"); if (!g || !el) return;
-  const all = S.logs.filter(l => l.wod === w && !l.skip && l.sec).sort((a,b) => (b.date + (b.at||"")).localeCompare(a.date + (a.at||"")));
-  const nSt = stepsOf(w, "std").length;
-  if (!all.length) { el.innerHTML = `<div class="card"><div style="font-size:16px">Pas encore de séance</div><p class="note" style="margin:6px 0 0">Note ton premier ${esc(g.n)} : tu verras ici ton évolution${nSt > 1 ? ", et avec le chrono étape par étape, ton temps sur chaque exercice et chaque round" : ""}.</p></div>`; return; }
-  const std = all.filter(l => l.mode !== "2x2"), x2 = all.filter(l => l.mode === "2x2");
-  const bS = best(w), b2 = best(w, "2x2"), last = all[0], prevSame = all.slice(1).find(l => (l.mode === "2x2") === (last.mode === "2x2"));
-  const m = bS ? medal(w, bS.sec, true) : null;
-  const d = (a, b) => a - b, sgn = v => (v < 0 ? "−" : "+") + fmt(Math.abs(v));
-  const kpi = (l, v, s, cls) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div>${s ? `<div class="s ${cls || ""}">${s}</div>` : ""}</div>`;
-  const gap = bS ? (g.pb != null ? "vs PB " + sgn(d(bS.sec, g.pb)) : "PB conquis") + (g.gh != null ? " · Ghost " + sgn(d(bS.sec, g.gh)) : "") : "pas encore de ★";
-  const trend = prevSame ? d(last.sec, prevSame.sec) : null;
-  const pts = realLogs().filter(l => l.wod === w).reduce((a, l) => a + points(l), 0);
-  let html = `<div class="kpis">
-    ${kpi("Meilleur ★" + (m ? " " + MEDAL[m][0] : ""), bS ? esc(fmt(bS.sec)) : "—", esc(gap), bS && g.pb != null && bS.sec < g.pb ? "up" : "")}
-    ${kpi("Dernière · " + esc(ddmm(last.date)), esc(fmt(last.sec)), trend == null ? (last.star ? "★" : "facile") : esc(sgn(trend)) + " vs la fois d'avant", trend == null ? "" : trend < 0 ? "up" : trend > 0 ? "dn" : "")}
-    ${kpi("Séances", all.length, `${all.filter(l => l.star).length} en ★ · ${all.filter(l => !l.star).length} facile${x2.length ? " · " + x2.length + " en 2x2" : ""}`)}
-    ${kpi("Points gagnés", esc(fmtN(pts)), esc(fmt(all.reduce((a, l) => a + l.sec, 0))) + " d'effort")}
-    ${b2 ? kpi("Meilleur 2x2", esc(fmt(b2.sec)), "comparé aux 2x2 seulement") : ""}
-    ${std.length >= 2 ? kpi("Moyenne standard", esc(fmt(std.reduce((a, l) => a + l.sec, 0) / std.length)), std.length + " séances") : ""}
-  </div>`;
-  html += exInsight(w, all);
-  const max = Math.max(...all.map(l => l.sec), g.gh || 0, g.pb || 0);
-  html += `<div class="sect"><b>Historique</b><span>touche pour modifier</span></div><div class="card" style="padding:8px 14px">` + all.map(l => `<div class="hist" data-log="${esc(l.id)}" role="button" tabindex="0"><span style="width:44px">${esc(ddmm(l.date))}</span>
-    <div class="hb"><span class="${l.star ? "" : "e"}" style="width:${l.sec / max * 100}%"></span></div><span style="width:64px;text-align:right">${esc(fmt(l.sec))}</span><span style="width:34px">${l.mode === "2x2" ? "2x2" : ""}${l.star ? "★" : ""}${(MEDAL[medal(w, l.sec, l.star, l.mode)] || [""])[0]}</span></div>`).join("") + `</div>`;
-  el.innerHTML = html;
-}
 /* per-exercise and per-round detail, from the step-by-step chrono */
-function exInsight(w, all){
-  const withS = all.filter(l => l.splits && l.splits.length > 1);
-  if (!withS.length) return stepsOf(w, "std").length > 1 ? `<div class="sect"><b>Par exercice</b></div><div class="card"><p class="note" style="margin:0">Lance le chrono étape par étape et touche à chaque exercice fini : à la prochaine séance, tu verras ici ton temps par exercice, ta vitesse par répétition et tes rounds.</p></div>` : "";
-  const last = withS[0], st = stepsOf(w, last.mode);
-  if (st.length !== last.splits.length) return "";
-  const same = withS.filter(l => l.mode === last.mode && l.splits.length === st.length);
-  const prev = same[1] || null;
-  const per = l => { const o = {}; st.forEach((x, i) => { if (x.rest) return; const k = x.k; o[k] = o[k] || { t: 0, n: 0, l: x.l }; o[k].t += l.splits[i]; o[k].n += x.n || 0; }); return o; };
-  const P = same.map(per), cur = P[0], pv = prev ? P[1] : null, keys = Object.keys(cur).sort((a, b) => cur[b].t - cur[a].t);
-  const work = Object.values(cur).reduce((a, v) => a + v.t, 0) || 1;
-  const nm = k => exI(k === "pullups" && G[w].pull ? "tirage" : k)[0];
-  let h = `<div class="sect"><b>Par exercice</b><span>${esc(ddmm(last.date))}${prev ? " vs " + esc(ddmm(prev.date)) : ""}</span></div><div class="card" style="padding:4px 16px">` + keys.map(k => {
-    const c = cur[k], bestT = Math.min(...P.map(o => o[k] ? o[k].t : Infinity)), avg = P.reduce((a, o) => a + (o[k] ? o[k].t : 0), 0) / P.length;
-    const dv = pv && pv[k] ? c.t - pv[k].t : null;
-    return `<div class="exi"><div class="t"><b>${esc(nm(k))}</b><span>${esc(fmt(c.t))} · ${Math.round(c.t / work * 100)} %</span></div>
-      <div class="m">${c.n ? c.n + " rép · " + (c.t / c.n).toFixed(1).replace(".", ",") + " s/rép · " : ""}record ${esc(fmt(bestT))}${P.length > 1 ? " · moyenne " + esc(fmt(avg)) : ""}${dv != null ? ` · <span class="${dv < 0 ? "up" : dv > 0 ? "dn" : ""}">${esc((dv < 0 ? "−" : "+") + fmt(Math.abs(dv)))}</span>` : ""}</div>
-      <div class="bar"><span style="width:${c.t / work * 100}%"></span></div></div>`; }).join("") + `</div>`;
-  const rds = {}; st.forEach((x, i) => { if (x.rest || x.rd == null) return; rds[x.rd] = (rds[x.rd] || 0) + last.splits[i]; });
-  const rk = Object.keys(rds).map(Number).sort((a, b) => a - b);
-  if (rk.length > 1) {
-    const mx = Math.max(...rk.map(r => rds[r])), first = rds[rk[0]], lastR = rds[rk[rk.length - 1]];
-    const slow = rk.reduce((a, r) => rds[r] > rds[a] ? r : a, rk[0]);
-    const lad = G[w].lad;
-    h += `<div class="sect"><b>Par round</b><span>sans les repos</span></div><div class="card" style="padding:8px 14px">` + rk.map(r => `<div class="rbar"><span class="n">Round ${r + 1}${lad ? " · " + lad[r % lad.length] : ""}</span><div class="hb"><span style="width:${rds[r] / mx * 100}%"></span></div><span class="v">${esc(fmt(rds[r]))}</span></div>`).join("")
-      + `<p class="note" style="margin:6px 0 0">${lad ? "Les rounds raccourcissent (échelle) : regarde surtout la vitesse par répétition ci-dessus." : `Round le plus lent : ${slow + 1}. ${lastR > first * 1.15 ? "Ton rythme chute de " + Math.round((lastR / first - 1) * 100) + " % entre le 1er et le dernier round : pars un peu moins vite." : "Rythme régulier du début à la fin."}`}</p></div>`;
-  }
-  return h + splitTable(w);
-}
-function preview(){
-  const sec = toSec($("lTime").value), w = O.wod, g = G[w]; if (!g) return;
-  if (!sec) { $("lPrev").textContent = $("lTime").value.trim() ? "Format : 22:29 ou 1:17:30." : "Entre ton temps, ou touche « Prendre le chrono »."; return; }
-  const m = medal(w, sec, O.star, O.mode), p = points({ wod: w, sec, star: O.star, mode: O.mode });
-  const vs = O.mode === "2x2" ? "Version 2x2 : comparée seulement à tes autres 2x2." : [g.gh != null ? (sec < g.gh ? "Ghost battu de " + fmt(g.gh - sec) : "Ghost +" + fmt(sec - g.gh)) : null,
-    g.pb != null ? (sec < g.pb ? "PB battu de " + fmt(g.pb - sec) : "PB +" + fmt(sec - g.pb)) : null].filter(Boolean).join(" · ");
-  $("lPrev").innerHTML = `${O.mode === "2x2" ? "2x2 · " : ""}${O.star ? "★ Standard" : "Facile, sans ★" + (O.easy.length ? " (" + esc(O.easy.map(k => exName(k, w)).join(", ")) + ")" : "")} · <b>${p} pts</b>${m ? " · " + medalBadge(m, w) : ""}<br><span style="color:var(--ink2)">${esc(vs)}${!O.star && m === null && g.pb != null && sec < g.pb ? " · sans ★ ça ne compte pas comme PB" : ""}</span>`;
-}
 $("lTime").addEventListener("input", preview);
 $("lSave").addEventListener("click", async () => {
   const msg = $("lMsg"); msg.className = "msg bad";
@@ -1567,22 +948,6 @@ $("lDel").addEventListener("click", async () => {
 /* ---------- Max sheet (5-min countdown) ---------- */
 const M = { slot: null, logId: null, ex: "pushups", end: null, left: 300, run: false };
 let mTick = null, actx = null;
-function beep(){ try { if (!actx) return; const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 880; o.connect(g); g.connect(actx.destination); g.gain.value = .25; o.start(); o.stop(actx.currentTime + .6); } catch(e) {} try { navigator.vibrate && navigator.vibrate([300,100,300]); } catch(e) {} }
-function mLeft(){ return M.run ? Math.max(0, (M.end - Date.now()) / 1000) : M.left; }
-function drawMax(){ const l = mLeft(); $("mClock").textContent = fmt(Math.ceil(l)); $("mGo").textContent = M.run ? "Pause" : l < 300 && l > 0 ? "Reprendre" : "Démarrer";
-  const e = MAXEX.find(x => x[0] === M.ex); $("mWhat").textContent = l <= 0 ? `Fini : note tes ${e[1].toLowerCase()} ci-dessous` : `${e[1]} · PB ${e[2]} · Ghost ${e[3]}`;
-  if (M.run && l <= 0) { M.run = false; M.left = 0; clearInterval(mTick); wake(false); beep(); const f = $("mx_" + M.ex); if (f) f.focus(); }
-  document.querySelectorAll("[data-mex]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mex === M.ex))); }
-function openMax(o){
-  const l = o.logId ? S.logs.find(x => x.id === o.logId) : null;
-  Object.assign(M, { slot: o.slot || (l && l.plan) || null, logId: l ? l.id : null });
-  if (!M.run) { M.left = 300; }
-  $("mPick").innerHTML = MAXEX.map(([k, n]) => `<button class="chip" data-mex="${k}" aria-pressed="false">${esc(n)}</button>`).join("");
-  $("mFields").innerHTML = MAXEX.map(([k, n, p, g]) => `<label class="field"><span>${esc(n)} · PB ${p} · Ghost ${g}</span><input id="mx_${k}" inputmode="numeric" pattern="[0-9]*" value="${l && l.vals && l.vals[k] ? esc(l.vals[k]) : ""}"></label>`).join("");
-  $("mDate").value = l ? l.date : (o.date && o.date <= today() ? o.date : today());
-  $("mDel").hidden = !l; $("mSkip").hidden = !(M.slot && !l); $("mMsg").textContent = "";
-  openSheet("sh-max"); drawMax(); mPrev();
-}
 $("mPick").addEventListener("click", e => { const b = e.target.closest("[data-mex]"); if (!b || M.run) return; M.ex = b.dataset.mex; M.left = 300; drawMax(); });
 $("mGo").addEventListener("click", () => {
   startPlan(M.slot);
@@ -1593,7 +958,6 @@ $("mGo").addEventListener("click", () => {
 });
 $("mReset").addEventListener("click", () => { M.run = false; M.left = 300; clearInterval(mTick); wake(false); drawMax(); });
 const mVals = () => { const v = {}; for (const [k] of MAXEX) { const n = parseInt($("mx_" + k).value, 10); if (n > 0) v[k] = n; } return v; };
-function mPrev(){ const v = mVals(), s = maxScore(v), n = Object.keys(v).length; $("mPrev").innerHTML = n ? `${n} / 7 tests · <b>${points({ wod: "max", vals: v })} pts</b> · ${s.gh} Ghost battus · ${s.pb} PB battus` : "Entre tes répétitions à la fin de chaque test."; }
 $("mFields").addEventListener("input", mPrev);
 $("mSave").addEventListener("click", async () => {
   const msg = $("mMsg"); msg.className = "msg bad"; const v = mVals(), date = $("mDate").value;
@@ -1752,8 +1116,7 @@ let tries = 0;
 (function wait(){ if (window.claude && typeof window.claude.use === "function") return boot();
   if (++tries < 60) return setTimeout(wait, 200);
   S.loaded = true; render(); $("v-accueil").insertAdjacentHTML("afterbegin", `<div class="warnbox">Connexion indisponible. Recharge la page pour enregistrer tes séances. Le chrono marche quand même.</div>`); })();
-}
 </script>
-<script src="../shared/update.js?v=upd2" data-app="Olympe" data-files="olympe/index.html olympe/olympe.css"></script>
+<script src="../shared/update.js?v=upd3" data-app="Olympe" data-files="olympe/index.html olympe/olympe.css" data-pages='{"Accueil": ["olympe/pages/accueil.js", "olympe/pages/seance.js"], "Programme": ["olympe/pages/programme.js", "olympe/pages/seance.js"], "Gods": "olympe/pages/gods.js", "Progrès": "olympe/pages/progres.js"}'></script>
 </body>
 </html>

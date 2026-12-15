@@ -322,8 +322,14 @@ body.wide .app:has(#v-agenda.on){max-width:1440px}
 <script src="../shared/stack.js"></script>
 <script src="../shared/shim.js"></script>
 <script src="./linen.js?v=dash21"></script>
+<script src="pages/jour.js?v=p1"></script>
+<script src="pages/agenda.js?v=p1"></script>
+<script src="pages/taches.js?v=p1"></script>
+<script src="pages/projets.js?v=p1"></script>
+<script src="pages/linge.js?v=p1"></script>
+<script src="pages/assistant.js?v=p1"></script>
 <script>
-{
+// Script principal (fonctions communes). Les pages sont dans pages/.
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2 = n => String(n).padStart(2, '0');
@@ -387,21 +393,6 @@ const activeLoads = () => LINGE.loads.filter(l => l.st === 'secher' || (l.st ===
 const isReady = k => LINGE.ready[k] === true || (LINGE.ready[k] !== false && !!LINGE.last[k]);
 const lgN = k => (LG.find(x => x.k === k) || {n: k}).n, lgFr = k => (LG.find(x => x.k === k) || {fr: k}).fr;
 const LG0 = () => ({lv:{}, last:{}, loads:[], ready:{}, la:{}, h:{}});
-function lgNorm(d) {
-  const o = Object.assign(LG0(), d || {}); ['lv','last','ready','la','h'].forEach(x => o[x] = Object.assign({}, o[x] || {}));
-  o.loads = Array.isArray(o.loads) ? o.loads.filter(l => l && l.k && (l.st === 'laver' || l.st === 'machine' || l.st === 'secher' || l.st === 'etendre' || l.st === 'ranger')) : [];
-  if (d && d.st) Object.entries(d.st).forEach(([k, st]) => { if (st && !o.loads.some(l => l.k === k)) o.loads.push({id: k + '-' + ((d.wash || {})[k] || T0), k, st, w: (d.wash || {})[k] || T0}); });
-  delete o.st; delete o.wash;
-  if (d && d.lavage) { Object.entries(d.lavage).forEach(([k, v]) => { if (o.lv[k] == null) o.lv[k] = v; }); }
-  if (d && d.draps) { Object.entries(d.draps).forEach(([k, v]) => { if (!o.last['d_' + k]) o.last['d_' + k] = v; }); }
-  for(const {k,bar,chip} of LG) {
-    if ((bar && +o.lv[k]>=4) || (chip && o.ready[k]===false && !o.loads.some(l=>l.k===k))) {
-      o.loads.push({id:uid(),k,st:'laver',w:today()});
-      if(bar)o.lv[k]=0;
-    }
-  }
-  delete o.lavage; delete o.sechage; delete o.draps; return o;
-}
 let LINGE = LG0(), BUMP = null;
 const daysSince = s => Math.round((parse(T0) - parse(s)) / 864e5);
 const agoTxt = n => n <= 0 ? 'aujourd’hui' : n === 1 ? 'hier' : `il y a ${n} jours`;
@@ -418,140 +409,14 @@ const overdue = () => TASKS.filter(t => !t.done && t.due && t.due < T0).sort((a,
 const doneOn = day => TASKS.filter(t => (t.hist || []).includes(day) || (t.done && t.doneAt === day));
 
 let endpoint = '';
-async function findFamily(){
-  let page='';
-  do{
-    const list=await googleRequest('https://www.googleapis.com/calendar/v3/users/me/calendarList?showHidden=true&maxResults=250'+(page?'&pageToken='+encodeURIComponent(page):''));
-    for(const cal of list.items||[]){
-      if(cal.accessRole!=='owner')continue;
-      const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(cal.id));
-      if(Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')==='a6bfe0d8e0277f1cd9535b206641fdb4d6388b3ece9e9e2c186fbb8871707f88')
-        return 'https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(cal.id)+'/events';
-    }
-    page=list.nextPageToken;
-  }while(page);
-  throw Error('Agenda Family introuvable. Vérifie le compte Google.');
-}
 let access='', expiry=0, batch=0, syncedMonth='', account='';
-function disconnect(){
-  access=''; endpoint=''; account=''; batch++; syncedMonth=''; EVSRC.g=[]; EVT_AT=null;
-  $('gconnect').textContent='Connecter Google · Family';
-  $('gexit').hidden=true; mergeEv(); render();
-}
-async function googleRequest(url, body){
-  if(!access || Date.now()>=expiry) { disconnect(); throw Error('Reconnecte Google Calendar.'); }
-  const token=access;
-  const res=await fetch(url,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
-  if(access!==token) throw Error('Compte changé. Vérifie ton agenda.');
-  if(res.status===401) disconnect();
-  if(!res.ok) throw Error(res.status===409?'Déjà envoyé, actualise l’agenda.':res.status===403?'Accès refusé. Vérifie les autorisations Calendar.':'Erreur Google '+res.status);
-  return res.json();
-}
-async function refreshGoogle(){
-  if(!access)return;
-  const id=++batch, month=MON;
-  syncedMonth=month;
-  const items=[];
-  try{
-    if(!endpoint){
-      const target=await findFamily();
-      if(batch!==id)return;
-      endpoint=target;
-    }
-    for(const start of new Set([month,T0.slice(0,7)+'-01'])){
-      const params=new URLSearchParams({singleEvents:'true',timeMin:parse(addD(start,-7)).toISOString(),timeMax:parse(addD(addM(start,2),8)).toISOString(),maxResults:'2500'});
-      let data;
-      do{
-        data=await googleRequest(endpoint+'?'+params);
-        if(batch!==id)return;
-        account='Family';
-        items.push(...normEvents(data));
-        if(data.nextPageToken)params.set('pageToken',data.nextPageToken);
-      }while(data.nextPageToken);
-    }
-    EVSRC.g=items; EVT_AT=new Date(); mergeEv(); render();
-    $('gconnect').textContent='↻ '+account;
-  }catch(e){if(batch===id)$('gconnect').textContent='Réessayer la synchro';toast(e.message)}
-}
-function initCalendar(){
-  $('gexit').onclick=disconnect;
-  $('gconnect').onclick=()=>{
-    if(access && Date.now()<expiry&&endpoint)return refreshGoogle();
-    disconnect();
-    let client=localStorage.getItem('hh.calendar.client')||prompt('Google Calendar · Identifiant client OAuth Web public pour '+location.origin+' (jamais de clé secrète)');
-    if(!client)return;
-    client=client.trim();
-    if(!/^\d+-[\w-]+\.apps\.googleusercontent\.com$/.test(client))return toast('Identifiant client incorrect.');
-    const login=()=>google.accounts.oauth2.initTokenClient({
-      client_id:client,scope:'https://www.googleapis.com/auth/calendar.events.owned https://www.googleapis.com/auth/calendar.calendarlist.readonly',
-      error_callback:()=>{localStorage.removeItem('hh.calendar.client');toast('Connexion interrompue.')},
-      callback:r=>{
-        if(!r.access_token)return toast('Accès Google refusé.');
-        localStorage.setItem('hh.calendar.client',client);
-        access=r.access_token;expiry=Date.now()+1000*(r.expires_in-30);
-        $('gexit').hidden=false;refreshGoogle();
-      }
-    }).requestAccessToken({prompt:'select_account'});
-    if(window.google?.accounts?.oauth2)return login();
-    const script=document.createElement('script');
-    script.src='https://accounts.google.com/gsi/client';
-    script.onload=()=>{$('gconnect').textContent='Choisir le compte Google';$('gconnect').onclick=()=>{initCalendar();login()}};
-    script.onerror=()=>toast('Connexion Google indisponible.');
-    document.head.append(script);
-  };
-  setInterval(()=>{if(access&&!document.hidden)refreshGoogle()},120000);
-  window.addEventListener('focus',()=>{if(access)refreshGoogle()});
-}
-function voice(){
-  const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!Recognition)return null;
-  let rec,final,partial,state;
-  return {active:()=>!!rec,onFinal:f=>final=f,onPartial:f=>partial=f,onState:f=>state=f,
-    stop:()=>rec?.stop(),async start(){
-      rec=new Recognition();rec.lang='fr-CH';rec.interimResults=true;
-      rec.onresult=e=>{
-        for(let i=e.resultIndex;i<e.results.length;i++){
-          const r=e.results[i];(r.isFinal?final:partial)({text:' '+r[0].transcript});
-        }
-      };
-      rec.onerror=()=>toast('Dictée indisponible. Vérifie le micro ou utilise le clavier.');
-      rec.onend=()=>{rec=null;state({state:'idle',reason:'review'})};
-      try{rec.start();state({state:'listening'})}catch(e){rec=null;throw e}
-    }};
-}
 
 const isOff = e => /vacances|holiday|vacation|congé|conge|ferien|piquet|on[- ]?call|day off|leave/i.test(e.title);
-function evCat(s) { s = s.toLowerCase(); if (/piquet|travail|couvoir|service/.test(s)) return 'work'; if (/cado|pension|toiletteur|véto|veto/.test(s)) return 'dog'; if (/vacances|holiday|congé|anna|goran|anniv|fête|noël/.test(s)) return 'fam'; return 'rdv'; }
-function normEvents(p) {
-  if (typeof p === 'string') { try { p = JSON.parse(p); } catch(e) { return []; } }
-  const list = (p && (p.events || p.items)) || (Array.isArray(p) ? p : []);
-  return list.filter(e => e && e.status !== 'cancelled' && e.start).map(e => {
-    const allDay = !!e.start.date;
-    // timed events: read the instant and show it in local time (the API may answer in UTC "…Z")
-    const loc = v => { const d = new Date(v); return isNaN(d) ? {d: String(v).slice(0, 10), t: String(v).slice(11, 16)} : {d: iso(d), t: p2(d.getHours()) + ':' + p2(d.getMinutes())}; };
-    let s, en, tm = '', etm = '';
-    if (allDay) { s = e.start.date; en = (e.end && e.end.date) || s; if (en > s) en = addD(en, -1); }
-    else { const a = loc(e.start.dateTime), b = e.end && e.end.dateTime ? loc(e.end.dateTime) : a; s = a.d; tm = a.t; en = b.d < s ? s : b.d; etm = b.t; if (en > s && etm === '00:00') { en = addD(en, -1); etm = '24:00'; } }
-    const title = String(e.summary || '(untitled)');
-    return {id: e.id || '', title, s, e: en, tm, etm, allDay, cat: evCat(title)};
-  });
-}
 const evOn = day => EVENTS.filter(e => e.s <= day && e.e >= day).sort((a, b) => (a.tm || '00') < (b.tm || '00') ? -1 : 1);
 const FAM = 'family';
 const EVSRC = {g: [], p: [], f: []}; let LOCALEV = [];
 let PEND = [], PVOLD = new Set();
-function mergeEv() { const seen = new Set(), out = []; PVOLD = new Set(PEND.map(x => x.spec.old).filter(Boolean)); [...EVSRC.g, ...(access?[]:EVSRC.f), ...LOCALEV, ...PEND.map(x => x.spec.neu).filter(Boolean)].forEach(e => { const id = e.title + '|' + e.s + '|' + e.tm; if (!seen.has(id)) { seen.add(id); out.push(e); } }); EVENTS = out; }
 let AGENDA_ON = false;
-function loadAgenda() {
-  if (!db || AGENDA_ON) return; AGENDA_ON = true;
-  db.collection('calendar').onSnapshot(snap => {
-    snap.docs.filter(x => x.exists).forEach(x => {
-      const key = x.id === 'family' ? 'f' : 'p', d = x.data() || {};
-      EVSRC[key] = normEvents({events: d.events || []}).map(e => Object.assign(e, {cal: key === 'f' ? FAM : 'primary', calName: key === 'f' ? 'Family' : 'personal'}, key === 'f' ? {cat: e.cat === 'rdv' ? 'fam' : e.cat} : {}));
-    });
-    mergeEv(); EVT_AT = new Date(); render();
-  }, () => {});
-}
 
 // ---------- animations (même moteur que Health) ----------
 window.addEventListener('error', e => { try { toast('Erreur · ' + (e.message || 'error') + ' '); } catch(x) {} });
@@ -571,24 +436,6 @@ const evRow = e => `<div class="ev"><span class="tm">${e.tm || 'Journée'}</span
 const taskRow = (t, day) => { const isDone = day && (t.hist || []).includes(day) || t.done; return `<div class="row ${isDone ? 'done' : ''} ${JUST === t.id ? 'just' : ''}"><button class="ck" data-ck="${t.id}" data-day="${day || ''}" aria-label="${isDone ? 'Décocher' : 'Cocher'}: ${esc(t.t)}">${isDone ? '✓' : ''}</button><span class="cat">${catImg(t.cat)}</span><span class="t" data-edit="${t.id}"><span class="h">${esc(t.t)}</span><span class="d">${t.rec ? REC[t.rec].toLowerCase() + ' · ' : ''}${(CATS[t.cat] || CATS.maison)[0]}${t.due && t.due !== day ? ' · ' + ddmm(t.due) : ''}${whoName(t.who) ? ' · ' + whoName(t.who) : ''}${t.prio === 'h' ? ' · <span class="badge h">important</span>' : ''}</span></span></div>`; };
 
 
-function jour() {
-  const ws = monday(T0), od = overdue(), todayT = tasksOn(SEL), doneT = doneOn(SEL), evs = evOn(SEL);
-  const dn = doneT.length, tot = todayT.length + dn;
-  const active = PROJ.filter(p => p.steps.some(s => !s.d));
-  $('v-jour').innerHTML = `
-  <div class="days" role="group" aria-label="Semaine">${[0,1,2,3,4,5,6].map(i => { const d = addD(ws, i), ev = evOn(d), n = tasksOn(d).length; return `<button class="day ${d === T0 ? 'td' : ''} ${d === SEL ? 'sel' : ''}" data-sel="${d}" aria-pressed="${d===SEL}" aria-label="${longDate(d)}">${JOURS[parse(d).getDay()].slice(0,3)}<b>${+d.slice(8)}</b><span class="dots">${[...new Set(ev.map(e => e.cat))].slice(0, 3).map(c => `<i class="i-${c}"></i>`).join('')}${n ? '<i class="i-task"></i>' : ''}</span></button>`; }).join('')}</div>
-  ${SEL===T0?'<div id="linen-day"></div>':''}
-  <button class="focus" data-tab="taches">
-    <span><small>${SEL === T0 ? 'Aujourd’hui' : longDate(SEL)}</small><strong>${todayT.length} tâche${todayT.length === 1 ? '' : 's'} à faire</strong></span>
-    <span class="ring"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="31"/><circle cx="36" cy="36" r="31" pathLength="100" stroke-dasharray="${tot?100*dn/tot:0} 100"/></svg><b>${dn}/${tot}</b></span>
-  </button>
-  ${evs.length ? `<div class="eventsA" role="button" tabindex="0" data-dayopen="${SEL}">${evs.map(evRow).join('')}</div>` : '<div class="sect"><span>Aucun rendez-vous</span><button class="btn txt" data-tab="agenda">Agenda</button></div>'}
-  ${SEL === T0 && od.length ? `<div class="sect" id="od"><b>En retard</b><button class="btn txt" data-all-today>Reporter à aujourd’hui</button></div><div class="card">${od.map(t => taskRow(t)).join('')}</div>` : ''}
-  <div class="sect"><b>Tâches</b><button class="btn txt" data-tab="taches">Tout voir</button></div>
-  <div class="card">${todayT.length ? todayT.sort((a, b) => (a.prio === 'h' ? 0 : 1) - (b.prio === 'h' ? 0 : 1) || (a.rec ? 1 : 0) - (b.rec ? 1 : 0)).map(t => taskRow(t, SEL)).join('') : `<div class="empty">${SEL === T0 ? 'Tout est fait pour aujourd’hui.' : 'Rien de prévu ce jour-là.'}</div>`}</div>
-  ${doneT.length ? `<div class="sect"><b>Terminées</b><span>${doneT.length}</span></div><div class="card">${doneT.map(t => taskRow(t, SEL)).join('')}</div>` : ''}
-  ${active.length ? `<div class="sect"><b>Projets en cours</b><button class="btn txt" data-tab="projets">${active.length} projets</button></div><div class="card">${active.map(p => { const n = p.steps.find(s => !s.d); return `<div class="row"><span class="cat">${icoSvg(p.ico)}</span><span class="t" data-openp="${p.id}"><span class="h">${esc(n.t)}</span><span class="d">${esc(p.name || p.title)} · ${p.steps.filter(s => s.d).length}/${p.steps.length}</span></span></div>`; }).join('')}</div>` : ''}`;
-}
 
 const isPiq = e => /piquet|on[- ]?call/i.test(e.title);
 const isDog = e => !isPiq(e) && /pension|boarding|kennel|daycare|day care/i.test(e.title);
@@ -597,72 +444,11 @@ const isHol = e => !isPiq(e) && !isDog(e) && !isTrip(e) && /vacances|holiday|vac
 const LINES = [['hol', isHol, 'Vacances'], ['piq', isPiq, 'Piquet'], ['dog', isDog, 'Pension'], ['trip', isTrip, 'Voyage']];
 const isSpan = e => LINES.some(l => l[1](e));
 const pvc = e => e.pv ? 'pv' : PVOLD.has(e) ? 'pvold' : '';
-function monthGrid(m0) {
-  const first = monday(m0), cells = []; for (let i = 0; i < 42; i++) { const d = addD(first, i); if (i >= 35 && d.slice(5, 7) !== m0.slice(5, 7)) break; cells.push(d); }
-  const line = (e, d, cls) => { if (!e) return '<span class="slot"></span>'; const st = d === e.s, en = d === e.e; return `<span class="slot"><i class="ln ${cls} ${st ? 'st' : ''} ${en ? 'en' : ''} ${pvc(e)}"></i>${st || en ? `<em class="lb ${cls}">${st && en ? (e.tm ? e.tm : '1 day') : st ? (e.tm ? e.tm : 'Start') : (e.etm && !e.allDay ? 'until ' + e.etm : 'End')}</em>` : ''}</span>`; };
-  const weekTypes = i => { const w0 = i - i % 7, used = new Set(); for (let k = 0; k < 7 && w0 + k < cells.length; k++) evOn(cells[w0 + k]).forEach(e => LINES.forEach(l => { if (l[1](e)) used.add(l[0]); })); return LINES.filter(l => used.has(l[0])); };
-  return `<div class="mtitle">${MOIS[+m0.slice(5, 7) - 1]} ${m0.slice(0, 4)}</div><div class="month">${J2.map(j => `<div class="h">${j}</div>`).join('')}${cells.map((d, i) => {
-    const ev = evOn(d), rdv = ev.filter(e => !isSpan(e)), n = tasksOn(d).length;
-    const out = d.slice(5, 7) !== m0.slice(5, 7); return `<button class="md ${out ? 'out' : ''} ${i % 7 > 4 ? 'we' : ''} ${i % 7 === 6 ? 're' : ''} ${d === T0 && !out ? 'td' : ''} ${d < T0 ? 'past' : ''} ${ev.some(x => pvc(x)) ? 'pvday' : ''}" data-dayopen="${d}" aria-label="${longDate(d)}${ev.length ? ': ' + esc(ev.map(e => e.title).join(', ')) : ''}"><u>${+d.slice(8)}</u>${weekTypes(i).map(l => line(ev.find(x => l[1](x) && !PVOLD.has(x)) || ev.find(l[1]), d, l[0])).join('')}${rdv.slice(0, 2).map(e => `<span class="e p-rdv ${pvc(e)}">${e.tm ? `<b>${e.tm}</b>` : ''}${esc(e.title)}</span>`).join('')}${rdv.length > 2 ? `<span class="n">+${rdv.length - 2}</span>` : ''}${n ? `<span class="n">✓ ${n}</span>` : ''}</button>`; }).join('')}</div>`;
-}
-function openDay(d) {
-  const ev = evOn(d), ts = tasksOn(d), tag = e => { const l = LINES.find(x => x[1](e)); return l ? `<span class="badge p-${l[0]}">${l[2].toLowerCase()}</span> ` : ''; };
-  openSheet(longDate(d).replace(/^./, c => c.toUpperCase()), `<div class="card">${ev.map(e => `<div class="ev"><span class="tm">${e.tm || 'Journée'}</span><span class="pill p-rdv">${tag(e)}${esc(e.title)}${e.s !== e.e ? ` <small>${ddmm(e.s)} → ${ddmm(e.e)}</small>` : ''}</span></div>`).join('')}${ts.map(t => taskRow(t, d)).join('')}${!ev.length && !ts.length ? '<div class="empty">Rien de prévu.</div>' : ''}</div>
-  <div class="acts"><button class="btn out" data-new-on="${d}">+ Tâche ce jour-là</button></div><p class="note"></p>`);
-}
-function agenda() { if(access && syncedMonth!==MON)refreshGoogle();
-  const ma = MON.slice(0, 7) + '-01';
-  $('agv').innerHTML = `<div class="mhead"><button class="icon-btn" data-mon="-1" aria-label="Mois précédents"><svg class="ic" viewBox="0 0 24 24"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg></button><h2>${MOIS[+ma.slice(5, 7) - 1]} ${ma.slice(0,4)}</h2><button class="icon-btn" data-mon="1" aria-label="Mois suivants"><svg class="ic" viewBox="0 0 24 24"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></button></div>
-  <div class="legend">${LINES.map(l => `<span><i class="ln ${l[0]} st en"></i>${l[2]}</span>`).join('')}<span><i class="lg-rdv"></i>Rendez-vous</span><span class="n">✓ tâche</span></div>
-  <div class="card mcard">${monthGrid(ma)}</div>
-  ${MON.slice(0, 7) !== T0.slice(0, 7) ? `<button class="btn txt" data-mon-today style="margin:0 auto;display:flex">Revenir au mois actuel</button>` : ''}
-`;
-}
 
-function taches() {
-  let body = '';
-  if (TSEG === 'avenir') {
-    const list = TASKS.filter(t => !t.done && !t.rec).sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : 1), groups = {};
-    list.forEach(t => { const k = !t.due ? 'Sans date' : t.due < T0 ? 'En retard' : t.due === T0 ? 'Aujourd’hui' : t.due === addD(T0, 1) ? 'Demain' : longDate(t.due); (groups[k] = groups[k] || []).push(t); });
-    body = Object.keys(groups).length ? Object.entries(groups).map(([k, v]) => `<div class="sect"><b>${k}</b><span>${v.length}</span></div><div class="card">${v.map(t => taskRow(t)).join('')}</div>`).join('') : '<div class="card"><div class="empty">Aucune tâche ponctuelle en attente.</div></div>';
-  }
-  if (TSEG === 'routine') {
-    body = ['week'].map(r => { const v = TASKS.filter(t => t.rec === r && !t.done); return v.length ? `<div class="sect"><b>${REC[r]}</b><span>${v.length}</span></div><div class="card">${v.map(t => taskRow(t)).join('')}</div>` : ''; }).join('') || '<div class="card"><div class="empty">Aucune routine.</div></div>';
-  }
-  if (TSEG === 'fait') {
-    const out = []; for (let i = 0; i < 14; i++) { const d = addD(T0, -i), v = doneOn(d); if (v.length) out.push(`<div class="sect"><b>${i === 0 ? 'Aujourd’hui' : i === 1 ? 'Hier' : longDate(d)}</b><span>${v.length}</span></div><div class="card">${v.map(t => taskRow(t, d)).join('')}</div>`); }
-    body = out.join('') || '<div class="card"><div class="empty">Aucune tâche terminée ces 14 derniers jours.</div></div>';
-  }
-  $('v-taches').innerHTML = `<div class="seg" role="group" aria-label="Filtrer">${[['avenir','À faire'],['routine','Semaine'],['fait','Terminées']].map(s => `<button data-tseg="${s[0]}" aria-pressed="${TSEG === s[0]}">${s[1]}</button>`).join('')}</div>${body}
-  `;
-}
 
-function projets() {
-  $('v-projets').innerHTML = PROJ.map(p => { const done = p.steps.filter(s => s.d).length, n = p.steps.find(s => !s.d), open = OPENP === p.id;
-    return `<div class="proj"><div class="ph" data-openp="${p.id}"><span class="pico">${icoSvg(p.ico)}</span><span class="t"><h3>${esc(p.name || p.title)}</h3><span class="d">${done}/${p.steps.length} étapes · priorité ${esc(({haute:'haute', moyenne:'moyenne', basse:'basse'})[p.prio] || p.prio) }${done === p.steps.length ? ' · terminé ✓' : ''}</span></span></div>
-    <div class="steps">${p.steps.map(s => `<i class="${s.d ? 'on' : ''}"></i>`).join('')}</div>
-    ${n ? `<div class="pnext">Prochaine étape <b>${esc(n.t)}</b></div>` : '<div class="pnext"><b>Projet terminé</b></div>'}
-    ${open ? `<div class="pbody ${OPENED ? 'fx-open' : ''}"><p class="note" style="margin:8px 0">Objectif · ${esc(p.goal)}</p>${p.steps.map((s, i) => `<div class="row ${s.d ? 'done' : ''}"><button class="ck" data-step="${p.id}|${i}" aria-label="${s.d ? 'Décocher' : 'Cocher'} step">${s.d ? '✓' : ''}</button><span class="t"><span class="h">${esc(s.t)}</span></span><button class="icon-btn" data-delstep="${p.id}|${i}" aria-label="Delete step"><svg class="ic s" viewBox="0 0 24 24"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6zM19 4h-3.5l-1-1h-5l-1 1H5v2h14z"/></svg></button></div>`).join('')}
-    <div class="addrow"><input id="ns-${p.id}" placeholder="Nouvelle étape…" aria-label="Nouvelle étape"><button class="btn acc sm" data-addstep="${p.id}">Ajouter</button></div>
-    <div class="lbl">Journal et décisions</div>${(p.log || []).map(l => `<div class="note" style="margin:4px 0">${ddmm(l[0])} · ${esc(l[1])}</div>`).join('') || '<div class="note" style="margin:4px 0">Pas encore de note.</div>'}
-    <div class="addrow"><input id="nl-${p.id}" placeholder="Ajouter une note…" aria-label="Log note"><button class="btn sm" data-addlog="${p.id}">Enregistrer</button></div>
-    <div class="acts"><button class="btn out sm" data-ptask="${p.id}">+ Tâche liée au projet</button><button class="btn danger sm" data-delp="${p.id}">Supprimer le projet</button></div></div>` : ''}</div>`; }).join('')
-  + `<button class="btn acc block" data-newp style="margin-top:12px">+ Nouveau projet</button>`;
-}
 
 let laundryLoaded=false, laundryError=false;
 const linenHistory=[];
-function linge(){
- $('v-linge').innerHTML='<div id="linen-tab"></div>';
-}
-function refreshLinen(){
- const slot=TAB==='linge'?$('linen-tab'):TAB==='jour' && $('linen-day');
- if(!slot)return;
- if(!laundryLoaded){slot.textContent=laundryError?'Linge indisponible. Recharge la page pour réessayer.':'Chargement du linge…';return;}
- const host=document.createElement('div');
- slot.replaceChildren(host);
- mountLinen(host,{data:LINGE,historyStack:linenHistory,part,restore,putL,uid,today,refresh:refreshLinen});
-}
 
 const tabTitles = {jour:'Jour',agenda:'Agenda',taches:'Tâches',projets:'Projets',linge:'Linge'};
 const changeTab = pageStack(['agenda','taches','linge'], () => TAB, next => {
@@ -689,41 +475,11 @@ async function putT(t) { if (!db) return toast('Enregistrement impossible. Recha
 async function putP(p) { if (!db) return; try { await db.collection('projects').doc(p.id).set(JSON.parse(JSON.stringify(p))); queueSync(); } catch(e) { toast('Échec de l’enregistrement. Réessaie.'); } }
 let lgBusy = false, lgAgain = false;
 async function putL() { if (!db) return toast('Enregistrement impossible. Recharge la page et connecte-toi.'); if (lgBusy) { lgAgain = true; return; } lgBusy = true; LINGE._rev = (+LINGE._rev || 0) + 1; try { await db.doc('linge/etat').set(JSON.parse(JSON.stringify(LINGE))); queueSync(); } catch(e) { toast('Échec de l’enregistrement. Réessaie.'); } lgBusy = false; if (lgAgain) { lgAgain = false; putL(); } }
-function toggleTask(id, day) {
-  const t = TASKS.find(x => x.id === id); if (!t) return;
-  const d = day || T0;
-  if (t.rec) {
-    t.hist = t.hist || [];
-    if (t.hist.includes(d)) { t.hist = t.hist.filter(x => x !== d); if (t.due > d) t.due = d; }
-    else { t.hist.push(d); t.hist = t.hist.slice(-60); if (!t.due || t.due <= d) t.due = nextDue(t, d); }
-  } else { t.done = !t.done; t.doneAt = t.done ? T0 : null; }
-  JUST = id; render(); JUST = null; putT(t);
-}
 
 // ---------- feuille ----------
 const openSheet = (title, html) => { $('shT').textContent = title; $('shB').innerHTML = html; $('sheet').classList.add('open'); };
 const closeSheet = () => $('sheet').classList.remove('open');
 let ED = null;
-function editTask(t, isNew) {
-  ED = Object.assign({id: uid(), t:'', cat:'maison', due:T0, rec:TAB==='taches'&&TSEG==='routine'?'week':'', prio:'', note:''}, t || {}); ED.isNew = !!isNew;
-  openSheet(isNew ? 'Nouvelle tâche' : 'Modifier la tâche', `<label class="lbl" for="ft">Tâche</label><input class="fld" id="ft" value="${esc(ED.t)}" placeholder="Changer les draps">
-  <label class="lbl" for="fd">Date</label><input class="fld" type="date" id="fd" value="${esc(ED.due || '')}">
-  <div class="chips" style="margin-top:8px">${[['Aujourd’hui',T0],['Demain',addD(T0,1)],['Samedi',addD(monday(T0),5)],['Sans date','']].map(c => `<button class="chip" data-fd="${c[1]}">${c[0]}</button>`).join('')}</div>
-  <label class="lbl">Répétition</label><div class="chips">${Object.entries(REC).map(([k, v]) => `<button class="chip" data-frec="${k}" aria-pressed="${ED.rec === k}">${v}</button>`).join('')}</div>
-  <label class="lbl">Catégorie</label><div class="chips">${Object.entries(CATS).filter(c => c[0] !== 'projet').map(([k, v]) => `<button class="chip" data-fcat="${k}" aria-pressed="${ED.cat === k}">${icoSvg(v[1])}${v[0]}</button>`).join('')}</div>
-  <label class="lbl">Qui est concerné ?</label><div class="chips">${[['D', 'Damien'], ['J', 'Janine']].map(([k, n]) => `<button class="chip" data-fwho="${k}" aria-pressed="${(ED.who || '').includes(k)}">${n}</button>`).join('')}</div>
-  <label class="lbl">Priorité</label><div class="chips"><button class="chip" data-fprio="" aria-pressed="${ED.prio !== 'h'}">Normal</button><button class="chip" data-fprio="h" aria-pressed="${ED.prio === 'h'}">Important</button></div>
-  <div class="acts"><button class="btn acc" data-fsave>Enregistrer</button></div>
-  ${isNew ? '' : `<div class="acts"><button class="btn out" data-fmove="1">Reporter à demain</button><button class="btn danger" data-fdel>Supprimer</button></div>`}`);
-  setTimeout(() => { const f = $('ft'); if (f && isNew) f.focus(); }, 50);
-}
-function newProject() {
-  openSheet('Nouveau projet', `<label class="lbl" for="pt">Nom du projet</label><input class="fld" id="pt" placeholder="Réaménager la chambre">
-  <label class="lbl" for="pg">Objectif</label><input class="fld" id="pg" placeholder="Une chambre bien rangée">
-  <label class="lbl" for="ps">Étapes, une par ligne</label><textarea class="fld" id="ps" placeholder="Vider l’armoire&#10;Trier les vêtements&#10;…"></textarea>
-  <label class="lbl">Priorité</label><div class="chips">${[['haute','haute'],['moyenne','moyenne'],['basse','basse']].map(([p, l]) => `<button class="chip" data-pprio="${p}" aria-pressed="${p === 'moyenne'}">${l}</button>`).join('')}</div>
-  <div class="acts"><button class="btn acc" data-psave>Créer le projet</button></div>`);
-}
 
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-tab],[data-sel],[data-ck],[data-edit],[data-mon],[data-tseg],[data-openp],[data-step],[data-delstep],[data-addstep],[data-addlog],[data-ptask],[data-delp],[data-newp],[data-new-on],[data-all-today],[data-go-od],[data-close],[data-fd],[data-frec],[data-fcat],[data-fprio],[data-fwho],[data-fsave],[data-fdel],[data-fmove],[data-pprio],[data-psave],[data-dayopen],[data-mon-today],[data-lvl],[data-lgwash],[data-lgstep],[data-lgready]');
@@ -786,24 +542,6 @@ const REDO = [];
 let snapK = null; const snap = k => { snapK = k; REDO.push({k, p: part(k)}); if (REDO.length > 20) REDO.shift(); };
 function redo() { if (!REDO.length) { render(); return toast('Rien à rétablir'); } const {k, p} = REDO.pop(); rec(k); restore(k, p); render(); putL(); toast('Action rétablie'); }
 function undoHist(k) { const a = LINGE.h[k]; if (!a || !a.length) return false; REDO.push({k, p: part(k)}); restore(k, a.pop()); delete LINGE.la[k]; render(); putL(); toast('Action annulée'); return true; }
-function undoWash(k) {
-  if (undoHist(k)) return; snap(k); const a = LINGE.la[k], x = LG.find(y => y.k === k) || {}; delete LINGE.la[k];
-  if (a && a.t === 'lvl') { LINGE.lv[k] = a.from; render(); putL(); return toast('Niveau du panier rétabli'); }
-  if (a && a.t === 'ready') { LINGE.ready[k] = a.from; render(); putL(); return toast('Action annulée'); }
-  const mine = LINGE.loads.filter(y => y.k === k);
-  if (mine.length) { const l = (a && a.t === 'wash' && mine.find(y => y.id === a.id)) || mine[mine.length - 1]; LINGE.loads = LINGE.loads.filter(y => y !== l); if (l.lv0 != null) LINGE.lv[k] = Math.max(+LINGE.lv[k] || 0, l.lv0); if ((x.guest) && l.rd0 !== false) LINGE.ready[k] = true; render(); putL(); return toast(mine.length > 1 ? `Il reste ${mine.length - 1} lessive(s)` : 'Lessive annulée'); }
-  if (LINGE.last[k]) { const d0 = LINGE.last[k]; delete LINGE.last[k]; if (x.chip) delete LINGE.ready[k]; render(); putL(); return toast('Date de lavage du ' + ddmm(d0) + ' supprimée. Glisse vers la gauche pour la rétablir.'); }
-  if (+LINGE.lv[k] > 0) { LINGE.lv[k] = +LINGE.lv[k] - 1; render(); putL(); return toast('Niveau réduit de ¼'); }
-  REDO.pop(); render(); toast('Rien à annuler');
-}
-// swipe right = undo the last step of that load
-function undoLoad(id) {
-  const l = LINGE.loads.find(y => y.id === id); if (!l) return; if (undoHist(l.k)) return; snap(l.k); const x = LG.find(y => y.k === l.k) || {};
-  if (l.st === 'ranger' && !x.dry) { l.st = 'etendre'; toast('À étendre'); }
-  else if (l.st === 'ranger' && x.dry) { l.st = 'secher'; if (x.drap) { if (l.last0) LINGE.last[l.k] = l.last0; else delete LINGE.last[l.k]; delete l.last0; } toast('À sécher'); }
-  else { LINGE.loads = LINGE.loads.filter(y => y !== l); LINGE.lv[l.k] = Math.max(+LINGE.lv[l.k] || 0, l.lv0 || 0); if ((x.guest) && l.rd0 !== false) LINGE.ready[l.k] = true; toast('À laver'); }
-  render(); putL();
-}
 { let sw = null;
   const P = e => e.touches ? (e.touches[0] || e.changedTouches[0]) : e;
   const start = e => { if (e.pointerType === 'touch') return; const r = e.target.closest('[data-swipe],[data-swipe-w]'); if (!r || e.target.closest('.ok-b,.pool,.stg,.washnow')) return; const t = P(e); sw = {r, x: t.clientX, y: t.clientY, dx: 0, on: false}; };
@@ -825,28 +563,6 @@ const DRIVE = '', F_HH = '', F_PROJ = '';
 const IDS0 = {};
 const RECTXT = {day: 'every day', week: 'every week', month: 'every month'};
 const taskLine = t => `- [${t.done ? 'x' : ' '}] ${t.t.replace(/\n/g, ' ')}${t.rec ? ' 🔁 ' + RECTXT[t.rec] : ''}${t.prio === 'h' ? ' ⏫' : ''}${t.due ? ' 📅 ' + t.due : ''}${t.done && t.doneAt ? ' ✅ ' + t.doneAt : ''}`;
-function buildTasks() {
-  const open = TASKS.filter(t => !t.done), one = open.filter(t => !t.rec && t.prio !== 'h').sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : 1);
-  const imp = open.filter(t => !t.rec && t.prio === 'h').sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : 1), rec = open.filter(t => t.rec);
-  const recent = TASKS.filter(t => t.done && t.doneAt && t.doneAt >= addD(T0, -14)).sort((a, b) => a.doneAt < b.doneAt ? 1 : -1);
-  return ['---', 'type: note', 'statut: en cours', 'créé: 2026-11-24', `maj: ${T0}`, 'domaine: "[[Household]]"', 'source: appli', 'tags: [household, taches-maison]', '---', '', '# Tâches maison', '',
-    `Écrite par l'appli [Household](${APP_URL}) : coche et ajoute tes tâches dans l'appli, cette note se met à jour toute seule. Le tableau de bord [[Household]] l'affiche (Aujourd'hui, Cette semaine, calendrier).`, '',
-    '## Du jour', ...(one.length ? one.map(taskLine) : ['- (rien)']), '', ...(rec.length ? ['## Routine', ...rec.map(taskLine), ''] : []), '## À ne pas oublier', ...(imp.length ? imp.map(taskLine) : ['- (rien)']), '',
-    '## Linge', '**À laver** (niveau du panier)', ...LG.map(x => { const n = Math.max(0, Math.min(4, +LINGE.lv[x.k] || 0)); return `- ${x.fr} : ${x.guest ? (LINGE.ready[x.k] === false ? 'à laver' : 'prêt') : ''}${x.bar ? '▰'.repeat(n) + '▱'.repeat(4 - n) + (n === 4 ? ' (plein)' : '') : ''}${LINGE.last[x.k] ? (x.bar || x.guest ? ' · ' : '') + 'dernier lavage ' + ddmm(LINGE.last[x.k]) + '.' + LINGE.last[x.k].slice(0, 4) : (x.bar || x.guest ? '' : 'à faire')}`; }), '',
-    '**À étendre / en train de sécher**', ...(LINGE.loads.some(l => l.st === 'etendre') ? LINGE.loads.filter(l => l.st === 'etendre').map(l => `- [ ] ${lgFr(l.k)} (lavé le ${ddmm(l.w)})`) : ['- (rien)']), '',
-    ...LINGE.loads.filter(l=>['laver','machine'].includes(l.st)).map(l=>`- [ ] ${lgFr(l.k)} · ${l.st==='machine'?'En machine':'À laver'}`),
-    '**À sécher**', ...(LINGE.loads.some(l => l.st === 'secher') ? LINGE.loads.filter(l => l.st === 'secher').map(l => `- [ ] ${lgFr(l.k)} (lavé le ${ddmm(l.w)})`) : ['- (rien)']), '',
-    '**À ranger**', ...(LINGE.loads.some(l => l.st === 'ranger') ? LINGE.loads.filter(l => l.st === 'ranger').map(l => `- [ ] ${lgFr(l.k)} (lavé le ${ddmm(l.w)})`) : ['- (rien)']), '',
-    '## Fait ces 14 derniers jours', ...(recent.length ? recent.map(taskLine) : ['- (rien)']), '', '---', '[[Household]] · [[Index]]'].join('\n');
-}
-function buildProject(p) {
-  const done = p.steps.filter(s => s.d).length, n = p.steps.find(s => !s.d);
-  const statut = done === p.steps.length && p.steps.length ? 'terminé' : done ? 'en cours' : 'à planifier';
-  const last = (p.log || []).length ? p.log[p.log.length - 1] : null;
-  return ['---', 'type: projet', 'domaine: "[[Household]]"', 'source: appli', `statut: ${statut}`, `priorité: ${p.prio}`, `prochaine: ${n ? n.t.replace(/:/g, ' ') : '—'}`, `créé: ${p.created}`, `maj: ${T0}`, `tags: [${(p.tags || ['projet']).join(', ')}]`, '---', '',
-    `# ${p.em || '📦'} ${p.name || p.title}`, '', `🎯 **Objectif** · ${p.goal}`, '', '## 🔁 Reprise', `- **Où j'en suis** · ${done}/${p.steps.length} étapes faites`, `- **Dernière décision** · ${last ? ddmm(last[0]) + ' : ' + last[1] : '—'}`, `- **Prochaine action** · ${n ? n.t : 'projet terminé'}`, '', `Suivi dans l'appli [Household](${APP_URL}) : coche les étapes là-bas, cette note se met à jour toute seule.`, '', '## Étapes',
-    ...p.steps.map(s => `- [${s.d ? 'x' : ' '}] ${s.t}`), '', '## Journal et décisions', ...((p.log || []).length ? p.log.map(l => `- ${ddmm(l[0])} : ${l[1]}`) : ['- ']), '', '---', '[[Projets]] · [[Household]] · [[Accueil]]'].join('\n');
-}
 const hash = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return String(h); };
 const errText = e => { const code = e && e.code;
   if (code === 'needs_reauth') return 'Google Drive is disconnected: reconnect it in Claude’s settings.';
@@ -890,50 +606,7 @@ async function seed() {
 let SAMPLE = null, DICT = null, CHAT = [], ACTL = null;
 const STOPI = '<svg class="ic" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
 const MIC = '<svg class="ic" viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11z"/></svg>';
-function asstInit() {
-  if (!SAMPLE) { $('asst').textContent = 'Gemini indisponible. Connecte-toi à Household.'; return; }
-  $('asst').innerHTML = `<div class="card asst"><div class="ah"><span class="ahr"><b>✦ Demander à Gemini</b><button class="btn txt sm" id="aclr" hidden>Effacer</button></span><span class="d">Dicte ou écris un rendez-vous ou une tâche.</span></div><div class="alog" id="alog" aria-live="polite"></div>
-  <div class="listen" id="alisten" hidden><span class="dot"></span><span class="lt" id="alt">Écoute…</span><button class="btn sm stopb" id="astop">■ Stop</button><button class="btn txt sm" id="acancel">Annuler</button></div>
-  <div class="arow"><button class="icon-btn mic ${DICT ? '' : 'off'}" id="amic" aria-label="Dicter">${MIC}</button><input class="fld" id="ain" placeholder="Dentiste vendredi à 10 h" aria-label="Message to Gemini" autocomplete="off"><button class="btn acc sm" id="asend">Envoyer</button></div></div>`;
-  $('asend').onclick = () => { if (DICT && DICT.active()) { try { DICT.stop(); } catch(e) {} return; } ACTL ? ACTL.abort() : ask(); };
-  $('ain').onkeydown = e => { if (e.key === 'Enter') ask(); };
-  $('aclr').onclick = async()=>{
-    if(!canSwitch()||!confirm('Supprimer cette discussion ?'))return;
-    const id=thread;
-    try {
-      await Promise.all(turns.filter(t=>t.thread===id).map(t=>db.doc('geminiTurns/'+t.id).delete()));
-      newThread();
-    } catch { $('chatInfo').textContent='Suppression incomplète.'; }
-  };
-  // the mic stays visible; if voice can't run here, a tap explains why instead of the button disappearing
-  const micHelp = async denied => {
-    let perm = null; try { perm = await claude.use('permissions'); } catch(e) {}
-    if (denied && perm && perm.manage) { toast('Autorise le micro dans le panneau qui s’ouvre.'); try { await perm.manage(); } catch(e) {} return; }
-    toast('Ouvre l’application dans Chrome ou utilise le micro du clavier.');
-  };
-  if (!DICT) $('amic').onclick = () => micHelp(false);
-  if (DICT) {
-    let DISCARD = false, DENIED = false;
-    const stopMic = discard => { DISCARD = !!discard; try { DICT.stop(); } catch(e) {} if (discard) { $('ain').value = ''; $('ain').placeholder = 'Dentiste vendredi à 10 h'; } };
-    $('astop').onclick = () => stopMic(false);
-    $('acancel').onclick = () => stopMic(true);
-    $('amic').onclick = () => { if (DENIED) return micHelp(true); if (DICT.active()) { stopMic(false); return; } DISCARD = false; DICT.start().catch(e => { const c = e && e.code; if (c === 'not_granted') { DENIED = true; $('amic').classList.add('off'); micHelp(true); } else if (c === 'unavailable') { $('amic').classList.add('off'); micHelp(false); } else if (c !== 'stopped' && c !== 'dismissed') toast('Dictée indisponible. Réessaie.'); }); };
-    DICT.onFinal(({text}) => { const f = $('ain'); f.value = (f.value + text).replace(/^\s+/, ''); });
-    DICT.onPartial(({text}) => { const f = $('ain'), l = $('alt'); if (f) f.placeholder = text || 'Dentiste vendredi à 10 h'; if (l) l.textContent = text ? '“' + text + '”' : 'Écoute…'; });
-    DICT.onState(({state, reason}) => { const m = $('amic'); if (!m) return; const on = state !== 'idle'; m.classList.toggle('on', on); m.innerHTML = on ? STOPI : MIC; m.setAttribute('aria-label', on ? 'Stop listening' : 'Talk'); $('alisten').hidden = !on; if (on) $('alt').textContent = 'Écoute…'; $('asend').textContent = ACTL ? 'Stop' : 'Envoyer';
-      if (state === 'idle') { if (reason === 'unavailable' || reason === 'not_granted') m.classList.add('off'); if (DISCARD) { DISCARD = false; $('ain').value = ''; return; } if ((reason === 'stopped' || reason === 'viewer_stopped') && $('ain').value.trim()) ask(); } });
-  }
-}
 let OUTB = null;
-function bub(cls, text) { const d = document.createElement('div'); d.className = 'bub ' + cls; d.textContent = text; if (cls === 'x' && OUTB && OUTB.isConnected) $('alog').insertBefore(d, OUTB); else $('alog').appendChild(d); $('alog').scrollTop = 1e6; const c = $('aclr'); if (c) c.hidden = false; return d; }
-function asstContext() {
-  const days = [...Array(15)].map((_, i) => { const d = addD(T0, i); return `${JOURS[parse(d).getDay()]} ${d}`; }).join(', ');
-  REFS = {}; const ev = EVENTS.filter(e=>!e.pv).filter(e => e.e >= addD(T0, -7)).sort((a, b) => a.s < b.s ? -1 : 1).slice(0, 40).map((e, i) => { const ref = 'E' + (i + 1); REFS[ref] = e; return `[${ref}] ${e.s}${e.e !== e.s ? '→' + e.e : ''} ${e.tm || 'Journée'} ${e.title} (${e.calName || 'calendar'})`; }).join('\n') || '(none)';
-  TREFS = {}; const tk = TASKS.filter(t => !t.done || (t.doneAt && t.doneAt >= addD(T0, -14))).sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || ((a.due || '9') < (b.due || '9') ? -1 : 1)).slice(0, 40).map((t, i) => { const ref = 'T' + (i + 1); TREFS[ref] = t; return `[${ref}] ${t.due || 'no date'} ${t.t} (${(CATS[t.cat] || CATS.maison)[0]}${t.prio === 'h' ? ', important' : ''}${t.rec ? ', repeats ' + REC[t.rec].toLowerCase() : ''}${t.done ? ', DONE' : ''})`; }).join('\n') || '(none)';
-  return `You are the family assistant inside the "Household" app of Damien, Janine and their baby Maléo (Switzerland; time zone Europe/Zurich). Today is ${JOURS[parse(T0).getDay()]} ${T0}. Next days: ${days}.
-Calendar events (last 7 days and upcoming, with their reference):\n${ev}\nTasks (open, plus done in the last 14 days), with their reference:\n${tk}
-Rules: the user types or dictates, often in French. Answer and write titles in French. For appointments and calendar requests call add_event, including corrections with all fields. Ask for missing date or start unless explicitly all day. Default to one hour if no duration. Only create events, never invite, delete or edit existing events. To add a to-do, with or without a date, call add_task. Never ask in text who it is for: the preview card has Damien / Janine tick boxes; pass who only if the user said it ("family" or "us" means both). To change a task (title, date, category, importance, done / not done) call update_task with its [T#] reference; to remove one call delete_task. Task changes and deletions are also shown as a preview with Confirm / Cancel. If several tasks match, ask which one. Never invent details. Every change (add, change, delete) is shown to the user as a preview with Confirm / Cancel buttons; after calling the tool, say in one short line what you prepared and ask them to check it and tap Confirm. Never say it is saved.`;
-}
 let REFS = {}, TREFS = {};
 const evRef = ref => { const e = REFS[String(ref || '').toUpperCase()]; if (!e) throw new Error('unknown event reference ' + ref); if (!e.id) throw new Error('this event was just created; reopen the app to change it'); return e; };
 const dropEv = e => { ['p', 'f'].forEach(k => EVSRC[k] = EVSRC[k].filter(x => x !== e)); LOCALEV = LOCALEV.filter(x => x !== e); mergeEv(); };
@@ -943,26 +616,6 @@ const whoFlags = a => { const w = (Array.isArray(a) ? a.join(' ') : String(a || 
 const whoCode = w => (w.d ? 'D' : '') + (w.j ? 'J' : '');
 const whoHint = (kind, w) => !w.d && !w.j ? 'Tick who it is for.' : kind === 'task' ? 'For ' + whoName(whoCode(w)) + '.' : w.j ? 'Family calendar · invitation sent to Janine.' : 'Your calendar only · no invitation.';
 const whoBox = it => `<div class="who"><div class="chips">${[['d', 'Damien'], ['j', 'Janine']].map(([k, n]) => `<button class="chip" data-pvwho="${it.pid}|${k}" aria-pressed="${!!it.who[k]}">${it.who[k] ? '☑' : '☐'} ${n}</button>`).join('')}</div><div class="d">${whoHint(it.kind, it.who)}</div></div>`;
-function propose(label, spec, commit, when, who, kind) {
-  const pid = uid(), it = {pid, label, spec, commit, who, kind}; PEND.push(it); mergeEv();
-  const m = (when || '').slice(0, 7); if (m && m !== MON.slice(0, 7)) MON = m + '-01';
-  render();
-  const d = document.createElement('div'); d.className = 'bub pvcard'; d.dataset.pid = pid;
-  d.innerHTML = `<div class="k">À confirmer · non enregistré</div><div>${esc(label)}</div>${who ? whoBox(it) : ''}<div class="acts"><button class="btn acc sm" data-pvok="${pid}"${who && !who.d && !who.j ? ' disabled' : ''}>Confirmer</button><button class="btn out sm" data-pvno="${pid}">Annuler</button>${when ? `<button class="btn txt sm" data-pvsee="${when}">Voir la date</button>` : ''}</div>`;
-  if (OUTB && OUTB.isConnected) $('alog').insertBefore(d, OUTB); else $('alog').appendChild(d); $('alog').scrollTop = 1e6;
-  return 'Preview shown to the user with Confirm / Cancel buttons. Nothing is saved until they tap Confirm. Do not call the tool again for this change; just tell them to check the preview.';
-}
-async function pvDecide(pid, ok) {
-  const it = PEND.find(x => x.pid === pid), card = document.querySelector(`.pvcard[data-pid="${pid}"]`); if (!it) return;
-  const acts = card && card.querySelector('.acts');
-  if(it.busy)return; if (!ok) { PEND = PEND.filter(x => x !== it); mergeEv(); render(); if(card)card.remove(); return; }
-  if (it.who && !it.who.d && !it.who.j) return toast('Sélectionne au moins une personne.');
-  if (it.busy) return; it.busy = true;
-  card && card.querySelectorAll('[data-pvwho]').forEach(b => b.disabled = true);
-  if (acts) acts.innerHTML = '<span class="d">Enregistrement…</span>';
-  try { await it.commit(it.who); PEND = PEND.filter(x => x !== it); mergeEv(); render(); if (acts) acts.innerHTML = '<span class="d" style="color:var(--ok)">✓ Enregistré</span>'; if(card)card.querySelector(".k").textContent="Validé"; }
-  catch (e) { it.busy = false; card && card.querySelectorAll('[data-pvwho]').forEach(b => b.disabled = false); if (acts) acts.innerHTML = `<span class="d" style="color:var(--err)">Échec : ${esc((e && e.message) || 'error')}</span><button class="btn sm" data-pvok="${pid}">Réessayer</button><button class="btn out sm" data-pvno="${pid}">Annuler</button>`; }
-}
 document.addEventListener('click', e => { const b = e.target.closest('[data-pvwho]'); if (!b) return; const [pid, k] = b.dataset.pvwho.split('|'), it = PEND.find(x => x.pid === pid); if (!it || it.busy) return; it.who[k] = !it.who[k]; const card = b.closest('.pvcard'); card.querySelector('.who').outerHTML = whoBox(it); const ok = card.querySelector('[data-pvok]'); if (ok) ok.disabled = !it.who.d && !it.who.j; });
 document.addEventListener('click', e => { const b = e.target.closest('[data-pvok],[data-pvno],[data-pvsee]'); if (!b) return; if (b.dataset.pvsee) { const c = document.querySelector(`.mcard [data-dayopen="${b.dataset.pvsee}"]`); $('gem').close(); if (c) c.scrollIntoView({behavior: 'smooth', block: 'center'}); return; } pvDecide(b.dataset.pvok || b.dataset.pvno, !!b.dataset.pvok); });
 const ASST_TOOLS = () => [
@@ -1043,19 +696,6 @@ const ASST_TOOLS = () => [
      const t = {id: uid(), t: title, cat: CATS[i.category] ? String(i.category) : 'maison', due, rec: '', prio: i.important ? 'h' : '', note: ''};
      return propose(`Add task: “${title}”${due ? ' · ' + ddmm(due) : ''}${t.prio ? ' · important' : ''}`, {}, async who => { if (!db) throw new Error('reload the page and sign in'); t.who = whoCode(who); await db.collection('tasks').doc(t.id).set(JSON.parse(JSON.stringify(t))); if (!TASKS.some(x => x.id === t.id)) TASKS.push(t); render(); queueSync(); }, '', whoFlags(i.who), 'task');
    }}];
-async function ask() {
-  const f = $('ain'), q = f.value.trim(); if (!q || ACTL || DICT?.active()) return; f.value = ''; f.placeholder = 'Dentiste vendredi à 10 h';
-  bub('u', q); CHAT.push({role: 'user', content: q}); CHAT = CHAT.slice(-12); while (CHAT.length && CHAT[0].role !== 'user') CHAT.shift();
-  const out = OUTB = bub('a', 'Réflexion…'); ACTL = new AbortController(); $('asend').textContent = 'Stop';
-  try {
-    const {text} = await SAMPLE([{role: 'user', content: asstContext()}, {role: 'assistant', content: 'OK.'}, ...CHAT], {tools: ASST_TOOLS().filter(t => t.name==='add_event'||/_task$/.test(t.name)), signal: ACTL.signal, onText: ({text}) => { out.textContent = text; $('alog').scrollTop = 1e6; }});
-    out.textContent = text || 'Vérifie la proposition.'; CHAT.push({role: 'assistant', content: text || 'Vérifie la proposition.'});
-    await saveTurn(q,[out.textContent,...PEND.map(t=>'Proposition à vérifier · '+t.label)].join('\n'));
-  } catch(e) {
-    const c = e && e.code; out.textContent = (e && e.text) || (c === 'cancelled' ? 'Stopped.' : c === 'not_granted' ? 'This account isn’t allowed to use the assistant.' : c === 'rate_limited' ? 'Too many questions at once — try again in a moment.' : 'Something went wrong. Réessayer.');
-    CHAT.pop();
-  } finally { ACTL = null; const b = $('asend'); if (b) b.textContent = 'Envoyer'; }
-}
 // data from the database can be read-only (frozen): always work on a private copy
 const own = v => v == null ? v : JSON.parse(JSON.stringify(v));
 function layout(wide){
@@ -1076,71 +716,9 @@ let turns=[],thread=crypto.randomUUID();
 $('askOpen').onclick=()=>{ $('gem').showModal(); $('ain')?.focus(); };
 $('dismiss').onclick=()=>$('gem').close();
 $('gem').onclose=()=>{if(DICT?.active())$('acancel').click()};
-function canSwitch(){
-  if(!ACTL&&!PEND.length&&!DICT?.active())return true;
-  $('chatInfo').textContent='Termine la demande ou annule la proposition.';
-  return false;
-}
-function archive(show){
-  $('archive').hidden=!show;
-  $('asst').hidden=show;
-  $('past').textContent=show?'Retour':'Historique';
-  if(show)showThreads();
-}
-function newThread(id=crypto.randomUUID()){
-  if(!canSwitch())return;
-  thread=id; CHAT=[]; OUTB=null;
-  $('alog').replaceChildren(); $('ain').value=''; $('aclr').hidden=true;
-  for(const t of turns.filter(t=>t.thread===id)){
-    bub('u',t.q); bub('a',t.answer);
-    CHAT.push({role:'user',content:t.q},{role:'assistant',content:t.answer});
-  }
-  CHAT=CHAT.slice(-12);
-  archive(false);
-  $('alog').scrollTop=1e6;
-}
-function showThreads(){
-  const list=$('threads'), seen=new Set();
-  list.replaceChildren();
-  for(const t of [...turns].reverse()){
-    if(seen.has(t.thread)||!(t.q+' '+t.answer).toLowerCase().includes($('query').value.toLowerCase()))continue;
-    seen.add(t.thread);
-    const b=document.createElement('button');
-    b.textContent=new Date(t.at).toLocaleDateString('fr-CH')+' · '+t.q.slice(0,80);
-    b.onclick=()=>newThread(t.thread);
-    list.append(b);
-  }
-  if(!seen.size)list.textContent='Aucune discussion.';
-}
 $('query').oninput=showThreads;
 $('past').onclick=()=>{if($('alog')&&canSwitch())archive($('archive').hidden)};
 $('fresh').onclick=()=>{if($('alog'))newThread()};
-function watchHistory(){
-  if(!db||!SAMPLE)return;
-  let requestedThread=new URLSearchParams(location.hash.slice(1)).get('thread');
-  $('chatInfo').textContent='Historique partagé dans Household';
-  db.collection('geminiTurns').onSnapshot(snap=>{
-    turns=snap.docs.filter(d=>d.exists).map(d=>({...d.data(),id:d.id})).sort((a,b)=>a.at-b.at);
-    if(requestedThread){
-      const id=requestedThread;
-      requestedThread=null;
-      history.replaceState(null,'',location.pathname+location.search);
-      if(!CHAT.length && canSwitch()){
-        $('askOpen').click();
-        if(turns.some(t=>t.thread===id))newThread(id);
-        else {
-          archive(true);
-          $('chatInfo').textContent='Fil introuvable dans cet historique.';
-        }
-      }
-    }
-    if(!$('archive').hidden)showThreads();
-  },()=>{$('chatInfo').textContent='Historique indisponible.'});
-}
-async function saveTurn(q,answer){
-  try{await db.doc('geminiTurns/'+crypto.randomUUID()).set({thread,q,answer,at:Date.now()})}
-  catch{$('chatInfo').textContent='Conversation non synchronisée.'}
-}
 
 async function boot() {
   const [d, m, sp, dc] = await Promise.all([claude.use('db'), claude.use('mcp').catch(() => null), claude.use('sample').catch(() => null), claude.use('dictation').catch(() => null)]);
@@ -1158,9 +736,8 @@ async function boot() {
 render();
 let tries = 0;
 (function wait() { if (window.claude && typeof window.claude.use === 'function') return boot(); if (++tries < 60) return setTimeout(wait, 200); loaded.t = loaded.p = true; TASKS = SEED_T.map((s, i) => ({id: 's' + i, t: s[0], cat: s[1], due: s[2], rec: s[3] || '', prio: s[4] || ''})); PROJ = JSON.parse(JSON.stringify(SEED_P)); setSync('bad', 'Preview only: reload the page and sign in to save.'); render(); })();
-}
 </script>
-<script src="../shared/update.js?v=upd2" data-app="Household" data-files="household/index.html household/journee.css" data-pages='{"Linge":"household/linen.js"}'></script>
+<script src="../shared/update.js?v=upd3" data-app="Household" data-files="household/index.html household/journee.css" data-pages='{"Jour": "household/pages/jour.js", "Agenda": "household/pages/agenda.js", "Tâches": "household/pages/taches.js", "Projets": "household/pages/projets.js", "Linge": ["household/linen.js", "household/pages/linge.js"]}'></script>
 </body>
 </html>
 
