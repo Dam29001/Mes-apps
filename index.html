@@ -109,8 +109,8 @@ section{padding:14px}.tools button{min-height:36px}.month button{height:39px}}
 section{padding:14px}
 @media(max-width:760px){#personal{order:0}#mission{order:3}#projects{order:2}.stack{display:contents}}
 </style>
-<div class="top"><header><a class="brand" href="./"><b>D</b> Mes apps</a>
-<nav><a href="./">Accueil</a><a href="household/">Household</a><a href="carnet/">Carnet voiture</a><a href="olympe/">Olympe</a><a href="core-memory-meals/">Recettes</a><a href="cockpit/">Cockpit</a></nav>
+<div class="top"><header><a class="brand" href="./"><b>D</b> Dashboard</a>
+<nav><a href="./">Accueil</a><a href="household/">Household</a><a href="carnet/">Carnet voiture</a><a href="olympe/">Olympe</a><a href="core-memory-meals/">Recettes</a><a href="cockpit/">Gestion des projets</a></nav>
 <button id="refresh" class="light">Actualiser</button></header></div>
 <main>
 <div class="flex intro"><div><div id="date"></div><h1 id="hello">Bonjour</h1><div id="overview"></div></div>
@@ -204,7 +204,7 @@ function focusProject(index){
  frame(start)
 }
 const priorities=[
- 'Créer le journal d’activité et l’afficher dans le Cockpit',
+ 'Créer le journal d’activité et l’afficher dans le Dashboard',
  'Planifier la synchronisation de l’agenda',
  'Vérifier les accès et la sécurité des comptes',
  'Configurer les rôles par application',
@@ -215,9 +215,9 @@ const priorities=[
  'Terminer le widget Android',
  'Lidl · Choisir entre app partagée et Obsidian',
  'Obsidian · Sauvegarder les coffres chaque semaine',
- 'Actualiser AGENTS.md et le suivi du Cockpit'
+ 'Actualiser AGENTS.md et le suivi du Dashboard'
 ]
-const personal=['Configurer le secret Gemini dans Supabase','Tester le Cockpit sur le Pixel','Entrer les dates des draps D+J et M']
+const personal=['Configurer le secret Gemini dans Supabase','Tester le Dashboard sur le Pixel','Entrer les dates des draps D+J et M']
 let allProjects=[], category=0
 function checklist(){
  const done={...saved.completed,ia0:true}
