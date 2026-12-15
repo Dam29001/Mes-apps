@@ -313,7 +313,7 @@ body.wide .app:has(#v-agenda.on){max-width:1440px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../shared/stack.js"></script>
 <script src="../shared/shim.js"></script>
-<script src="./linen.js?v=compact17"></script>
+<script src="./linen.js?v=categories20"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -771,8 +771,8 @@ document.addEventListener('click', e => {
 let swT = 0; const swJust = () => Date.now() - swT < 600;
 // swipe right on a À laver line = undo the last tap on it (bar, ✅ or Ready)
 // per-item history: every tap saves that item's state first, so swipe right restores the previous state
-const part = k => JSON.stringify({lv: LINGE.lv[k], last: LINGE.last[k], ready: LINGE.ready[k], loads: LINGE.loads.filter(l => l.k === k)});
-function restore(k, js) { const p = JSON.parse(js); [['lv', p.lv], ['last', p.last], ['ready', p.ready]].forEach(([f, v]) => { if (v == null) delete LINGE[f][k]; else LINGE[f][k] = v; }); LINGE.loads = LINGE.loads.filter(l => l.k !== k).concat(p.loads || []); }
+const part = k => JSON.stringify({washLog: LINGE.washLog?.[k], lv: LINGE.lv[k], last: LINGE.last[k], ready: LINGE.ready[k], loads: LINGE.loads.filter(l => l.k === k)});
+function restore(k, js) { const p = JSON.parse(js); LINGE.washLog ||= {}; [['washLog', p.washLog], ['lv', p.lv], ['last', p.last], ['ready', p.ready]].forEach(([f, v]) => { if (v == null) delete LINGE[f][k]; else LINGE[f][k] = v; }); LINGE.loads = LINGE.loads.filter(l => l.k !== k).concat(p.loads || []); }
 const rec = k => { const a = (LINGE.h[k] = LINGE.h[k] || []); a.push(part(k)); if (a.length > 6) a.shift(); };
 const REDO = [];
 let snapK = null; const snap = k => { snapK = k; REDO.push({k, p: part(k)}); if (REDO.length > 20) REDO.shift(); };

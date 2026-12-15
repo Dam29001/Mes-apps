@@ -4,7 +4,7 @@ const root=host.attachShadow({mode:'open'})
 root.innerHTML=`<style>
 *{box-sizing:border-box}
 :host{display:block;margin:14px 0;color:#193e31;font:15px var(--font,system-ui,sans-serif);--paper:#fcfaf4;--line:#e3e2d7}
-:host([full]){display:grid;grid-template-rows:clamp(290px,50dvh,475px) 22px minmax(0,1fr);margin:auto;width:100%;max-width:510px}
+:host([full]){display:grid;grid-template-rows:clamp(275px,48dvh,460px) 22px minmax(0,1fr);margin:auto;width:100%;max-width:510px}
 main{position:relative;display:flex;flex-direction:column;background:var(--paper);border:1px solid #dedacb;border-radius:23px;padding:6px;box-shadow:0 9px 20px -16px #67553a55}
 header{display:flex;align-items:center;gap:6px;padding:0 4px 5px 9px}
 h1{font:italic 32px/1 Georgia,serif;letter-spacing:-1.5px;margin:0 auto 0 0}
@@ -107,6 +107,53 @@ section:first-child.accepts.target:after{content:attr(data-release);position:abs
 }
 @media(max-width:370px){.wash{font-size:10.5px;gap:1px}.wash time{font-size:10px;min-width:44px;padding-inline:3px}#dates{padding:1px 8px;column-gap:14px}h2{padding-inline:10px;font-size:20px}h2 small{padding:4px 6px;font-size:9px}.station-label{font-size:10px}#note{font-size:10px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#trend{display:flex;align-items:center;gap:10px;padding:5px 12px;background:linear-gradient(110deg,#143e32,#2b5943);color:#fdf5df;font-size:13px;height:clamp(69px,12dvh,104px);flex:none}
+#trend b{font:italic 32px/1 Georgia}
+#range{display:flex;margin-top:5px;background:#10322899;border-radius:16px;padding:2px}
+#range button{flex:1;font-size:11px;min-width:36px;height:23px;border-radius:14px;color:#ecf0dd}
+#range [aria-pressed=true]{background:#e2efc9;color:#183c2c;font-weight:bold}
+#trend{height:clamp(40px,6.4dvh,56px);justify-content:space-between;padding-inline:16px}
+#range{margin:0}
+#range button{min-width:46px;height:28px;font-size:12px}
+h2{background:none;color:#214433;font-size:20px;height:clamp(27px,4.4dvh,38px);flex:none}
+h2:after{display:none}
+h2 small{padding:2px 6px}
+#dates{padding-block:0 3px}
+.wash strong,.wash small{display:inline}
+.wash small{margin-left:4px;letter-spacing:0}
+.wash time{padding:3px 4px;min-width:39px;font-size:11px}
+.wash time:empty{outline:none}
+@media(max-height:700px),(max-width:360px){
+ #trend{padding:3px 7px;gap:4px;height:38px}
+ #trend b{font-size:26px}
+
+ .wash time{min-width:30px;padding:2px;font-size:10px}
+ .wash{font-size:10px}
+ .wash small{font-size:9px;margin-left:2px}
+}
+.wash{display:grid;grid-template-columns:1fr auto;align-content:center;row-gap:1px}
+.volume{grid-column:1/-1;display:flex;align-items:center;gap:7px;line-height:13px}
+.volume i{flex:1;background:#dfe4d1;height:5px;border-radius:5px}
+.volume em{display:block;height:100%;background:linear-gradient(90deg,#266047,#78a871);border-radius:5px}
+.volume b{min-width:10px;text-align:center;font-size:12px;font-variant-numeric:tabular-nums}
+h2 small{background:none;color:#546951;padding:0;font-weight:500}
+@media(max-height:670px){.wash{row-gap:0}.volume{line-height:11px}.volume b{font-size:10px}.volume i{height:4px}.wash time{padding-block:1px}}
+#trend{gap:4px;padding:4px 8px}
+#views{display:flex;gap:3px}
+#views button,#range button{padding:0 8px;min-width:0;font-size:12px;height:29px;font-weight:600;border-radius:18px}
+#views [aria-pressed=true]{color:#173c31;background:#f8f3e5}
+#range:empty{display:none}
+.chart .wash{row-gap:4px;font-weight:550}
+.chart .wash b{font-size:13px}
+#care{display:flex;align-items:center;justify-content:space-between;padding:3px 12px;background:#e4ead6;font-size:11px;font-weight:600;color:#335940}
+#care button{font-size:11px;min-height:25px;padding:2px 9px;color:#fbf4dd;background:#23533f;border-radius:15px}
+@media(max-width:390px){#views button,#range button{font-size:11px;padding:0 5px}#trend{padding:3px 5px}}
+@media(max-height:680px){.chart .wash{row-gap:1px}.chart .wash b{font-size:11px}#care{padding-block:0}}
+#trend button{white-space:nowrap}
+#range{flex:none}
+#range button{padding-inline:6px;flex:auto}
+@media(max-width:425px){#views button{font-size:11px;padding-inline:6px}}
+@media(max-width:355px){#trend button{font-size:10px;padding-inline:4px}}
 </style>
 <main class="laundry">
  <header><h1>Linge</h1><button id="language"></button><button id="extra"></button><button id="undo" aria-label="Annuler"></button></header>
@@ -114,7 +161,7 @@ section:first-child.accepts.target:after{content:attr(data-release);position:abs
  <div id="snack" role="status" hidden><span></span><button id="snackUndo"></button></div>
 </main>
 <p id="note"></p>
-<div id="history" hidden><h2></h2><div id="dates"></div></div>
+<div id="history" hidden><div id="trend"></div><h2></h2><div id="dates"></div><div id="care"></div></div>
 `
 const [board,language,extra,undo,note,historyPanel]=['board','language','extra','undo','note','history'].map(id=>root.getElementById(id))
 
@@ -183,6 +230,21 @@ for(const load of data.loads){
  slots[i]=load
  loads[i]=phases.indexOf(load.st)
 }
+// Opening balances are not dated unless a date was already recorded.
+data.washLog ||= {}
+data.trackingSince ||= '2026-12-15'
+const counted=(k,st)=>st==='ranger'
+for(const k of keys){
+ if(Array.isArray(data.washLog[k]))continue
+ const match=data.loads.find(l=>l.k===k && l.st==='ranger')
+ data.washLog[k]=['serv','d_amis'].includes(k)?[]:[{id:match?.id||'initial-'+k,day:data.last[k]||''}]
+}
+function updateLast(k){
+ const log=data.washLog[k]
+ log.sort((a,b)=>a.day.localeCompare(b.day))
+ if(log.at(-1)?.day)data.last[k]=log.at(-1).day
+ else delete data.last[k]
+}
 function save(type,cancel=false){
  const k=keys[type], before=part(k), active=[]
  if(baskets.includes(type))data.lv[k]=levels[type]
@@ -192,11 +254,17 @@ function save(type,cancel=false){
    const w=old?.st==='machine' && st!=='machine' ? today() : old?.w || today()
    slots[i]={...old,k,id:old?.id||uid(),st,w}
    if(st!=='laver')delete slots[i].auto
-   // Date « Derniers lavages » mise à jour dès que c'est lavé : arrivée dans À ranger, ou dans la machine pour les bavoirs.
-   if(!cancel && old?.st!==st && (st==='ranger' || (k==='bip' && st==='machine')))data.last[k]=[data.last[k],today()].filter(Boolean).sort().pop()
-   active.push(slots[i])
+   const entry=slots[i], log=data.washLog[k]
+   if(old?.st!==st && counted(k,st) && !log.some(w=>w.id===entry.id)){
+    log.push({id:entry.id,day:today()})
+    updateLast(k)
+   }
+   active.push(entry)
   }else if(old){
-   if(!cancel && old.st==='ranger')data.last[k]=[data.last[k],old.w||today()].filter(Boolean).sort().pop()
+   if(cancel && data.washLog[k].some(w=>w.id===old.id)){
+    data.washLog[k]=data.washLog[k].filter(w=>w.id!==old.id)
+    updateLast(k)
+   }
    slots[i]=null
   }
  }
@@ -408,17 +476,59 @@ function queueLoad(type){
  while(loads[index]!=null && loads[index]!==0) index+=types.length
  move(index,1,{fromBasket:baskets.includes(type) && !copying})
 }
+let period=Number(readPref('linen-window'))||0
+let graph=readPref('linen-view')!=='dates'
+function renderTrend(){
+ const panel=root.getElementById('trend')
+ historyPanel.classList.toggle('chart',graph)
+ const end=Date.parse(today())
+ const counts=keys.map(k=>data.washLog[k].filter(({day})=>{
+  const age=(end-Date.parse(day))/864e5
+  return !period || (age>=0 && age<period)
+ }).length)
+ const total=counts.reduce((a,b)=>a+b,0),max=Math.max(...counts,4)
+ panel.innerHTML='<div id="views"></div><div id="range"></div>'
+ function choice(group,label,active,click){
+  const button=document.createElement('button')
+  button.textContent=label
+  button.setAttribute('aria-pressed',String(active))
+  button.onclick=()=>{click();renderHistory()}
+  panel.querySelector(group).append(button)
+ }
+ for(const v of [false,true])choice('#views',v?textFor('Graphique','Chart'):textFor('Derniers lavages','Last washes'),graph===v,()=>{
+  graph=v;writePref('linen-view',graph?'chart':'dates')
+ })
+ if(graph)for(const n of [0,7,28])choice('#range',n?n+textFor(' j',' d'):textFor('Tout','All'),period===n,()=>{
+  period=n;writePref('linen-window',String(n))
+ })
+ const care=root.getElementById('care')
+ const all=keys.flatMap(k=>data.washLog[k])
+ const cycles=all.filter(w=>!data.cleaned?.ids.includes(w.id)).length
+ const due=cycles>=30 || end-Date.parse(data.cleaned?.day || data.trackingSince)>=30*864e5
+ care.innerHTML='<span></span><button></button>'
+ care.firstChild.textContent=(due?textFor('Tambour à nettoyer','Clean drum'):textFor('Entretien','Drum care'))+' · '+cycles+'/30 '+textFor('lavages','washes')
+ care.title=textFor('Nettoyer tous les 30 lavages ou chaque mois','Clean every 30 washes or monthly')
+ care.lastChild.textContent=textFor('Nettoyage fait','Cleaned')
+ care.lastChild.onclick=()=>{
+  if(!confirm(textFor('Tambour nettoyé ? Remettre le compteur d’entretien à zéro ?','Drum cleaned? Reset maintenance counter?')))return
+  data.cleaned={day:today(),ids:all.map(w=>w.id)}
+  putL();renderHistory()
+ }
+ return {counts,max,total}
+}
 function renderHistory(){
  if(!host.hasAttribute('full'))return
  historyPanel.hidden=false
+ const {counts,max,total}=renderTrend()
  const title=historyPanel.querySelector('h2')
- title.textContent=textFor('Derniers lavages','Last washes')
+ title.textContent=graph?total+textFor(total===1?' lavage':' lavages',total===1?' wash':' washes'):textFor('Par catégorie','By category')
  const info=document.createElement('small')
- info.textContent=textFor('Draps auto · 3 sem.','Auto sheets · 3 weeks')
+ const bib=data.loads.some(l=>l.k==='bip' && l.st!=='ranger' && !data.washLog.bip.some(w=>w.id===l.id))
+ info.textContent=graph?(bib?textFor('Bavoirs · en cours','Bibs · in progress'):textFor('Tournées terminées','Completed loads')):textFor('Draps auto · 3 sem.','Sheets · 3 weeks')
  title.append(info)
  const labels=en?
   ['Sheets · D + J','Bibs · M','Clothes · D + J','Sheets · Guests','Towels','Whites','Clothes · M','Sheets · M','Pool bag','Underwear · D + J']:
-  ['Draps · D + J','Bavoirs · M','Vêtements · D + J','Draps · Amis','Serviettes','Blanc','Vêtements · M','Draps · M','Sac piscine','Sous-vêtements · D + J']
+  ['Draps · D + J','Bavoirs · M','Vêtements · D + J','Draps · Amis','Serviettes','Blanc','Vêtements · M','Draps · M','Sac piscine','Sous-vêt. · D + J']
  const grid=root.getElementById('dates')
  grid.replaceChildren()
  const now=today()
@@ -427,28 +537,38 @@ function renderHistory(){
   const key=keys[type],last=data.last[key]
   const row=document.createElement('label')
   row.className='wash'
+  if(graph){
+   row.innerHTML='<span>'+labels[type]+'</span><b>'+counts[type]+'</b><div class="volume"><i><em style="width:'+100*counts[type]/max+'%"></em></i></div>'
+   grid.append(row)
+   continue
+  }
   const [name,owner]=labels[type].split(' · ')
   row.innerHTML='<span><strong>'+name+'</strong>'+(owner?'<small>'+owner+'</small>':'')+'</span><time></time><input type="date">'
   const input=row.querySelector('input'),time=row.querySelector('time')
   input.setAttribute('aria-label',textFor('Dernier lavage · ','Last wash · ')+categoryName(type))
   input.max=now
   input.value=last||''
-  time.dataset.blank=textFor('À dater','Set date')
+  time.dataset.blank='· · ·'
   if(input.value){
    time.dateTime=last
-   time.textContent=fmt.format(new Date(last))
+   time.textContent=last.slice(8)+'.'+last.slice(5,7)
    if(last.slice(0,4)!==now.slice(0,4))time.textContent+=' '+last.slice(2,4)
    if(SHEETS.includes(key)){
     const next=new Date(Date.parse(last)+21*864e5)
     const due=document.createElement('span')
     due.textContent='→ '+fmt.format(next)
-    time.append(due)
+    time.title=due.textContent
+    input.title=due.textContent
    }
   }
   input.onchange=()=>{
    if(!input.validity.valid || input.value>now){input.value=last||'';return}
-   if(input.value)data.last[key]=input.value
-   else delete data.last[key]
+   const log=data.washLog[key]
+   if(!input.value && log.length)log.at(-1).day=""
+   else if(log.length)log.at(-1).day=input.value
+   else if(input.value)log.push({id:uid(),day:input.value})
+   if(!input.value)delete data.last[key]
+   else updateLast(key)
    putL()
    refresh()
   }
