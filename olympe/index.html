@@ -335,6 +335,14 @@ html{scroll-behavior:smooth}
 </style>
 <style>#sync,#syncBtn{display:none!important}</style>
 <link rel="stylesheet" href="olympe.css?v=fluide1">
+<style>
+.nav > div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center}
+.nav button,.nav .dashboard-tab{width:100%;min-width:0;padding-inline:0;font-size:clamp(10px,2.92vw,12px)}
+.nav .dashboard-tab{display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;font-weight:500;color:inherit}
+.nav .dashboard-tab span{display:grid;place-items:center;height:32px}
+.nav button .pill{max-width:100%}
+.nav button .pill svg{width:22px;height:22px;fill:currentColor}
+</style>
 </head>
 <body>
 <div class="app">
@@ -354,6 +362,7 @@ html{scroll-behavior:smooth}
   <button data-view="programme" aria-current="false"><span class="pill"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5H20V21H4ZM8 3V7M16 3V7M4 10H20M8 14H10M14 14H16M8 17H10"/></svg></span>Programme</button>
   <button data-view="gods" aria-current="false"><span class="pill"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 9 12 3 22 9H2ZM5 12V18M10 12V18M14 12V18M19 12V18M2 21H22"/></svg></span>Gods</button>
   <button data-view="progres" aria-current="false"><span class="pill"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20V14M12 20V9M20 20V4"/></svg></span>Progrès</button>
+<a class="dashboard-tab" href="../"><span><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>Dashboard</a>
 </div></nav>
 
 <div class="sheet" id="sh-wod" role="dialog" aria-modal="true" aria-labelledby="wodTitle"><div class="in">

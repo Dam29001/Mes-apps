@@ -141,6 +141,68 @@ section{padding:14px}
  nav{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;text-align:center}
  nav a{padding:6px 0;font-size:12px}
 }
+
+:root{--paper:#fff;--line:#ecece9;--red:#e52d27;--soft:#f4f4f1;--ink:#181917;--mute:#60615f}
+body{background:#f7f8f5}
+.ask a b,.ask a:nth-child(2) b,.ask a:last-child b{color:var(--red)}
+.schedule{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(360px,1fr);gap:14px;margin-bottom:14px}
+.rail{display:flex;flex-direction:column;gap:14px;min-width:0}
+#calendar{padding:19px;display:flex;flex-direction:column}
+#month{font-size:24px;letter-spacing:-.9px}
+.month{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;flex:1}
+.month>span{text-transform:uppercase;letter-spacing:1px;font-size:10px}
+.month button{height:auto;min-height:74px;padding:6px;text-align:left;display:flex;flex-direction:column;gap:3px;background:#f8f9f6;border-radius:9px;font-weight:600}
+.month button:not([aria-pressed=true]):hover{background:#efefea}
+.month button.marked:after{display:none}
+.month .entry{display:block;width:100%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;padding:2px 4px;background:#eceee9;color:#292c28;border-radius:4px;font-size:10px;font-weight:500}
+.month button[aria-pressed=true] .entry{background:#ffffff35;color:white}
+#selected{padding:12px 14px;border-radius:12px;background:var(--soft);margin-bottom:9px}
+#selected>b{display:block}#selected>b:first-letter{text-transform:uppercase}
+#selected .muted{margin:5px 0 0}
+#selected .row{padding:7px 0 1px;margin-top:5px}
+#upcoming{flex:1;padding:16px}
+#events{max-height:312px}
+.eventDate{color:#bd221b;width:60px}
+#projects{margin:0;padding:12px 16px}
+#projects h2{font-size:15px}
+#projects>.flex{margin:0}
+#filters{position:static;margin:5px 0}
+#filters button{font-size:11px;padding:5px 9px}
+#filters [aria-pressed=true]{background:#181917}
+.visual{display:block;margin:0}
+#focus{flex-direction:row;text-align:left;justify-content:start;gap:10px;padding:7px 10px;border-radius:10px;background:#f6f7f4}
+#focus .grow{flex:1;min-width:0}
+#focus small{line-height:1.25;font-size:11px}
+#dial{zoom:.55}
+#list{gap:2px;margin-top:5px}
+#list .project{min-width:58px;padding:3px 0;gap:3px;font-size:10px}
+#list strong{font-size:10px}
+.column{height:43px;width:19px;background:#f3f4f1}
+.column i{background:#d9dcd6}
+#list [aria-pressed=true] .column i,#list .project:hover .column i{background:var(--red)}
+#personal{background:#1b1c1a}
+#mission .tag{background:var(--soft);color:var(--ink)}
+.check:checked{background:var(--red)}
+@media(max-width:920px){
+.schedule{display:block}.rail{margin-top:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#events{max-height:190px}}
+@media(max-width:680px){
+.rail{display:flex;gap:10px}
+#calendar{padding:12px}
+#month{font-size:18px}
+.month{margin:6px 0 12px}
+.month button{min-height:40px;align-items:center;justify-content:center;padding:0 0 5px}
+.month .entry{display:none}
+.month button.marked:after{display:block;bottom:4px;background:var(--red)}
+.month button[aria-pressed=true]:after{background:white}
+#selected{padding:10px}
+#calendar>.flex:last-child{flex-wrap:wrap;gap:4px}
+#upcoming{padding:10px 14px}
+#events{max-height:220px}
+#events .row{padding:7px 0}
+.intro{margin:12px 0;gap:8px}
+h1{font-size:26px}
+}
 </style>
 <div class="top"><header><a class="brand" href="./"><b>D</b> Dashboard</a>
 <nav><a href="./">Accueil</a><a href="household/">Household</a><a href="carnet/">Carnet voiture</a><a href="olympe/">Olympe</a><a href="core-memory-meals/">Recettes</a><a href="cockpit/#projets">Projets</a></nav>
@@ -154,14 +216,14 @@ section{padding:14px}
 </div></div>
 <div id="status" role="status">Chargement…</div>
 <div id="board" hidden>
-<section id="projects"><div class="flex"><h2>Avancement des projets</h2><a class="muted" href="cockpit/#projets">Gérer ↗</a></div>
+<div class="schedule"><section id="calendar"><div class="flex"><h2 id="month"></h2><div class="tools"><button id="prev" aria-label="Mois précédent">‹</button><button id="today">Aujourd’hui</button><button id="next" aria-label="Mois suivant">›</button></div></div>
+<div id="days" class="month"></div><div id="selected"></div>
+<div class="flex"><small id="sync"></small><a class="red muted" href="https://calendar.google.com/calendar/" target="_blank" rel="noreferrer">Google Agenda ↗</a></div></section><div class="rail"><section id="upcoming"><div class="flex"><h2>À venir</h2><small>90 jours</small></div><div id="events" class="scroll"></div></section><section id="projects"><div class="flex"><h2>Avancement des projets</h2><a class="muted" href="cockpit/#projets">Gérer ↗</a></div>
 <div id="filters"></div><div class="visual"><div id="focus"><div id="dial"><strong id="pct"></strong></div><div class="grow"><b id="name"></b><small id="step"></small></div></div>
-<div id="list"></div></div></section><div class="grid">
+<div id="list"></div></div></section></div></div><div class="grid">
 <div class="stack">
 <section id="personal"><div class="flex"><h2>Actions de Damien</h2><span class="tag" id="mineCount"></span></div><div id="mine"></div></section>
-<section id="calendar"><div class="flex"><h2 id="month"></h2><div class="tools"><button id="prev" aria-label="Mois précédent">‹</button><button id="today">Aujourd’hui</button><button id="next" aria-label="Mois suivant">›</button></div></div>
-<div id="days" class="month"></div><div id="selected"></div>
-<div class="flex"><small id="sync"></small><a class="red muted" href="https://calendar.google.com/calendar/" target="_blank" rel="noreferrer">Google Agenda ↗</a></div></section><section id="upcoming"><div class="flex"><h2>À venir</h2><small>90 jours</small></div><div id="events" class="scroll"></div></section><section id="tasks"><div class="flex"><h2>À faire</h2><span class="tag" id="count"></span></div><div id="todo" class="scroll"></div></section></div>
+<section id="tasks"><div class="flex"><h2>À faire</h2><span class="tag" id="count"></span></div><div id="todo" class="scroll"></div></section></div>
 <div class="stack">
 <section id="automation"><div class="flex"><h2>Automatisations</h2></div><div id="jobs"></div></section><section id="threads"><div class="flex"><h2>Conversations à reprendre</h2><button class="light" id="add">+ Lien</button></div>
 <div id="chats" class="scroll"></div><small>Liens et clôtures sur cet appareil · <button class="red" id="toggle">Terminées</button></small></section></div>
@@ -193,21 +255,26 @@ let gauge=0, animation, busy=false
 function calendar(){
  const year=chosen.getFullYear(), month=chosen.getMonth()
  $('month').textContent=chosen.toLocaleDateString('fr-CH',{month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase())
- let grid=[...'LMMJVSD'].map(d=>'<span>'+d+'</span>').join('')
+ let grid=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].map(d=>'<span>'+d+'</span>').join('')
  const offset=(new Date(year,month,1).getDay()+6)%7
  for(let i=1;i<=new Date(year,month+1,0).getDate();i++){
    const d=day(new Date(year,month,i))
    const marks=events.filter(e=>e.start<=d&&e.end>=d)
-   grid+='<button data-day="'+d+'" aria-label="'+d+' · '+marks.length+' événements" aria-pressed="'+(d===day(chosen))+'" class="'+(d===day(Date.now())?'today ':'')+(marks.length?'marked':'')+'" style="'+(i===1?'grid-column:'+(offset+1):'')+'">'+i+'</button>'
+   const previews=marks.slice(0,2).map(e=>'<span class="entry">'+esc([e.hour,e.title].filter(Boolean).join(' '))+'</span>').join('')
+   const more=marks.length>2?'<span class="entry">+'+(marks.length-2)+'</span>':''
+   grid+='<button data-day="'+d+'" aria-label="'+d+' · '+marks.length+' événements" aria-pressed="'+(d===day(chosen))+'" class="'+(d===day(Date.now())?'today ':'')+(marks.length?'marked':'')+'" style="'+(i===1?'grid-column:'+(offset+1):'')+'">'+i+previews+more+'</button>'
  }
  $('days').innerHTML=grid
  const selected=events.filter(e=>e.start<=day(chosen)&&e.end>=day(chosen))
- $('selected').innerHTML=selected.map(eventRow).join('')||empty('Rien de prévu le '+short(chosen))
+ const heading=chosen.toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long'})
+ $('selected').innerHTML='<b>'+heading+'</b>'+(selected.map(eventRow).join('')||empty('Aucun événement dans la copie de l’agenda pour cette journée.'))
 }
 function eventRow(e){
- return '<a class="row" href="'+e.href+'"><span class="eventDate">'+short(e.start)+'</span>'+label(e.title,[e.hour,e.source].filter(Boolean).join(' · '))+'</a>'
+ const period=e.end!==e.start?short(e.start)+' au '+short(e.end):short(e.start)
+ const hours=[e.hour,e.until].filter(Boolean).join(' à ')||(['Famille','Personnel'].includes(e.source)?'Toute la journée':'')
+ return '<a class="row" href="'+e.href+'"><span class="eventDate">'+period+'</span>'+label(e.title,[hours,e.source,e.place].filter(Boolean).join(' · '))+'</a>'
 }
-$('days').onclick=e=>{if(e.target.dataset.day){chosen=dateOf(e.target.dataset.day);calendar()}}
+$('days').onclick=e=>{const button=e.target.closest('[data-day]');if(button){chosen=dateOf(button.dataset.day);calendar()}}
 $('today').onclick=()=>{chosen=new Date();calendar()}
 for(const [id,delta] of [['prev',-1],['next',1]]) $(id).onclick=()=>{
  chosen=new Date(chosen.getFullYear(),chosen.getMonth()+delta,1)
@@ -354,7 +421,7 @@ function populate(docs,all){
    const end=dateOf(e.end?.dateTime||e.end?.date||start)
    if(e.end?.date)end.setDate(end.getDate()-1)
    else if(e.end?.dateTime)end.setMilliseconds(end.getMilliseconds()-1)
-   events.push({title:e.summary||'Sans titre',start:day(start),end:day(end)<day(start)?day(start):day(end),hour:e.start.dateTime?time(start):'',source:c.id==='family'?'Famille':'Personnel',href:'household/'})
+   events.push({title:e.summary||'Sans titre',start:day(start),end:day(end)<day(start)?day(start):day(end),hour:e.start.dateTime?time(start):'',until:e.end?.dateTime?time(e.end.dateTime):'',place:e.location,source:c.id==='family'?'Famille':'Personnel',href:'household/'})
   }
  }
  for(const p of active)if(p.fin)events.push({title:p.nom,start:p.fin,end:p.fin,source:'Fin prévue',href:'cockpit/#projets'})
