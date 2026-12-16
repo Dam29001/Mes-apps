@@ -84,13 +84,13 @@ const dashboardIA=(()=>{
   if(!response.ok)throw Error('GitHub indisponible')
   return response.json()
  }
- const collections=personal?['automatisations','scans','erreurs','nouveautes']:['automatisations','courses']
+ const collections=personal?['automatisations','automatisations_perso','scans','erreurs','nouveautes']:['automatisations','courses']
  const docs=client=>client.from('docs').select('coll,id,data,updated_at').eq('app','ia').in('coll',collections)
  async function refresh(documents,log=[],familyCalendar=null,turns=[]){
   const local=documents||[]
   const current=coll=>local.filter(row=>row.coll===coll).map(row=>({id:row.id,...row.data}))
   const fallback=documents?'Aucun élément disponible.':'Données Supabase indisponibles.'
-  const jobs=current('automatisations')
+  const jobs=personal?[...current('automatisations_perso'),...current('automatisations')]:current('automatisations')
   function showJobs(run){
    rows('jobs',jobs.map(job=>{
     let last=job.derniere_execution
