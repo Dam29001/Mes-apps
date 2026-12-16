@@ -84,6 +84,7 @@ h2 small{font:550 clamp(10px,2.6vw,12px)/1.2 var(--font,system-ui);letter-spacin
 #snack button{border-radius:12px;min-height:34px;padding:0 12px;background:#f4f4f1;color:#181917;font-weight:750}
 output:not(:empty){position:absolute;z-index:21;top:5px;left:6px;right:6px;padding:10px;border-radius:16px;background:#181917;color:white;font-size:12px;text-align:center;pointer-events:none}
 .item.source{opacity:.25}
+.item.basket.holding{transform:scale(.92);transition:transform .5s ease-out}
 section.target{background:#e1efdf;box-shadow:inset 0 0 0 2px #378261}
 .item.floating{position:fixed;width:48px;height:46px;max-width:none;max-height:none;left:0;top:0;z-index:101;box-shadow:0 8px 20px #162c2344,inset 0 0 0 1px #23463424;pointer-events:none}
 section:first-child.accepts{outline:1.5px dashed #638268;outline-offset:-2px;background:#e5edd6}
@@ -298,8 +299,9 @@ function destination(x,y){
 function endDrag(){
  if(!drag)return
  const {button,ghost,target}=drag
+ clearTimeout(drag.hold)
  drag=null
- button.classList.remove('source')
+ button.classList.remove('source','holding')
  ghost?.remove()
  target?.classList.remove('target')
  const stored=board.firstElementChild
@@ -330,12 +332,24 @@ function item(type,action,index=null,basket=false){
   blocked=false
   drag={button,id:e.pointerId,started:e.timeStamp,x:e.clientX,y:e.clientY,from}
   button.setPointerCapture(e.pointerId)
+  // Panier rangé : un appui long retire le dernier point (−25 %).
+  if(basket && !copying && levels[type]>0){
+   button.classList.add('holding')
+   drag.hold=setTimeout(()=>{
+    if(drag?.button!==button || drag.ghost)return
+    blocked=true
+    button.releasePointerCapture(e.pointerId)
+    endDrag()
+    drainBasket(type)
+   },550)
+  }
  }
  button.onpointermove=e=>{
   if(drag?.id!==e.pointerId || drag.button!==button)return
   const {clientX:x,clientY:y}=e
   if(!drag.ghost){
    if(Math.hypot(x-drag.x,y-drag.y)<7)return
+   clearTimeout(drag.hold);button.classList.remove('holding')
    blocked=true
    if(copying)return
    const ghost=button.cloneNode(true)
@@ -398,6 +412,13 @@ function fillBasket(type){
  levels[type]++
  save(type)
  render()
+}
+function drainBasket(type){
+ if(!host.isConnected || levels[type]<1)return
+ levels[type]--
+ save(type)
+ render()
+ navigator.vibrate?.(30)
 }
 function basketTile(type){
  const tile=item(type,()=>fillBasket(type),null,true)

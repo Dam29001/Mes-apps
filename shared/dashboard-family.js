@@ -164,7 +164,8 @@ reader.addEventListener('keydown',e=>{
 document.addEventListener('click',e=>{
   const target=e.target
   const section=target.closest('#board section,#reader section')
-  const control=target.closest('a,button,input,label,summary,select,textarea')
+  // Le tableau Linge (shadow DOM) garde ses propres touchers : pas de double toucher pour agrandir.
+  const control=target.closest('a,button,input,label,summary,select,textarea,#linge')
   if(!section||!e.detail||(control&&!control.matches('[data-day],.project'))){
     lastTap=null
     return
@@ -181,21 +182,36 @@ document.addEventListener('click',e=>{
   }
 },true)
 
-function showShopping(documents){
- const items=(documents||[]).filter(doc=>doc.coll==='courses')
- const budget=items.find(doc=>doc.id==='budget')?.data
- const tickets=items.filter(doc=>doc.id==='dernier-ticket'||doc.id.startsWith('ticket-')).map(doc=>doc.data).filter(item=>Number.isFinite(item.total)&&item.date)
- const unique=[...new Map(tickets.map(ticket=>[ticket.ticket_id||[ticket.date,ticket.magasin,ticket.total].join('|'),ticket])).values()]
- unique.sort((a,b)=>b.date.localeCompare(a.date))
- const month=day(Date.now()).slice(0,7)
- const current=items.find(doc=>doc.id==='mois-'+month)?.data
- const spent=current?.total
- const amount=new Intl.NumberFormat('fr-CH',{style:'currency',currency:'CHF',maximumFractionDigits:2})
- const budgetValue=budget?.budget_mois_avec_non_alim??budget?.budget_mois
- const total=Number.isFinite(spent)?amount.format(spent):'Total non renseigné'
- const latest=unique[0]
- $('shopping').innerHTML=label(total,Number.isFinite(budgetValue)?'Budget mensuel · '+amount.format(budgetValue):'Budget non renseigné')+
-   (latest?'<div class="row shopping-ticket">'+label('Dernier ticket · '+amount.format(latest.total),[latest.magasin,short(latest.date)].join(' · '))+'</div>':empty('Aucun ticket disponible'))
+
+// Linge : même tableau que Household › Linge (sans l’historique des lavages), enregistré dans docs household/linge/etat.
+let LINGE=null,linenClient=null,linenRev=-1,linenBusy=false,linenAgain=false
+const linenHistory=[]
+const linenPart=k=>JSON.stringify({washLog:LINGE.washLog?.[k],lv:LINGE.lv[k],last:LINGE.last[k],ready:LINGE.ready[k],loads:LINGE.loads.filter(l=>l.k===k)})
+function linenRestore(k,js){const p=JSON.parse(js);LINGE.washLog||={};[['washLog',p.washLog],['lv',p.lv],['last',p.last],['ready',p.ready]].forEach(([f,v])=>{if(v==null)delete LINGE[f][k];else LINGE[f][k]=v});LINGE.loads=LINGE.loads.filter(l=>l.k!==k).concat(p.loads||[])}
+async function linenSave(){
+ if(!linenClient)return
+ if(linenBusy){linenAgain=true;return}
+ linenBusy=true
+ LINGE._rev=(+LINGE._rev||0)+1;linenRev=LINGE._rev
+ const r=await linenClient.from('docs').upsert({app:'household',coll:'linge',id:'etat',data:JSON.parse(JSON.stringify(LINGE)),updated_at:new Date().toISOString()})
+ if(r?.error)$('status').textContent='Linge : enregistrement impossible. Réessaie.'
+ linenBusy=false
+ if(linenAgain){linenAgain=false;linenSave()}
+}
+function mountLinenCard(){
+ const host=document.createElement('div')
+ $('linen').replaceChildren(host)
+ mountLinen(host,{data:LINGE,historyStack:linenHistory,part:linenPart,restore:linenRestore,putL:linenSave,uid:()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),today:()=>day(Date.now()),refresh:mountLinenCard})
+}
+function showLinen(doc,client){
+ linenClient=client
+ const d=doc?.data
+ if(!d||typeof mountLinen!=='function'){$('linen').innerHTML=empty('Linge indisponible');return}
+ if(linenBusy||(+d._rev||0)<=linenRev&&LINGE)return
+ LINGE=d;['lv','last','ready','la','h','auto','washLog'].forEach(x=>LINGE[x]=Object.assign({},LINGE[x]||{}))
+ LINGE.loads=Array.isArray(LINGE.loads)?LINGE.loads:[]
+ linenRev=+LINGE._rev||0
+ mountLinenCard()
 }
 
 function populateFamily(docs){
@@ -236,9 +252,10 @@ async function load(){
    window.watchingSession=true
    client.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT')location.reload()})
   }
-  const [calendarResult,taskResult,ia,access]=await Promise.all([
+  const [calendarResult,taskResult,linenResult,ia,access]=await Promise.all([
    client.from('docs').select('app,coll,id,data,updated_at').eq('app','household').eq('coll','calendar').eq('id','family'),
    client.from('docs').select('app,coll,id,data').in('app',['household','carnet']).eq('coll','tasks'),
+   client.from('docs').select('data').eq('app','household').eq('coll','linge').eq('id','etat').maybeSingle(),
    dashboardIA.docs(client),
    client.rpc('is_member',{a:'moi'})
   ])
@@ -246,9 +263,9 @@ async function load(){
   $('date').textContent=new Date().toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long',year:'numeric'})
   $('personalLink').hidden=access.data!==true
   const family=populateFamily([...calendarResult.data,...taskResult.data])
-  showShopping(ia.data)
+  showLinen(linenResult.error?null:linenResult.data,client)
   $('board').hidden=false
-  $('status').textContent=ia.error?'Courses et automatisations temporairement indisponibles.':''
+  $('status').textContent=ia.error?'Automatisations temporairement indisponibles.':''
   $('stamp').textContent='Actualisé à '+time(Date.now())
   await dashboardIA.refresh(ia.data,[],family)
  }catch{

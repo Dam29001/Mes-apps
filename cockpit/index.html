@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr" data-app="cockpit">
 <head>
-<script>if(location.hash !== '#projets') location.replace('../'+location.search)</script>
+<script>if(location.hash !== '#projets' && location.hash !== '#idees') location.replace('../'+location.search)</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#f7f8f5">
@@ -57,6 +57,12 @@
   .btns{display:flex;gap:8px;margin-top:14px}.btns button{flex:1;min-height:44px;border-radius:22px;border:1px solid var(--line);background:var(--card2);font:600 14px Inter,system-ui,sans-serif;color:var(--ink)}
   .btns .ok{background:#181917;border-color:#181917;color:#ffffff}
   a{color:#181917}
+  .cnt{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:#e52d27;color:#fff;font-size:11px}
+  .del{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--mute);font-size:18px;cursor:pointer}
+  .dest{margin-top:6px;display:grid;gap:4px;font-size:12px}.dest b{font-weight:600}
+  .to{display:inline-block;margin-right:6px;padding:1px 7px;border-radius:9px;font-size:10px;font-weight:700}
+  .to.me{background:#fbeee4;color:#995424}.to.ia{background:#eef3ee;color:#2f6b3a}
+  .vb{display:inline-block;padding:0 5px;border-radius:9px;border:1.5px solid #F08C1E;color:#a65405;font-size:10px;line-height:13px}
   .foot{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;margin-top:16px}
   .foot button{border:0;background:none;color:#181917;font:inherit;text-decoration:underline;cursor:pointer;min-height:40px}
 </style>
@@ -69,9 +75,11 @@
   <div class="tabs" role="tablist">
     <button role="tab" id="tb-cockpit" aria-selected="true">Dashboard</button>
     <button role="tab" id="tb-projets" aria-selected="false">Projets</button>
+    <button role="tab" id="tb-idees" aria-selected="false">Idées<span id="ideesN" class="cnt" hidden></span></button>
   </div>
   <section id="v-cockpit"><p class="msg">Chargement…</p></section>
   <section id="v-projets" hidden><p class="msg">Chargement…</p></section>
+  <section id="v-idees" hidden><p class="msg">Chargement…</p></section>
   <div class="foot"><span id="upd"></span><button type="button" onclick="maSignOut()">Se déconnecter</button></div>
 </main>
 
@@ -105,12 +113,13 @@
   $("date").textContent = now.toLocaleDateString("fr-CH", { weekday:"long", day:"numeric", month:"long", year:"numeric" }) + " · données lues en direct dans Supabase";
 
   var tab = function(t){
-    ["cockpit","projets"].forEach(function(n){ $("v-"+n).hidden = n !== t; $("tb-"+n).setAttribute("aria-selected", n === t); });
+    ["cockpit","projets","idees"].forEach(function(n){ $("v-"+n).hidden = n !== t; $("tb-"+n).setAttribute("aria-selected", n === t); });
     try { localStorage.setItem("cockpit-tab", t); } catch(e) {}
   };
   $("tb-cockpit").onclick = function(){ location.href="../"; };
-  $("tb-projets").onclick = function(){ tab("projets"); };
-  try { if (localStorage.getItem("cockpit-tab") === "projets" || location.hash === "#projets") tab("projets"); } catch(e) {}
+  $("tb-projets").onclick = function(){ tab("projets"); history.replaceState(null, "", "#projets"); };
+  $("tb-idees").onclick = function(){ tab("idees"); history.replaceState(null, "", "#idees"); };
+  try { if (location.hash === "#idees") tab("idees"); else if (localStorage.getItem("cockpit-tab") === "projets" || location.hash === "#projets") tab("projets"); } catch(e) {}
 
   var PROJ = [], filter = "Tous";
 
@@ -221,6 +230,14 @@
     var list = PROJ.filter(function(p){ return filter === "Tous" || (filter === "Terminés" ? p.statut === "Terminé" : filter === "En pause" ? p.statut === "En pause" : (p.statut !== "Terminé" && p.statut !== "En pause")); });
     var h = '<div class="kpis">' + kpi("Projets actifs", open.length) + kpi("Terminés", PROJ.length - open.length) + kpi("Avancement moyen", avg + " %") + kpi("Attendent ton action", waits.length) + '</div>';
     h += '<div class="tabs">' + ["Tous","En cours","Terminés","En pause"].map(function(f){ return '<button type="button" class="chip' + (f === filter ? " on" : "") + '" data-f="' + f + '">' + f + '</button>'; }).join("") + '</div>';
+    // Frise en haut, filtrée comme l’onglet choisi
+    var t0 = new Date(now); t0.setDate(t0.getDate() - 30); var t1 = new Date(now); t1.setDate(t1.getDate() + 45); var span = t1 - t0;
+    var pos = function(d){ return Math.min(Math.max((new Date(d + "T12:00:00") - t0) / span * 100, 0), 100); };
+    h += '<div class="card gantt" style="margin-bottom:12px"><h2>Frise · ' + fd(t0.toISOString().slice(0,10)) + ' → ' + fd(t1.toISOString().slice(0,10)) + '</h2>' +
+      list.filter(function(p){ return p.debut && p.fin; }).map(function(p){ var L = pos(p.debut), W = Math.max(pos(p.fin) - L, 2);
+        return '<div class="l" data-id="' + esc(p.id) + '" role="button" tabindex="0" style="cursor:pointer"><span class="n">' + esc(p.nom) + '</span><div class="tr"><div class="sp" style="left:' + L + '%;width:' + W + '%"><i style="width:' + p.pct + '%;' + (p.pct === 100 ? "background:var(--g)" : "") + '"></i></div><div class="now" style="left:' + ((now - t0) / span * 100) + '%"></div></div></div>'; }).join("") + (list.some(function(p){ return p.debut && p.fin; }) ? '' : '<p class="meta">Aucun projet dans cet onglet.</p>') +
+      (list.some(function(p){ return p.debut && p.fin; }) ? '' : '<p class="meta">Aucun projet dans cet onglet.</p>') +
+      '<p class="meta" style="color:var(--mute);font-size:12px;margin:8px 0 0">Trait noir : aujourd’hui · partie colorée : avancement. Touche un projet pour le modifier.</p></div>';
     h += '<div class="grid">' + list.map(function(p){
       var c = COL[p.statut] || COL["En cours"], bc = p.pct === 100 ? "var(--g)" : p.pct >= 60 ? "var(--g2)" : "var(--y)";
       return '<button type="button" class="p" data-id="' + esc(p.id) + '"><div class="top"><div><div class="nm">' + esc(p.nom) + '</div><div class="meta">' + esc(p.lieu || "") + '</div></div><span class="badge" style="background:' + c[0] + ';color:' + c[1] + '">' + esc(p.statut) + '</span></div>' +
@@ -228,16 +245,49 @@
         '<div class="meta">' + fd(p.debut) + ' → ' + fd(p.fin) + (p.prochaine_etape ? ' · ' + esc(p.prochaine_etape) : '') + '</div>' +
         (p.en_attente ? '<div class="wait">● ' + esc(p.en_attente) + '</div>' : '') + '</button>';
     }).join("") + '</div>';
-    // Frise
-    var t0 = new Date(now); t0.setDate(t0.getDate() - 30); var t1 = new Date(now); t1.setDate(t1.getDate() + 45); var span = t1 - t0;
-    var pos = function(d){ return Math.min(Math.max((new Date(d + "T12:00:00") - t0) / span * 100, 0), 100); };
-    h += '<div class="card gantt" style="margin-top:12px"><h2>Frise · ' + fd(t0.toISOString().slice(0,10)) + ' → ' + fd(t1.toISOString().slice(0,10)) + '</h2>' +
-      PROJ.filter(function(p){ return p.debut && p.fin; }).map(function(p){ var L = pos(p.debut), W = Math.max(pos(p.fin) - L, 2);
-        return '<div class="l"><span class="n">' + esc(p.nom) + '</span><div class="tr"><div class="sp" style="left:' + L + '%;width:' + W + '%"><i style="width:' + p.pct + '%;' + (p.pct === 100 ? "background:var(--g)" : "") + '"></i></div><div class="now" style="left:' + ((now - t0) / span * 100) + '%"></div></div></div>'; }).join("") +
-      '<p class="meta" style="color:var(--mute);font-size:12px;margin:8px 0 0">Trait noir : aujourd’hui · partie colorée : avancement. Touche un projet pour le modifier.</p></div>';
     $("v-projets").innerHTML = h;
     $("v-projets").querySelectorAll("[data-f]").forEach(function(b){ b.onclick = function(){ filter = b.dataset.f; renderProjets(); }; });
     $("v-projets").querySelectorAll("[data-id]").forEach(function(b){ b.onclick = function(){ edit(b.dataset.id); }; });
+  }
+  /* ---------- Idées (Brainstorm) ---------- */
+  // Idées dictées depuis le bouton Brainstorm du Dashboard perso : docs · moi · brainstorm.
+  // L'IA les range dans les projets et note où chaque morceau est allé (data.tri, voir AGENTS.md).
+  var IDEES = [];
+  var ASK = { Claude: "https://claude.ai/new?q=", ChatGPT: "https://chatgpt.com/?q=" };
+  async function loadIdees(){
+    var t = await q("docs");
+    var r = await t.select("id,data,updated_at").eq("app","moi").eq("coll","brainstorm").order("updated_at", { ascending: false });
+    if (r.error) throw r.error;
+    IDEES = r.data;
+    renderIdees();
+  }
+  function renderIdees(){
+    var todo = IDEES.filter(function(x){ return x.data.statut !== "trié"; }), done = IDEES.filter(function(x){ return x.data.statut === "trié"; });
+    $("ideesN").hidden = !todo.length; $("ideesN").textContent = todo.length;
+    var line = function(x){ return '<small>' + esc(x.data.ia || "") + ' · ' + fd(new Date(x.data.at || x.updated_at).toISOString()) + '</small>'; };
+    var h = '<div class="kpis">' + kpi("À trier", todo.length) + kpi("Triées", done.length) + '</div>';
+    h += '<div class="card" style="margin-bottom:10px"><h2>À trier</h2>' + (todo.length ? todo.map(function(x){
+      return '<div class="row"><div class="t">' + esc(x.data.texte) + line(x) + '</div><button type="button" class="del" data-del="' + esc(x.id) + '" aria-label="Supprimer cette idée">×</button></div>';
+    }).join("") + '<div class="btns">' + Object.keys(ASK).map(function(a){ return '<button type="button" data-ask="' + a + '">Trier avec ' + a + '</button>'; }).join("") + '</div>' : '<p class="meta">Rien à trier. Dicte une idée avec le bouton Brainstorm du Dashboard perso.</p>') + '</div>';
+    h += '<div class="card"><h2>Triées · où elles sont allées</h2>' + (done.length ? done.map(function(x){
+      var tri = [].concat(x.data.tri || []);
+      return '<div class="row" style="align-items:flex-start"><div class="t">' + esc(x.data.texte) + line(x) +
+        (tri.length ? '<div class="dest">' + tri.map(function(d){
+          var who = d.case === "Damien" ? '<span class="to me">À toi</span>' : '<span class="to ia">IA</span>';
+          return '<div>' + who + '<b>' + esc(d.projet || "") + (d.version ? ' <span class="vb">' + esc(d.version) + '</span>' : '') + '</b> ' + esc(d.texte || "") + '</div>';
+        }).join("") + '</div>' : '') + '</div></div>';
+    }).join("") : '<p class="meta">Aucune idée triée pour l’instant.</p>') + '</div>';
+    $("v-idees").innerHTML = h;
+    $("v-idees").querySelectorAll("[data-ask]").forEach(function(b){ b.onclick = function(){
+      var ai = b.dataset.ask, list = todo.map(function(x, i){ return (i + 1) + '. ' + x.data.texte; }).join("\n");
+      var msg = ['Brainstorm · tri des idées en attente', 'Dépôt GitHub : Dam29001/mes-apps (branche main). Lis AGENTS.md, section « Brainstorm », puis la table Supabase « projets » (projet pktyosdnzdxybnsdzhle).', 'Idées à trier (docs · moi · brainstorm, statut « à trier ») :', list, '', 'Range-les directement dans les bonnes cases (IA · en autonomie / À toi), note le champ tri de chaque idée, passe-les en « trié », relis pour vérifier, puis résume-moi le tri.', 'Tu es ' + ai + '.'].join("\n");
+      window.open(ASK[ai] + encodeURIComponent(msg), "_blank", "noopener");
+    }; });
+    $("v-idees").querySelectorAll("[data-del]").forEach(function(b){ b.onclick = async function(){
+      var t = await q("docs"); var r = await t.delete().eq("app","moi").eq("coll","brainstorm").eq("id", b.dataset.del);
+      if (r.error) { alert("Suppression impossible : " + r.error.message); return; }
+      IDEES = IDEES.filter(function(x){ return x.id !== b.dataset.del; }); renderIdees();
+    }; });
   }
   function edit(id){
     var p = PROJ.find(function(x){ return x.id === id; }); if (!p) return;
@@ -257,13 +307,13 @@
   }
 
   async function all(){
-    try { await loadProjets(); await loadCockpit(); loadActivity(); $("upd").textContent = "Actualisé à " + new Date().toLocaleTimeString("fr-CH", { hour:"2-digit", minute:"2-digit" }); }
+    try { await loadProjets(); loadIdees().catch(function(e){ $("v-idees").innerHTML = '<p class="msg">Lecture impossible : ' + esc(e.message || e) + '</p>'; }); await loadCockpit(); loadActivity(); $("upd").textContent = "Actualisé à " + new Date().toLocaleTimeString("fr-CH", { hour:"2-digit", minute:"2-digit" }); }
     catch(e){ console.error(e); $("v-cockpit").innerHTML = '<p class="msg">Lecture impossible : ' + esc(e.message || e) + '</p>'; }
   }
   all();
   document.addEventListener("visibilitychange", function(){ if (!document.hidden && !$("dlg").open) all(); });
 })();
 </script>
-<script src="../shared/update.js?v=upd3" data-app="Dashboard" data-files="cockpit/index.html"></script>
+<script src="../shared/update.js?v=upd3" data-app="Dashboard" data-files="cockpit/index.html" data-pages='{"Idées":"cockpit/index.html"}'></script>
 </body>
 </html>

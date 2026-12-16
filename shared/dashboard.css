@@ -370,7 +370,7 @@ html:has(#reader[open]){overflow:hidden}
 #calendar .month{gap:0!important;margin-bottom:8px}
 #calendar .month>span{font-weight:700;color:var(--ink);letter-spacing:.5px;padding:4px 0 8px}
 #calendar .month>span.we{color:var(--red)}
-#calendar .month button{position:relative;min-height:84px;padding:5px 3px 7px!important;gap:3px;border-radius:0!important;background:transparent!important;color:var(--ink)!important;border-top:1px solid var(--line);align-items:stretch!important;font-weight:400}
+#calendar .month button{position:relative;min-height:70px;padding:5px 3px 7px!important;gap:3px;border-radius:0!important;background:transparent!important;color:var(--ink)!important;border-top:1px solid var(--line);align-items:stretch!important;font-weight:400}
 #calendar .month button.we{background:#fafaf7!important}
 #calendar .month button.out{opacity:.32}
 #calendar .month button.today{box-shadow:none}
@@ -396,14 +396,14 @@ html:has(#reader[open]){overflow:hidden}
 #calendar .month .mo .bar{margin-left:0}#calendar .month .su .bar{margin-right:0}
 #calendar .month .entry .subject{word-break:normal;overflow-wrap:anywhere;hyphens:auto!important}
 @media(max-width:680px){#board:not(.large) .schedule{grid-template-columns:minmax(0,1fr)}#board:not(.large) .rail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
- #board:not(.large) #calendar .month .entry{font-size:15px!important;padding:3px 5px!important}
- #board:not(.large) #calendar .month .entry time{font-size:14px}
- #board:not(.large) #calendar .month u{font-size:19px;width:34px;height:34px}
- #board:not(.large) #calendar .month>span{font-size:14px}
- #board:not(.large) #calendar .slot,#board:not(.large) #calendar .bar{height:24px}
- #board:not(.large) #calendar .bar em{font-size:15px;line-height:24px}
- #board:not(.large) #calendar .month button{min-height:110px}
- #board:not(.large) #month{font-size:26px}}
+ #board:not(.large) #calendar .month .entry{font-size:12.5px!important;padding:2px 4px!important}
+ #board:not(.large) #calendar .month .entry time{font-size:12px}
+ #board:not(.large) #calendar .month u{font-size:16px;width:28px;height:28px}
+ #board:not(.large) #calendar .month>span{font-size:12px;padding:2px 0 5px}
+ #board:not(.large) #calendar .slot,#board:not(.large) #calendar .bar{height:19px}
+ #board:not(.large) #calendar .bar em{font-size:12.5px;line-height:19px}
+ #board:not(.large) #calendar .month button{min-height:74px}
+ #board:not(.large) #month{font-size:22px}}
 
 [hidden]{display:none!important}
 .dashboard-controls{display:flex;align-items:center;gap:4px}
@@ -458,3 +458,104 @@ html:has(#iaPanel[open]){overflow:hidden}
  #board:not(.large) .schedule{grid-template-columns:minmax(0,1fr)}
  #board:not(.large) #upcoming .row{display:flex}
 }
+
+/* Dashboard perso · typographie, frises en haut (16.12.26) */
+html[data-app=moi] body{font-family:Manrope,Inter,Arial,sans-serif;font-feature-settings:"tnum" 1}
+html[data-app=moi] :is(h1,h2,.brand,#pct,#name,#position){font-family:Fraunces,Georgia,serif;font-weight:650;font-optical-sizing:auto}
+html[data-app=moi] h1{letter-spacing:-1.2px}
+html[data-app=moi] h2{letter-spacing:-.2px}
+html[data-app=moi] #date,html[data-app=moi] .tag,html[data-app=moi] small{font-family:Manrope,Inter,sans-serif}
+html[data-app=moi] #projects .visual{display:flex;flex-direction:column;gap:8px}
+html[data-app=moi] #list{order:0;margin:4px 0 0;padding-bottom:4px}
+html[data-app=moi] #focus{order:1}
+html[data-app=moi] #list .project.finished{opacity:.55}
+html[data-app=moi] #list .project.finished .column i{background:#9aa39b}
+html[data-app=moi] #list .project.finished strong{color:#2E8B3E}
+#gantt{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+#gantt h3{margin:0 0 6px;font-size:13px;font-family:Fraunces,Georgia,serif;font-weight:650}
+#gantt .g{display:flex;align-items:center;gap:8px;width:100%;padding:4px 0;text-align:left}
+#gantt .g>span{width:124px;flex:none;font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gantt .g:hover>span{color:var(--ink)}
+#gantt i{flex:1;position:relative;height:6px;background:var(--soft);border-radius:3px}
+#gantt i b{position:absolute;top:0;bottom:0;background:#e4e5e1;border-radius:3px;overflow:hidden}
+#gantt i em{display:block;height:100%;background:var(--red)}
+#gantt .over em{background:#2E8B3E}
+#gantt .paused em{background:#9aa39b}
+#gantt i u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+#gantt small{margin-top:6px}
+#deadlines{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+#deadlines h3{margin:0 0 4px;font-size:13px;font-family:Fraunces,Georgia,serif;font-weight:650}
+#deadlines .row{gap:10px;align-items:flex-start}
+#deadlines .row small.me{color:#8a3f12}
+#deadlines .tag{text-align:center;line-height:1.3;font-variant-numeric:tabular-nums}
+#deadlines .tag.soon{background:#fdecea;color:#b3261e}
+#deadlines .tag.late{background:var(--red);color:#fff}
+#deadlines>small{margin-top:6px}
+
+/* Dashboard perso · deux catégories (À toi / IA en autonomie) */
+#deadlines h4.cat{display:flex;align-items:center;justify-content:space-between;margin:14px 0 2px;font-size:12px;letter-spacing:.02em;font-weight:700;color:#8a3f12}
+#deadlines h4.cat.ia{color:#2f6b3a}
+#deadlines h4.cat span{min-width:22px;padding:1px 7px;border-radius:99px;background:#f4ece4;color:inherit;text-align:center;font-variant-numeric:tabular-nums}
+#deadlines h4.cat.ia span{background:#e6f0e6}
+#deadlines .row b{font-weight:600;line-height:1.35}
+#deadlines .row small{display:block;margin-top:2px}
+#deadlines .more{width:100%;margin-top:6px;min-height:40px;border:1px dashed var(--line);border-radius:12px;background:transparent;color:var(--mute);font-weight:600}
+
+/* Dashboard famille · Linge à côté du calendrier (16.12.26) */
+#linge{order:3;grid-column:1/-1;padding:0;border:0;background:none;box-shadow:none}
+#linge>#linen>div{margin:0}
+.rail #upcoming{grid-column:1/-1}
+.family-grid #tasks{grid-column:1/-1}
+
+/* Versions : rouge = première version en construction ; vert = projet publié (bulle de version) ; orange = mise à jour en cours */
+html[data-app=moi]{--prog:#2E8B3E;--upd:#F08C1E}
+html[data-app=moi] #dial.done i.on{background:var(--prog)}
+html[data-app=moi] #dial.maj i.on{background:var(--upd)}
+html[data-app=moi] #list .project.finished{opacity:1}
+html[data-app=moi] #list .project.finished .column i,html[data-app=moi] #list .project.finished:hover .column i{background:var(--prog)}
+html[data-app=moi] #list .project.update .column{background:#dcebdc}
+html[data-app=moi] #list .project.update .column i,html[data-app=moi] #list .project.update:hover .column i{background:var(--upd)}
+html[data-app=moi] #list .project.update strong{color:#b45f06}
+html[data-app=moi] .ver{display:inline-block;font-style:normal;font-family:Manrope,Inter,sans-serif;font-size:10px;font-weight:700;line-height:14px;padding:0 5px;border-radius:99px;background:transparent;border:1.5px solid var(--prog);color:#24703a;vertical-align:1px;letter-spacing:0}
+html[data-app=moi] .ver.maj{border-color:var(--upd);color:#a65405}
+html[data-app=moi] .colwrap{position:relative;display:block}
+html[data-app=moi] .colwrap .ver{position:absolute;top:-3px;left:calc(100% - 12px);font-size:9px;line-height:12px;padding:0 4px;background:#fff;white-space:nowrap}
+html[data-app=moi] #gantt .over i em{background:var(--prog)}
+html[data-app=moi] #gantt i b.maj{background:#fbe3c6}
+html[data-app=moi] #gantt i b.maj em{background:var(--upd)}
+html[data-app=moi] #gantt .g>span .ver{font-size:9px;line-height:12px;padding:0 4px;background:transparent}
+/* Brainstorm : micro ouvert d'emblée, transcription en direct, Ask Claude / Ask ChatGPT */
+html[data-app=moi] #bsOpen{border-color:#e7c9a6;color:#8a3f12}
+#brainstorm .close{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#0000000b;color:inherit;flex:none;font-size:22px}
+.bs-state{display:flex;align-items:center;gap:8px;margin:2px 0 10px;font-size:13px;color:var(--muted,#6f6a60)}
+.bs-state i{width:8px;height:8px;border-radius:50%;background:#c9c2b6}
+.bs-state.on{color:#b3261e}.bs-state.on i{background:#e53935;animation:bsDot 1.2s ease-in-out infinite}
+.bs-talk{border:1px solid var(--line);border-radius:18px;background:#fbfaf7;padding:12px 14px;min-height:170px;max-height:46vh;overflow:auto;box-sizing:border-box;cursor:text}
+#brainstorm textarea{display:block;width:100%;box-sizing:border-box;min-height:1.55em;overflow:hidden;border:0;padding:0;background:none;font:17px/1.55 Manrope,Inter,sans-serif;resize:none;color:var(--ink)}
+#brainstorm textarea:focus{outline:none}
+#bsLive{margin:0;min-height:1.5em;font:17px/1.55 Manrope,Inter,sans-serif;color:#9b958a}
+#bsError{color:#b3261e;font-size:13px;margin:6px 0 0}
+.bs-bar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;margin-top:14px}
+.bs-ask{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:6px 8px;border-radius:24px;border:1px solid var(--line);background:var(--paper);font-weight:700;font-size:13px;white-space:nowrap;color:var(--ink)}
+.bs-ask:hover{background:var(--soft)}
+.bs-ask img{width:17px;height:17px;flex:none}
+.bs-mic{position:relative;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--ink);color:#fff;border:0}
+.bs-mic svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.bs-mic svg rect{fill:currentColor;stroke:none}
+.bs-wave{display:none;gap:3px;align-items:center;height:28px}
+.bs-wave b{width:4px;height:8px;border-radius:2px;background:#fff;animation:bsWave .9s ease-in-out infinite}
+.bs-wave b:nth-child(2){animation-delay:.15s}.bs-wave b:nth-child(3){animation-delay:.3s}.bs-wave b:nth-child(4){animation-delay:.45s}.bs-wave b:nth-child(5){animation-delay:.6s}
+.bs-mic.live{background:#e53935;box-shadow:0 0 0 8px #e5393522}
+.bs-mic.live svg{display:none}.bs-mic.live .bs-wave{display:flex}
+@keyframes bsWave{0%,100%{height:6px}50%{height:24px}}
+@keyframes bsDot{50%{opacity:.3}}
+@media(prefers-reduced-motion:reduce){.bs-wave b,.bs-state.on i{animation:none;height:14px}}
+#bsNote{font-size:13px;color:#2f6b3a;margin:10px 0 0;text-align:center}
+.bs-manage{display:block;text-align:center;margin:12px 0 0;font-size:13px;font-weight:700;color:var(--ink);text-decoration:none}
+.bs-manage:hover{text-decoration:underline}
+
+.bs-bar{grid-template-columns:1fr 1fr auto 1fr 1fr;gap:6px}
+.bs-ask img,#askPop img{width:22px;height:22px}
+#askPop button{min-width:44px;height:44px;justify-content:center}
+.dashboard-controls{flex-wrap:wrap;justify-content:flex-end}
+#choices .choice a{justify-content:center;min-height:44px}
