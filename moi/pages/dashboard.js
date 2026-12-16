@@ -90,6 +90,24 @@ function filterProjects(){
  const active=allProjects.filter(p=>!finished(p)&&p.statut!=='En pause')
  projects=[...active,...allProjects.filter(finished)]
  showProjects()
+ showGantt()
+}
+function showGantt(){
+ // Frise globale : tous les projets, y compris en pause et terminés.
+ const rows=allProjects.filter(p=>p.debut&&p.fin)
+ if(!rows.length){$('gantt').innerHTML='';return}
+ const now=Date.now(),t0=now-30*864e5,t1=now+45*864e5,span=t1-t0
+ const pos=d=>Math.min(Math.max((dateOf(d)-t0)/span*100,0),100)
+ $('gantt').innerHTML='<h3>Frise globale · '+short(t0)+' → '+short(t1)+'</h3>'+rows.map(p=>{
+  const L=pos(p.debut),W=Math.max(pos(p.fin)-L,2),pct=Math.min(100,Math.max(0,Number(p.pct)||0))
+  const state=p.statut==='Terminé'||pct===100?' over':p.statut==='En pause'?' paused':''
+  return '<button type="button" class="g'+state+'" data-project="'+esc(p.id)+'" title="'+esc(p.nom+' · '+p.statut+' · '+pct+' %')+'"><span>'+esc(p.nom)+'</span><i><b style="left:'+L+'%;width:'+W+'%"><em style="width:'+pct+'%"></em></b><u style="left:'+((now-t0)/span*100)+'%"></u></i></button>'
+ }).join('')+'<small>Trait noir : aujourd’hui · couleur : avancement · gris : en pause</small>'
+}
+$('gantt').onclick=e=>{
+ const b=e.target.closest('[data-project]')
+ const i=projects.findIndex(p=>p.id===b?.dataset.project)
+ if(i>=0)focusProject(i)
 }
 function showProjects(){
  const previous=$('name').textContent
@@ -527,7 +545,7 @@ async function load(){
   try{saved=JSON.parse(localStorage.getItem(key)||'null')}catch{saved=null}
   saved=saved||{links:[],closed:{}}
   const [projectsResult,activity,docs,gemini]=await Promise.all([
-   client.from('projets').select('id,nom,pct,statut,fin,prochaine_etape,en_attente').order('pct',{ascending:false}),
+   client.from('projets').select('id,nom,pct,statut,debut,fin,prochaine_etape,en_attente').order('pct',{ascending:false}),
    client.from('activite').select('agent,titre,detail,quand').order('quand',{ascending:false}).limit(25),
    dashboardIA.docs(client),
    client.from('docs').select('data').eq('app','household').eq('coll','geminiTurns')

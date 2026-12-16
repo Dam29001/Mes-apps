@@ -471,3 +471,15 @@ html[data-app=moi] #focus{order:1}
 html[data-app=moi] #list .project.finished{opacity:.55}
 html[data-app=moi] #list .project.finished .column i{background:#9aa39b}
 html[data-app=moi] #list .project.finished strong{color:#2E8B3E}
+#gantt{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+#gantt h3{margin:0 0 6px;font-size:13px;font-family:Fraunces,Georgia,serif;font-weight:650}
+#gantt .g{display:flex;align-items:center;gap:8px;width:100%;padding:4px 0;text-align:left}
+#gantt .g>span{width:124px;flex:none;font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gantt .g:hover>span{color:var(--ink)}
+#gantt i{flex:1;position:relative;height:6px;background:var(--soft);border-radius:3px}
+#gantt i b{position:absolute;top:0;bottom:0;background:#e4e5e1;border-radius:3px;overflow:hidden}
+#gantt i em{display:block;height:100%;background:var(--red)}
+#gantt .over em{background:#2E8B3E}
+#gantt .paused em{background:#9aa39b}
+#gantt i u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+#gantt small{margin-top:6px}
