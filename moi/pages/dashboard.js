@@ -110,22 +110,29 @@ $('gantt').onclick=e=>{
  const i=projects.findIndex(p=>p.id===b?.dataset.project)
  if(i>=0)focusProject(i)
 }
+let showAll={toi:false,ia:false}
 function showDeadlines(){
- // Tâches pour finir chaque projet, de l’échéance la plus proche à la plus lointaine.
+ // Deux catégories par échéance de projet : ce qui attend Damien, et ce qu’une IA peut faire seule.
  const today=dateOf(day(Date.now()))
- const rows=allProjects.filter(p=>p.statut!=='Terminé'&&Number(p.pct)<100&&p.statut!=='En pause'&&(p.prochaine_etape||p.en_attente))
+ const open=allProjects.filter(p=>p.statut!=='Terminé'&&Number(p.pct)<100&&p.statut!=='En pause')
   .sort((a,b)=>String(a.fin||'9999').localeCompare(String(b.fin||'9999')))
  const when=p=>{
   if(!p.fin)return ['Sans date','']
   const d=Math.round((dateOf(p.fin)-today)/864e5)
   return [d<0?'En retard de '+(-d)+' j':d===0?'Aujourd’hui':'J-'+d, d<0?'late':d<=3?'soon':'']
  }
- $('deadlines').innerHTML='<h3>Priorités par échéance</h3>'+(rows.map((p,i)=>{
-  const [left,cls]=when(p)
-  return '<button type="button" class="row project-assist" data-task="project:'+esc(p.id)+'"><span class="num">'+String(i+1).padStart(2,'0')+'</span><span class="grow"><b>'+esc(p.nom)+'</b>'+
-   (p.prochaine_etape?'<small>IA · '+esc(p.prochaine_etape)+'</small>':'')+(p.en_attente?'<small class="me">Toi · '+esc(p.en_attente)+'</small>':'')+
-   '</span><span class="tag '+cls+'">'+left+(p.fin?'<br>'+short(p.fin):'')+'</span></button>'
- }).join('')||empty('Aucune tâche en attente'))+'<small>Touche pour envoyer à une IA · appui long pour Claude, ChatGPT ou Gemini</small>'
+ const split=text=>String(text||'').split(/ · (?=[A-ZÉ][a-zàâçéèêëîïôûù’]+ )/).map(t=>t.trim()).filter(Boolean)
+ const mine=open.flatMap(p=>split(p.en_attente).map(t=>({p,t})))
+ const auto=open.filter(p=>p.prochaine_etape).map(p=>({p,t:p.prochaine_etape}))
+ const block=(kind,title,items)=>{
+  const shown=showAll[kind]?items:items.slice(0,5)
+  return '<h4 class="cat '+kind+'">'+title+'<span>'+items.length+'</span></h4>'+(shown.map(({p,t},i)=>{
+   const [left,cls]=when(p)
+   return '<button type="button" class="row project-assist" data-task="project:'+esc(p.id)+'" data-kind="'+kind+'" data-item="'+esc(t)+'"><span class="num">'+String(i+1).padStart(2,'0')+'</span><span class="grow"><b>'+esc(t.length>140?t.slice(0,139)+'…':t)+'</b><small>'+esc(p.nom)+'</small></span><span class="tag '+cls+'">'+left+(p.fin?'<br>'+short(p.fin):'')+'</span></button>'
+  }).join('')||empty('Rien à faire ici'))+(items.length>5?'<button type="button" class="more" data-more="'+kind+'">'+(showAll[kind]?'Réduire':(items.length-5>1?'Voir les '+(items.length-5)+' autres':'Voir l’autre'))+'</button>':'')
+ }
+ $('deadlines').innerHTML='<h3>Priorités par échéance</h3>'+block('toi','À toi · j’ai besoin de toi',mine)+block('ia','IA · en autonomie',auto)+
+  '<small>Appui long : Ask Claude · ChatGPT · Gemini · le chat déjà lié se rouvre</small>'
 }
 function showProjects(){
  const previous=$('name').textContent
@@ -395,12 +402,16 @@ async function saveAssociation(url){
  }catch{ /* The local association stays usable offline. */ }
 }
 function prepareTask(row){
- const title=(row.querySelector('.grow b')||row.querySelector('.grow').firstChild).textContent.trim()
+ const kind=row.dataset.kind
+ const title=(row.dataset.item||(row.querySelector('.grow b')||row.querySelector('.grow').firstChild).textContent).trim()
  const note=row.querySelector('small')?.textContent||'Priorités IA'
  const id=row.querySelector('[data-item]')?.dataset.item||row.dataset.task
  const project=id.startsWith('project:')?allProjects.find(p=>'project:'+p.id===id):null
- const context=project?[project.nom,project.statut,project.pct+' %',project.prochaine_etape].filter(Boolean).join(' · '):note
- const blocker=row.querySelector('.tag.hold')?.textContent.trim()||project?.en_attente||''
+ const context=(project?[project.nom,project.statut,project.pct+' %',kind?'':project.prochaine_etape].filter(Boolean).join(' · '):note).replace(/\.$/,'')
+ const blocker=kind?'':row.querySelector('.tag.hold')?.textContent.trim()||project?.en_attente||''
+ const mode=kind==='ia'?'Mode : autonomie. Fais cette étape seul sans me solliciter. Si elle demande mon accord ou une clé, arrête-toi et liste ce qu’il te faut.':kind==='toi'?'Mode : cette étape attend ma décision ou mon test. Pose-moi d’abord la question à valider, une seule à la fois.':''
+ const others=project?String(project.en_attente||'').split(/ · (?=[A-ZÉ][a-zàâçéèêëîïôûù’]+ )/).map(t=>t.trim()).filter(t=>t&&t!==title):[]
+ const due=project?.fin?'Échéance : '+short(project.fin)+(project.debut?' (début '+short(project.debut)+')':'')+'.':''
  const words=title.toLowerCase().split(/[^a-zà-ÿ0-9]+/).filter(w=>w.length>4)
  const trace=dashboardIA.entries.find(a=>words.some(w=>String(a.title).toLowerCase().includes(w)))
  selectedTask={id,title}
@@ -409,7 +420,11 @@ function prepareTask(row){
  $('requestText').value=[
   'Tâche : '+title,
   'Contexte : '+context+'. Dashboard Mes-apps (Dam29001/Mes-apps, branche main), utilisé sur Android Pixel.',
+  due,
+  kind==='toi'&&project?.prochaine_etape?'Côté IA en parallèle : '+project.prochaine_etape:'',
+  others.length?'Autres attentes du projet : '+others.slice(0,4).join(' · ')+'.':'',
   blocker?'Bloqué par : '+blocker+'.':'',
+  mode,
   trace?'Dernière trace : '+String(trace.title).slice(0,140)+' ('+trace.agent+', '+short(trace.at)+').':'',
   '',
   'Suis la méthode superpowers-workflow :',
@@ -418,6 +433,7 @@ function prepareTask(row){
   '3. Construire : écris d’abord le critère attendu, puis le minimum pour le rendre vrai, une étape à la fois.',
   '4. Déboguer : reproduis avant de corriger, corrige la cause.',
   '5. Vérifier : montre-moi un aperçu avant toute publication, relance les vérifications et termine par : fait, vérifié, reste ouvert.',
+  'À la fin, mets à jour la ligne du projet dans la table projets (pct, statut, prochaine_etape, en_attente, maj) comme le dit AGENTS.md.',
   'Ne demande aucune clé secrète dans le chat.'
  ].filter(Boolean).join('\n')
 }
@@ -435,16 +451,25 @@ function toast(text){
  toastTimer=setTimeout(()=>askToast.hidden=true,2600)
 }
 function closePop(){askPop.hidden=true;popRow=null}
+const apps={Claude:'com.anthropic.claude',ChatGPT:'com.openai.chatgpt',Gemini:'com.google.android.apps.bard'}
+function launch(service,url){
+ // Android : ouvre l’app de l’IA (intent), avec repli sur le site si l’app n’est pas installée.
+ const pkg=apps[service.name]
+ if(/Android/i.test(navigator.userAgent)&&pkg){
+  const u=new URL(url)
+  location.href='intent://'+u.host+u.pathname+u.search+'#Intent;scheme=https;package='+pkg+';S.browser_fallback_url='+encodeURIComponent(url)+';end'
+ }else open(url,'_blank','noopener')
+}
 async function sendTo(service,url=linked(service)){
- if(url){assign(selectedTask.id,service.name);open(url,'_blank','noopener');toast('Reprise de la conversation '+service.name+'…');return}
+ assign(selectedTask.id,service.name)
+ if(url){launch(service,url);toast('Reprise de la conversation '+service.name+'…');return}
  let copied=true
  try{await navigator.clipboard.writeText($('requestText').value)}catch{copied=false}
  const q=encodeURIComponent($('requestText').value)
  const prefill={Claude:'https://claude.ai/new?q='+q,ChatGPT:'https://chatgpt.com/?q='+q}[service.name]
- if(!copied){renderChoices();$('requestDetails').open=true;assist.showModal();return}
- assign(selectedTask.id,service.name)
- open(prefill||service.url,'_blank','noopener')
- toast(prefill?'Demande envoyée à '+service.name+'…':'Demande copiée · colle-la dans '+service.name)
+ if(!copied&&!prefill){renderChoices();$('requestDetails').open=true;assist.showModal();return}
+ launch(service,prefill||service.url)
+ toast(prefill?'Ouverture de '+service.name+' avec le contexte · aussi copié':'Contexte copié · colle-le dans '+service.name)
 }
 function showPop(row){
  prepareTask(row)
@@ -468,7 +493,7 @@ function showPop(row){
  more.type='button';more.className='more';more.textContent='⋯'
  more.setAttribute('aria-label','Plus d’options : lier une conversation, modifier la demande')
  more.onclick=()=>{closePop();renderChoices();assist.showModal()}
- askPop.append(sep,more)
+ if(!row.closest('#deadlines'))askPop.append(sep,more)
  askPop.hidden=false
  const r=row.getBoundingClientRect(),w=askPop.offsetWidth,h=askPop.offsetHeight
  const left=Math.max(8,Math.min(innerWidth-w-8,r.left+24))
@@ -549,9 +574,22 @@ document.addEventListener('click',e=>{
 },true)
 
 const projectAssist=$('projectAssist')
-for(const container of [projectAssist,$('mine'),$('deadlines')])container.onclick=e=>{
+for(const container of [projectAssist,$('mine')])container.onclick=e=>{
  const button=e.target.closest('.project-assist')
  if(button)showAssist(button)
+}
+function continueChat(row){
+ // Un toucher : reprend le chat déjà lié ; sinon la ligne Ask Claude · ChatGPT · Gemini. Appui long : toujours cette ligne.
+ prepareTask(row)
+ const service=services.find(s=>linked(s))
+ if(service){sendTo(service);return}
+ showPop(row)
+}
+$('deadlines').onclick=e=>{
+ const more=e.target.closest('[data-more]')
+ if(more){showAll[more.dataset.more]=!showAll[more.dataset.more];showDeadlines();return}
+ const row=e.target.closest('.project-assist')
+ if(row)continueChat(row)
 }
 $('openPriorities').onclick=()=>dashboardIA.open('queue')
 $('iaPanel').addEventListener('close',closePop)

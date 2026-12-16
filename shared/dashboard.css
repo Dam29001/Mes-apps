@@ -491,3 +491,12 @@ html[data-app=moi] #list .project.finished strong{color:#2E8B3E}
 #deadlines .tag.soon{background:#fdecea;color:#b3261e}
 #deadlines .tag.late{background:var(--red);color:#fff}
 #deadlines>small{margin-top:6px}
+
+/* Dashboard perso · deux catégories (À toi / IA en autonomie) */
+#deadlines h4.cat{display:flex;align-items:center;justify-content:space-between;margin:14px 0 2px;font-size:12px;letter-spacing:.02em;font-weight:700;color:#8a3f12}
+#deadlines h4.cat.ia{color:#2f6b3a}
+#deadlines h4.cat span{min-width:22px;padding:1px 7px;border-radius:99px;background:#f4ece4;color:inherit;text-align:center;font-variant-numeric:tabular-nums}
+#deadlines h4.cat.ia span{background:#e6f0e6}
+#deadlines .row b{font-weight:600;line-height:1.35}
+#deadlines .row small{display:block;margin-top:2px}
+#deadlines .more{width:100%;margin-top:6px;min-height:40px;border:1px dashed var(--line);border-radius:12px;background:transparent;color:var(--mute);font-weight:600}
