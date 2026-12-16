@@ -106,13 +106,13 @@
     ".ma-card button{width:100%;padding:12px;border:0;border-radius:10px;font-size:16px;font-weight:600;background:#2f6b47;color:#fff;margin-top:2px}" +
     ".ma-card button.ma-alt{background:transparent;color:#2f6b47;font-weight:500;margin-top:6px}" +
     ".ma-msg{min-height:18px;font-size:13px;color:#a33;margin:0 0 6px}";
-  if (["carnet", "household", "cockpit"].includes(APP)) {
+  if (["carnet", "household", "cockpit", "moi"].includes(APP)) {
     CSS += ".ma-wrap{background:#f7f8f5;color:#181917}.ma-card{background:white;border-color:#ecece9}" +
       ".ma-card p{color:#60615f}.ma-card input{border-color:#ccc;color:#181917;background:white}" +
       ".ma-card button{background:#181917;border-radius:99px}.ma-card button.ma-alt{color:#181917}";
   }
   var st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
-  var TITLES = { carnet: "Carnet voiture", household: "Household", olympe: "Olympe", cockpit: "Dashboard" };
+  var TITLES = { carnet: "Carnet voiture", household: "Household", olympe: "Olympe", cockpit: "Dashboard", moi: "Dashboard perso" };
 
   function showLogin() {
     return new Promise(function (resolve) {
