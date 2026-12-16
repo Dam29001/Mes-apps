@@ -16,7 +16,7 @@ Pages : le Dashboard (`index.html` à la racine) et `cockpit/` lisent tout ça e
 
 ## Où est le code de chaque page (pour économiser les tokens)
 
-Ouvre seulement le fichier de la page concernée. Le Dashboard, `cockpit/` et Recettes tiennent dans un seul fichier, sans dossier `pages/`. Pour Carnet, Household et Olympe, `index.html` ne garde que le HTML, les styles et les fonctions communes : ne l'ouvre que si la page en a besoin.
+Ouvre seulement le fichier de la page concernée. Le Dashboard et `cockpit/` tiennent dans un seul fichier, sans dossier `pages/`. Pour Carnet, Household et Olympe, `index.html` ne garde que le HTML, les styles et les fonctions communes : ne l'ouvre que si la page en a besoin.
 
 | App | Page | Fichier |
 |---|---|---|
@@ -29,7 +29,7 @@ Ouvre seulement le fichier de la page concernée. Le Dashboard, `cockpit/` et Re
 | Household | Assistant Gemini | `household/pages/assistant.js` |
 | Olympe | Accueil · Programme · Gods · Progrès | `olympe/pages/accueil.js` · `programme.js` · `gods.js` · `progres.js` |
 | Olympe | Fiche Séance (chrono) | `olympe/pages/seance.js` |
-| Recettes (Core Memory Meals) | Toute l'app | `core-memory-meals/index.html` (voir `core-memory-meals/README.md`) ; import serveur : `supabase/functions/recipe-import/` |
+| Recettes (Core Memory Meals) | Toute l'app | `core-memory-meals/public/` (`app.js`, `recipe.js`, `pages.js`, `style.css` ; voir `core-memory-meals/README.md`) ; import serveur : `supabase/functions/recipe-import/` |
 
 Les fichiers `pages/*.js` sont chargés avant le script principal et utilisent ses variables (`S`, `$`, `esc`…) au moment de l'appel. Une nouvelle fonction de page va dans son fichier `pages/` ; une nouvelle page ajoute aussi son fichier dans `data-pages` de la balise `update.js`.
 
