@@ -221,6 +221,14 @@
     var list = PROJ.filter(function(p){ return filter === "Tous" || (filter === "Terminés" ? p.statut === "Terminé" : filter === "En pause" ? p.statut === "En pause" : (p.statut !== "Terminé" && p.statut !== "En pause")); });
     var h = '<div class="kpis">' + kpi("Projets actifs", open.length) + kpi("Terminés", PROJ.length - open.length) + kpi("Avancement moyen", avg + " %") + kpi("Attendent ton action", waits.length) + '</div>';
     h += '<div class="tabs">' + ["Tous","En cours","Terminés","En pause"].map(function(f){ return '<button type="button" class="chip' + (f === filter ? " on" : "") + '" data-f="' + f + '">' + f + '</button>'; }).join("") + '</div>';
+    // Frise en haut, filtrée comme l’onglet choisi
+    var t0 = new Date(now); t0.setDate(t0.getDate() - 30); var t1 = new Date(now); t1.setDate(t1.getDate() + 45); var span = t1 - t0;
+    var pos = function(d){ return Math.min(Math.max((new Date(d + "T12:00:00") - t0) / span * 100, 0), 100); };
+    h += '<div class="card gantt" style="margin-bottom:12px"><h2>Frise · ' + fd(t0.toISOString().slice(0,10)) + ' → ' + fd(t1.toISOString().slice(0,10)) + '</h2>' +
+      list.filter(function(p){ return p.debut && p.fin; }).map(function(p){ var L = pos(p.debut), W = Math.max(pos(p.fin) - L, 2);
+        return '<div class="l" data-id="' + esc(p.id) + '" role="button" tabindex="0" style="cursor:pointer"><span class="n">' + esc(p.nom) + '</span><div class="tr"><div class="sp" style="left:' + L + '%;width:' + W + '%"><i style="width:' + p.pct + '%;' + (p.pct === 100 ? "background:var(--g)" : "") + '"></i></div><div class="now" style="left:' + ((now - t0) / span * 100) + '%"></div></div></div>'; }).join("") + (list.some(function(p){ return p.debut && p.fin; }) ? '' : '<p class="meta">Aucun projet dans cet onglet.</p>') +
+      (list.some(function(p){ return p.debut && p.fin; }) ? '' : '<p class="meta">Aucun projet dans cet onglet.</p>') +
+      '<p class="meta" style="color:var(--mute);font-size:12px;margin:8px 0 0">Trait noir : aujourd’hui · partie colorée : avancement. Touche un projet pour le modifier.</p></div>';
     h += '<div class="grid">' + list.map(function(p){
       var c = COL[p.statut] || COL["En cours"], bc = p.pct === 100 ? "var(--g)" : p.pct >= 60 ? "var(--g2)" : "var(--y)";
       return '<button type="button" class="p" data-id="' + esc(p.id) + '"><div class="top"><div><div class="nm">' + esc(p.nom) + '</div><div class="meta">' + esc(p.lieu || "") + '</div></div><span class="badge" style="background:' + c[0] + ';color:' + c[1] + '">' + esc(p.statut) + '</span></div>' +
@@ -228,13 +236,6 @@
         '<div class="meta">' + fd(p.debut) + ' → ' + fd(p.fin) + (p.prochaine_etape ? ' · ' + esc(p.prochaine_etape) : '') + '</div>' +
         (p.en_attente ? '<div class="wait">● ' + esc(p.en_attente) + '</div>' : '') + '</button>';
     }).join("") + '</div>';
-    // Frise
-    var t0 = new Date(now); t0.setDate(t0.getDate() - 30); var t1 = new Date(now); t1.setDate(t1.getDate() + 45); var span = t1 - t0;
-    var pos = function(d){ return Math.min(Math.max((new Date(d + "T12:00:00") - t0) / span * 100, 0), 100); };
-    h += '<div class="card gantt" style="margin-top:12px"><h2>Frise · ' + fd(t0.toISOString().slice(0,10)) + ' → ' + fd(t1.toISOString().slice(0,10)) + '</h2>' +
-      PROJ.filter(function(p){ return p.debut && p.fin; }).map(function(p){ var L = pos(p.debut), W = Math.max(pos(p.fin) - L, 2);
-        return '<div class="l"><span class="n">' + esc(p.nom) + '</span><div class="tr"><div class="sp" style="left:' + L + '%;width:' + W + '%"><i style="width:' + p.pct + '%;' + (p.pct === 100 ? "background:var(--g)" : "") + '"></i></div><div class="now" style="left:' + ((now - t0) / span * 100) + '%"></div></div></div>'; }).join("") +
-      '<p class="meta" style="color:var(--mute);font-size:12px;margin:8px 0 0">Trait noir : aujourd’hui · partie colorée : avancement. Touche un projet pour le modifier.</p></div>';
     $("v-projets").innerHTML = h;
     $("v-projets").querySelectorAll("[data-f]").forEach(function(b){ b.onclick = function(){ filter = b.dataset.f; renderProjets(); }; });
     $("v-projets").querySelectorAll("[data-id]").forEach(function(b){ b.onclick = function(){ edit(b.dataset.id); }; });
