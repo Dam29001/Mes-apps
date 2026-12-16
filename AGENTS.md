@@ -20,6 +20,9 @@ Ouvre seulement le fichier de la page concernée. `index.html` de chaque app ne 
 
 | App | Page | Fichier |
 |---|---|---|
+| Mes-apps | Dashboard famille | `index.html` + `shared/dashboard-family.js` |
+| Mes-apps | Dashboard perso | `moi/index.html` + `moi/pages/dashboard.js` |
+| Mes-apps | Onglet IA (famille et perso) | `moi/pages/ia.js` |
 | Carnet voiture | Cockpit · Pleins · Trajets · Entretien · Stats | `carnet/pages/cockpit.js` · `pleins.js` · `trajets.js` · `entretien.js` · `stats.js` |
 | Household | Jour · Agenda · Tâches · Projets | `household/pages/jour.js` · `agenda.js` · `taches.js` · `projets.js` |
 | Household | Linge | `household/linen.js` (le tableau) + `household/pages/linge.js` (lien avec l'app) |
@@ -31,7 +34,7 @@ Les fichiers `pages/*.js` sont chargés avant le script principal et utilisent s
 
 ## Bouton « Update » (toutes les pages)
 
-Chaque page a un bouton crayon vert (en bas à gauche) qui ouvre Claude ou ChatGPT, dans `shared/update.js`.
+Le bouton commun `shared/update.js` ouvre Claude ou ChatGPT. Sur les deux dashboards, les logos sont dans l’en-tête.
 La demande qui t'arrive commence par `Mise à jour · <App> › <Page>`, donne le lien de la page et liste ses fichiers.
 
 - Repars toujours de la dernière version sur GitHub (`main`), jamais d'une ancienne conversation.
