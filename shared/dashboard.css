@@ -559,3 +559,65 @@ html[data-app=moi] #bsOpen{border-color:#e7c9a6;color:#8a3f12}
 #askPop button{min-width:44px;height:44px;justify-content:center}
 .dashboard-controls{flex-wrap:wrap;justify-content:flex-end}
 #choices .choice a{justify-content:center;min-height:44px}
+
+/* Calendrier · couleurs douces + légende (16.12.26) */
+#calendar .month>span.we{color:var(--mute)}
+#calendar .month .today u{background:#3b3d39;color:#fff}
+#calendar .month button[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px #b9bdb4;background:#f6f7f3!important}
+#calendar .bar em{color:var(--tx)!important;font-weight:600}
+#calendar .k-hol{--tx:#35603b;background:#dfeadb}
+#calendar .k-piq{--tx:#5d4a73;background:#e6e1ee}
+#calendar .k-dog{--tx:#87506a;background:#f1e2e8}
+#calendar .k-trip{--tx:#6f5a20;background:#f1e8cf}
+#calendar .k-other{--tx:#4b5663;background:#e5e8eb}
+#calendar .month .entry{border-left-color:#9aaabb;background:#f2f3ef}
+#calendar .month .entry time{color:#5f7184}
+#calendar .month .entry.project-date{border-left-color:#c98b86;background:#f7ecea;color:#7a3a35}
+#legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 6px 10px;font-size:11.5px;color:var(--mute)}
+#legend span{display:inline-flex;align-items:center;gap:5px}
+#legend i{width:14px;height:9px;border-radius:3px;display:inline-block}
+
+/* Dashboard famille · calendrier compact avec détail dans les jours, À venir et À faire à côté (16.12.26) */
+.dots{display:none}
+.rail #tasks{grid-column:1/-1}
+#board.compact .schedule{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-areas:"cal cal" "up todo" "linge linge";gap:8px!important;align-items:start}
+#board.compact .rail{display:contents!important}
+#board.compact #calendar{grid-area:cal;padding:8px 6px!important}
+#board.compact #upcoming{grid-area:up;padding:9px 10px!important}
+#board.compact #tasks{grid-area:todo;padding:9px 10px!important}
+#board.compact #linge{grid-area:linge}
+#board.compact #month{font-size:17px!important;letter-spacing:-.3px}
+#board.compact #calendar>.flex:first-child{gap:4px;flex-wrap:nowrap;padding:0 4px}
+#board.compact #calendar .tools button{min-height:28px;min-width:28px;padding:2px 8px;font-size:12px}
+#board.compact .portrait-settings{display:flex;justify-content:flex-end;margin:0 4px;font-size:11px}
+#board.compact #calendar .month{margin:2px 0 6px!important}
+#board.compact #calendar .month>span{font-size:10px!important;padding:2px 0 3px!important;letter-spacing:0}
+#board.compact #calendar .month button{min-height:0!important;padding:2px 1px 3px!important;gap:2px}
+#board.compact #calendar .month u{width:20px!important;height:20px!important;font-size:12px!important;margin:0 auto}
+#board.compact #calendar .slot,#board.compact #calendar .bar{height:15px!important}
+#board.compact #calendar .bar em{font-size:10.5px!important;line-height:15px!important;left:3px}
+#board.compact #calendar .month .entry{font-size:10.5px!important;line-height:1.15!important;padding:1px 2px 1px 3px!important;border-left-width:2px}
+#board.compact #calendar .month .entry time{display:inline;font-size:10px!important;margin-right:2px}
+#board.compact #calendar .month .entry .subject{display:inline!important}
+#board.compact #calendar .month .entry{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+#board.compact #days.full .entry{-webkit-line-clamp:unset!important;display:block!important}
+#board.compact #calendar .month .more{font-size:10px}
+#board.compact #legend{margin:0 4px 6px;gap:2px 8px;font-size:10.5px}
+#board.compact #legend i{width:10px;height:7px}
+#board.compact #selected{margin:0 2px 6px!important;padding:7px 8px!important;font-size:12px}
+#board.compact #selected .row{display:block;padding:5px 0 0}
+#board.compact #selected .row b{font-size:12.5px}#board.compact #selected .row small,#board.compact #selected .eventDate{font-size:10.5px}
+#board.compact #calendar>.flex:last-child{padding:0 4px;font-size:11px}
+#board.compact #upcoming h2,#board.compact #tasks h2{font-size:14px}
+#board.compact #upcoming small{font-size:10px}
+#board.compact #events{max-height:none}
+#board.compact #events .row{display:block!important;padding:5px 0}
+#board.compact #events .row:nth-child(n+6){display:none!important}
+#board.compact #events .eventDate{display:block;font-size:10.5px;font-weight:600;width:auto!important;min-width:0!important;padding:0!important;margin:0!important;text-align:left}
+#board.compact #events b{font-size:12.5px;line-height:1.25;display:block}
+#board.compact #events .grow small{display:none}
+#board.compact #todo .row{padding:5px 0;font-size:12.5px;gap:6px}
+#board.compact #todo .row small{font-size:10.5px}
+@media(min-width:700px){#board.compact .schedule{grid-template-columns:minmax(0,2fr) minmax(0,1fr)!important;grid-template-areas:"cal up" "cal todo" "linge linge";grid-template-rows:auto 1fr auto}}
+@media(min-width:1100px){#board.compact .schedule{grid-template-columns:minmax(0,2.2fr) minmax(0,1fr) minmax(0,1fr)!important;grid-template-areas:"cal up todo" "linge linge linge";grid-template-rows:auto auto}}
+#board.compact #calendar .month .entry,#board.compact #calendar .month .entry .subject{hyphens:none!important;word-break:normal!important;overflow-wrap:break-word!important}

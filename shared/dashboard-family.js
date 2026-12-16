@@ -35,16 +35,20 @@ function placeDetails(){
  cells[Math.min(cells.length-1,i-i%7+6)].after(details)
 }
 portrait.addEventListener('change',placeDetails)
+// Calendrier compact : détail dans les jours, cases sans hauteur fixe ; « Titres complets » enlève la coupure à 2 lignes
 $('fullTitles').onchange=()=>{daysMode($('fullTitles').checked);calendar()}
 function daysMode(full){
  $('days').classList.toggle('full',full)
  try{localStorage.setItem('dashboard-full-titles',String(full))}catch{}
 }
 try{
- $('fullTitles').checked=localStorage.getItem('dashboard-full-titles')!=='false'
+ $('fullTitles').checked=localStorage.getItem('dashboard-full-titles')==='true'
  $('days').classList.toggle('full',$('fullTitles').checked)
 }catch{}
 // Calendrier du mois : semaines complètes, périodes en barres continues, rendez-vous en pastilles
+// Titres de l'agenda Family (écrits en anglais) affichés en français
+const FR=[[/^on[- ]?call\b:?\s*/i,'Piquet : '],[/^holiday\b:?\s*/i,'Vacances : '],[/^trip\b:?\s*/i,'Voyage : '],[/^dog daycare\b/i,'Pension de Cado'],[/^pediatrician\b:?\s*/i,'Pédiatre : '],[/^dentist( appointment)?\b:?\s*/i,'Dentiste : '],[/^doctor( appointment)?\b:?\s*/i,'Médecin : '],[/^pick up\b\s*/i,'Chercher '],[/^christmas dinner\b/i,'Souper de Noël'],[/^birthday\b:?\s*/i,'Anniversaire : '],[/^recycling\b/i,'Recyclage'],[/\bweek\b/gi,'semaine'],[/\bgermany\b/gi,'Allemagne'],[/\bfor\b/gi,'pour'],[/^(\S+) money$/i,'Argent de $1']]
+const fr=t=>FR.reduce((s,[re,to])=>s.replace(re,to),String(t||'')).replace(/\s+:\s*$/,'').trim()
 const spanKind=e=>/piquet|on[- ]?call/i.test(e.title)?'piq':/pension|daycare|day care|hundepension/i.test(e.title)?'dog':/voyage|trip|travel|allemagne/i.test(e.title)?'trip':/vacances|holiday|vacation|congé|ferien/i.test(e.title)?'hol':'other'
 function calendar(){
  const year=chosen.getFullYear(), month=chosen.getMonth(), todayKey=day(Date.now()), pick=day(chosen)
@@ -52,23 +56,27 @@ function calendar(){
  const first=new Date(year,month,1), offset=(first.getDay()+6)%7, last=new Date(year,month+1,0).getDate()
  const total=Math.ceil((offset+last)/7)*7, keys=Array.from({length:total},(_,i)=>day(new Date(year,month,1-offset+i)))
  const isSpan=e=>e.end>e.start
- const full=$('days').classList.contains('full'), max=full?4:2, mm=String(month+1).padStart(2,'0')
+ const full=$('days').classList.contains('full'), max=full?6:3, mm=String(month+1).padStart(2,'0')
  let grid=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].map((d,i)=>'<span class="'+(i>4?'we':'')+'">'+d+'</span>').join('')
  for(let w=0;w<total;w+=7){
   const week=keys.slice(w,w+7)
   const spans=events.filter(e=>isSpan(e)&&e.start<=week[6]&&e.end>=week[0]).sort((a,b)=>a.start.localeCompare(b.start)||b.end.localeCompare(a.end))
+  // Périodes qui ne se chevauchent pas partagent la même ligne (moins d'espace vide)
+  const lanes=[]
+  for(const e of spans){const lane=lanes.find(l=>l.every(x=>x.end<e.start||x.start>e.end));lane?lane.push(e):lanes.push([e])}
   week.forEach((d,k)=>{
    const out=d.slice(5,7)!==mm
    const marks=events.filter(e=>e.start<=d&&e.end>=d)
-   const bars=spans.map(e=>{
-    if(e.start>d||e.end<d)return '<i class="slot"></i>'
+   const bars=lanes.map(lane=>{
+    const e=lane.find(x=>x.start<=d&&x.end>=d)
+    if(!e)return '<i class="slot"></i>'
     const st=e.start===d, en=e.end===d
     return '<i class="slot"><b class="bar k-'+spanKind(e)+(st?' st':'')+(en?' en':'')+'">'+(st||k===0?'<em>'+esc(e.title)+'</em>':'')+'</b></i>'
    }).join('')
    const singles=marks.filter(e=>!isSpan(e))
    const chips=singles.slice(0,max).map(e=>{
     const cls=e.source==='Fin prévue'?' project-date':e.source==='Tâche'?' task':''
-    return '<span class="entry'+cls+'">'+(e.hour?'<time>'+esc(e.hour)+'</time>':'')+'<span class="subject">'+(e.source==='Tâche'?'✓ ':'')+esc(e.title)+'</span></span>'
+    return '<span class="entry'+cls+'">'+(e.hour?'<time>'+esc(e.hour)+'</time> ':'')+'<span class="subject">'+(e.source==='Tâche'?'✓ ':'')+esc(e.title)+'</span></span>'
    }).join('')
    const more=singles.length>max?'<span class="more">+'+(singles.length-max)+'</span>':''
    grid+='<button data-day="'+d+'" style="z-index:'+(9-k)+'" aria-label="'+d+' · '+esc(marks.map(e=>[e.hour,e.title].filter(Boolean).join(' ')).join(', ')||'Aucun événement')+'" aria-pressed="'+(d===pick)+'" class="'+[d===todayKey&&'today',out&&'out',k>4&&'we',k===0&&'mo',k===6&&'su',d<todayKey&&'past',marks.length&&'marked'].filter(Boolean).join(' ')+'"><u>'+(+d.slice(8))+'</u>'+bars+chips+more+'</button>'
@@ -76,6 +84,7 @@ function calendar(){
  }
  $('days').after($('selected'))
  $('days').innerHTML=grid
+ $('legend').innerHTML=[['hol','Vacances'],['piq','Piquet'],['trip','Voyage'],['dog','Pension'],['other','Autre']].map(([k,t])=>'<span><i class="k-'+k+'"></i>'+t+'</span>').join('')
  const selected=events.filter(e=>e.start<=pick&&e.end>=pick)
  const heading=chosen.toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long'})
  $('selected').innerHTML='<b>'+heading+'</b>'+(selected.map(eventRow).join('')||empty('Aucun événement dans la copie de l’agenda pour cette journée.'))
@@ -226,7 +235,7 @@ function populateFamily(docs){
   const end=dateOf(event.end?.dateTime||event.end?.date||start)
   if(event.end?.date)end.setDate(end.getDate()-1)
   else if(event.end?.dateTime)end.setMilliseconds(end.getMilliseconds()-1)
-  events.push({title:event.summary||'Sans titre',start:day(start),end:day(end)<day(start)?day(start):day(end),hour:event.start.dateTime?time(start):'',until:event.end?.dateTime?time(event.end.dateTime):'',place:event.location,source:'Famille',href:'household/'})
+  events.push({title:fr(event.summary)||'Sans titre',start:day(start),end:day(end)<day(start)?day(start):day(end),hour:event.start.dateTime?time(start):'',until:event.end?.dateTime?time(event.end.dateTime):'',place:event.location,source:'Famille',href:'household/'})
  }
  for(const {app,coll,data:task} of docs){
   if(coll!=='tasks')continue

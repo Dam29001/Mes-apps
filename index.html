@@ -17,11 +17,11 @@
 <nav class="dashboard-nav" aria-label="Navigation"><a href="household/">Household</a><a href="carnet/">Carnet voiture</a><a href="olympe/">Olympe</a><a href="core-memory-meals/">Recettes</a><a href="household/?tab=linge">Linge</a><button id="iaOpen" type="button" class="light" aria-haspopup="dialog">IA<span id="iaPending" hidden></span></button></nav>
 <div class="flex intro"><div><div id="date"></div><h1>Dashboard famille</h1></div></div>
 <div id="status" role="status">Chargement…</div>
-<div id="board" hidden>
+<div id="board" class="compact" hidden>
 <div class="schedule"><section id="calendar"><div class="flex"><h2 id="month"></h2><div class="tools"><button id="prev" aria-label="Mois précédent">‹</button><button id="today">Aujourd’hui</button><button id="next" aria-label="Mois suivant">›</button></div></div>
 <div class="portrait-settings"><label><input type="checkbox" id="fullTitles"> Titres complets</label></div>
-<div id="days" class="month"></div><div id="selected"></div>
-<div class="flex"><small id="sync"></small><a class="red muted" href="https://calendar.google.com/calendar/" target="_blank" rel="noreferrer">Google Agenda ↗</a></div></section><div class="rail"><section id="upcoming"><div class="flex"><h2>À venir</h2><small>90 jours</small></div><div id="events" class="scroll"></div></section><section id="linge" aria-label="Linge"><div id="linen"></div></section></div></div><div class="family-grid"><section id="tasks"><div class="flex"><h2>À faire</h2><span class="tag" id="count"></span></div><div id="todo" class="scroll"></div></section></div></div>
+<div id="days" class="month"></div><div id="legend" aria-label="Légende"></div><div id="selected"></div>
+<div class="flex"><small id="sync"></small><a class="red muted" href="https://calendar.google.com/calendar/" target="_blank" rel="noreferrer">Google Agenda ↗</a></div></section><div class="rail"><section id="upcoming"><div class="flex"><h2>À venir</h2><small>90 jours</small></div><div id="events" class="scroll"></div></section><section id="tasks"><div class="flex"><h2>À faire</h2><span class="tag" id="count"></span></div><div id="todo" class="scroll"></div></section><section id="linge" aria-label="Linge"><div id="linen"></div></section></div></div></div>
 <footer><span id="stamp"></span><button onclick="maSignOut()">Se déconnecter</button></footer>
 </div>
 </main>
