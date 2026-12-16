@@ -14,10 +14,20 @@ html[data-app=moi] .dashboard-nav:has(#brainOpen){align-items:center}
 #brainOpen svg{color:#ff675e;flex:none}
 #brainChoice{position:fixed;inset:0;margin:auto;width:min(330px,92vw);padding:18px;border:1px solid var(--line);border-radius:20px;background:var(--paper);color:var(--ink)}
 #brainChoice::backdrop{background:#14141355}
-#brainChoice a{display:flex;align-items:center;gap:10px;margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:14px;font-weight:600}
-#brainChoice a:hover{background:var(--soft)}
-#brainChoice a span{margin-left:auto}
-#brainChoice button{width:36px;height:36px;border-radius:50%;background:var(--soft);font-size:20px}
+#brainChoice{max-height:90dvh;overflow:auto;width:min(380px,94vw)}
+#brainChoice .voiceRow{display:flex;align-items:center;gap:12px;margin:18px 0 8px;color:#b44e32;font-variant-numeric:tabular-nums}
+#brainChoice #dictate{width:42px;height:42px;border-radius:50%;background:#ba5235;color:white;display:grid;place-items:center;flex:none}
+#brainChoice .wave{flex:1;display:flex;align-items:center;justify-content:space-between;height:38px}
+#brainChoice .wave i{width:3px;height:5px;border-radius:3px;background:#d46a49}
+#brainChoice.live .wave i{height:var(--h)}
+@media(prefers-reduced-motion:no-preference){#brainChoice.live .wave i{animation:voicePulse .6s alternate infinite ease-in-out;animation-delay:var(--lag)}}
+@keyframes voicePulse{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
+#brainText{display:block;width:100%;resize:vertical;min-height:112px;margin:12px 0;padding:13px;background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:15px;font:20px/1.45 Manrope,sans-serif}
+#brainChoice .sendRow{display:flex;gap:8px}
+#brainChoice .sendRow button{flex:1;min-height:46px;border-radius:14px;color:#fff;background:var(--ink);font:600 14px Manrope,sans-serif}
+#brainChoice .sendRow button:first-child{background:#b34e31}
+#brainChoice button:disabled{opacity:.48}
+#brainChoice .flex button{width:36px;height:36px;border-radius:50%;background:var(--soft);font-size:20px}
 @media(max-width:455px){
  html[data-app=moi] .dashboard-nav:has(#brainOpen){gap:4px}
  html[data-app=moi] .dashboard-nav:has(#brainOpen)>*{font-size:clamp(11px,2.94vw,12px);padding-inline:clamp(5px,1.75vw,8px);min-height:38px;display:inline-flex;align-items:center}
@@ -37,10 +47,98 @@ html[data-app=moi] .dashboard-nav:has(#brainOpen){align-items:center}
 <nav class="dashboard-nav" aria-label="Navigation"><button id="iaOpen" type="button" class="light" aria-haspopup="dialog">IA<span id="iaPending" hidden></span></button><a href="../cockpit/#projets">Cockpit des projets</a><a href="#learning" id="learnOpen" aria-haspopup="dialog">AI Learning</a><button type="button" id="brainOpen" popovertarget="brainChoice" aria-haspopup="dialog"><svg width="17" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M2 8v2m3.5-5v8M9 2v14m3.5-10v6M16 8v2"/></svg>Brainstorm</button></nav>
 <div id="brainChoice" popover role="dialog" aria-labelledby="brainTitle">
 <div class="flex"><h2 id="brainTitle">Brainstorm</h2><button type="button" popovertarget="brainChoice" popovertargetaction="hide" aria-label="Fermer">×</button></div>
-<small>Choisis une IA, puis dicte tes idées dans son application.</small>
-<a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Ask Claude <span aria-hidden="true">↗</span></a>
-<a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Ask ChatGPT <span aria-hidden="true">↗</span></a>
+<div class="voiceRow">
+<button type="button" id="dictate" aria-label="Dicter" aria-pressed="false"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg></button>
+<div class="wave" aria-hidden="true"></div><time id="brainTime">00:00</time></div>
+<small id="brainStatus" role="status">Appuie sur le micro pour dicter.</small>
+<textarea id="brainText" aria-label="Transcription modifiable" placeholder="Dicte ou écris tes idées…" rows="6"></textarea>
+<div class="sendRow"><button type="button" disabled data-url="https://claude.ai/new">Ask Claude</button><button type="button" disabled data-url="https://chatgpt.com/">Ask ChatGPT</button></div>
 </div>
+<script>
+;(()=>{
+ const box=document.getElementById('brainChoice'), mic=box.querySelector('#dictate'), field=box.querySelector('textarea'), status=box.querySelector('#brainStatus'), clock=box.querySelector('time'), send=box.querySelectorAll('[data-url]')
+ const Speech=window.SpeechRecognition||window.webkitSpeechRecognition
+ let active=null,timer
+ for(let i=0;i<30;i++){
+  const bar=document.createElement('i')
+  bar.style.setProperty('--h',(7+i*17%31)+'px')
+  bar.style.setProperty('--lag',-i*.17+'s')
+  box.querySelector('.wave').append(bar)
+ }
+ const sync=()=>send.forEach(b=>b.disabled=!field.value.trim())
+ function finish(message){
+  active=null
+  clearInterval(timer)
+  box.classList.remove('live')
+  mic.setAttribute('aria-pressed','false')
+  mic.setAttribute('aria-label','Dicter')
+  status.textContent=message||'Dictée arrêtée. Relis ou complète ton texte.'
+  sync()
+ }
+ function stop(){
+  const prev=active
+  if(!prev)return
+  finish()
+  prev.abort()
+ }
+ if(!Speech){
+  mic.disabled=true
+  status.textContent='Utilise le micro du clavier ou écris ton idée.'
+ }
+ mic.onclick=()=>{
+  if(active)return stop()
+  const base=field.value.trimEnd()
+  try{
+   const r=active=new Speech()
+   r.lang='fr-FR'
+   r.interimResults=true
+   r.continuous=true
+   status.textContent='Ouverture du micro…'
+   mic.setAttribute('aria-pressed','true')
+   mic.setAttribute('aria-label','Arrêter la dictée')
+   r.onstart=()=>{
+    if(active!==r)return
+    box.classList.add('live')
+    status.textContent='Dictée en cours · touche le micro pour arrêter'
+    const start=Date.now()
+    clock.textContent='00:00'
+    timer=setInterval(()=>{
+     const t=Math.floor((Date.now()-start)/1000)
+     clock.textContent=[Math.floor(t/60),t%60].map(x=>String(x).padStart(2,'0')).join(':')
+    },500)
+   }
+   r.onresult=e=>{
+    if(active!==r)return
+    const words=Array.from(e.results,x=>x[0].transcript.trim()).filter(Boolean)
+    if(words.length)field.value=[base,...words].filter(Boolean).join(' ')
+    field.scrollTop=field.scrollHeight
+    sync()
+   }
+   r.onend=()=>{if(active===r)finish()}
+   r.onerror=e=>{if(active===r)finish(e.error==='not-allowed'?'Micro refusé. Autorise le micro ou utilise le clavier.':'Dictée interrompue. Réessaie ou utilise le clavier.')}
+   r.start()
+  }catch{finish('Micro indisponible. Utilise le clavier.')}
+ }
+ field.onfocus=stop
+ field.oninput=()=>{stop();sync()}
+ box.addEventListener('beforetoggle',e=>{if(e.newState==='closed')stop()})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+ window.addEventListener('pagehide',stop)
+ send.forEach(b=>b.onclick=()=>{
+  stop()
+  if(!field.value.trim())return
+  const prompt='Brainstorm pour Dam29001/Mes-apps. Regroupe mes idées par projet, évite les doublons et distingue les tâches IA autonomes des validations nécessaires. Estime versions, échéances et progression.\n\n'+field.value.trim()
+  const url=b.dataset.url+'?q='+encodeURIComponent(prompt)
+  const long=url.length>1900
+  status.textContent=long?'Texte long. Colle le message dans la conversation.':'Si le texte manque, colle le message copié.'
+  const fallback=()=>{status.textContent='Copie manuelle nécessaire si le texte manque. Sélectionne le texte ci-dessous.'}
+  if(navigator.clipboard) navigator.clipboard.writeText(prompt).catch(fallback)
+  else fallback()
+  window.open(long?b.dataset.url:url,'_blank','noopener,noreferrer')
+ })
+ sync()
+})()
+</script>
 <div class="flex intro"><div><div id="date"></div><h1>Dashboard perso</h1></div></div>
 <div id="status" role="status">Chargement…</div>
 <div id="board" hidden>
