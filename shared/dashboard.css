@@ -370,7 +370,7 @@ html:has(#reader[open]){overflow:hidden}
 #calendar .month{gap:0!important;margin-bottom:8px}
 #calendar .month>span{font-weight:700;color:var(--ink);letter-spacing:.5px;padding:4px 0 8px}
 #calendar .month>span.we{color:var(--red)}
-#calendar .month button{position:relative;min-height:84px;padding:5px 3px 7px!important;gap:3px;border-radius:0!important;background:transparent!important;color:var(--ink)!important;border-top:1px solid var(--line);align-items:stretch!important;font-weight:400}
+#calendar .month button{position:relative;min-height:70px;padding:5px 3px 7px!important;gap:3px;border-radius:0!important;background:transparent!important;color:var(--ink)!important;border-top:1px solid var(--line);align-items:stretch!important;font-weight:400}
 #calendar .month button.we{background:#fafaf7!important}
 #calendar .month button.out{opacity:.32}
 #calendar .month button.today{box-shadow:none}
@@ -396,14 +396,14 @@ html:has(#reader[open]){overflow:hidden}
 #calendar .month .mo .bar{margin-left:0}#calendar .month .su .bar{margin-right:0}
 #calendar .month .entry .subject{word-break:normal;overflow-wrap:anywhere;hyphens:auto!important}
 @media(max-width:680px){#board:not(.large) .schedule{grid-template-columns:minmax(0,1fr)}#board:not(.large) .rail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
- #board:not(.large) #calendar .month .entry{font-size:15px!important;padding:3px 5px!important}
- #board:not(.large) #calendar .month .entry time{font-size:14px}
- #board:not(.large) #calendar .month u{font-size:19px;width:34px;height:34px}
- #board:not(.large) #calendar .month>span{font-size:14px}
- #board:not(.large) #calendar .slot,#board:not(.large) #calendar .bar{height:24px}
- #board:not(.large) #calendar .bar em{font-size:15px;line-height:24px}
- #board:not(.large) #calendar .month button{min-height:110px}
- #board:not(.large) #month{font-size:26px}}
+ #board:not(.large) #calendar .month .entry{font-size:12.5px!important;padding:2px 4px!important}
+ #board:not(.large) #calendar .month .entry time{font-size:12px}
+ #board:not(.large) #calendar .month u{font-size:16px;width:28px;height:28px}
+ #board:not(.large) #calendar .month>span{font-size:12px;padding:2px 0 5px}
+ #board:not(.large) #calendar .slot,#board:not(.large) #calendar .bar{height:19px}
+ #board:not(.large) #calendar .bar em{font-size:12.5px;line-height:19px}
+ #board:not(.large) #calendar .month button{min-height:74px}
+ #board:not(.large) #month{font-size:22px}}
 
 [hidden]{display:none!important}
 .dashboard-controls{display:flex;align-items:center;gap:4px}
