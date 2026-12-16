@@ -371,6 +371,46 @@ html:has(#reader[open]){overflow:hidden}
 #askPop::after{content:'';position:absolute;left:var(--ax,40px);top:var(--ay,auto);bottom:var(--ab,-6px);width:11px;height:11px;background:#fff;border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:rotate(var(--ar,45deg))}
 #askToast{position:fixed;z-index:61;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);background:#181917;color:#fff;padding:11px 16px;border-radius:999px;font:500 13px Inter,system-ui,sans-serif;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 #askToast[hidden]{display:none}
+
+/* Calendrier du Dashboard · refonte lisibilité (16.12.26) */
+#month span{color:var(--mute);font-weight:500}
+#calendar .month{gap:0!important;margin-bottom:8px}
+#calendar .month>span{font-weight:700;color:var(--ink);letter-spacing:.5px;padding:4px 0 8px}
+#calendar .month>span.we{color:var(--red)}
+#calendar .month button{position:relative;min-height:84px;padding:5px 3px 7px!important;gap:3px;border-radius:0!important;background:transparent!important;color:var(--ink)!important;border-top:1px solid var(--line);align-items:stretch!important;font-weight:400}
+#calendar .month button.we{background:#fafaf7!important}
+#calendar .month button.out{opacity:.32}
+#calendar .month button.today{box-shadow:none}
+#calendar .month button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--red);border-radius:8px!important;background:#fff6f5!important}
+#calendar .month u{text-decoration:none;font-weight:700;font-size:14px;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;margin:0 auto 2px;flex:none}
+#calendar .month .today u{background:var(--red);color:#fff}
+#calendar .month .past u{color:#a9aaa5}
+#calendar .month .past .entry{opacity:.5}
+#calendar .slot{display:block;height:18px;flex:none;font-style:normal}
+#calendar .bar{display:block;position:relative;height:18px;margin:0 -4px;overflow:visible;font-weight:400}
+#calendar .bar.st{margin-left:0;border-radius:6px 0 0 6px}#calendar .bar.en{margin-right:0;border-radius:0 6px 6px 0}#calendar .bar.st.en{border-radius:6px}
+#calendar .bar em{position:absolute;left:5px;top:0;font:700 11px/18px system-ui,sans-serif;color:#fff;white-space:nowrap;font-style:normal;pointer-events:none}
+#calendar .k-hol{background:#2E8B3E}#calendar .k-piq{background:#7B3FA0}#calendar .k-dog{background:#D6669A}#calendar .k-trip{background:#E0AE00}#calendar .k-trip em{color:#3d2f00}#calendar .k-other{background:#5f6b7a}
+#calendar .month .entry{display:block!important;white-space:normal!important;background:#eef0ec;color:#24271f;border-radius:5px;padding:3px 4px!important;font-size:11px!important;line-height:1.2!important;text-align:left;hyphens:none!important;overflow-wrap:normal!important;letter-spacing:0!important;overflow:hidden;border-left:3px solid #4A78C2}
+#calendar .month .entry time{display:block;font-weight:700;font-size:10.5px;color:#4A78C2}
+#calendar .month .entry .subject{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;word-break:break-word}
+#days.full .entry .subject{-webkit-line-clamp:unset!important;display:block!important}
+#calendar .month .entry.task{border-left-color:#8a8b86;background:#f4f4f1}
+#calendar .month .entry.project-date{border-left-color:var(--red);background:#fdeceb;color:#8e241e}
+#calendar .month .more{font-size:11px;font-weight:700;color:var(--mute);text-align:center}
+#calendar .month button[aria-pressed=true] .entry{background:#eef0ec;color:#24271f}
+#calendar .month .marked:after{display:none}
+#calendar .month .mo .bar{margin-left:0}#calendar .month .su .bar{margin-right:0}
+#calendar .month .entry .subject{word-break:normal;overflow-wrap:anywhere;hyphens:auto!important}
+@media(max-width:680px){#board:not(.large) .schedule{grid-template-columns:minmax(0,1fr)}#board:not(.large) .rail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ #board:not(.large) #calendar .month .entry{font-size:15px!important;padding:3px 5px!important}
+ #board:not(.large) #calendar .month .entry time{font-size:14px}
+ #board:not(.large) #calendar .month u{font-size:19px;width:34px;height:34px}
+ #board:not(.large) #calendar .month>span{font-size:14px}
+ #board:not(.large) #calendar .slot,#board:not(.large) #calendar .bar{height:24px}
+ #board:not(.large) #calendar .bar em{font-size:15px;line-height:24px}
+ #board:not(.large) #calendar .month button{min-height:110px}
+ #board:not(.large) #month{font-size:26px}}
 </style>
 <div class="top"><header><a class="brand" href="./"><b>D</b> Dashboard</a>
 <nav><a href="#learning" id="learnOpen" aria-haspopup="dialog">AI Learning</a><a href="household/">Household</a><a href="carnet/">Carnet voiture</a><a href="olympe/">Olympe</a><a href="core-memory-meals/">Recettes</a><a href="cockpit/#projets">Projets</a></nav>
@@ -491,12 +531,11 @@ function placeDetails(){
    days.after(details)
    return
  }
- const remaining=(7-chosen.getDay())%7
- const cells=days.querySelectorAll('button')
- cells[Math.min(cells.length,chosen.getDate()+remaining)-1].after(details)
+ const cells=[...days.querySelectorAll('button')], i=cells.indexOf(active)
+ cells[Math.min(cells.length-1,i-i%7+6)].after(details)
 }
 portrait.addEventListener('change',placeDetails)
-$('fullTitles').onchange=()=>daysMode($('fullTitles').checked)
+$('fullTitles').onchange=()=>{daysMode($('fullTitles').checked);calendar()}
 function daysMode(full){
  $('days').classList.toggle('full',full)
  try{localStorage.setItem('dashboard-full-titles',String(full))}catch{}
@@ -505,27 +544,39 @@ try{
  $('fullTitles').checked=localStorage.getItem('dashboard-full-titles')!=='false'
  $('days').classList.toggle('full',$('fullTitles').checked)
 }catch{}
+// Calendrier du mois : semaines complètes, périodes en barres continues, rendez-vous en pastilles
+const spanKind=e=>/piquet|on[- ]?call/i.test(e.title)?'piq':/pension|daycare|day care|hundepension/i.test(e.title)?'dog':/voyage|trip|travel|allemagne/i.test(e.title)?'trip':/vacances|holiday|vacation|congé|ferien/i.test(e.title)?'hol':'other'
 function calendar(){
- const year=chosen.getFullYear(), month=chosen.getMonth()
- $('month').textContent=chosen.toLocaleDateString('fr-CH',{month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase())
- let grid=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].map(d=>'<span>'+d+'</span>').join('')
- const offset=(new Date(year,month,1).getDay()+6)%7
- for(let i=1;i<=new Date(year,month+1,0).getDate();i++){
-   const d=day(new Date(year,month,i))
+ const year=chosen.getFullYear(), month=chosen.getMonth(), todayKey=day(Date.now()), pick=day(chosen)
+ $('month').innerHTML=chosen.toLocaleDateString('fr-CH',{month:'long'}).replace(/^./,c=>c.toUpperCase())+' <span>'+year+'</span>'
+ const first=new Date(year,month,1), offset=(first.getDay()+6)%7, last=new Date(year,month+1,0).getDate()
+ const total=Math.ceil((offset+last)/7)*7, keys=Array.from({length:total},(_,i)=>day(new Date(year,month,1-offset+i)))
+ const isSpan=e=>e.end>e.start
+ const full=$('days').classList.contains('full'), max=full?4:2, mm=String(month+1).padStart(2,'0')
+ let grid=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].map((d,i)=>'<span class="'+(i>4?'we':'')+'">'+d+'</span>').join('')
+ for(let w=0;w<total;w+=7){
+  const week=keys.slice(w,w+7)
+  const spans=events.filter(e=>isSpan(e)&&e.start<=week[6]&&e.end>=week[0]).sort((a,b)=>a.start.localeCompare(b.start)||b.end.localeCompare(a.end))
+  week.forEach((d,k)=>{
+   const out=d.slice(5,7)!==mm
    const marks=events.filter(e=>e.start<=d&&e.end>=d)
-   const previews=marks.map((e,index)=>{
-     const classes=['entry']
-     if(index>=2)classes.push('extra')
-     if(e.source==='Fin prévue')classes.push('project-date')
-     const hour=e.hour?'<time>'+esc(e.hour)+'</time> ':''
-     return '<span class="'+classes.join(' ')+'">'+hour+'<span class="subject">'+esc(e.title)+'</span></span>'
+   const bars=spans.map(e=>{
+    if(e.start>d||e.end<d)return '<i class="slot"></i>'
+    const st=e.start===d, en=e.end===d
+    return '<i class="slot"><b class="bar k-'+spanKind(e)+(st?' st':'')+(en?' en':'')+'">'+(st||k===0?'<em>'+esc(e.title)+'</em>':'')+'</b></i>'
    }).join('')
-   const more=marks.length>2?'<span class="entry overflow-count">+'+(marks.length-2)+'</span>':''
-   grid+='<button data-day="'+d+'" aria-label="'+d+' · '+esc(marks.map(e=>[e.hour,e.title].filter(Boolean).join(' ')).join(', ')||'Aucun événement')+'" aria-pressed="'+(d===day(chosen))+'" class="'+(d===day(Date.now())?'today ':'')+(marks.length?'marked':'')+'" style="'+(i===1?'grid-column:'+(offset+1):'')+'">'+i+previews+more+'</button>'
+   const singles=marks.filter(e=>!isSpan(e))
+   const chips=singles.slice(0,max).map(e=>{
+    const cls=e.source==='Fin prévue'?' project-date':e.source==='Tâche'?' task':''
+    return '<span class="entry'+cls+'">'+(e.hour?'<time>'+esc(e.hour)+'</time>':'')+'<span class="subject">'+(e.source==='Tâche'?'✓ ':'')+esc(e.title)+'</span></span>'
+   }).join('')
+   const more=singles.length>max?'<span class="more">+'+(singles.length-max)+'</span>':''
+   grid+='<button data-day="'+d+'" style="z-index:'+(9-k)+'" aria-label="'+d+' · '+esc(marks.map(e=>[e.hour,e.title].filter(Boolean).join(' ')).join(', ')||'Aucun événement')+'" aria-pressed="'+(d===pick)+'" class="'+[d===todayKey&&'today',out&&'out',k>4&&'we',k===0&&'mo',k===6&&'su',d<todayKey&&'past',marks.length&&'marked'].filter(Boolean).join(' ')+'"><u>'+(+d.slice(8))+'</u>'+bars+chips+more+'</button>'
+  })
  }
  $('days').after($('selected'))
  $('days').innerHTML=grid
- const selected=events.filter(e=>e.start<=day(chosen)&&e.end>=day(chosen))
+ const selected=events.filter(e=>e.start<=pick&&e.end>=pick)
  const heading=chosen.toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long'})
  $('selected').innerHTML='<b>'+heading+'</b>'+(selected.map(eventRow).join('')||empty('Aucun événement dans la copie de l’agenda pour cette journée.'))
  placeDetails()
