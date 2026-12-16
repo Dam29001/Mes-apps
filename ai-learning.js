@@ -21,23 +21,28 @@ const skills=[
 const host=document.createElement('div'),root=host.attachShadow({mode:'open'})
 document.body.append(host)
 root.innerHTML=`<style>
-*{box-sizing:border-box}dialog{width:min(660px,100%);max-width:100%;max-height:94dvh;padding:0;border:none;border-radius:25px;background:#f7f3e9;color:#173e30;font:15px/1.45 system-ui}dialog::backdrop{background:#102b22a8}
+*{box-sizing:border-box}dialog{width:min(660px,100%);max-width:100%;max-height:94dvh;padding:0;border:1px solid var(--line);border-radius:18px;background:var(--paper);color:var(--ink);font:15px/1.45 Inter,Arial,sans-serif}dialog::backdrop{background:color-mix(in srgb,var(--ink) 62%,transparent)}
 header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:6px}header{padding:19px 19px 12px}h1,h2,p{margin:0}h1{font-size:24px;letter-spacing:-1px}h2{font-size:18px;letter-spacing:-.45px;margin:21px 0 11px}
-button,a,textarea,input{color:inherit;font:inherit}button,a{cursor:pointer;text-decoration:none;font-weight:650}button{border:0;background:#e9e7d9;border-radius:22px;padding:11px 15px}header button{font-size:22px;padding:3px 12px}nav{margin:0 16px;border-bottom:1px solid #dadccd}nav button{padding:10px 2px;background:none;font-size:13px;border-radius:0;border-bottom:3px solid transparent;color:#646e64}nav [aria-pressed=true]{border-color:#266747;color:#1b543a}
-main{padding:18px}article{background:#173f31;color:#fffdf5;border-radius:20px;padding:20px;position:relative;overflow:hidden}article:before{content:'';position:absolute;width:170px;height:170px;right:-62px;top:-92px;background:repeating-radial-gradient(ellipse at center,transparent 0 7px,#a2ca933d 8px 9px);transform:skew(-22deg);pointer-events:none}
-article h2{font:normal 28px/1.1 Georgia;margin:13px 0 9px;max-width:82%}article button{background:#d6eca8;color:#173f31;margin-top:16px;font-size:14px}small{font-size:12px;color:#657264;display:block}article small{color:#d6eca8;font-weight:700;letter-spacing:1px;font-size:11px}article p{font-size:14px;color:#e1e9dc}
-details,.row,.box{padding:13px;background:#fffcf5;border:1px solid #e3e2d6;border-radius:15px;margin-bottom:8px;overflow-wrap:anywhere}summary{cursor:pointer;font-weight:650;list-style:none}summary:after{content:'+';float:right}details[open]>summary:after{content:'−'}summary small{font-weight:500}details p,.box p{margin:10px 0}details button,.action{background:#255a41;color:white;font-size:13px;display:inline-block;margin:4px 6px 4px 0;padding:10px 14px;border-radius:22px}
-textarea,input{width:100%;border:1px solid #ccd3c2;border-radius:10px;background:white;padding:10px;font-size:16px;margin:6px 0}textarea{min-height:100px}progress{accent-color:#377753;width:100%;height:10px} .tag{font-size:12px;color:#376143}.row{display:flex;justify-content:space-between;align-items:center}.grow{flex:1}#msg{color:#a5361c;padding:0 15px}
-@media(max-width:520px){dialog{height:100dvh;max-height:100dvh;border-radius:0}nav{margin:0 12px}nav button{font-size:12px}main{padding:16px}}
+button,a,textarea,input,select{color:inherit;font:inherit}button,a{cursor:pointer;text-decoration:none;font-weight:650}button{border:0;background:var(--soft);border-radius:22px;padding:11px 15px}header button{font-size:22px;padding:3px 12px}nav{margin:0 16px;border-bottom:1px solid var(--line)}nav button{padding:10px 2px;background:none;font-size:13px;border-radius:0;border-bottom:3px solid transparent;color:var(--mute)}nav [aria-pressed=true]{border-color:var(--red);color:var(--ink)}
+main{padding:18px}article{background:var(--ink);color:var(--paper);border-radius:18px;padding:20px}
+article h2{font-size:28px;line-height:1.1;margin:13px 0 9px}article button{background:var(--paper);color:var(--ink);margin-top:16px;font-size:14px}small{font-size:12px;color:var(--mute);display:block}article small{color:inherit;font-weight:700;letter-spacing:1px;font-size:11px}article p{font-size:14px}
+details,.row,.box{padding:13px;background:var(--paper);border:1px solid var(--line);border-radius:15px;margin-bottom:8px;overflow-wrap:anywhere}summary{cursor:pointer;font-weight:650;list-style:none}summary:after{content:'+';float:right}details[open]>summary:after{content:'−'}summary small{font-weight:500}details p,.box p{margin:10px 0}details button,.action{background:var(--ink);color:var(--paper);font-size:13px;display:inline-block;margin:4px 6px 4px 0;padding:10px 14px;border-radius:22px}
+textarea,input,select{width:100%;border:1px solid color-mix(in srgb,var(--ink) 24%,var(--line));border-radius:10px;background:var(--paper);padding:10px;font-size:16px}textarea,input{margin:6px 0}textarea{min-height:100px}progress{accent-color:var(--red);width:100%;height:10px}.tag{font-size:12px;color:var(--mute)}.row{display:flex;justify-content:space-between;align-items:center}.grow{flex:1}#msg{color:var(--ink);padding:0 15px}#msg:not(:empty){border-left:3px solid var(--red)}
+@media(max-width:520px){dialog{height:100dvh;max-height:100dvh;border:0;border-radius:0}nav{margin:0 12px;flex-wrap:wrap;gap:0 2px}nav button{font-size:12px}main{padding:16px}}
 .comparison article h2{margin:0 0 9px}
 .compare-brief{margin-top:14px}.comparison label{display:block;font-weight:650;font-size:13px}
 .comparison input,.comparison textarea,.comparison select{font-weight:400}
-.comparison textarea{min-height:86px}.providers summary{position:relative;padding-right:20px}.providers summary:after{position:absolute;right:0;top:50%;transform:translateY(-50%);float:none}.comparison select{display:block;width:100%;font-size:16px;padding:8px;margin:6px 0 10px;border:1px solid #ccd3c2;border-radius:10px;background:white}
+.comparison textarea{min-height:86px}.providers summary{position:relative;padding-right:20px}.providers summary:after{position:absolute;right:0;top:50%;transform:translateY(-50%);float:none}.comparison select{display:block;padding:8px;margin:6px 0 10px}
 .metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px}.metrics label{min-width:0}
 .compare-entry{display:block;text-align:left;width:100%;border-radius:12px;margin-bottom:8px}
 .compare-status{margin-top:8px}.compare-verdict{margin-top:16px}
+.usage article h2{margin-top:0}.usage article p{max-width:48ch}
+.usage label{display:block;font-weight:650;margin:18px 0 6px}
+.usage .usage-task h3{font-size:16px;margin:0}.usage .usage-task p{margin:4px 0 0}
+.usage .usage-links summary{padding-right:20px;position:relative}.usage .usage-links summary:after{position:absolute;top:50%;right:0;transform:translateY(-50%);float:none}
+.usage .usage-links a{text-decoration:underline;text-decoration-color:var(--red);text-underline-offset:3px}
 </style><dialog aria-label="AI Learning"><header><h1>AI Learning</h1><button aria-label="Fermer">×</button></header><nav></nav><div role="status" id="msg"></div><main></main></dialog>`
-const el=s=>root.querySelector(s),d=el('dialog'),m=el('main'),tabs=['Parcours','Skills','Automatismes','Journal','Comparer']
+const el=s=>root.querySelector(s),d=el('dialog'),m=el('main'),tabs=['Parcours','Skills','Automatismes','Journal','Comparer','Usage']
 let data,k,tab=0
 el('header button').onclick=()=>d.close()
 function save(next){
@@ -77,6 +82,8 @@ function draw(i){
  live()
  }else if(i===4){
  showComparison()
+ }else if(i===5){
+ showUsage()
  }else{
  m.innerHTML='<h2>Mes apprentissages</h2><form><textarea required aria-label="Note libre" placeholder="Une astuce, une erreur, un progrès…"></textarea><button>Ajouter au journal</button></form><p><small>Notes locales sur cet appareil · sans synchronisation</small></p><br><div id="notes"></div><h2>Activité des IA</h2><div id="live"></div>'
  el('form').onsubmit=e=>{e.preventDefault();const note=el('textarea').value.trim();if(note&&save([{note,at:Date.now()},...data]))draw(3)}
@@ -89,6 +96,65 @@ const providers = [
   ['Claude', 'https://claude.ai/new'],
   ['Gemini', 'https://gemini.google.com/']
 ];
+
+const usageIdeas = {
+  low: [
+    ['VoxFlow · Relire un diff', 'Donne seulement le diff et le résultat attendu. Demande un scénario précis pour tester le mot souligné après une pause.'],
+    ['Household · Préparer un test mobile', 'Utilise un modèle léger pour écrire trois gestes et leurs résultats attendus sur la page Linge.']
+  ],
+  room: [
+    ['Recettes · Trouver les cas oubliés', 'Fais relire un exemple de recette sans portions et un exemple avec des quantités ambiguës. Garde les cas qui deviennent des tests.'],
+    ['VoxFlow · Comparer deux réponses', 'Réutilise le Comparateur IA pour un seul problème. Note quelle réponse t’a donné le test le plus facile à vérifier.']
+  ],
+  limit: [
+    ['Continuer sur une autre IA', 'Vérifie sa disponibilité, puis reprends avec quatre éléments : objectif, fichiers utiles, dernier résultat et prochain test.'],
+    ['Préparer la reprise', 'Note le test qui échoue, le résultat attendu et l’heure de renouvellement affichée par le service.']
+  ]
+};
+
+function showUsage() {
+  m.innerHTML = `
+  <div class="usage">
+    <article><h2>Usage restant</h2><p>Choisis la marge que ton service affiche pour trouver une tâche utile.</p></article>
+    <label for="usage-budget">Quelle marge te reste-t-il ?</label>
+    <select id="usage-budget">
+      <option value="low">Il me reste peu</option>
+      <option value="room">J’ai de la marge</option>
+      <option value="limit">Limite atteinte</option>
+    </select>
+    <h2>À faire maintenant</h2>
+    <div id="usage-ideas" aria-live="polite"></div>
+    <h2>Vérifier mes limites</h2>
+    <div class="usage-links">
+      <details><summary>ChatGPT <small>Paramètres › Utilisation</small></summary>
+        <p>Choisis Instant pour une tâche texte simple. Si ChatGPT bascule vers un raisonnement plus élevé, l’activité peut compter dans ton quota.</p>
+        <a href="https://help.openai.com/en/articles/12642688-chatgpt-rate-card-for-plus-pro-and-business" target="_blank" rel="noreferrer">Aide ChatGPT</a>
+      </details>
+      <details><summary>Claude <small>Paramètres › Utilisation</small></summary>
+        <p>Envoie les fichiers utiles et regroupe les questions liées. Réserve l’effort élevé aux décisions qui demandent une analyse approfondie.</p>
+        <a href="https://support.claude.com/en/articles/9797557-usage-limit-best-practices" target="_blank" rel="noreferrer">Aide Claude</a>
+      </details>
+      <details><summary>Gemini <small>Paramètres › Limites d’utilisation</small></summary>
+        <p>Vérifie la limite de la fonctionnalité utilisée. Pour une demande simple, sélectionne un modèle plus léger si ton compte le propose.</p>
+        <a href="https://support.google.com/gemini/answer/16275805?hl=fr" target="_blank" rel="noreferrer">Aide Gemini</a>
+      </details>
+    </div>
+  </div>`;
+  const budget = el('#usage-budget');
+  const ideas = el('#usage-ideas');
+  const refresh = () => {
+    ideas.innerHTML = usageIdeas[budget.value].map(([title, description]) =>
+      `<div class="box usage-task"><h3>${title}</h3><p>${description}</p></div>`
+    ).join('');
+    if (budget.value === 'room') {
+      ideas.insertAdjacentHTML('beforeend', '<button type="button" class="action">Ouvrir le comparateur</button>');
+      ideas.querySelector('button').onclick = () => draw(4);
+    }
+  };
+  budget.onchange = refresh;
+  refresh();
+}
+
 let comparisons = [], comparisonDraft = null;
 
 function showComparison() {
