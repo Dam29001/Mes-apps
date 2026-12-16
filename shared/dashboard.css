@@ -501,9 +501,8 @@ html[data-app=moi] #list .project.finished strong{color:#2E8B3E}
 #deadlines .row small{display:block;margin-top:2px}
 #deadlines .more{width:100%;margin-top:6px;min-height:40px;border:1px dashed var(--line);border-radius:12px;background:transparent;color:var(--mute);font-weight:600}
 
-/* Dashboard famille · aperçu du Linge (16.12.26) */
-#linge{order:5;grid-column:1/-1}
-#linge h2+a{font-size:12px}
-#linen .lstage{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-#linen .lstage b{min-width:84px;font-size:12px}
-#linen .lchip{display:inline-block;margin:2px 4px 2px 0;padding:3px 9px;border-radius:99px;font-size:12px;background:color-mix(in srgb,var(--c) 45%,#fff);border:1px solid color-mix(in srgb,var(--c) 80%,#000 6%)}
+/* Dashboard famille · Linge à côté du calendrier (16.12.26) */
+#linge{order:3;grid-column:1/-1;padding:0;border:0;background:none;box-shadow:none}
+#linge>#linen>div{margin:0}
+.rail #upcoming{grid-column:1/-1}
+.family-grid #tasks{grid-column:1/-1}
