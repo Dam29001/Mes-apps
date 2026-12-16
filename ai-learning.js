@@ -8,6 +8,7 @@ const lessons=[
 ['Household','Vérifier une automatisation','5 min','Teste avec un événement fictif. Vérifie la date et le fuseau, annule puis contrôle que rien n’a été ajouté. Refais le test avec confirmation et vérifie qu’un seul événement existe.','Prépare un brouillon pour vendredi à 18 h, heure de Zurich. Demande confirmation et ne crée rien pendant ce test.']
 ]
 const skills=[
+['Plugin','Superpowers','Choisir la procédure selon la tâche : explorer une interface, planifier, écrire un test, isoler un bug, relire le diff puis vérifier le résultat. Aucune planification récurrente automatique.'],
 ['Skill','HyperFrames','Préparer une démo animée de VoxFlow. Vérifie que le sous-titre reste lisible pendant la transition.'],
 ['Skill','Supabase','Relire les règles d’accès avant de synchroniser les notes entre appareils. Teste avec deux comptes distincts.'],
 ['Skill','Google Sheets','Comparer les essais de prompts par durée, coût connu et résultat vérifié.'],
@@ -41,6 +42,8 @@ textarea,input,select{width:100%;border:1px solid color-mix(in srgb,var(--ink) 2
 .usage .usage-task h3{font-size:16px;margin:0}.usage .usage-task p{margin:4px 0 0}
 .usage .usage-links summary{padding-right:20px;position:relative}.usage .usage-links summary:after{position:absolute;top:50%;right:0;transform:translateY(-50%);float:none}
 .usage .usage-links a{text-decoration:underline;text-decoration-color:var(--red);text-underline-offset:3px}
+nav{flex-wrap:wrap;justify-content:flex-start;gap:4px;border:0}nav button{padding:9px 11px;border:1px solid var(--line);border-radius:22px;color:var(--ink)}nav [aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.lex .method small,.lex aside small,.lex .method b{color:#ae2924;font-weight:bold;letter-spacing:.4px}.lex .method span{display:block;font-weight:400;margin:6px 0}.lex .method b{font-size:13px}.lex aside{background:var(--soft);padding:12px;border-radius:12px}.lex #total,.lex .line,.lex label{display:block;margin:10px 0}.lex .line{display:flex}.lex select{min-width:0;font-size:14px}.lex summary small{margin-top:3px}.lex summary{position:relative;padding-right:24px}.lex summary:after{position:absolute;right:0;top:0}.lex label{font-size:13px}.lex>small:last-child{margin-top:12px}
 </style><dialog aria-label="AI Learning"><header><h1>AI Learning</h1><button aria-label="Fermer">×</button></header><nav></nav><div role="status" id="msg"></div><main></main></dialog>`
 const el=s=>root.querySelector(s),d=el('dialog'),m=el('main'),tabs=['Parcours','Skills','Automatismes','Journal','Comparer','Usage']
 let data,k,tab=0
@@ -49,11 +52,178 @@ function save(next){
  try{localStorage.setItem(k,JSON.stringify(next));data=next;el('#msg').textContent='';return true}
  catch{el('#msg').textContent='Stockage indisponible. Copie ta note avant de fermer.';return false}
 }
+const groups=['Intelligence artificielle','Connexions','GitHub','Supabase','Sécurité','Automatisation']
+const diagrams=['Demande → Modèle → Réponse','Application → Connecteur → Service','Branche → Commit → Relecture → Fusion','Application → Règles d’accès → Données','Connexion → Identité → Droits','Déclencheur → Tâche → Vérification']
+const practice=['Comment vérifierais-tu la réponse de l’IA ?','Quelles données sont échangées et entre quels outils ?','Où chercherais-tu la dernière modification ?','Quelle information veux-tu retrouver ?','Qui doit pouvoir accéder à quoi ?','Quelle étape nécessite ton accord ?']
+const levels=['À découvrir','En apprentissage','Maîtrisé']
+const normalizeTerm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'')
+const terms=`IA|Intelligence artificielle, ensemble de techniques qui permettent à une machine de réaliser des tâches comme reconnaître une voix.|un assistant|VoxFlow transcrit un podcast
+IA générative|Crée du contenu à partir d’une demande.|un atelier de création|Générer un portrait pour Olympe
+LLM|Large Language Model, modèle entraîné sur de grandes quantités de texte pour traiter et produire du langage.|un rédacteur|Reformuler une phrase allemande
+Modèle|Système entraîné à produire des résultats à partir de données.|un moteur|Choisir le moteur de traduction
+Prompt|Demande adressée au modèle.|un brief|Demander un audit sans modification
+Token|Unité de texte traitée par le modèle, parfois un morceau de mot.|une brique|Un long fichier consomme plus de tokens qu’un extrait
+Contexte|Informations disponibles pour répondre.|un dossier ouvert|Joindre le dernier changement de VoxFlow
+Fenêtre de contexte|Quantité maximale de tokens que le modèle peut traiter ensemble.|la taille du bureau|Limiter la lecture aux fichiers utiles
+Hallucination|Réponse plausible mais fausse ou inventée.|un faux souvenir|Vérifier que le commit annoncé existe
+RAG|Recherche de documents pertinents avant de produire une réponse.|un livre ouvert pendant un examen|Chercher la recette avant de répondre
+Embedding|Représentation numérique qui aide à comparer des contenus.|des coordonnées|Trouver les recettes proches du gratin
+Inférence|Utilisation d’un modèle déjà entraîné pour produire un résultat.|un musicien qui joue|Traduire une phrase en direct
+Entraînement|Ajustement du modèle à partir de données.|des répétitions|Apprendre à reconnaître des voix variées
+Multimodal|Capable de traiter plusieurs types de contenus.|plusieurs sens|Analyser une capture et ta question
+OCR|Reconnaissance de texte dans une image.|un scanner de texte|Lire un ticket d’essence
+Transcription|Conversion de paroles en texte.|une dictée|Afficher le podcast en allemand
+Latence|Temps d’attente avant un résultat.|un délai de livraison|Mesurer le retard des sous-titres
+Streaming|Transmission progressive du contenu.|un robinet|Afficher les mots avant la fin du podcast
+
+MCP|Model Context Protocol, standard qui permet à une IA de communiquer avec des outils externes.|une prise universelle|Lire un fichier avec un serveur MCP GitHub autorisé
+Plugin|Extension qui ajoute des capacités à une application.|une boîte à outils|Superpowers fournit des méthodes de développement
+Skill|Procédure réutilisable qui guide une IA pour une tâche précise.|une fiche de cuisine|Suivre une procédure de débogage dans VoxFlow
+Connecteur|Lien entre deux services pour échanger des données selon les accès accordés.|un pont|Lire un agenda depuis ChatGPT
+API|Interface qui décrit comment un logiciel peut communiquer avec un autre.|un guichet|Demander les événements du mois
+Endpoint|Adresse précise d’une opération proposée par une API.|un guichet spécialisé|Envoyer une recette au service d’import
+Requête|Message envoyé à un service pour demander une opération.|un bon de commande|Demander la liste des projets
+Réponse HTTP|Résultat renvoyé par le serveur avec un code d’état.|un reçu|Une réponse 404 indique une ressource introuvable
+JSON|Format de données organisé avec des champs, des listes et des valeurs.|une fiche structurée|Stocker les ingrédients par nom et quantité
+Webhook|Notification qu’un service envoie à un autre quand un événement survient.|une sonnette|Signaler un nouveau commit au dashboard
+OAuth|Mécanisme pour autoriser une application à accéder à certaines ressources.|une procuration limitée|Autoriser la lecture du calendrier familial
+Client|Logiciel qui demande un service.|un client au comptoir|Le navigateur du Pixel demande les projets
+Serveur|Programme ou machine qui répond aux demandes.|un comptoir de service|Fournir les données du dashboard
+SDK|Ensemble d’outils de programmation pour utiliser un service.|un kit de montage|Utiliser la bibliothèque JavaScript de Supabase
+URL|Adresse qui désigne une ressource.|une adresse postale|Retrouver un fil ChatGPT
+Synchronisation|Mise en cohérence de plusieurs copies de données.|deux carnets mis à jour|Retrouver les mêmes événements sur tablette
+Intégration|Assemblage de services dans une application.|des pièces emboîtées|Afficher YouTube dans VoxFlow
+
+GitHub|Service qui héberge du code et facilite la collaboration.|un atelier partagé|Retrouver Mes-apps
+Git|Outil qui conserve les versions des fichiers.|un historique de brouillons|Comparer deux versions du lecteur
+Dépôt|Repository ou repo, espace qui contient les fichiers et leur historique Git.|un classeur|Mes-apps regroupe plusieurs applications
+Branche|Ligne de développement indépendante, aussi appelée branch.|une copie de travail|Essayer un nouveau lecteur
+main|Nom souvent donné à la branche principale.|le classeur de référence|Relire main avant une correction
+Commit|Version enregistrée avec un message.|une photo datée|Retrouver la correction de la pause
+Diff|Liste des différences entre deux versions.|un surligneur|Relire les lignes modifiées du dashboard
+Pull request|PR, proposition de fusion à examiner.|une demande de validation|Relire un changement de Linge
+Merge|Fusion de deux historiques de modifications.|une réunion de brouillons|Intégrer une branche validée dans main
+Conflit|Modifications incompatibles à résoudre.|deux corrections sur la même phrase|Conserver les apports de Claude et ChatGPT
+Push|Envoi de commits vers un dépôt distant.|un envoi postal|Transmettre une correction à GitHub
+Pull|Récupération et intégration de modifications distantes.|une mise à jour du classeur|Récupérer le dernier travail de Claude
+Clone|Copie locale d’un dépôt Git.|un double du classeur|Tester Mes-apps sur ordinateur
+Issue|Fiche de suivi d’un problème ou d’une idée.|un ticket|Signaler un sous-titre décalé
+GitHub Pages|Hébergement de pages web statiques depuis GitHub.|une vitrine|Publier le dashboard
+GitHub Actions|Service qui exécute des tâches configurées dans le dépôt.|un robot d’atelier|Tester le code à chaque modification
+Revert|Nouveau commit qui annule les effets d’un ancien.|une écriture inverse|Annuler une régression du lecteur
+
+Supabase|Plateforme proposant une base PostgreSQL, la connexion des utilisateurs et d’autres services.|un centre de gestion|Charger les projets du dashboard
+Base de données|Ensemble organisé d’informations consultables et modifiables.|une bibliothèque|Conserver les pleins de voiture
+PostgreSQL|Logiciel qui gère des bases de données relationnelles.|un bibliothécaire|Relier un véhicule à ses pleins
+SQL|Langage pour interroger ou modifier une base relationnelle.|un formulaire de recherche|Lister les projets en cours
+Table|Données organisées en lignes et colonnes.|une feuille de calcul|La table projets regroupe tes applications
+Ligne|Enregistrement individuel dans une table.|une fiche|La ligne VoxFlow décrit son avancement
+Colonne|Champ commun à plusieurs lignes.|une rubrique|La colonne pct indique le pourcentage
+Clé primaire|Champ ou combinaison de champs qui identifie chaque ligne.|un numéro de dossier|Distinguer deux projets
+Clé étrangère|Référence vers une clé d’une autre table ou de la même table.|un renvoi de dossier|Associer un plein à sa voiture
+RLS|Row Level Security, règles qui limitent les lignes accessibles selon l’utilisateur et l’action.|un casier personnel|Réserver les données personnelles au compte autorisé
+Filtre|Condition qui limite les résultats affichés.|un tamis|Afficher les projets actifs
+Index|Structure qui accélère certaines recherches.|un index de livre|Retrouver les pleins par date
+Migration|Modification versionnée de la structure de la base.|un plan de rénovation|Ajouter une colonne de suivi
+Sauvegarde|Copie qui permet de restaurer les données.|une photocopie de secours|Récupérer les recettes après une perte
+Stockage local|Données conservées dans un navigateur sur un appareil, par exemple localStorage.|un carnet de poche|Ta progression du lexique reste sur ce navigateur
+Edge Function|Fonction exécutée côté serveur à la demande.|un atelier à distance|Traiter un import de recette
+Realtime|Transmission de changements aux applications abonnées.|un tableau en direct|Actualiser une lessive sur la tablette
+
+Firewall|Pare-feu qui filtre les communications réseau selon des règles.|un poste de contrôle|Limiter les connexions à un serveur
+Authentification|Vérification de ton identité.|un contrôle d’identité|Te connecter au dashboard
+Autorisation|Vérification des actions permises pour ton compte.|un badge d’accès|Lire un agenda sans pouvoir le modifier
+Clé API|Identifiant utilisé pour appeler un service, parfois secret.|une carte de service|Garder une clé privée Gemini côté serveur
+Secret|Valeur confidentielle réservée aux composants autorisés.|une combinaison de coffre|Exclure les identifiants privés du code publié
+Chiffrement|Transformation des données pour les rendre illisibles sans la clé adaptée.|une enveloppe verrouillée|Protéger des données pendant leur transport
+HTTPS|Connexion web qui utilise TLS pour protéger les échanges.|un tunnel protégé|Charger le dashboard via une connexion chiffrée
+Session|Période pendant laquelle une application reconnaît ton compte.|un bracelet temporaire|Rester connecté après actualisation
+Jeton d’accès|Preuve numérique qui autorise certains appels pendant une durée donnée.|un billet temporaire|Lire un calendrier autorisé
+Double authentification|2FA, vérification par deux facteurs différents.|deux contrôles complémentaires|Protéger ton compte GitHub
+Moindre privilège|Accorder uniquement les droits nécessaires à une tâche.|une clé pour une seule porte|Donner un accès en lecture pour un audit
+Permission|Droit accordé à une application ou à un utilisateur.|un feu vert|Autoriser le micro pour la dictée
+Données personnelles|Informations qui permettent d’identifier une personne directement ou indirectement.|une fiche nominative|Retirer les noms avant de partager un agenda
+Anonymisation|Traitement qui empêche raisonnablement de retrouver les personnes concernées.|une statistique sans identité|Utiliser des totaux anonymes dans un bilan
+Journal d’audit|Historique des opérations utiles au contrôle.|un registre|Vérifier qui a modifié une tâche
+Révocation|Retrait d’un droit ou d’un accès.|un badge désactivé|Déconnecter un service inutilisé
+Gestionnaire de mots de passe|Outil qui conserve et génère des mots de passe.|un coffre numérique|Utiliser un mot de passe unique pour GitHub
+
+Automatisation|Tâche exécutée selon une règle définie.|un minuteur|Lancer une revue chaque semaine
+Workflow|Suite organisée d’étapes pour atteindre un objectif.|une recette|Analyser, corriger et vérifier VoxFlow
+Agent IA|Système qui utilise un modèle et des outils pour poursuivre un objectif.|un assistant équipé|Examiner les modifications d’un projet
+Déclencheur|Trigger, événement qui démarre une tâche.|un bouton de départ|Lancer les tests après un push
+Cron|Notation ou service qui planifie des tâches récurrentes.|un réveil programmable|Prévoir une revue le dimanche
+Superpowers|Ensemble de procédures pour guider le développement avec une IA.|un manuel de méthodes|Choisir une procédure de débogage pour VoxFlow
+Brainstorming|Exploration de solutions avant de choisir une direction.|un tableau d’idées|Comparer deux dispositions du dashboard
+Planification|Découpage du travail en étapes vérifiables.|un itinéraire|Préparer le lexique puis tester ses filtres
+TDD|Test-driven development, écrire un test qui échoue avant de coder la solution.|une cible fixée avant le tir|Vérifier que pare feu retrouve Firewall
+Débogage|Recherche et correction de la cause d’un défaut.|une enquête|Isoler le retard du mot souligné
+Code review|Relecture des changements pour détecter des problèmes.|une seconde lecture|Vérifier le diff de Claude
+Régression|Fonction qui cesse de marcher après un changement.|une réparation qui dérègle autre chose|La pause ne fonctionne plus après une refonte
+Test unitaire|Vérification isolée d’une petite partie du programme.|un contrôle de pièce|Tester le calcul des kilomètres
+Test d’intégration|Vérification de plusieurs composants ensemble.|un essai après assemblage|Contrôler la lecture de Supabase par le dashboard
+CI|Intégration continue, contrôles automatisés des changements de code.|un contrôle qualité régulier|Tester une pull request avant fusion
+Déploiement|Mise à disposition d’une version dans un environnement.|une ouverture au public|Publier la version validée sur Pages
+Orchestrateur|Composant qui coordonne des outils ou des tâches.|un chef d’orchestre|Préparer une demande adaptée au projet et à l’IA choisie`.split('\n\n').flatMap((block,group)=>block.split('\n').map(line=>{
+ const [name,desc,like,example]=line.split('|')
+ return {name,desc,like,example,group,index:normalizeTerm(line)}
+}))
+function searchTerms(q,group,state,level){
+ const query=normalizeTerm(q)
+ return terms.filter(t=>(group<0||t.group===group)&&(level<0||(state[t.name]||0)===level)&&t.index.includes(query))
+ .sort((a,b)=>Number(normalizeTerm(b.name).startsWith(query))-Number(normalizeTerm(a.name).startsWith(query)))
+}
+function showLexicon(){
+ const key=k+':lexicon'
+ let state={}
+ try{const raw=JSON.parse(localStorage.getItem(key)||'{}')
+ for(const {name} of terms)if([1,2].includes(raw[name]))state[name]=raw[name]}catch{}
+ const opts=arr=>arr.map((v,j)=>'<option value="'+j+'">'+v+'</option>').join('')
+ m.innerHTML=`<div class="lex">
+ <details class="method"><summary><small>SUPERPOWERS</small>Comment vérifier un bug ?<span>Reproduire le problème, corriger sa cause, puis refaire le même test.</span><b>Cas pratique · VoxFlow</b></summary>
+ <p>1. Note le mot souligné et l’heure de lecture avant de mettre en pause.</p><p>2. Reprends au même endroit. Si le mot change trop tôt, compare l’horloge audio et les repères du texte.</p><p>3. Après correction, rejoue ce passage à vitesse normale puis à 0,75×.</p></details>
+ <input id="findTerm" type="search" placeholder="Rechercher un mot ou un outil…" aria-label="Rechercher dans le lexique">
+ <div class="line"><select id="topic" aria-label="Thème"><option value="-1">Tous les thèmes</option>${opts(groups)}</select><select id="level" aria-label="Progression"><option value="-1">Tous les statuts</option>${opts(levels)}</select></div>
+ <small id="total" role="status"></small><div id="results"></div><button id="moreTerms">Voir la suite</button><small>Progression locale sur ce navigateur, par compte.</small></div>`
+ const results=el('#results'),more=el('#moreTerms'),q=el('#findTerm'),topic=el('#topic'),level=el('#level')
+ let limit=10
+ function stats(rows){
+ el('#total').textContent=rows.length+' résultat'+(rows.length>1?'s':'')+' · '+terms.filter(t=>state[t.name]===2).length+' / '+terms.length+' maîtrisés'
+ }
+ function drawTerms(){
+ const rows=searchTerms(q.value,+topic.value,state,+level.value)
+ stats(rows)
+ results.innerHTML=rows.slice(0,limit).map((t,j)=>`<details name="term" data-term="${j}"><summary>${t.name}<small>${groups[t.group]} · ${levels[state[t.name]||0]}</small></summary>
+ <p>${t.desc}</p><p>Imagine ${t.like}.</p><aside><small>EXEMPLE · MES APPS</small>${t.example}.</aside><p><small>Repère · ${groups[t.group]}</small>${diagrams[t.group]}</p>
+ <button type="button" aria-expanded="false">Mini-exercice</button><p hidden>Sans relire, explique « ${t.name} » avec tes mots. ${practice[t.group]}</p>
+ <label>Mon statut<select>${opts(levels)}</select></label></details>`).join('')||'<p>Aucune fiche trouvée. Essaie un autre mot ou retire un filtre.</p>'
+ more.hidden=limit>=rows.length
+ results.querySelectorAll('details').forEach((item,j)=>{
+ const t=rows[j],sel=item.querySelector('select'),btn=item.querySelector('button')
+ sel.value=state[t.name]||0
+ item.ontoggle=()=>{if(item.open)results.querySelectorAll('details[open]').forEach(other=>{if(other!==item)other.open=false})}
+ btn.onclick=()=>{const a=btn.nextElementSibling;a.hidden=!a.hidden;btn.setAttribute('aria-expanded',String(!a.hidden))}
+ sel.onchange=()=>{
+ const next={...state,[t.name]:+sel.value}
+ try{localStorage.setItem(key,JSON.stringify(next))}catch{sel.value=state[t.name]||0;el('#total').textContent='Enregistrement impossible sur ce navigateur.';return}
+ state=next
+ if(+level.value>=0){drawTerms();return}
+ item.querySelector('small').textContent=groups[t.group]+' · '+levels[sel.value]
+ stats(rows)
+ }
+ })
+ }
+ q.oninput=topic.onchange=level.onchange=()=>{limit=10;drawTerms()}
+ more.onclick=()=>{const start=limit;limit+=10;drawTerms();results.children[start]?.querySelector('summary').focus()}
+ drawTerms()
+}
+const navOrder=[0,6,1,2,3,4,5]
 function draw(i){
  tab=i
- el('nav').innerHTML=tabs.map((t,j)=>'<button aria-pressed="'+(i===j)+'">'+t+'</button>').join('')
- el('nav').querySelectorAll('button').forEach((b,j)=>b.onclick=()=>draw(j))
+ el('nav').innerHTML=navOrder.map(j=>'<button aria-pressed="'+(i===j)+'">'+(j===6?'Lexique':tabs[j])+'</button>').join('')
+ el('nav').querySelectorAll('button').forEach((b,j)=>b.onclick=()=>draw(navOrder[j]))
  d.scrollTop=0
+ if(i===6){showLexicon();return}
  if(i===0){
  const done=new Set(data.map(x=>x.id).filter(id=>Number.isInteger(id)&&id>=0&&id<lessons.length)),n=lessons.findIndex((_,j)=>!done.has(j)),l=lessons[n]
  m.innerHTML=`<article><small>${l?'PROCHAIN EXERCICE · '+l[2].toUpperCase():'PARCOURS TERMINÉ'}</small><h2>${l?l[1]:'Bravo, six essais réalisés'}</h2><p>${l?['Configure un Gem qui te fait pratiquer sur tes propres applications.','Prépare une demande ciblée avec le crayon.','Teste une relecture sur VoxFlow.','Compare deux solutions sur une recette.','Dessine une connexion sécurisée.','Contrôle un ajout au calendrier.'][n]:'Reprends un exercice et compare tes résultats.'}</p><button>${l?'Commencer  →':'Revoir mes essais'}</button></article>
