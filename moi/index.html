@@ -51,7 +51,7 @@ html[data-app=moi] .dashboard-nav:has(#brainOpen){align-items:center}
 <button type="button" id="dictate" aria-label="Dicter" aria-pressed="false"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg></button>
 <div class="wave" aria-hidden="true"></div><time id="brainTime">00:00</time></div>
 <small id="brainStatus" role="status">Appuie sur le micro pour dicter.</small>
-<textarea id="brainText" aria-label="Transcription modifiable" placeholder="Dicte ou écris tes idées…" rows="6"></textarea>
+<textarea id="brainText" aria-label="Transcription modifiable" placeholder="Dicte ou écris tes idées…" rows="3"></textarea>
 <div class="sendRow"><button type="button" disabled data-url="https://claude.ai/new">Ask Claude</button><button type="button" disabled data-url="https://chatgpt.com/">Ask ChatGPT</button></div>
 </div>
 <script>
@@ -66,7 +66,35 @@ html[data-app=moi] .dashboard-nav:has(#brainOpen){align-items:center}
   box.querySelector('.wave').append(bar)
  }
  const sync=()=>send.forEach(b=>b.disabled=!field.value.trim())
+ let frame=0,target='',last=0
+ function paint(value){
+  field.value=value
+  field.style.height='auto'
+  field.style.height=Math.min(field.scrollHeight+3,Math.max(142,innerHeight*.36))+'px'
+  field.scrollTop=field.scrollHeight
+  sync()
+ }
+ function reveal(now){
+  frame=0
+  const current=field.value
+  if(current===target)return
+  if(now-last>=23){
+   last=now
+   const tail=Array.from(target.slice(current.length))
+   paint(current+tail.slice(0,Math.ceil(tail.length/7)).join(''))
+  }
+  if(field.value!==target)frame=requestAnimationFrame(reveal)
+ }
+ function transcribe(next){
+  target=next
+  if(!next.startsWith(field.value)||matchMedia('(prefers-reduced-motion: reduce)').matches){
+   cancelAnimationFrame(frame)
+   frame=0
+   paint(next)
+  }else if(!frame)frame=requestAnimationFrame(reveal)
+ }
  function finish(message){
+  if(frame){cancelAnimationFrame(frame);frame=0;paint(target)}
   active=null
   clearInterval(timer)
   box.classList.remove('live')
@@ -110,9 +138,7 @@ html[data-app=moi] .dashboard-nav:has(#brainOpen){align-items:center}
    r.onresult=e=>{
     if(active!==r)return
     const words=Array.from(e.results,x=>x[0].transcript.trim()).filter(Boolean)
-    if(words.length)field.value=[base,...words].filter(Boolean).join(' ')
-    field.scrollTop=field.scrollHeight
-    sync()
+    if(words.length)transcribe([base,...words].filter(Boolean).join(' '))
    }
    r.onend=()=>{if(active===r)finish()}
    r.onerror=e=>{if(active===r)finish(e.error==='not-allowed'?'Micro refusé. Autorise le micro ou utilise le clavier.':'Dictée interrompue. Réessaie ou utilise le clavier.')}
@@ -120,7 +146,7 @@ html[data-app=moi] .dashboard-nav:has(#brainOpen){align-items:center}
   }catch{finish('Micro indisponible. Utilise le clavier.')}
  }
  field.onfocus=stop
- field.oninput=()=>{stop();sync()}
+ field.oninput=()=>{target=field.value;stop();sync()}
  box.addEventListener('beforetoggle',e=>{if(e.newState==='closed')stop()})
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
  window.addEventListener('pagehide',stop)
