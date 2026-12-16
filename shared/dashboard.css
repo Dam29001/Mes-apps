@@ -458,3 +458,16 @@ html:has(#iaPanel[open]){overflow:hidden}
  #board:not(.large) .schedule{grid-template-columns:minmax(0,1fr)}
  #board:not(.large) #upcoming .row{display:flex}
 }
+
+/* Dashboard perso · typographie, frises en haut (16.12.26) */
+html[data-app=moi] body{font-family:Manrope,Inter,Arial,sans-serif;font-feature-settings:"tnum" 1}
+html[data-app=moi] :is(h1,h2,.brand,#pct,#name,#position){font-family:Fraunces,Georgia,serif;font-weight:650;font-optical-sizing:auto}
+html[data-app=moi] h1{letter-spacing:-1.2px}
+html[data-app=moi] h2{letter-spacing:-.2px}
+html[data-app=moi] #date,html[data-app=moi] .tag,html[data-app=moi] small{font-family:Manrope,Inter,sans-serif}
+html[data-app=moi] #projects .visual{display:flex;flex-direction:column;gap:8px}
+html[data-app=moi] #list{order:0;margin:4px 0 0;padding-bottom:4px}
+html[data-app=moi] #focus{order:1}
+html[data-app=moi] #list .project.finished{opacity:.55}
+html[data-app=moi] #list .project.finished .column i{background:#9aa39b}
+html[data-app=moi] #list .project.finished strong{color:#2E8B3E}

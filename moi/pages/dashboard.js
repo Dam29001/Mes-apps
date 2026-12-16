@@ -63,7 +63,7 @@ const priorities=[
  'Actualiser AGENTS.md et le suivi du Dashboard'
 ]
 const personal=['Configurer le secret Gemini dans Supabase','Tester le Dashboard sur le Pixel','Renseigner les dates de lavage des draps']
-let allProjects=[], category=0
+let allProjects=[]
 function checklist(){
  const done={...saved.completed,ia0:true}
  const line=(title,id,number='',status='')=>'<label class="row">'+(number?'<span class="num">'+String(number).padStart(2,'0')+'</span>':'')+
@@ -85,14 +85,12 @@ for(const id of ['queue','mine'])$(id).onchange=e=>{
  checklist()
 }
 function filterProjects(){
- const groups=[[],[],[]]
- for(const p of allProjects)groups[p.statut==='Terminé'||p.pct===100?2:p.statut==='En pause'?1:0].push(p)
- if(!groups[category].length)category=Math.max(0,groups.findIndex(g=>g.length))
- $('filters').innerHTML=['En cours','En pause','Terminés'].map((s,i)=>'<button data-group="'+i+'" aria-pressed="'+(i===category)+'" '+(groups[i].length?'':'disabled')+'>'+s+' · '+groups[i].length+'</button>').join('')
- projects=groups[category]
+ // Frises seules, sans onglet : en cours d’abord, puis terminés. Les projets en pause restent dans le Cockpit.
+ const finished=p=>p.statut==='Terminé'||Number(p.pct)===100
+ const active=allProjects.filter(p=>!finished(p)&&p.statut!=='En pause')
+ projects=[...active,...allProjects.filter(finished)]
  showProjects()
 }
-$('filters').onclick=e=>{if(e.target.dataset.group){category=Number(e.target.dataset.group);filterProjects()}}
 function showProjects(){
  const previous=$('name').textContent
  $('focus').hidden=!projects.length
@@ -100,7 +98,8 @@ function showProjects(){
  const shortNames={'Household · Linge':'Linge','Mes-apps · Supabase':'Supabase','Second cerveau Obsidian':'Obsidian','Core Memory Meals':'Recettes','Household · appli':'Household','Widget Android':'Widget','Nos courses · Lidl':'Lidl','Carnet voiture':'Voiture'}
  $('list').innerHTML=projects.map((p,i)=>{
    const pct=Math.min(100,Math.max(0,Number(p.pct)||0))
-   return '<button class="project" data-index="'+i+'" title="'+esc(p.nom)+'"><strong>'+pct+' %</strong><span class="column"><i style="--pct:'+pct+'%;height:var(--pct);animation-delay:'+i*45+'ms"></i></span><span>'+esc(shortNames[p.nom]||p.nom)+'</span></button>'
+   const over=p.statut==='Terminé'||pct===100
+   return '<button class="project'+(over?' finished':'')+'" data-index="'+i+'" title="'+esc(p.nom)+'"><strong>'+(over?'✓':pct+' %')+'</strong><span class="column"><i style="--pct:'+pct+'%;height:var(--pct);animation-delay:'+i*45+'ms"></i></span><span>'+esc(shortNames[p.nom]||p.nom)+'</span></button>'
  }).join('')||empty('Aucun projet')
  if(projects.length)focusProject(Math.max(0,projects.findIndex(p=>p.nom===previous)))
 }
@@ -346,7 +345,7 @@ async function saveAssociation(url){
  }catch{ /* The local association stays usable offline. */ }
 }
 function prepareTask(row){
- const title=row.querySelector('.grow b,.grow').textContent.trim()
+ const title=(row.querySelector('.grow b')||row.querySelector('.grow').firstChild).textContent.trim()
  const note=row.querySelector('small')?.textContent||'Priorités IA'
  const id=row.querySelector('[data-item]')?.dataset.item||row.dataset.task
  const project=id.startsWith('project:')?allProjects.find(p=>'project:'+p.id===id):null
@@ -358,13 +357,18 @@ function prepareTask(row){
  $('taskName').textContent=title
  $('requestDetails').open=false
  $('requestText').value=[
-  'Aide-moi à terminer cette tâche : '+title,
-  'Contexte : '+context+'. Dashboard Mes-apps, branche main, utilisation sur Android Pixel.',
+  'Tâche : '+title,
+  'Contexte : '+context+'. Dashboard Mes-apps (Dam29001/Mes-apps, branche main), utilisé sur Android Pixel.',
   blocker?'Bloqué par : '+blocker+'.':'',
   trace?'Dernière trace : '+String(trace.title).slice(0,140)+' ('+trace.agent+', '+short(trace.at)+').':'',
-  'Reprends la tâche là où elle s’est arrêtée : trouve d’abord l’erreur ou ce qui manque (table projets, journal, derniers commits), puis termine-la en une seule fois.',
-  'Vérifie les accès et l’état actuel avant de proposer une correction. Pour Mes-apps, consulte AGENTS.md dans Dam29001/Mes-apps.',
-  'Montre-moi un aperçu avant toute modification ou publication. Indique les vérifications effectuées et ce qui reste à faire. Ne demande aucune clé secrète dans le chat.'
+  '',
+  'Suis la méthode superpowers-workflow :',
+  '1. Cadrer : reformule le besoin en une phrase. Lis AGENTS.md, la table projets, le journal et les derniers commits pour trouver ce qui manque ou l’erreur.',
+  '2. Planifier : découpe en étapes courtes, chacune avec sa preuve de fin.',
+  '3. Construire : écris d’abord le critère attendu, puis le minimum pour le rendre vrai, une étape à la fois.',
+  '4. Déboguer : reproduis avant de corriger, corrige la cause.',
+  '5. Vérifier : montre-moi un aperçu avant toute publication, relance les vérifications et termine par : fait, vérifié, reste ouvert.',
+  'Ne demande aucune clé secrète dans le chat.'
  ].filter(Boolean).join('\n')
 }
 function showAssist(row){
@@ -381,6 +385,17 @@ function toast(text){
  toastTimer=setTimeout(()=>askToast.hidden=true,2600)
 }
 function closePop(){askPop.hidden=true;popRow=null}
+async function sendTo(service,url=linked(service)){
+ if(url){assign(selectedTask.id,service.name);open(url,'_blank','noopener');toast('Reprise de la conversation '+service.name+'…');return}
+ let copied=true
+ try{await navigator.clipboard.writeText($('requestText').value)}catch{copied=false}
+ const q=encodeURIComponent($('requestText').value)
+ const prefill={Claude:'https://claude.ai/new?q='+q,ChatGPT:'https://chatgpt.com/?q='+q}[service.name]
+ if(!copied){renderChoices();$('requestDetails').open=true;assist.showModal();return}
+ assign(selectedTask.id,service.name)
+ open(prefill||service.url,'_blank','noopener')
+ toast(prefill?'Demande envoyée à '+service.name+'…':'Demande copiée · colle-la dans '+service.name)
+}
 function showPop(row){
  prepareTask(row)
  popRow=row
@@ -395,18 +410,7 @@ function showPop(row){
   if(url)b.className='live'
   b.innerHTML='<img alt="" src="'+service.logo+'">'+service.name
   b.setAttribute('aria-label',(url?'Reprendre avec ':'Demander à ')+service.name)
-  b.onclick=async()=>{
-   closePop()
-   if(url){assign(selectedTask.id,service.name);open(url,'_blank','noopener');toast('Reprise de la conversation '+service.name+'…');return}
-   let copied=true
-   try{await navigator.clipboard.writeText($('requestText').value)}catch{copied=false}
-   if(!copied){renderChoices();$('requestDetails').open=true;assist.showModal();return}
-   const q=encodeURIComponent($('requestText').value)
-   const prefill={Claude:'https://claude.ai/new?q='+q,ChatGPT:'https://chatgpt.com/?q='+q}[service.name]
-   assign(selectedTask.id,service.name)
-   open(prefill||service.url,'_blank','noopener')
-   toast(prefill?'Demande envoyée à '+service.name+'…':'Demande copiée · colle-la dans '+service.name)
-  }
+  b.onclick=()=>{closePop();sendTo(service,url)}
   askPop.append(b)
  }
  const sep=document.createElement('span');sep.className='sep'

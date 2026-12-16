@@ -3,6 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mes apps · Perso</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Manrope:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="../shared/dashboard.css">
 <body>
 <div class="top"><header>
@@ -19,8 +21,7 @@
 <div id="status" role="status">Chargement…</div>
 <div id="board" hidden>
 <section id="projects"><div class="flex"><h2>Avancement des projets</h2><a class="muted" href="../cockpit/#projets">Gérer ↗</a></div>
-<div id="filters"></div><div class="visual"><div id="focus"><div id="dial"><strong id="pct"></strong></div><div class="grow"><b id="name"></b><small id="step"></small></div></div>
-<div id="list"></div></div></section>
+<div class="visual"><div id="list" aria-label="Projets en cours puis terminés"></div><div id="focus"><div id="dial"><strong id="pct"></strong></div><div class="grow"><b id="name"></b><small id="step"></small></div></div></div></section>
 <div class="personal-grid">
 <section id="orchestration"><div class="flex"><h2>Orchestrateur IA</h2><button type="button" class="light" id="openPriorities">Priorités IA ↗</button></div>
 <p class="muted">Choisis une IA pour le projet sélectionné ou retrouve le fil déjà associé.</p>
