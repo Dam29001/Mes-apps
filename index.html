@@ -755,18 +755,32 @@ function populate(docs,all){
  const sync=calendars.map(c=>(c.id==='family'?'Famille':'Perso')+' · '+short(c.updated_at)).join(' / ')||'Aucune copie disponible'
  $('sync').textContent=sync
  const stale=!calendars.length||calendars.some(c=>Date.now()-Date.parse(c.updated_at)>172800000)
- $('jobs').innerHTML='<div class="row">'+label('Copie du calendrier',sync)+'<span class="tag '+(stale?'red':'')+'">'+(stale?'À vérifier':'Récente')+'</span></div><a class="row" href="https://github.com/Dam29001/Mes-apps/actions/workflows/keepalive.yml" '+external+'>'+label('Maintien de la base','GitHub Actions')+'<span class="tag" id="run">Voir ↗</span></a>'
  const linen=docs.find(d=>d.app==='household'&&d.coll==='linge'&&d.id==='etat')?.data
  const due=Object.entries(linen?.last||{}).filter(([k,v])=>k.startsWith('d_')&&v&&Number.isFinite(+dateOf(v))).map(([,v])=>{
   const deadline=dateOf(v)
   deadline.setDate(deadline.getDate()+21)
   return day(deadline)
  }).sort()[0]
- const job=(href,name,note,state)=>'<a class="row" href="'+href+'">'+label(name,note)+'<span class="tag">'+esc(state)+'</span></a>'
- $('jobs').insertAdjacentHTML('beforeend',
-   job('household/','Rappel draps · 21 jours','Household · Linge',due?(due<=today?'À faire':short(due)):'Dates à saisir')+
-   job('household/','Assistant Gemini','Household',turns.length?'Dernier fil · '+short(turns[0].at):'Ouvrir ↗')+
-   job('core-memory-meals/','Import recettes','Core Memory Meals','Ouvrir ↗'))
+ // Automatisations : liste dans Supabase (docs app='ia', coll='automatisations').
+ // Champs : nom, par, quand, fait, etat (texte libre), lien, ordre. Une nouvelle ligne s'affiche sans toucher au code.
+ // États calculés en direct pour quelques id connus ; sinon le champ etat, sinon « Ouvrir ↗ ».
+ const live={
+  'synchro-agenda':()=>stale?'À vérifier · '+sync:'Récente · '+sync,
+  'rappel-draps':()=>due?(due<=today?'À faire':'Prochain · '+short(due)):'Dates à saisir',
+  'chat-household':()=>turns.length?'Dernier fil · '+short(turns[0].at):'',
+  keepalive:()=>'Voir ↗'
+ }
+ const links={'synchro-agenda':'household/','rappel-draps':'household/','chat-household':'household/','import-recettes':'core-memory-meals/',keepalive:'https://github.com/Dam29001/Mes-apps/actions/workflows/keepalive.yml'}
+ const autos=docs.filter(d=>d.app==='ia'&&d.coll==='automatisations').map(d=>({id:d.id,...d.data})).filter(a=>a.nom&&a.actif!==false)
+  .sort((a,b)=>(a.ordre??99)-(b.ordre??99)||String(a.nom).localeCompare(b.nom))
+ $('jobs').innerHTML=autos.map(a=>{
+  const href=a.lien||links[a.id]||''
+  const state=live[a.id]?.()||a.etat||(href?'Ouvrir ↗':'')
+  const out=/^https?:/.test(href)
+  const alert=/manquant|réparer|vérifier|à faire|erreur|échec/i.test(state)
+  const inner=label(a.nom,[a.par,a.quand].filter(Boolean).join(' · '))+(state?'<span class="tag'+(alert?' red':'')+'"'+(a.id==='keepalive'?' id="run"':'')+'>'+esc(state)+'</span>':'')
+  return href?'<a class="row" href="'+esc(href)+'"'+(out?external:'')+' title="'+esc(a.fait||'')+'">'+inner+'</a>':'<div class="row" title="'+esc(a.fait||'')+'">'+inner+'</div>'
+ }).join('')||empty('Aucune automatisation')
  showActivity([])
 }
 let logEntries=[],lastActivity=[]
@@ -810,7 +824,7 @@ async function load(){
   $('hello').textContent='Bonjour '+(user.user_metadata?.first_name||user.user_metadata?.full_name?.split(' ')[0]||'')
   $('date').textContent=new Date().toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long',year:'numeric'})
   const [docs,all,log]=await Promise.all([
-   client.from('docs').select('app,coll,id,data,updated_at').in('app',['household','carnet']).in('coll',['calendar','tasks','geminiTurns','linge']),
+   client.from('docs').select('app,coll,id,data,updated_at').in('app',['household','carnet','ia']).in('coll',['calendar','tasks','geminiTurns','linge','automatisations']),
    client.from('projets').select('id,nom,pct,statut,fin,prochaine_etape,en_attente').order('pct',{ascending:false}),
    client.from('activite').select('agent,titre,detail,quand').order('quand',{ascending:false}).limit(25).then(r=>r.data||[],()=>[])
   ])
