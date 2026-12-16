@@ -198,6 +198,21 @@ function showShopping(documents){
    (latest?'<div class="row shopping-ticket">'+label('Dernier ticket · '+amount.format(latest.total),[latest.magasin,short(latest.date)].join(' · '))+'</div>':empty('Aucun ticket disponible'))
 }
 
+// Aperçu du Linge (lecture seule) : tournées en cours seulement.
+const LINEN={d_dj:['Draps D + J','#c9b6ff'],bip:['Bavoirs M','#ffafcf'],dj:['Vêtements D + J','#99dfaa'],d_amis:['Draps amis','#c9b6ff'],towels:['Serviettes','#95cef9'],blanc:['Blanc','#e8e6dc'],maleo:['Vêtements M','#ffafcf'],d_maleo:['Draps M','#c9b6ff'],serv:['Sac piscine','#95cef9'],sdj:['Sous-vêtements','#99dfaa']}
+const LINEN_STAGES=[['laver','À laver'],['machine','Machine'],['secher','Sèche-linge'],['etendre','Étendoir'],['ranger','À ranger']]
+function showLinen(doc){
+ const d=doc?.data
+ if(!d){$('linen').innerHTML=empty('Linge indisponible');return}
+ const chip=k=>'<span class="lchip" style="--c:'+(LINEN[k]?.[1]||'#ddd')+'">'+esc(LINEN[k]?.[0]||k)+'</span>'
+ const loads=(d.loads||[]).filter(l=>LINEN[l.k])
+ const stages=LINEN_STAGES.map(([st,name])=>{
+  const here=loads.filter(l=>l.st===st)
+  return here.length?'<div class="row lstage"><b>'+name+'</b><span>'+here.map(l=>chip(l.k)).join('')+'</span></div>':''
+ }).join('')
+ $('linen').innerHTML=stages||'<p class="muted">Aucune tournée en cours</p>'
+}
+
 function populateFamily(docs){
  const today=day(Date.now()),limit=new Date()
  limit.setDate(limit.getDate()+90)
@@ -236,9 +251,10 @@ async function load(){
    window.watchingSession=true
    client.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT')location.reload()})
   }
-  const [calendarResult,taskResult,ia,access]=await Promise.all([
+  const [calendarResult,taskResult,linenResult,ia,access]=await Promise.all([
    client.from('docs').select('app,coll,id,data,updated_at').eq('app','household').eq('coll','calendar').eq('id','family'),
    client.from('docs').select('app,coll,id,data').in('app',['household','carnet']).eq('coll','tasks'),
+   client.from('docs').select('data').eq('app','household').eq('coll','linge').eq('id','etat').maybeSingle(),
    dashboardIA.docs(client),
    client.rpc('is_member',{a:'moi'})
   ])
@@ -247,6 +263,7 @@ async function load(){
   $('personalLink').hidden=access.data!==true
   const family=populateFamily([...calendarResult.data,...taskResult.data])
   showShopping(ia.data)
+  showLinen(linenResult.error?null:linenResult.data)
   $('board').hidden=false
   $('status').textContent=ia.error?'Courses et automatisations temporairement indisponibles.':''
   $('stamp').textContent='Actualisé à '+time(Date.now())
