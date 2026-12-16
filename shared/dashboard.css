@@ -483,3 +483,11 @@ html[data-app=moi] #list .project.finished strong{color:#2E8B3E}
 #gantt .paused em{background:#9aa39b}
 #gantt i u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
 #gantt small{margin-top:6px}
+#deadlines{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+#deadlines h3{margin:0 0 4px;font-size:13px;font-family:Fraunces,Georgia,serif;font-weight:650}
+#deadlines .row{gap:10px;align-items:flex-start}
+#deadlines .row small.me{color:#8a3f12}
+#deadlines .tag{text-align:center;line-height:1.3;font-variant-numeric:tabular-nums}
+#deadlines .tag.soon{background:#fdecea;color:#b3261e}
+#deadlines .tag.late{background:var(--red);color:#fff}
+#deadlines>small{margin-top:6px}

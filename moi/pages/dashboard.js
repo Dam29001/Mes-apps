@@ -91,6 +91,7 @@ function filterProjects(){
  projects=[...active,...allProjects.filter(finished)]
  showProjects()
  showGantt()
+ showDeadlines()
 }
 function showGantt(){
  // Frise globale : tous les projets, y compris en pause et terminés.
@@ -108,6 +109,23 @@ $('gantt').onclick=e=>{
  const b=e.target.closest('[data-project]')
  const i=projects.findIndex(p=>p.id===b?.dataset.project)
  if(i>=0)focusProject(i)
+}
+function showDeadlines(){
+ // Tâches pour finir chaque projet, de l’échéance la plus proche à la plus lointaine.
+ const today=dateOf(day(Date.now()))
+ const rows=allProjects.filter(p=>p.statut!=='Terminé'&&Number(p.pct)<100&&p.statut!=='En pause'&&(p.prochaine_etape||p.en_attente))
+  .sort((a,b)=>String(a.fin||'9999').localeCompare(String(b.fin||'9999')))
+ const when=p=>{
+  if(!p.fin)return ['Sans date','']
+  const d=Math.round((dateOf(p.fin)-today)/864e5)
+  return [d<0?'En retard de '+(-d)+' j':d===0?'Aujourd’hui':'J-'+d, d<0?'late':d<=3?'soon':'']
+ }
+ $('deadlines').innerHTML='<h3>Priorités par échéance</h3>'+(rows.map((p,i)=>{
+  const [left,cls]=when(p)
+  return '<button type="button" class="row project-assist" data-task="project:'+esc(p.id)+'"><span class="num">'+String(i+1).padStart(2,'0')+'</span><span class="grow"><b>'+esc(p.nom)+'</b>'+
+   (p.prochaine_etape?'<small>IA · '+esc(p.prochaine_etape)+'</small>':'')+(p.en_attente?'<small class="me">Toi · '+esc(p.en_attente)+'</small>':'')+
+   '</span><span class="tag '+cls+'">'+left+(p.fin?'<br>'+short(p.fin):'')+'</span></button>'
+ }).join('')||empty('Aucune tâche en attente'))+'<small>Touche pour envoyer à une IA · appui long pour Claude, ChatGPT ou Gemini</small>'
 }
 function showProjects(){
  const previous=$('name').textContent
@@ -461,7 +479,7 @@ function cancelHold(){
  hold.row.classList.remove('holding')
  hold=null
 }
-const taskSelector='#queue .row,#mine .row,#projectAssist .row'
+const taskSelector='#queue .row,#mine .row,#projectAssist .row,#deadlines .row'
 document.addEventListener('pointerdown',e=>{
  cancelHold()
  blockedTap=0
@@ -517,7 +535,7 @@ document.addEventListener('click',e=>{
 },true)
 
 const projectAssist=$('projectAssist')
-for(const container of [projectAssist,$('mine')])container.onclick=e=>{
+for(const container of [projectAssist,$('mine'),$('deadlines')])container.onclick=e=>{
  const button=e.target.closest('.project-assist')
  if(button)showAssist(button)
 }
