@@ -6,6 +6,24 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Manrope:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="../shared/dashboard.css?v=ver1">
+<style>
+html[data-app=moi] .dashboard-nav:has(#brainOpen){align-items:center}
+#brainOpen{display:inline-flex;align-items:center;gap:6px;border-radius:24px;background:var(--ink);color:var(--paper);padding:9px 12px;font-size:12px;font-weight:700;min-height:38px;transition:transform .15s}
+#brainOpen:active{transform:scale(.97)}
+#brainOpen:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+#brainOpen svg{color:#ff675e;flex:none}
+#brainChoice{position:fixed;inset:0;margin:auto;width:min(330px,92vw);padding:18px;border:1px solid var(--line);border-radius:20px;background:var(--paper);color:var(--ink)}
+#brainChoice::backdrop{background:#14141355}
+#brainChoice a{display:flex;align-items:center;gap:10px;margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:14px;font-weight:600}
+#brainChoice a:hover{background:var(--soft)}
+#brainChoice a span{margin-left:auto}
+#brainChoice button{width:36px;height:36px;border-radius:50%;background:var(--soft);font-size:20px}
+@media(max-width:455px){
+ html[data-app=moi] .dashboard-nav:has(#brainOpen){gap:4px}
+ html[data-app=moi] .dashboard-nav:has(#brainOpen)>*{font-size:clamp(11px,2.94vw,12px);padding-inline:clamp(5px,1.75vw,8px);min-height:38px;display:inline-flex;align-items:center}
+}
+@media(prefers-reduced-motion:reduce){#brainOpen{transition:none}#brainOpen:active{transform:none}}
+</style>
 <body>
 <div class="top"><header>
 <a class="brand" href="./"><b>D</b> Perso</a>
@@ -16,7 +34,13 @@
 <button id="refresh" type="button" class="light">Actualiser</button>
 </div></header></div>
 <main>
-<nav class="dashboard-nav" aria-label="Navigation"><button id="iaOpen" type="button" class="light" aria-haspopup="dialog">IA<span id="iaPending" hidden></span></button><a href="../cockpit/#projets">Cockpit des projets</a><a href="#learning" id="learnOpen" aria-haspopup="dialog">AI Learning</a></nav>
+<nav class="dashboard-nav" aria-label="Navigation"><button id="iaOpen" type="button" class="light" aria-haspopup="dialog">IA<span id="iaPending" hidden></span></button><a href="../cockpit/#projets">Cockpit des projets</a><a href="#learning" id="learnOpen" aria-haspopup="dialog">AI Learning</a><button type="button" id="brainOpen" popovertarget="brainChoice" aria-haspopup="dialog"><svg width="17" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M2 8v2m3.5-5v8M9 2v14m3.5-10v6M16 8v2"/></svg>Brainstorm</button></nav>
+<div id="brainChoice" popover role="dialog" aria-labelledby="brainTitle">
+<div class="flex"><h2 id="brainTitle">Brainstorm</h2><button type="button" popovertarget="brainChoice" popovertargetaction="hide" aria-label="Fermer">×</button></div>
+<small>Choisis une IA, puis dicte tes idées dans son application.</small>
+<a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Ask Claude <span aria-hidden="true">↗</span></a>
+<a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Ask ChatGPT <span aria-hidden="true">↗</span></a>
+</div>
 <div class="flex intro"><div><div id="date"></div><h1>Dashboard perso</h1></div></div>
 <div id="status" role="status">Chargement…</div>
 <div id="board" hidden>
