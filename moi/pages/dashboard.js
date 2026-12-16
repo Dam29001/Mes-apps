@@ -280,7 +280,21 @@ async function loadAssociations(client){
   if(result.error)throw result.error
   remoteLinks=Object.fromEntries(result.data.map(row=>[linkKey(row.task_id,row.assistant),row.url]))
   cloudAvailable=true
- }catch{cloudAvailable=false}
+ }catch{cloudAvailable=false;return}
+ // Envoie au compte les liens enregistrés seulement sur cet appareil (la notification d’échéance les relit).
+ const local=Object.entries(saved.taskChats||{}).filter(([id,link])=>link?.pending||(link?.url&&!(id in remoteLinks)))
+ for(const [id,link] of local){
+  const cut=id.lastIndexOf('|'),task=id.slice(0,cut),assistant=id.slice(cut+1)
+  const filter={user_id:accountId,task_id:task,assistant}
+  try{
+   const table=client.from('task_chats')
+   const result=link.url?await table.upsert({...filter,url:link.url,updated_at:new Date().toISOString()}):await table.delete().match(filter)
+   if(result.error)continue
+   if(link.url)remoteLinks[id]=link.url;else delete remoteLinks[id]
+   link.pending=false
+  }catch{}
+ }
+ if(local.length)persist(saved)
 }
 function linked(service){
  const id=linkKey(selectedTask.id,service.name)
@@ -372,7 +386,7 @@ async function saveAssociation(url){
  try{
   const table=(await maClient()).from('task_chats')
   const filter={user_id:accountId,task_id:task,assistant}
-  const result=url?await table.upsert({...filter,url}):await table.delete().match(filter)
+  const result=url?await table.upsert({...filter,url,updated_at:new Date().toISOString()}):await table.delete().match(filter)
   if(result.error||saved.taskChats[id]!==record)return
   remoteLinks[id]=url
   record.pending=false
