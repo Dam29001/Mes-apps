@@ -1,5 +1,5 @@
 // Brainstorm : le micro s'ouvre tout de suite, la transcription s'écrit en direct,
-// puis Damien envoie ses idées à Claude ou ChatGPT (Ask Claude / Ask ChatGPT).
+// puis Damien envoie ses idées à l’IA de son choix.
 // L'idée est gardée dans Supabase (docs · app moi · coll brainstorm) avant l'envoi, pour ne rien perdre.
 // L'IA range chaque idée dans les projets (voir « Brainstorm » dans AGENTS.md).
 ;(()=>{
@@ -8,8 +8,8 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const box=$('brainstorm'), text=$('bsText'), live=$('bsLive'), mic=$('bsMic'), state=$('bsState'), note=$('bsNote'), err=$('bsError')
 const DRAFT='brainstorm-draft'
 const logos=Array.from(document.querySelectorAll('.ask a img')).map(i=>i.src)
-const AIS={Claude:{logo:logos[0],open:q=>'https://claude.ai/new?q='+q},ChatGPT:{logo:logos[1],open:q=>'https://chatgpt.com/?q='+q}}
-box.querySelectorAll('.bs-ask').forEach((b,i)=>{b.innerHTML='<img alt="" src="'+AIS[b.dataset.ai].logo+'"><span>Ask '+b.dataset.ai+'</span>'})
+const AIS={Claude:{logo:logos[0],open:q=>'https://claude.ai/new?q='+q},ChatGPT:{logo:logos[1],open:q=>'https://chatgpt.com/?q='+q},Gemini:{logo:logos[2],open:()=>'https://gemini.google.com/app'},Grok:{logo:logos[3],open:()=>'https://grok.com/'}}
+box.querySelectorAll('.bs-ask').forEach(b=>{b.setAttribute('aria-label','Préparer pour '+b.dataset.ai);b.innerHTML='<img alt="" src="'+AIS[b.dataset.ai].logo+'">'})
 try{text.value=localStorage.getItem(DRAFT)||''}catch{}
 const fit=()=>{text.style.height='auto';text.style.height=text.scrollHeight+'px';const t=text.parentNode;t.scrollTop=t.scrollHeight}
 const keep=()=>{fit();err.textContent='';try{localStorage.setItem(DRAFT,text.value)}catch{}}
@@ -54,18 +54,23 @@ function listen(){
 function idle(){mic.classList.remove('live');mic.setAttribute('aria-label','Démarrer la dictée');say(text.value.trim()?'En pause · relis, corrige, puis envoie':'Appuie sur le micro pour parler')}
 function stop(){want=false;if(rec){rec.onend=null;try{rec.stop()}catch{}rec=null}live.textContent='';idle()}
 mic.onclick=()=>rec?stop():listen()
-box.querySelectorAll('.bs-ask').forEach(b=>b.onclick=()=>{
+box.querySelectorAll('.bs-ask').forEach(b=>b.onclick=async ()=>{
  const ideas=(text.value+' '+live.textContent).trim()
  if(!ideas){err.textContent='Dis ou écris au moins une idée.';return}
  const ai=b.dataset.ai
  stop()
  // L'ouverture doit suivre l'appui tout de suite, sinon le navigateur la bloque.
+ const paste=ai==='Grok'||ai==='Gemini'
+ if(paste){
+  try{await navigator.clipboard.writeText(prompt(ai,ideas))}
+  catch{err.textContent='Copie impossible. Sélectionne et copie ton idée manuellement.';text.value=ideas;fit();text.select();return}
+ }
  window.open(AIS[ai].open(encodeURIComponent(prompt(ai,ideas))),'_blank','noopener')
  save(ideas,ai).then(r=>{
   if(r.error)throw r.error
   text.value='';fit();try{localStorage.removeItem(DRAFT)}catch{}
-  note.textContent='Idée gardée · '+ai+' s’ouvre pour la trier';idle()
- }).catch(()=>{note.textContent='Envoyée à '+ai+', mais pas gardée dans Supabase. Le texte reste ici.'})
+  note.textContent=paste?'Idée gardée · colle la demande dans '+ai:'Idée gardée · '+ai+' s’ouvre pour la trier';idle()
+ }).catch(()=>{note.textContent='Ouverture de '+ai+', mais pas gardée dans Supabase. Le texte reste ici.'})
 })
 document.querySelector('.bs-talk').onclick=e=>{if(e.target!==text)text.focus()}
 $('bsOpen').onclick=e=>{e.preventDefault();note.textContent='';err.textContent='';box.showModal();fit();listen()}

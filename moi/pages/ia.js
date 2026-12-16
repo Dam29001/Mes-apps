@@ -15,7 +15,7 @@ const dashboardIA=(()=>{
   ['activity','Ce que les IA ont fait'],
   ['scans','Scans IA',true],
   ['errors','Erreurs ouvertes et à trancher',true],
-  ['new','Récemment ajouté par Claude / ChatGPT',true]
+  ['new','Récemment ajouté par les IA',true]
  ]
  for(const [id,title,privateOnly] of sections){
   if(privateOnly&&!personal)continue
@@ -40,7 +40,7 @@ const dashboardIA=(()=>{
  const activity=elements.activity
  const filter=document.createElement('select')
  filter.setAttribute('aria-label','Filtrer le journal par IA')
- for(const [value,label] of [['','Toutes les IA'],['Claude','Claude'],['ChatGPT','ChatGPT'],['Gemini','Gemini']]){
+ for(const [value,label] of [['','Toutes les IA'],['Claude','Claude'],['ChatGPT','ChatGPT'],['Gemini','Gemini'],['Grok','Grok']]){
   filter.add(new Option(label,value))
  }
  activity.body.before(filter)
@@ -118,7 +118,7 @@ const dashboardIA=(()=>{
    github('actions/workflows/keepalive.yml/runs?per_page=1').then(r=>showJobs(r.workflow_runs[0])),
    github('commits?per_page=60').then(commits=>{
     const byAI=commits.flatMap(({commit})=>{
-     const tag=commit.message.match(/^IA:[ \t]*(Claude|ChatGPT|Gemini)\b/im)
+     const tag=commit.message.match(/^IA:[ \t]*(Claude|ChatGPT|Gemini|Grok)\b/im)
      return tag?[{agent:tag[1]+' · GitHub',title:commit.message.split('\n')[0],body:commit.message,at:commit.author.date}]:[]
     })
     entries=[...byAI,...fromDb,...conversations].sort((a,b)=>new Date(b.at)-new Date(a.at))

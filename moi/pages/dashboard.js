@@ -32,7 +32,7 @@ const ticks=Array.from({length:31},(_,i)=>{
 })
 function focusProject(index){
  const p=projects[index]
- $('projectAssist').innerHTML='<button type="button" class="row project-assist" data-task="project:'+esc(p.id)+'">'+label(p.nom,assignment('project:'+p.id)||'Claude · ChatGPT · Gemini')+' ↗</button>'
+ $('projectAssist').innerHTML='<button type="button" class="row project-assist" data-task="project:'+esc(p.id)+'">'+label(p.nom,assignment('project:'+p.id)||'Choisir une IA')+' ↗</button>'
  const upd=updating(p)
  $('name').innerHTML=esc(p.nom)+' '+bubble(p)
  $('step').textContent=upd?'Mise à jour '+p.maj_version+(p.maj_nom?' · '+p.maj_nom:'')+' · en cours · '+(p.prochaine_etape||''):(p.prochaine_etape||p.statut)
@@ -141,7 +141,7 @@ function showDeadlines(){
   }).join('')||empty('Rien à faire ici'))+(items.length>5?'<button type="button" class="more" data-more="'+kind+'">'+(showAll[kind]?'Réduire':(items.length-5>1?'Voir les '+(items.length-5)+' autres':'Voir l’autre'))+'</button>':'')
  }
  $('deadlines').innerHTML='<h3>Priorités par échéance</h3>'+block('toi','À toi · j’ai besoin de toi',mine)+block('ia','IA · en autonomie',auto)+
-  '<small>Appui long : Ask Claude · ChatGPT · Gemini · le chat déjà lié se rouvre</small>'
+  '<small>Appui long : choisir une IA · le chat déjà lié se rouvre</small>'
 }
 function showProjects(){
  const previous=$('name').textContent
@@ -160,7 +160,7 @@ function provider(url){
  try{
   const u=new URL(url)
   if(u.protocol!=='https:'||u.username||u.password||u.port)return
-  return [['Claude','claude.ai',/^\/chat\/[\w-]+/],['ChatGPT','chatgpt.com',/^\/(g\/[^/]+\/)?c\/[\w-]+/],['Gemini','gemini.google.com',/^\/(u\/\d+\/)?app\/[\w-]+/]].find(([,host,path])=>host===u.hostname&&path.test(u.pathname))?.[0]
+  return [['Claude','claude.ai',/^\/chat\/[\w-]+/],['ChatGPT','chatgpt.com',/^\/(g\/[^/]+\/)?c\/[\w-]+/],['Gemini','gemini.google.com',/^\/(u\/\d+\/)?app\/[\w-]+/],['Grok','grok.com',/^\/c\/[\w-]+$/]].find(([,host,path])=>host===u.hostname&&path.test(u.pathname))?.[0]
  }catch{return}
 }
 function conversations(){
@@ -274,7 +274,7 @@ reader.addEventListener('keydown',e=>{
 })
 const assist=$('assist')
 const services=[...document.querySelectorAll('.ask a')].map(a=>({
- name:a.textContent.trim().slice(4),url:a.href,logo:a.querySelector('img').src
+ name:a.getAttribute('aria-label'),url:a.href,logo:a.querySelector('img').src
 }))
 let selectedTask,editing,hold,blockedTap=0
 let accountId,remoteLinks={},cloudAvailable=false
@@ -301,6 +301,7 @@ async function loadAssociations(client){
  const local=Object.entries(saved.taskChats||{}).filter(([id,link])=>link?.pending||(link?.url&&!(id in remoteLinks)))
  for(const [id,link] of local){
   const cut=id.lastIndexOf('|'),task=id.slice(0,cut),assistant=id.slice(cut+1)
+  if(assistant==='Grok')continue
   const filter={user_id:accountId,task_id:task,assistant}
   try{
    const table=client.from('task_chats')
@@ -328,7 +329,8 @@ function renderChoices(){
   a.href=url||service.url
   a.target='_blank'
   a.rel='noopener noreferrer'
-  a.innerHTML='<img alt="" src="'+service.logo+'"><span><strong>Ask '+service.name+'</strong><small>'+(url?'Reprendre la conversation ↗':'Nouvelle conversation ↗')+'</small></span>'
+  a.setAttribute('aria-label',(url?'Reprendre avec ':'Demander à ')+service.name)
+  a.innerHTML='<img alt="" src="'+service.logo+'">'
   a.onclick=()=>{
    assign(selectedTask.id,service.name)
    if(!url)copyRequest()
@@ -366,7 +368,7 @@ function editLink(service){
  const input=$('bindChat').elements.address
  input.setCustomValidity('')
  input.value=linked(service)
- input.placeholder=service.url.replace(/\/(new|app)$/,'')+({Claude:'/chat/',ChatGPT:'c/',Gemini:'/app/'})[service.name]+'…'
+ input.placeholder=service.url.replace(/\/(new|app)$/,'')+({Claude:'/chat/',ChatGPT:'c/',Gemini:'/app/',Grok:'c/'})[service.name]+'…'
  $('detach').hidden=!input.value
  const links=saved.links.filter(l=>provider(l.url)===service.name)
  $('knownChats').replaceChildren(new Option('Choisir un fil déjà enregistré',''),...links.map(l=>new Option(l.title,l.url)))
@@ -394,11 +396,11 @@ $('bindChat').onsubmit=e=>{
 $('detach').onclick=()=>saveAssociation('')
 async function saveAssociation(url){
  const task=selectedTask.id,assistant=editing.name,id=linkKey(task,assistant)
- const record={url,pending:true}
+ const record={url,pending:assistant!=='Grok'}
  if(!persist({...saved,taskChats:{...saved.taskChats,[id]:record}}))return
  renderChoices()
  $('assistStatus').textContent=url?'Lien enregistré sur cet appareil.':'Lien dissocié sur cet appareil.'
- if(!cloudAvailable)return
+ if(!cloudAvailable||assistant==='Grok')return
  try{
   const table=(await maClient()).from('task_chats')
   const filter={user_id:accountId,task_id:task,assistant}
@@ -493,7 +495,7 @@ function showPop(row){
   b.setAttribute('role','menuitem')
   const url=linked(service)
   if(url)b.className='live'
-  b.innerHTML='<img alt="" src="'+service.logo+'">'+service.name
+  b.innerHTML='<img alt="" src="'+service.logo+'">'
   b.setAttribute('aria-label',(url?'Reprendre avec ':'Demander à ')+service.name)
   b.onclick=()=>{closePop();sendTo(service,url)}
   askPop.append(b)
@@ -589,7 +591,7 @@ for(const container of [projectAssist,$('mine')])container.onclick=e=>{
  if(button)showAssist(button)
 }
 function continueChat(row){
- // Un toucher : reprend le chat déjà lié ; sinon la ligne Ask Claude · ChatGPT · Gemini. Appui long : toujours cette ligne.
+ // Un toucher : reprend le chat déjà lié ; sinon la ligne choisir une IA. Appui long : toujours cette ligne.
  prepareTask(row)
  const service=services.find(s=>linked(s))
  if(service){sendTo(service);return}
@@ -625,7 +627,7 @@ async function load(){
   try{saved=JSON.parse(localStorage.getItem(key)||'null')}catch{saved=null}
   saved=saved||{links:[],closed:{}}
   const [projectsResult,activity,docs,gemini]=await Promise.all([
-   client.from('projets').select('id,nom,pct,statut,debut,fin,prochaine_etape,en_attente,version,maj_version,maj_nom,maj_pct,maj_debut,maj_fin').order('pct',{ascending:false}),
+   client.from('projets').select('id,nom,pct,statut,debut,fin,maj,prochaine_etape,en_attente,version,maj_version,maj_nom,maj_pct,maj_debut,maj_fin').order('pct',{ascending:false}),
    client.from('activite').select('agent,titre,detail,quand').order('quand',{ascending:false}).limit(25),
    dashboardIA.docs(client),
    client.from('docs').select('data').eq('app','household').eq('coll','geminiTurns')

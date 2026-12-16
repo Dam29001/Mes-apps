@@ -44,6 +44,31 @@ textarea,input,select{width:100%;border:1px solid color-mix(in srgb,var(--ink) 2
 .usage .usage-links a{text-decoration:underline;text-decoration-color:var(--red);text-underline-offset:3px}
 nav{flex-wrap:wrap;justify-content:flex-start;gap:4px;border:0}nav button{padding:9px 11px;border:1px solid var(--line);border-radius:22px;color:var(--ink)}nav [aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .lex .method small,.lex aside small,.lex .method b{color:#ae2924;font-weight:bold;letter-spacing:.4px}.lex .method span{display:block;font-weight:400;margin:6px 0}.lex .method b{font-size:13px}.lex aside{background:var(--soft);padding:12px;border-radius:12px}.lex #total,.lex .line,.lex label{display:block;margin:10px 0}.lex .line{display:flex}.lex select{min-width:0;font-size:14px}.lex summary small{margin-top:3px}.lex summary{position:relative;padding-right:24px}.lex summary:after{position:absolute;right:0;top:0}.lex label{font-size:13px}.lex>small:last-child{margin-top:12px}
+dialog{font:14px/1.45 Manrope,Arial,sans-serif;background:#fff;height:min(100dvh,900px);overflow:auto}
+h1,h2,.hub h3,.metrics b,.next strong{font-family:Fraunces,Georgia,serif}
+h1:before{content:"";display:inline-block;background:var(--red);width:10px;height:10px;border-radius:50%;margin-right:9px}
+nav{justify-content:start;gap:5px;overflow:auto}nav button{font-size:13px;white-space:nowrap}
+.lex{display:flex;flex-direction:column}.lex .method{order:1}.hub{text-align:left}.hub button{text-align:left;font-size:14px;margin:0}
+.cap,.cap div,.metrics,.filters,.menu button,.hub .lookup{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.cap{font-size:10px;letter-spacing:1.5px;color:#b92520;font-weight:bold}.cap img{width:21px;height:21px}.cap a{display:grid;place-items:center;width:34px;height:36px}.cap div{gap:2px}
+.hub h2{font-size:30px;margin:3px 0 12px;letter-spacing:-1px}
+.metrics button{flex:1;background:#f6f6f4;padding:12px 14px;border-radius:15px;font-size:12px}
+.metrics b{display:block;font-size:27px}.metrics i{font:14px Arial;color:#666}
+.metrics progress{display:block;width:100%;height:5px;margin:10px 0 4px;accent-color:var(--red)}
+.hub .next{display:block;width:100%;background:#191a18;color:white;padding:18px;border-radius:16px;position:relative;margin-top:14px}
+.next small{color:#ff9a92;font-size:10px;letter-spacing:1px}.next strong{display:block;font-size:19px;margin-top:5px;max-width:85%}
+.next span{position:absolute;right:16px;top:28%;background:var(--red);border-radius:50%;width:34px;text-align:center;line-height:34px}
+.hub h3{font-size:21px;margin:18px 0 8px}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.menu button,.hub .lookup{border:1px solid #e8e8e5;background:white;border-radius:12px;padding:12px 10px;font-size:13px;min-height:46px}
+.menu button:first-child{grid-column:1/-1}.menu span,.lookup span{color:var(--red);font-size:17px}
+.hub .lookup{width:100%;background:#fff3f1;color:#ae221b;margin:12px 0}
+.filters{gap:2px;flex-wrap:wrap}.filters button{padding:9px;font-size:12px}.filters [aria-pressed=true]{background:#191a18;color:white}
+#feed{border-left:1px solid #ddd;margin:15px 0 15px 6px;padding-left:18px}
+#feed details{position:relative;padding:12px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;margin:0;overflow-wrap:anywhere}
+#feed summary{display:block;padding:0;font-size:15px}#feed summary:before{content:"";position:absolute;left:-23px;top:17px;width:9px;height:9px;background:var(--red);border-radius:50%;box-shadow:0 0 0 4px white}
+#feed small{display:block;color:#a92a26;margin-bottom:4px;font-size:11px}#feed p{white-space:pre-line}
+@media(prefers-reduced-motion:no-preference){main>* ,#feed details{animation:enter .32s ease-out both}@keyframes enter{from{opacity:0;transform:translateY(10px)}}}
 </style><dialog aria-label="AI Learning"><header><h1>AI Learning</h1><button aria-label="Fermer">×</button></header><nav></nav><div role="status" id="msg"></div><main></main></dialog>`
 const el=s=>root.querySelector(s),d=el('dialog'),m=el('main'),tabs=['Parcours','Skills','Automatismes','Journal','Comparer','Usage']
 let data,k,tab=0
@@ -217,12 +242,64 @@ function showLexicon(){
  more.onclick=()=>{const start=limit;limit+=10;drawTerms();results.children[start]?.querySelector('summary').focus()}
  drawTerms()
 }
-const navOrder=[0,6,1,2,3,4,5]
+const labels=['Ateliers','Skills et plugins','Automatisations','Mes notes','Comparateur','Usage','Dictionnaire','Sommaire','Mon évolution']
+const html=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+function overview(history){
+ let state={}
+ try{state=JSON.parse(localStorage.getItem(k+':lexicon'))||{}}catch{}
+ const learned=terms.filter(t=>state[t.name]===2).length
+ const done=new Set(data.map(x=>x.id).filter(id=>lessons[id]))
+ const next=lessons.find((_,j)=>!done.has(j))
+ const journal=typeof dashboardIA==='undefined'?[]:dashboardIA.entries
+ const links=typeof saved==='undefined'?[]:(saved?.links||[]).filter(l=>provider(l.url)).map(l=>({agent:provider(l.url),title:l.title,at:l.at,url:l.url}))
+ const items=[...links,...data.map(x=>({agent:'Mes notes',title:lessons[x.id]?.[1],body:x.note,at:x.at})),...journal]
+ .sort((a,b)=>new Date(b.at)-new Date(a.at))
+ const projectsList=typeof allProjects==='undefined'?[]:allProjects
+ const icons=Array.from(document.querySelectorAll('.ask a img'),x=>'<a target="_blank" rel="noreferrer" href="'+html(x.parentNode.href)+'"><img alt="'+html(x.parentNode.getAttribute('aria-label'))+'" src="'+html(x.src)+'"></a>').join('')
+ const menu=[6,0,1,2,4,5,3].map(j=>'<button data-go="'+j+'">'+labels[j]+'<span>→</span></button>').join('')
+ m.innerHTML=`<section class="hub">
+ <div class="cap">${history?'JOURNAL PERSONNEL':'MON PARCOURS'}<div>${icons}</div></div>
+ <h2>${history?'Mon évolution':'Où j’en suis'}</h2>
+ <div class="metrics">${[[done.size,lessons.length,'Ateliers validés',0],[learned,terms.length,'Mots maîtrisés',6]].map(([n,total,label,id])=>`<button data-go="${id}"><b>${n} <i>/ ${total}</i></b>${label}<progress value="${n}" max="${total}"></progress></button>`).join('')}</div>
+ ${history?`<button class="lookup" data-go="6">Dictionnaire · ${terms.length} fiches <span>→</span></button>
+ <div class="filters">${['Tout','Discussions','Projets','Notes'].map((v,j)=>'<button data-filter="'+j+'">'+v+'</button>').join('')}</div>
+ <div id="feed"></div><small>Notes locales, fils liés, échanges Gemini disponibles et activité synchronisée.</small>`:
+ `<button class="next" data-go="0"><small>${next?'À CONTINUER · '+next[2].toUpperCase():'PARCOURS TERMINÉ'}</small><strong>${next?next[1]:'Revoir mes ateliers'}</strong><span>→</span></button>
+ <h3>Sommaire</h3><div class="menu">${menu}</div>
+ <button class="lookup" data-go="8">Mon évolution <span>→</span></button>`}</section>`
+ m.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>draw(+b.dataset.go))
+ if(!history)return
+ const filters=[...m.querySelectorAll('[data-filter]')]
+ function paint(j){
+  filters.forEach((b,i)=>b.setAttribute('aria-pressed',i===j))
+  const entries=j===2?projectsList.map(p=>({agent:'Projet · '+(p.pct??0)+' %',title:p.nom,body:p.prochaine_etape,at:p.maj})):items.filter(x=>!j||(j===1?x.url||x.agent==='Gemini · Household':x.agent==='Mes notes'))
+  const feed=el('#feed')
+  feed.replaceChildren()
+  let offset=0
+  function more(){
+   for(const x of entries.slice(offset,offset+8)){
+    const row=document.createElement('details')
+    const date=new Date(x.at)
+    row.innerHTML='<summary><small>'+html(Number.isFinite(+date)?date.toLocaleDateString('fr-CH',{day:'numeric',month:'short'})+' · ':'')+html(x.agent)+'</small>'+html(x.title)+'</summary><p>'+html(x.body||'Aucun détail supplémentaire.')+'</p>'
+    if(x.url){const a=document.createElement('a');a.href=x.url;a.rel='noreferrer';a.target='_blank';a.textContent='Reprendre le fil';row.append(a)}
+    feed.append(row)
+   }
+   offset+=8
+   if(entries.length>offset){const b=document.createElement('button');b.textContent='Voir la suite';b.onclick=()=>{b.remove();more()};feed.append(b)}
+  }
+  more()
+  if(!entries.length)feed.textContent='Aucune entrée disponible pour le moment.'
+ }
+ filters.forEach((b,j)=>b.onclick=()=>paint(j))
+ paint(0)
+}
+const navOrder=[7,8,6]
 function draw(i){
  tab=i
- el('nav').innerHTML=navOrder.map(j=>'<button aria-pressed="'+(i===j)+'">'+(j===6?'Lexique':tabs[j])+'</button>').join('')
+ el('nav').innerHTML=navOrder.map(j=>'<button aria-pressed="'+(i===j)+'">'+labels[j]+'</button>').join('')
  el('nav').querySelectorAll('button').forEach((b,j)=>b.onclick=()=>draw(navOrder[j]))
  d.scrollTop=0
+ if(i===7||i===8){overview(i===8);return}
  if(i===6){showLexicon();return}
  if(i===0){
  const done=new Set(data.map(x=>x.id).filter(id=>Number.isInteger(id)&&id>=0&&id<lessons.length)),n=lessons.findIndex((_,j)=>!done.has(j)),l=lessons[n]
@@ -264,7 +341,7 @@ function draw(i){
 const providers = [
   ['ChatGPT', 'https://chatgpt.com/'],
   ['Claude', 'https://claude.ai/new'],
-  ['Gemini', 'https://gemini.google.com/']
+  ['Gemini', 'https://gemini.google.com/'],['Grok','https://grok.com/']
 ];
 
 const usageIdeas = {
@@ -332,7 +409,7 @@ function showComparison() {
   const draft = comparisonDraft;
   m.innerHTML = `
   <div class="comparison">
-    <article><h2>Comparateur IA</h2><p>Teste le même brief sur ChatGPT, Claude et Gemini. Garde le verdict pour la prochaine tâche similaire.</p></article>
+    <article><h2>Comparateur IA</h2><p>Teste le même brief sur ChatGPT, Claude, Gemini et Grok. Garde le verdict pour la prochaine tâche similaire.</p></article>
     <form>
       <div class="box compare-brief">
         <label>Tâche<input name="task" maxlength="120" required placeholder="Ex. Relire un diff VoxFlow"></label>
@@ -467,6 +544,7 @@ function canLeaveComparison() {
 }
 
 function live(){
+ if(tab===8&&d.open&&!el("#feed details")&&el("[data-filter=\"0\"]")?.getAttribute("aria-pressed")==="true"){overview(true);return}
  if(tab!==2&&tab!==3)return
  const src=document.getElementById(tab===2?'jobs':'activity'),dest=el('#live')
  dest.replaceChildren(...Array.from(src.children,x=>x.cloneNode(true)))
@@ -483,11 +561,12 @@ document.getElementById('learnOpen').onclick=e=>{
    try{
      comparisons=JSON.parse(localStorage.getItem(nextKey+':comparisons')||'[]')
      if(!Array.isArray(comparisons)) comparisons=[]
+     comparisons.forEach(c=>{c.results={...newComparison().results,...c.results}})
    }catch{comparisons=[]}
  }
  k=nextKey
  try{data=JSON.parse(localStorage.getItem(k)||'[]');if(!Array.isArray(data))throw Error()}catch{alert('Notes locales inaccessibles.');return}
- draw(0);d.showModal()
+ draw(8);d.showModal()
  for(const id of ['jobs','activity'])obs.observe(document.getElementById(id),{childList:true,subtree:true,characterData:true})
 }
 })()
