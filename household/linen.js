@@ -419,7 +419,6 @@ function drainBasket(type){
  save(type)
  render()
  navigator.vibrate?.(30)
- showSnack(textFor('−1 point · ','−1 dot · ')+categoryName(type)+' · '+levels[type]*25+' %',textFor('Rétablir','Restore'))
 }
 function basketTile(type){
  const tile=item(type,()=>fillBasket(type),null,true)
