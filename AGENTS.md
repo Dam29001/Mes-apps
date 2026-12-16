@@ -12,17 +12,19 @@ Lis d'abord les données, pas le code.
 4. **En fin de session** : mets à jour la ligne du projet (`pct`, `statut`, `prochaine_etape`, `en_attente`, `maj = now()`).
    À chaque session, même si le travail est reporté, actualise le Dashboard dès qu’une attente apparaît, change ou est levée. Pour chaque projet concerné, ajoute dans `en_attente` les validations, tests ou décisions attendus de Damien, sans doublons. Conserve les autres attentes et retire uniquement celles qui sont résolues. Mets `NULL` quand il ne reste rien. Place le travail restant pour les IA dans `prochaine_etape`. Relis les lignes pour vérifier la mise à jour et signale tout échec de synchronisation.
 
-Pages : le Dashboard (`index.html` à la racine) et `cockpit/` lisent tout ça en direct (`cockpit/` : onglets Dashboard et Projets).
+Pages : le Dashboard perso (`moi/`) et le cockpit des projets (`cockpit/`) lisent tout ça en direct.
 
 ## Où est le code de chaque page (pour économiser les tokens)
 
-Ouvre seulement le fichier de la page concernée. Le Dashboard et `cockpit/` tiennent dans un seul fichier, sans dossier `pages/`. Pour Carnet, Household et Olympe, `index.html` ne garde que le HTML, les styles et les fonctions communes : ne l'ouvre que si la page en a besoin.
+Ouvre seulement le fichier de la page concernée. `cockpit/` tient dans un seul fichier. Pour Carnet, Household et Olympe, `index.html` ne garde que le HTML, les styles et les fonctions communes : ne l'ouvre que si la page en a besoin.
 
 | App | Page | Fichier |
 |---|---|---|
-| Dashboard | Accueil (calendrier, projets, À faire, conversations) | `index.html` |
-| Dashboard | AI Learning (fenêtre) | `ai-learning.js` |
-| Cockpit | Dashboard · Projets | `cockpit/index.html` |
+| Mes-apps | Dashboard famille | `index.html` + `shared/dashboard-family.js` |
+| Mes-apps | Dashboard perso | `moi/index.html` + `moi/pages/dashboard.js` |
+| Mes-apps | Onglet IA (famille et perso) | `moi/pages/ia.js` |
+| Mes-apps | AI Learning (fenêtre du Dashboard perso) | `ai-learning.js` |
+| Mes-apps | Cockpit des projets (onglets Dashboard et Projets) | `cockpit/index.html` |
 | Carnet voiture | Cockpit · Pleins · Trajets · Entretien · Stats | `carnet/pages/cockpit.js` · `pleins.js` · `trajets.js` · `entretien.js` · `stats.js` |
 | Household | Jour · Agenda · Tâches · Projets | `household/pages/jour.js` · `agenda.js` · `taches.js` · `projets.js` |
 | Household | Linge | `household/linen.js` (le tableau) + `household/pages/linge.js` (lien avec l'app) |
@@ -35,7 +37,7 @@ Les fichiers `pages/*.js` sont chargés avant le script principal et utilisent s
 
 ## Bouton « Update » (toutes les pages)
 
-Chaque page a un bouton crayon vert (en bas à gauche) qui ouvre Claude ou ChatGPT, dans `shared/update.js`.
+Le bouton commun `shared/update.js` ouvre Claude ou ChatGPT. Sur les deux dashboards, les logos sont dans l’en-tête.
 La demande qui t'arrive commence par `Mise à jour · <App> › <Page>`, donne le lien de la page et liste ses fichiers.
 
 - Repars toujours de la dernière version sur GitHub (`main`), jamais d'une ancienne conversation.

@@ -1,0 +1,549 @@
+const $=id=>document.getElementById(id)
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+const dateOf=v=>new Date(typeof v==='string' && v.length===10?v+'T12:00:00':v)
+const day=v=>dateOf(v).toLocaleDateString('sv-SE')
+const short=v=>dateOf(v).toLocaleDateString('fr-CH',{day:'numeric',month:'short'})
+const time=v=>dateOf(v).toLocaleTimeString('fr-CH',{hour:'2-digit',minute:'2-digit'})
+const empty=s=>'<p class="muted">'+esc(s)+'</p>'
+const label=(name,note)=>'<div class="grow"><b>'+esc(name)+'</b><small>'+esc(note)+'</small></div>'
+const external=' target="_blank" rel="noreferrer"'
+let projects=[], turns=[], saved, key, archived=false
+let gauge=0, animation, busy=false
+const enlarge=$('enlarge')
+function setReadingView(large){
+ $('board').classList.toggle('large',large)
+ enlarge.textContent=large?'Vue tablette':'Agrandir'
+ enlarge.setAttribute('aria-pressed',String(large))
+}
+try{setReadingView(localStorage.getItem('dashboard-reading:'+document.documentElement.dataset.app)==='true')}catch{}
+enlarge.onclick=()=>{
+ const large=!$('board').classList.contains('large')
+ const update=()=>setReadingView(large)
+ if(document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+   document.startViewTransition(update)
+ }else update()
+ try{localStorage.setItem('dashboard-reading:'+document.documentElement.dataset.app,String(large))}catch{}
+}
+const ticks=Array.from({length:31},(_,i)=>{
+ const tick=document.createElement('i')
+ tick.style.transform='rotate('+(-90+i*6)+'deg) translateY(-84px)'
+ $('dial').append(tick)
+ return tick
+})
+function focusProject(index){
+ const p=projects[index]
+ $('projectAssist').innerHTML='<button type="button" class="row project-assist" data-task="project:'+esc(p.id)+'">'+label(p.nom,assignment('project:'+p.id)||'Claude · ChatGPT · Gemini')+' ↗</button>'
+ $('name').textContent=p.nom
+ $('step').textContent=p.prochaine_etape||p.statut
+ Array.from($('list').children).forEach((b,i)=>b.setAttribute('aria-pressed',i===index))
+ cancelAnimationFrame(animation)
+ const start=performance.now(), from=gauge, goal=Math.max(0,Math.min(100,Number(p.pct)||0))
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ function frame(t){
+   const k=reduced?1:Math.min(1,Math.max(0,(t-start)/(from?550:1100)))
+   gauge=goal+(from-goal)*(1-k)**3
+   ticks.forEach((tick,i)=>tick.classList.toggle('on',i<Math.round(gauge*.31)))
+   $('pct').textContent=Math.round(gauge)+' %'
+   if(k<1)animation=requestAnimationFrame(frame)
+ }
+ frame(start)
+}
+const priorities=[
+ 'Créer le journal d’activité et l’afficher dans le Dashboard',
+ 'Planifier la synchronisation de l’agenda',
+ 'Vérifier les accès et la sécurité des comptes',
+ 'Configurer les rôles par application',
+ 'Activer l’import de recettes avec Gemini',
+ 'Household · Accès famille et agenda Family',
+ 'Olympe · Restaurer les avatars des dieux',
+ 'VoxFlow · Synchroniser paroles et traduction',
+ 'Terminer le widget Android',
+ 'Lidl · Choisir entre app partagée et Obsidian',
+ 'Obsidian · Sauvegarder les coffres chaque semaine',
+ 'Actualiser AGENTS.md et le suivi du Dashboard'
+]
+const personal=['Configurer le secret Gemini dans Supabase','Tester le Dashboard sur le Pixel','Renseigner les dates de lavage des draps']
+let allProjects=[], category=0
+function checklist(){
+ const done={...saved.completed,ia0:true}
+ const line=(title,id,number='',status='')=>'<label class="row">'+(number?'<span class="num">'+String(number).padStart(2,'0')+'</span>':'')+
+ '<input class="check" type="checkbox" data-item="'+id+'" '+(id==='ia0'?'disabled ':'')+(done[id]?'checked':'')+'><span class="grow">'+esc(title)+(assignment(id)?'<small>'+esc(assignment(id))+'</small>':'')+'</span>'+
+ (status&&!done[id]?'<span class="tag hold">'+status+'</span>':'')+'</label>'
+ $('mine').innerHTML=personal.map((title,i)=>line(title,'user'+i)).join('')
+ const rows=priorities.map((title,i)=>line(title,'ia'+i,i+1,i===9?'En pause':i===4&&!done.user0?'Clé requise':''))
+ dashboardIA.rows('queue',rows,'Aucune tâche IA')
+ const pending=(items,prefix)=>items.filter((_,i)=>!done[prefix+i]).length
+ const waiting=allProjects.filter(project=>project.en_attente)
+ $('mine').insertAdjacentHTML('beforeend',waiting.map(project=>'<button type="button" class="row project-assist" data-task="project:'+esc(project.id)+'">'+label(project.en_attente,[project.nom,assignment('project:'+project.id)].filter(Boolean).join(' · '))+' ↗</button>').join(''))
+ $('mineCount').textContent=(pending(personal,'user')+waiting.length)+' à faire'
+ dashboardIA.pending(pending(priorities,'ia')>0)
+}
+for(const id of ['queue','mine'])$(id).onchange=e=>{
+ const input=e.target
+ if(!input.matches('input[data-item]'))return
+ if(!persist({...saved,completed:{...saved.completed,[input.dataset.item]:input.checked}}))input.checked=!input.checked
+ checklist()
+}
+function filterProjects(){
+ const groups=[[],[],[]]
+ for(const p of allProjects)groups[p.statut==='Terminé'||p.pct===100?2:p.statut==='En pause'?1:0].push(p)
+ if(!groups[category].length)category=Math.max(0,groups.findIndex(g=>g.length))
+ $('filters').innerHTML=['En cours','En pause','Terminés'].map((s,i)=>'<button data-group="'+i+'" aria-pressed="'+(i===category)+'" '+(groups[i].length?'':'disabled')+'>'+s+' · '+groups[i].length+'</button>').join('')
+ projects=groups[category]
+ showProjects()
+}
+$('filters').onclick=e=>{if(e.target.dataset.group){category=Number(e.target.dataset.group);filterProjects()}}
+function showProjects(){
+ const previous=$('name').textContent
+ $('focus').hidden=!projects.length
+ if(!projects.length)$('projectAssist').innerHTML=empty('Aucun projet dans ce filtre')
+ const shortNames={'Household · Linge':'Linge','Mes-apps · Supabase':'Supabase','Second cerveau Obsidian':'Obsidian','Core Memory Meals':'Recettes','Household · appli':'Household','Widget Android':'Widget','Nos courses · Lidl':'Lidl','Carnet voiture':'Voiture'}
+ $('list').innerHTML=projects.map((p,i)=>{
+   const pct=Math.min(100,Math.max(0,Number(p.pct)||0))
+   return '<button class="project" data-index="'+i+'" title="'+esc(p.nom)+'"><strong>'+pct+' %</strong><span class="column"><i style="--pct:'+pct+'%;height:var(--pct);animation-delay:'+i*45+'ms"></i></span><span>'+esc(shortNames[p.nom]||p.nom)+'</span></button>'
+ }).join('')||empty('Aucun projet')
+ if(projects.length)focusProject(Math.max(0,projects.findIndex(p=>p.nom===previous)))
+}
+$('list').onclick=e=>{const b=e.target.closest('button');if(b)focusProject(+b.dataset.index)}
+function provider(url){
+ try{
+  const u=new URL(url)
+  if(u.protocol!=='https:'||u.username||u.password||u.port)return
+  return [['Claude','claude.ai',/^\/chat\/[\w-]+/],['ChatGPT','chatgpt.com',/^\/(g\/[^/]+\/)?c\/[\w-]+/],['Gemini','gemini.google.com',/^\/(u\/\d+\/)?app\/[\w-]+/]].find(([,host,path])=>host===u.hostname&&path.test(u.pathname))?.[0]
+ }catch{return}
+}
+function conversations(){
+ const unique=new Map()
+ for(const t of turns)if(t.thread&&!unique.has(t.thread))unique.set(t.thread,{
+  id:'gem:'+t.thread,title:t.q,at:t.at,source:'Gemini · Household',url:'../household/#thread='+encodeURIComponent(t.thread)
+ })
+ const items=[...unique.values(),...saved.links.filter(l=>provider(l.url))]
+   .filter(t=>(Number(saved.closed[t.id]||0)>=t.at)===archived).sort((a,b)=>b.at-a.at)
+ $('chats').innerHTML=items.map(t=>'<div class="row"><a class="grow" href="'+esc(t.url)+'"'+external+'>'+label(String(t.title).slice(0,90),t.source+' · '+short(t.at)+' ↗')+'</a><button class="done" data-id="'+esc(t.id)+'">'+(archived?'Rouvrir':'Terminer')+'</button></div>').join('')||empty(archived?'Aucune conversation terminée':'Aucune conversation à reprendre')
+ $('toggle').textContent=archived?'En cours':'Terminées'
+}
+function persist(next){
+ try{localStorage.setItem(key,JSON.stringify(next))}
+ catch{alert('Enregistrement local impossible.');return false}
+ saved=next
+ conversations()
+ return true
+}
+$('chats').onclick=e=>{
+ const id=e.target.dataset.id
+ if(!id)return
+ const closed={...saved.closed}
+ if(archived)delete closed[id]
+ else closed[id]=Date.now()
+ persist({...saved,closed})
+}
+$('toggle').onclick=()=>{archived=!archived;conversations()}
+$('add').onclick=()=>$('modal').showModal()
+$('cancel').onclick=()=>$('modal').close()
+const form=$('saveForm')
+form.oninput=()=>form.elements.url.setCustomValidity('')
+form.onsubmit=e=>{
+ e.preventDefault()
+ const url=form.elements.url.value.trim(), source=provider(url)
+ if(!source){
+  form.elements.url.setCustomValidity('Colle l’adresse de la conversation ouverte dans ton navigateur.')
+  return form.reportValidity()
+ }
+ const record={id:crypto.randomUUID(),title:form.elements.title.value.trim()||source,url,source,at:Date.now()}
+ archived=false
+ if(persist({...saved,links:[record,...saved.links.filter(l=>l.url!==url)]})){form.reset();$('modal').close()}
+}
+const pageIds=['projects','orchestration','personal','threads']
+const reader=$('reader')
+const pages=$('pages')
+const cards=pageIds.map(id=>({
+  element:$(id),
+  marker:document.createComment(id),
+  page:document.createElement('div')
+}))
+for(const card of cards){
+  card.page.className='reader-page'
+  pages.append(card.page)
+}
+let activeIndex=-1
+let returnY=0
+let lastTap=null
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
+function updatePage(index){
+  if(index===activeIndex)return
+  activeIndex=index
+  $('position').textContent=(index+1)+' / '+cards.length
+  $('previousCard').disabled=index===0
+  $('nextCard').disabled=index===cards.length-1
+  cards.forEach((c,i)=>c.page.inert=i!==index)
+}
+function goTo(index){
+  if(index<0||index>=cards.length)return
+  pages.scrollTo({left:index*pages.clientWidth,behavior:reduceMotion.matches?'instant':'smooth'})
+}
+function openCard(section){
+  const index=pageIds.indexOf(section.id)
+  if(index<0||reader.open)return
+  returnY=window.scrollY
+  const origin=section.getBoundingClientRect()
+  for(const card of cards){
+    card.element.replaceWith(card.marker)
+    card.page.append(card.element)
+  }
+  reader.showModal()
+  updatePage(index)
+  pages.scrollLeft=index*pages.clientWidth
+  for(const card of cards)card.page.scrollTop=0
+  if(!reduceMotion.matches){
+    const rect=section.getBoundingClientRect()
+    const scale=Math.min(1,origin.width/rect.width)
+    section.animate([
+      {transformOrigin:'0 0',transform:'translate('+(origin.left-rect.left)+'px,'+(origin.top-rect.top)+'px) scale('+scale+')',opacity:.65},
+      {transformOrigin:'0 0',transform:'none',opacity:1}
+    ],{duration:270,easing:'cubic-bezier(.18,.85,.3,1)'})
+  }
+}
+reader.addEventListener('close',()=>{
+  lastTap=null
+  const current=cards[activeIndex]
+  for(const card of cards)card.marker.replaceWith(card.element)
+  activeIndex=-1
+  window.scrollTo({top:returnY,behavior:'instant'})
+  if(current&&!reduceMotion.matches)current.element.animate([{opacity:.5},{opacity:1}],{duration:190})
+})
+pages.addEventListener('scroll',()=>{
+  if(reader.open&&pages.clientWidth)updatePage(Math.max(0,Math.min(cards.length-1,Math.round(pages.scrollLeft/pages.clientWidth))))
+},{passive:true})
+$('previousCard').onclick=()=>goTo(activeIndex-1)
+$('nextCard').onclick=()=>goTo(activeIndex+1)
+$('exitReader').onclick=()=>reader.close()
+reader.addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft')goTo(activeIndex-1)
+  if(e.key==='ArrowRight')goTo(activeIndex+1)
+})
+const assist=$('assist')
+const services=[...document.querySelectorAll('.ask a')].map(a=>({
+ name:a.textContent.trim().slice(4),url:a.href,logo:a.querySelector('img').src
+}))
+let selectedTask,editing,hold,blockedTap=0
+let accountId,remoteLinks={},cloudAvailable=false
+const linkIcon='<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2" transform="translate(2.4 2.4) scale(.8)"/></svg>'
+function assignment(task){return saved?.assigned?.[task]||''}
+function assign(task,provider){
+ if(assignment(task)===provider)return
+ if(persist({...saved,assigned:{...saved.assigned,[task]:provider}})){
+  checklist()
+  const project=projects.find(p=>'project:'+p.id===task)
+  const active=$('projectAssist').querySelector('[data-task]')
+  if(project&&active?.dataset.task===task)active.querySelector('small').textContent=provider
+ }
+}
+function linkKey(task,name){return task+'|'+name}
+async function loadAssociations(client){
+ try{
+  const result=await client.from('task_chats').select('task_id,assistant,url').eq('user_id',accountId)
+  if(result.error)throw result.error
+  remoteLinks=Object.fromEntries(result.data.map(row=>[linkKey(row.task_id,row.assistant),row.url]))
+  cloudAvailable=true
+ }catch{cloudAvailable=false}
+}
+function linked(service){
+ const id=linkKey(selectedTask.id,service.name)
+ const cached=saved.taskChats?.[id]
+ const url=cached?.pending||!cloudAvailable?cached?.url:remoteLinks[id]
+ return url&&provider(url)===service.name?url:''
+}
+function renderChoices(){
+ $('choices').replaceChildren()
+ for(const service of services){
+  const row=document.createElement('div')
+  row.className='choice '+service.name.toLowerCase()
+  const url=linked(service)
+  const a=document.createElement('a')
+  a.href=url||service.url
+  a.target='_blank'
+  a.rel='noopener noreferrer'
+  a.innerHTML='<img alt="" src="'+service.logo+'"><span><strong>Ask '+service.name+'</strong><small>'+(url?'Reprendre la conversation ↗':'Nouvelle conversation ↗')+'</small></span>'
+  a.onclick=()=>{
+   assign(selectedTask.id,service.name)
+   if(!url)copyRequest()
+  }
+  const edit=document.createElement('button')
+  edit.type='button'
+  edit.className='edit'
+  edit.innerHTML=linkIcon
+  edit.setAttribute('aria-label','Associer un lien '+service.name)
+  edit.onclick=()=>editLink(service)
+  row.append(a,edit)
+  $('choices').append(row)
+ }
+ $('assistTitle').textContent='Choisir une IA'
+ $('bindChat').hidden=true
+ $('choices').hidden=false
+ $('assistStatus').textContent='Pour un nouveau fil, colle la demande copiée. Le maillon permet de retrouver un fil existant.'
+}
+async function copyRequest(){
+ try{
+  await navigator.clipboard.writeText($('requestText').value)
+  $('assistStatus').textContent='Demande copiée. Colle-la dans la conversation et vérifie-la avant envoi.'
+ }catch{
+  $('requestDetails').open=true
+  $('requestText').select()
+  $('assistStatus').textContent='Copie manuellement le texte sélectionné, puis colle-le dans la conversation.'
+ }
+}
+$('copyRequest').onclick=copyRequest
+function editLink(service){
+ editing=service
+ $('assistTitle').textContent='Associer '+service.name
+ $('choices').hidden=true
+ $('bindChat').hidden=false
+ const input=$('bindChat').elements.address
+ input.setCustomValidity('')
+ input.value=linked(service)
+ input.placeholder=service.url.replace(/\/(new|app)$/,'')+({Claude:'/chat/',ChatGPT:'c/',Gemini:'/app/'})[service.name]+'…'
+ $('detach').hidden=!input.value
+ const links=saved.links.filter(l=>provider(l.url)===service.name)
+ $('knownChats').replaceChildren(new Option('Choisir un fil déjà enregistré',''),...links.map(l=>new Option(l.title,l.url)))
+ $('knownChats').hidden=!links.length
+ $('assistStatus').textContent=cloudAvailable?'Lien privé synchronisé avec ton compte.':'Lien enregistré sur cet appareil.'
+}
+$('knownChats').onchange=e=>{
+ if(e.target.value)$('bindChat').elements.address.value=e.target.value
+ $('bindChat').elements.address.setCustomValidity('')
+}
+$('cancelBind').onclick=renderChoices
+$('bindChat').oninput=()=>$('bindChat').elements.address.setCustomValidity('')
+$('bindChat').onsubmit=e=>{
+ e.preventDefault()
+ const field=$('bindChat').elements.address
+ const url=field.value.trim()
+ if(provider(url)!==editing.name){
+  field.setCustomValidity('Utilise le lien privé du fil '+editing.name+' ouvert dans ton navigateur.')
+  field.reportValidity()
+  return
+ }
+ const clean=new URL(url)
+ saveAssociation(clean.origin+clean.pathname)
+}
+$('detach').onclick=()=>saveAssociation('')
+async function saveAssociation(url){
+ const task=selectedTask.id,assistant=editing.name,id=linkKey(task,assistant)
+ const record={url,pending:true}
+ if(!persist({...saved,taskChats:{...saved.taskChats,[id]:record}}))return
+ renderChoices()
+ $('assistStatus').textContent=url?'Lien enregistré sur cet appareil.':'Lien dissocié sur cet appareil.'
+ if(!cloudAvailable)return
+ try{
+  const table=(await maClient()).from('task_chats')
+  const filter={user_id:accountId,task_id:task,assistant}
+  const result=url?await table.upsert({...filter,url}):await table.delete().match(filter)
+  if(result.error||saved.taskChats[id]!==record)return
+  remoteLinks[id]=url
+  record.pending=false
+  persist(saved)
+  if(selectedTask.id===task)$('assistStatus').textContent='Modification synchronisée avec ton compte.'
+ }catch{ /* The local association stays usable offline. */ }
+}
+function prepareTask(row){
+ const title=row.querySelector('.grow b,.grow').textContent.trim()
+ const note=row.querySelector('small')?.textContent||'Priorités IA'
+ const id=row.querySelector('[data-item]')?.dataset.item||row.dataset.task
+ const project=id.startsWith('project:')?allProjects.find(p=>'project:'+p.id===id):null
+ const context=project?[project.nom,project.statut,project.pct+' %',project.prochaine_etape].filter(Boolean).join(' · '):note
+ const blocker=row.querySelector('.tag.hold')?.textContent.trim()||project?.en_attente||''
+ const words=title.toLowerCase().split(/[^a-zà-ÿ0-9]+/).filter(w=>w.length>4)
+ const trace=dashboardIA.entries.find(a=>words.some(w=>String(a.title).toLowerCase().includes(w)))
+ selectedTask={id,title}
+ $('taskName').textContent=title
+ $('requestDetails').open=false
+ $('requestText').value=[
+  'Aide-moi à terminer cette tâche : '+title,
+  'Contexte : '+context+'. Dashboard Mes-apps, branche main, utilisation sur Android Pixel.',
+  blocker?'Bloqué par : '+blocker+'.':'',
+  trace?'Dernière trace : '+String(trace.title).slice(0,140)+' ('+trace.agent+', '+short(trace.at)+').':'',
+  'Reprends la tâche là où elle s’est arrêtée : trouve d’abord l’erreur ou ce qui manque (table projets, journal, derniers commits), puis termine-la en une seule fois.',
+  'Vérifie les accès et l’état actuel avant de proposer une correction. Pour Mes-apps, consulte AGENTS.md dans Dam29001/Mes-apps.',
+  'Montre-moi un aperçu avant toute modification ou publication. Indique les vérifications effectuées et ce qui reste à faire. Ne demande aucune clé secrète dans le chat.'
+ ].filter(Boolean).join('\n')
+}
+function showAssist(row){
+ prepareTask(row)
+ renderChoices()
+ assist.showModal()
+}
+const askPop=$('askPop'),askToast=$('askToast')
+let toastTimer,popRow
+function toast(text){
+ askToast.textContent=text
+ askToast.hidden=false
+ clearTimeout(toastTimer)
+ toastTimer=setTimeout(()=>askToast.hidden=true,2600)
+}
+function closePop(){askPop.hidden=true;popRow=null}
+function showPop(row){
+ prepareTask(row)
+ popRow=row
+ const parent=row.closest('dialog[open]')||document.body
+ parent.append(askPop,askToast)
+ askPop.replaceChildren()
+ for(const service of services){
+  const b=document.createElement('button')
+  b.type='button'
+  b.setAttribute('role','menuitem')
+  const url=linked(service)
+  if(url)b.className='live'
+  b.innerHTML='<img alt="" src="'+service.logo+'">'+service.name
+  b.setAttribute('aria-label',(url?'Reprendre avec ':'Demander à ')+service.name)
+  b.onclick=async()=>{
+   closePop()
+   if(url){assign(selectedTask.id,service.name);open(url,'_blank','noopener');toast('Reprise de la conversation '+service.name+'…');return}
+   let copied=true
+   try{await navigator.clipboard.writeText($('requestText').value)}catch{copied=false}
+   if(!copied){renderChoices();$('requestDetails').open=true;assist.showModal();return}
+   const q=encodeURIComponent($('requestText').value)
+   const prefill={Claude:'https://claude.ai/new?q='+q,ChatGPT:'https://chatgpt.com/?q='+q}[service.name]
+   assign(selectedTask.id,service.name)
+   open(prefill||service.url,'_blank','noopener')
+   toast(prefill?'Demande envoyée à '+service.name+'…':'Demande copiée · colle-la dans '+service.name)
+  }
+  askPop.append(b)
+ }
+ const sep=document.createElement('span');sep.className='sep'
+ const more=document.createElement('button')
+ more.type='button';more.className='more';more.textContent='⋯'
+ more.setAttribute('aria-label','Plus d’options : lier une conversation, modifier la demande')
+ more.onclick=()=>{closePop();renderChoices();assist.showModal()}
+ askPop.append(sep,more)
+ askPop.hidden=false
+ const r=row.getBoundingClientRect(),w=askPop.offsetWidth,h=askPop.offsetHeight
+ const left=Math.max(8,Math.min(innerWidth-w-8,r.left+24))
+ const above=r.top-h-10>8
+ askPop.style.left=left+'px'
+ askPop.style.top=(above?r.top-h-10:r.bottom+10)+'px'
+ askPop.style.setProperty('--ax',Math.max(14,Math.min(w-24,r.left+44-left))+'px')
+ askPop.style.setProperty('--ab',above?'-6px':'auto')
+ askPop.style.setProperty('--ay',above?'auto':'-6px')
+ askPop.style.setProperty('--ar',above?'45deg':'225deg')
+}
+document.addEventListener('pointerdown',e=>{if(!askPop.hidden&&!askPop.contains(e.target))closePop()},true)
+addEventListener('scroll',()=>{if(!askPop.hidden)closePop()},{passive:true,capture:true})
+addEventListener('resize',closePop)
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!askPop.hidden){e.preventDefault();closePop()}
+})
+$('dismissAI').onclick=()=>assist.close()
+function cancelHold(){
+ if(!hold)return
+ clearTimeout(hold.timer)
+ hold.row.classList.remove('holding')
+ hold=null
+}
+const taskSelector='#queue .row,#mine .row,#projectAssist .row'
+document.addEventListener('pointerdown',e=>{
+ cancelHold()
+ blockedTap=0
+ const row=e.target.closest(taskSelector)
+ if(!row||!e.isPrimary||e.button!==0||e.target.closest('input')||row.querySelector('input:checked'))return
+ hold={row,x:e.clientX,y:e.clientY}
+ row.classList.add('holding')
+ hold.timer=setTimeout(()=>{
+  cancelHold()
+  blockedTap=performance.now()+900
+  lastTap=null
+  showPop(row)
+ },520)
+},true)
+document.addEventListener('pointermove',e=>{
+ if(hold&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>10)cancelHold()
+},{capture:true,passive:true})
+for(const event of ['pointerup','pointercancel','scroll'])document.addEventListener(event,cancelHold,true)
+document.addEventListener('contextmenu',e=>{
+ if(e.target.closest(taskSelector))e.preventDefault()
+})
+document.addEventListener('click',e=>{
+ if(performance.now()<blockedTap&&e.detail){
+  e.preventDefault()
+  e.stopImmediatePropagation()
+  blockedTap=0
+ }
+},true)
+document.addEventListener('keydown',e=>{
+ const row=e.target.closest(taskSelector)
+ if(row&&e.shiftKey&&e.key==='F10'){e.preventDefault();showPop(row)}
+})
+
+// Native clicks exclude swipe and pinch gestures. Keep links and form controls independent.
+document.addEventListener('click',e=>{
+  const target=e.target
+  const section=target.closest('#board section,#reader section')
+  const control=target.closest('a,button,input,label,summary,select,textarea')
+  if(!section||!e.detail||(control&&!control.matches('[data-day],.project'))){
+    lastTap=null
+    return
+  }
+  const now=performance.now()
+  if(lastTap&&lastTap.section===section&&now-lastTap.at<355&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<32){
+    lastTap=null
+    e.preventDefault()
+    e.stopPropagation()
+    if(reader.open)reader.close()
+    else openCard(section)
+  }else{
+    lastTap={section,at:now,x:e.clientX,y:e.clientY}
+  }
+},true)
+
+const projectAssist=$('projectAssist')
+for(const container of [projectAssist,$('mine')])container.onclick=e=>{
+ const button=e.target.closest('.project-assist')
+ if(button)showAssist(button)
+}
+$('openPriorities').onclick=()=>dashboardIA.open('queue')
+$('iaPanel').addEventListener('close',closePop)
+reader.addEventListener('close',closePop)
+document.addEventListener('scroll',closePop,true)
+
+async function load(){
+ if(busy)return
+ busy=true
+ $('refresh').disabled=true
+ try{
+  const client=await maClient()
+  if(!window.watchingSession){
+   window.watchingSession=true
+   client.auth.onAuthStateChange((event,session)=>{
+    if(event==='SIGNED_OUT'||(session&&accountId&&session.user.id!==accountId))location.reload()
+   })
+  }
+  const user=(await client.auth.getSession()).data.session?.user
+  if(!user)throw Error('Session expirée')
+  accountId=user.id
+  key='accueil-a:'+user.id
+  try{saved=JSON.parse(localStorage.getItem(key)||'null')}catch{saved=null}
+  saved=saved||{links:[],closed:{}}
+  const [projectsResult,activity,docs,gemini]=await Promise.all([
+   client.from('projets').select('id,nom,pct,statut,fin,prochaine_etape,en_attente').order('pct',{ascending:false}),
+   client.from('activite').select('agent,titre,detail,quand').order('quand',{ascending:false}).limit(25),
+   dashboardIA.docs(client),
+   client.from('docs').select('data').eq('app','household').eq('coll','geminiTurns')
+  ])
+  if(projectsResult.error)throw projectsResult.error
+  allProjects=projectsResult.data
+  turns=(gemini.data||[]).map(row=>row.data).sort((a,b)=>b.at-a.at)
+  filterProjects()
+  checklist()
+  conversations()
+  await loadAssociations(client)
+  $('date').textContent=new Date().toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long',year:'numeric'})
+  $('board').hidden=false
+  $('status').textContent=docs.error||activity.error||gemini.error?'Certaines données IA sont temporairement indisponibles.':''
+  $('stamp').textContent='Actualisé à '+time(Date.now())
+  await dashboardIA.refresh(docs.data,activity.data||[],null,turns)
+ }catch{
+  $('status').textContent='Actualisation impossible. Vérifie ta connexion et réessaie.'
+ }finally{busy=false;$('refresh').disabled=false}
+}
+$('refresh').onclick=load
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('modal').open&&!assist.open)load()})
+load()

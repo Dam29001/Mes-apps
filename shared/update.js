@@ -8,6 +8,7 @@
 (function () {
   const me = document.currentScript;
   const REPO = 'Dam29001/mes-apps';
+  const MOUNT = me.dataset.mount;
   const APP = me.dataset.app || document.title;
   const FILES = (me.dataset.files || 'index.html').split(/\s+/).filter(Boolean);
   let PAGES = {};
@@ -31,10 +32,18 @@
 .upd.on .ai{opacity:1;transform:none;pointer-events:auto}
 .upd-t{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 100px);z-index:70;transform:translateX(-50%);padding:10px 16px;border-radius:12px;background:#1d1d1a;color:#fff;font:14px system-ui,sans-serif;max-width:90vw}
 @media(prefers-reduced-motion:reduce){.upd .ai{transition:none}}`;
+  style.textContent += `
+.upd.upd-inline{position:static;gap:2px;padding:2px;background:var(--paper);border:1px solid var(--line);border-radius:999px}
+.upd-inline .pen{display:none}
+.upd-inline .ai{width:30px;height:30px;opacity:1;transform:none;pointer-events:auto;box-shadow:none}
+.upd-inline .ai:hover{background:var(--soft)}
+.upd-inline .ai img{width:17px;height:17px}
+`;
   document.head.append(style);
 
   // Page affichée : bouton actif de la barre du bas, onglet sélectionné, sinon l'app.
   function page() {
+    if (MOUNT && document.getElementById('iaPanel')?.open) return 'IA';
     const el = document.querySelector('.nav [aria-current=true], .nav [aria-current=page], [role=tab][aria-selected=true]');
     return el ? el.textContent.replace(/\s+/g, ' ').trim() : '';
   }
@@ -108,7 +117,7 @@
   const toggle = on => {
     bar.classList.toggle('on', on);
     pen.setAttribute('aria-expanded', on);
-    bar.querySelectorAll('.ai').forEach(b => b.tabIndex = on ? 0 : -1);
+    bar.querySelectorAll('.ai').forEach(b => b.tabIndex = on || MOUNT ? 0 : -1);
     if (on) preload(files(page())[0]);
   };
   pen.onclick = () => toggle(!bar.classList.contains('on'));
@@ -122,6 +131,14 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape') toggle(false); });
 
   const start = () => {
+    const mount = MOUNT && document.querySelector(MOUNT);
+    if (mount) {
+      bar.classList.add('upd-inline');
+      mount.append(bar);
+      toggle(false);
+      preload(files(page())[0]);
+      return;
+    }
     document.body.append(bar);
     // Juste au-dessus de la barre du bas, à gauche (le bouton + des apps est à droite).
     const place = () => { const n = document.querySelector('nav.nav'); bar.style.setProperty('--upd-b', n ? n.getBoundingClientRect().height + 'px' : '0px'); };
