@@ -8,6 +8,7 @@ Lis d'abord les données, pas le code.
 2. **Données des apps** : table `docs` (colonnes `app`, `coll`, `id`, `data` jsonb, `updated_at`).
    - `carnet` : `fills` (pleins), `vehicles`, `tasks`, `config`
    - `household` : `tasks`, `projects`, `linge/etat`, `calendar/family` et `calendar/personal` (`data->'events'`)
+   - `ia` : `automatisations` (et `automatisations_perso` sur le Dashboard perso), `scans`, `erreurs`, `nouveautes`, lus par l'onglet IA (`moi/pages/ia.js`). Une automatisation = `nom`, `fait`, `quand`, `par`, `etat`, `derniere_execution` : ajouter une ligne suffit, sans toucher au code.
 3. **Accès** : table `members` (email, app) + fonction `is_member(app)` utilisée par les règles RLS.
 4. **En fin de session** : mets à jour la ligne du projet (`pct`, `statut`, `prochaine_etape`, `en_attente`, `maj = now()`).
    À chaque session, même si le travail est reporté, actualise le Dashboard dès qu’une attente apparaît, change ou est levée. Pour chaque projet concerné, ajoute dans `en_attente` les validations, tests ou décisions attendus de Damien, sans doublons. Conserve les autres attentes et retire uniquement celles qui sont résolues. Mets `NULL` quand il ne reste rien. Place le travail restant pour les IA dans `prochaine_etape`. Relis les lignes pour vérifier la mise à jour et signale tout échec de synchronisation.
@@ -28,11 +29,11 @@ Le bouton Brainstorm du Dashboard perso ouvre le micro, transcrit en direct et e
 3. Range directement dans les bonnes cases, sans attendre : travail que l'IA peut faire seule → `prochaine_etape` (IA · en autonomie) ; validations, tests ou décisions de Damien → `en_attente` (À toi). Sans doublons, garde les attentes des autres IA. Un nouveau projet ou un choix qui ne se défait pas va dans `en_attente`.
 4. Passe l'idée à `statut = 'trié'` avec `tri` = liste de `{projet, version, case: 'IA' | 'Damien', texte}` (où chaque morceau est allé), relis pour vérifier, puis résume le tri à Damien.
 
-Pages : `cockpit/` lit tout ça en direct (onglets Cockpit et Projets).
+Pages : le Dashboard perso (`moi/`) et le cockpit des projets (`cockpit/`, onglets Cockpit et Projets) lisent tout ça en direct.
 
 ## Où est le code de chaque page (pour économiser les tokens)
 
-Ouvre seulement le fichier de la page concernée. `index.html` de chaque app ne garde que le HTML, les styles et les fonctions communes : ne l'ouvre que si la page en a besoin.
+Ouvre seulement le fichier de la page concernée. `cockpit/` tient dans un seul fichier. Pour Carnet, Household et Olympe, `index.html` ne garde que le HTML, les styles et les fonctions communes : ne l'ouvre que si la page en a besoin.
 
 | App | Page | Fichier |
 |---|---|---|
@@ -40,12 +41,15 @@ Ouvre seulement le fichier de la page concernée. `index.html` de chaque app ne 
 | Mes-apps | Dashboard perso | `moi/index.html` + `moi/pages/dashboard.js` |
 | Mes-apps | Onglet IA (famille et perso) | `moi/pages/ia.js` |
 | Mes-apps | Brainstorm (perso) | `moi/pages/brainstorm.js` |
+| Mes-apps | AI Learning (fenêtre du Dashboard perso) | `ai-learning.js` |
+| Mes-apps | Cockpit des projets (onglets Cockpit et Projets) | `cockpit/index.html` |
 | Carnet voiture | Cockpit · Pleins · Trajets · Entretien · Stats | `carnet/pages/cockpit.js` · `pleins.js` · `trajets.js` · `entretien.js` · `stats.js` |
 | Household | Jour · Agenda · Tâches · Projets | `household/pages/jour.js` · `agenda.js` · `taches.js` · `projets.js` |
 | Household | Linge | `household/linen.js` (le tableau) + `household/pages/linge.js` (lien avec l'app) |
 | Household | Assistant Gemini | `household/pages/assistant.js` |
 | Olympe | Accueil · Programme · Gods · Progrès | `olympe/pages/accueil.js` · `programme.js` · `gods.js` · `progres.js` |
 | Olympe | Fiche Séance (chrono) | `olympe/pages/seance.js` |
+| Recettes (Core Memory Meals) | Toute l'app | `core-memory-meals/public/` (`app.js`, `recipe.js`, `pages.js`, `style.css` ; voir `core-memory-meals/README.md`) ; import serveur : `supabase/functions/recipe-import/` |
 
 Les fichiers `pages/*.js` sont chargés avant le script principal et utilisent ses variables (`S`, `$`, `esc`…) au moment de l'appel. Une nouvelle fonction de page va dans son fichier `pages/` ; une nouvelle page ajoute aussi son fichier dans `data-pages` de la balise `update.js`.
 
