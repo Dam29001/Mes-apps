@@ -12,20 +12,24 @@ Lis d'abord les données, pas le code.
 4. **En fin de session** : mets à jour la ligne du projet (`pct`, `statut`, `prochaine_etape`, `en_attente`, `maj = now()`).
    À chaque session, même si le travail est reporté, actualise le Dashboard dès qu’une attente apparaît, change ou est levée. Pour chaque projet concerné, ajoute dans `en_attente` les validations, tests ou décisions attendus de Damien, sans doublons. Conserve les autres attentes et retire uniquement celles qui sont résolues. Mets `NULL` quand il ne reste rien. Place le travail restant pour les IA dans `prochaine_etape`. Relis les lignes pour vérifier la mise à jour et signale tout échec de synchronisation.
 
-Pages : `cockpit/` lit tout ça en direct (onglets Cockpit et Projets).
+Pages : le Dashboard (`index.html` à la racine) et `cockpit/` lisent tout ça en direct (`cockpit/` : onglets Dashboard et Projets).
 
 ## Où est le code de chaque page (pour économiser les tokens)
 
-Ouvre seulement le fichier de la page concernée. `index.html` de chaque app ne garde que le HTML, les styles et les fonctions communes : ne l'ouvre que si la page en a besoin.
+Ouvre seulement le fichier de la page concernée. Le Dashboard, `cockpit/` et Recettes tiennent dans un seul fichier, sans dossier `pages/`. Pour Carnet, Household et Olympe, `index.html` ne garde que le HTML, les styles et les fonctions communes : ne l'ouvre que si la page en a besoin.
 
 | App | Page | Fichier |
 |---|---|---|
+| Dashboard | Accueil (calendrier, projets, À faire, conversations) | `index.html` |
+| Dashboard | AI Learning (fenêtre) | `ai-learning.js` |
+| Cockpit | Dashboard · Projets | `cockpit/index.html` |
 | Carnet voiture | Cockpit · Pleins · Trajets · Entretien · Stats | `carnet/pages/cockpit.js` · `pleins.js` · `trajets.js` · `entretien.js` · `stats.js` |
 | Household | Jour · Agenda · Tâches · Projets | `household/pages/jour.js` · `agenda.js` · `taches.js` · `projets.js` |
 | Household | Linge | `household/linen.js` (le tableau) + `household/pages/linge.js` (lien avec l'app) |
 | Household | Assistant Gemini | `household/pages/assistant.js` |
 | Olympe | Accueil · Programme · Gods · Progrès | `olympe/pages/accueil.js` · `programme.js` · `gods.js` · `progres.js` |
 | Olympe | Fiche Séance (chrono) | `olympe/pages/seance.js` |
+| Recettes (Core Memory Meals) | Toute l'app | `core-memory-meals/index.html` (voir `core-memory-meals/README.md`) ; import serveur : `supabase/functions/recipe-import/` |
 
 Les fichiers `pages/*.js` sont chargés avant le script principal et utilisent ses variables (`S`, `$`, `esc`…) au moment de l'appel. Une nouvelle fonction de page va dans son fichier `pages/` ; une nouvelle page ajoute aussi son fichier dans `data-pages` de la balise `update.js`.
 
