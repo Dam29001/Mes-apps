@@ -506,3 +506,21 @@ html[data-app=moi] #list .project.finished strong{color:#2E8B3E}
 #linge>#linen>div{margin:0}
 .rail #upcoming{grid-column:1/-1}
 .family-grid #tasks{grid-column:1/-1}
+
+/* Versions : rouge = première version en construction ; vert = projet publié (bulle de version) ; orange = mise à jour en cours */
+html[data-app=moi]{--prog:#2E8B3E;--upd:#F08C1E}
+html[data-app=moi] #dial.done i.on{background:var(--prog)}
+html[data-app=moi] #dial.maj i.on{background:var(--upd)}
+html[data-app=moi] #list .project.finished{opacity:1}
+html[data-app=moi] #list .project.finished .column i,html[data-app=moi] #list .project.finished:hover .column i{background:var(--prog)}
+html[data-app=moi] #list .project.update .column{background:#dcebdc}
+html[data-app=moi] #list .project.update .column i,html[data-app=moi] #list .project.update:hover .column i{background:var(--upd)}
+html[data-app=moi] #list .project.update strong{color:#b45f06}
+html[data-app=moi] .ver{display:inline-block;font-style:normal;font-family:Manrope,Inter,sans-serif;font-size:10px;font-weight:700;line-height:14px;padding:0 5px;border-radius:99px;background:transparent;border:1.5px solid var(--prog);color:#24703a;vertical-align:1px;letter-spacing:0}
+html[data-app=moi] .ver.maj{border-color:var(--upd);color:#a65405}
+html[data-app=moi] .colwrap{position:relative;display:block}
+html[data-app=moi] .colwrap .ver{position:absolute;top:-3px;left:calc(100% - 12px);font-size:9px;line-height:12px;padding:0 4px;background:#fff;white-space:nowrap}
+html[data-app=moi] #gantt .over i em{background:var(--prog)}
+html[data-app=moi] #gantt i b.maj{background:#fbe3c6}
+html[data-app=moi] #gantt i b.maj em{background:var(--upd)}
+html[data-app=moi] #gantt .g>span .ver{font-size:9px;line-height:12px;padding:0 4px;background:transparent}

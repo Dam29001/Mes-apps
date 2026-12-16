@@ -33,11 +33,14 @@ const ticks=Array.from({length:31},(_,i)=>{
 function focusProject(index){
  const p=projects[index]
  $('projectAssist').innerHTML='<button type="button" class="row project-assist" data-task="project:'+esc(p.id)+'">'+label(p.nom,assignment('project:'+p.id)||'Claude · ChatGPT · Gemini')+' ↗</button>'
- $('name').textContent=p.nom
- $('step').textContent=p.prochaine_etape||p.statut
+ const upd=updating(p)
+ $('name').innerHTML=esc(p.nom)+' '+bubble(p)
+ $('step').textContent=upd?'Mise à jour '+p.maj_version+(p.maj_nom?' · '+p.maj_nom:'')+' · en cours · '+(p.prochaine_etape||''):(p.prochaine_etape||p.statut)
+ $('dial').classList.toggle('maj',upd)
+ $('dial').classList.toggle('done',!upd&&released(p))
  Array.from($('list').children).forEach((b,i)=>b.setAttribute('aria-pressed',i===index))
  cancelAnimationFrame(animation)
- const start=performance.now(), from=gauge, goal=Math.max(0,Math.min(100,Number(p.pct)||0))
+ const start=performance.now(), from=gauge, goal=Math.max(0,Math.min(100,Number(updating(p)?p.maj_pct:p.pct)||0))
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  function frame(t){
    const k=reduced?1:Math.min(1,Math.max(0,(t-start)/(from?550:1100)))
@@ -64,6 +67,10 @@ const priorities=[
 ]
 const personal=['Configurer le secret Gemini dans Supabase','Tester le Dashboard sur le Pixel','Renseigner les dates de lavage des draps']
 let allProjects=[]
+// Versions : projet fini = vert + bulle de version ; mise à jour en cours = orange avec son propre %.
+const updating=p=>Boolean(p.maj_version)&&p.maj_pct!=null&&Number(p.maj_pct)<100
+const released=p=>p.statut==='Terminé'||Number(p.pct)===100
+const bubble=p=>updating(p)?'<em class="ver maj">'+esc(p.maj_version)+'</em>':released(p)?'<em class="ver">'+esc(p.version||'V1')+'</em>':''
 function checklist(){
  const done={...saved.completed,ia0:true}
  const line=(title,id,number='',status='')=>'<label class="row">'+(number?'<span class="num">'+String(number).padStart(2,'0')+'</span>':'')+
@@ -86,7 +93,7 @@ for(const id of ['queue','mine'])$(id).onchange=e=>{
 }
 function filterProjects(){
  // Frises seules, sans onglet : en cours d’abord, puis terminés. Les projets en pause restent dans le Cockpit.
- const finished=p=>p.statut==='Terminé'||Number(p.pct)===100
+ const finished=p=>released(p)&&!updating(p)
  const active=allProjects.filter(p=>!finished(p)&&p.statut!=='En pause')
  projects=[...active,...allProjects.filter(finished)]
  showProjects()
@@ -101,9 +108,10 @@ function showGantt(){
  const pos=d=>Math.min(Math.max((dateOf(d)-t0)/span*100,0),100)
  $('gantt').innerHTML='<h3>Frise globale · '+short(t0)+' → '+short(t1)+'</h3>'+rows.map(p=>{
   const L=pos(p.debut),W=Math.max(pos(p.fin)-L,2),pct=Math.min(100,Math.max(0,Number(p.pct)||0))
-  const state=p.statut==='Terminé'||pct===100?' over':p.statut==='En pause'?' paused':''
-  return '<button type="button" class="g'+state+'" data-project="'+esc(p.id)+'" title="'+esc(p.nom+' · '+p.statut+' · '+pct+' %')+'"><span>'+esc(p.nom)+'</span><i><b style="left:'+L+'%;width:'+W+'%"><em style="width:'+pct+'%"></em></b><u style="left:'+((now-t0)/span*100)+'%"></u></i></button>'
- }).join('')+'<small>Trait noir : aujourd’hui · couleur : avancement · gris : en pause</small>'
+  const state=released(p)?' over':p.statut==='En pause'?' paused':''
+  const upd=updating(p)&&p.maj_debut&&p.maj_fin?(()=>{const l=pos(p.maj_debut),w=Math.max(pos(p.maj_fin)-l,2);return '<b class="maj" style="left:'+l+'%;width:'+w+'%"><em style="width:'+Number(p.maj_pct)+'%"></em></b>'})():''
+  return '<button type="button" class="g'+state+'" data-project="'+esc(p.id)+'" title="'+esc(p.nom+' · '+p.statut+' · '+pct+' %')+'"><span>'+esc(p.nom)+' '+bubble(p)+'</span><i><b style="left:'+L+'%;width:'+W+'%"><em style="width:'+pct+'%"></em></b>'+upd+'<u style="left:'+((now-t0)/span*100)+'%"></u></i></button>'
+ }).join('')+'<small>Trait noir : aujourd’hui · rouge : en construction · vert : terminé · orange : mise à jour · gris : en pause</small>'
 }
 $('gantt').onclick=e=>{
  const b=e.target.closest('[data-project]')
@@ -114,11 +122,12 @@ let showAll={toi:false,ia:false}
 function showDeadlines(){
  // Deux catégories par échéance de projet : ce qui attend Damien, et ce qu’une IA peut faire seule.
  const today=dateOf(day(Date.now()))
- const open=allProjects.filter(p=>p.statut!=='Terminé'&&Number(p.pct)<100&&p.statut!=='En pause')
+ const open=allProjects.filter(p=>(updating(p)||(p.statut!=='Terminé'&&Number(p.pct)<100))&&p.statut!=='En pause')
   .sort((a,b)=>String(a.fin||'9999').localeCompare(String(b.fin||'9999')))
  const when=p=>{
-  if(!p.fin)return ['Sans date','']
-  const d=Math.round((dateOf(p.fin)-today)/864e5)
+  const fin=updating(p)&&p.maj_fin?p.maj_fin:p.fin
+  if(!fin)return ['Sans date','']
+  const d=Math.round((dateOf(fin)-today)/864e5)
   return [d<0?'En retard de '+(-d)+' j':d===0?'Aujourd’hui':'J-'+d, d<0?'late':d<=3?'soon':'']
  }
  const split=text=>String(text||'').split(/ · (?=[A-ZÉ][a-zàâçéèêëîïôûù’]+ )/).map(t=>t.trim()).filter(Boolean)
@@ -128,7 +137,7 @@ function showDeadlines(){
   const shown=showAll[kind]?items:items.slice(0,5)
   return '<h4 class="cat '+kind+'">'+title+'<span>'+items.length+'</span></h4>'+(shown.map(({p,t},i)=>{
    const [left,cls]=when(p)
-   return '<button type="button" class="row project-assist" data-task="project:'+esc(p.id)+'" data-kind="'+kind+'" data-item="'+esc(t)+'"><span class="num">'+String(i+1).padStart(2,'0')+'</span><span class="grow"><b>'+esc(t.length>140?t.slice(0,139)+'…':t)+'</b><small>'+esc(p.nom)+'</small></span><span class="tag '+cls+'">'+left+(p.fin?'<br>'+short(p.fin):'')+'</span></button>'
+   return '<button type="button" class="row project-assist" data-task="project:'+esc(p.id)+'" data-kind="'+kind+'" data-item="'+esc(t)+'"><span class="num">'+String(i+1).padStart(2,'0')+'</span><span class="grow"><b>'+esc(t.length>140?t.slice(0,139)+'…':t)+'</b><small>'+esc(p.nom)+' '+bubble(p)+'</small></span><span class="tag '+cls+'">'+left+((updating(p)&&p.maj_fin||p.fin)?'<br>'+short(updating(p)&&p.maj_fin||p.fin):'')+'</span></button>'
   }).join('')||empty('Rien à faire ici'))+(items.length>5?'<button type="button" class="more" data-more="'+kind+'">'+(showAll[kind]?'Réduire':(items.length-5>1?'Voir les '+(items.length-5)+' autres':'Voir l’autre'))+'</button>':'')
  }
  $('deadlines').innerHTML='<h3>Priorités par échéance</h3>'+block('toi','À toi · j’ai besoin de toi',mine)+block('ia','IA · en autonomie',auto)+
@@ -141,8 +150,8 @@ function showProjects(){
  const shortNames={'Household · Linge':'Linge','Mes-apps · Supabase':'Supabase','Second cerveau Obsidian':'Obsidian','Core Memory Meals':'Recettes','Household · appli':'Household','Widget Android':'Widget','Nos courses · Lidl':'Lidl','Carnet voiture':'Voiture'}
  $('list').innerHTML=projects.map((p,i)=>{
    const pct=Math.min(100,Math.max(0,Number(p.pct)||0))
-   const over=p.statut==='Terminé'||pct===100
-   return '<button class="project'+(over?' finished':'')+'" data-index="'+i+'" title="'+esc(p.nom)+'"><strong>'+(over?'✓':pct+' %')+'</strong><span class="column"><i style="--pct:'+pct+'%;height:var(--pct);animation-delay:'+i*45+'ms"></i></span><span>'+esc(shortNames[p.nom]||p.nom)+'</span></button>'
+   const over=released(p), upd=updating(p), shown=upd?Math.min(100,Math.max(0,Number(p.maj_pct)||0)):pct
+   return '<button class="project'+(upd?' update':over?' finished':'')+'" data-index="'+i+'" title="'+esc(p.nom)+'"><strong>'+(over&&!upd?'✓':shown+' %')+'</strong><span class="colwrap"><span class="column"><i style="--pct:'+shown+'%;height:var(--pct);animation-delay:'+i*45+'ms"></i></span>'+bubble(p)+'</span><span>'+esc(shortNames[p.nom]||p.nom)+'</span></button>'
  }).join('')||empty('Aucun projet')
  if(projects.length)focusProject(Math.max(0,projects.findIndex(p=>p.nom===previous)))
 }
@@ -616,7 +625,7 @@ async function load(){
   try{saved=JSON.parse(localStorage.getItem(key)||'null')}catch{saved=null}
   saved=saved||{links:[],closed:{}}
   const [projectsResult,activity,docs,gemini]=await Promise.all([
-   client.from('projets').select('id,nom,pct,statut,debut,fin,prochaine_etape,en_attente').order('pct',{ascending:false}),
+   client.from('projets').select('id,nom,pct,statut,debut,fin,prochaine_etape,en_attente,version,maj_version,maj_nom,maj_pct,maj_debut,maj_fin').order('pct',{ascending:false}),
    client.from('activite').select('agent,titre,detail,quand').order('quand',{ascending:false}).limit(25),
    dashboardIA.docs(client),
    client.from('docs').select('data').eq('app','household').eq('coll','geminiTurns')
