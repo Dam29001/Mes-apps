@@ -371,9 +371,17 @@ html:has(#reader[open]){overflow:hidden}
 #askPop::after{content:'';position:absolute;left:var(--ax,40px);top:var(--ay,auto);bottom:var(--ab,-6px);width:11px;height:11px;background:#fff;border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:rotate(var(--ar,45deg))}
 #askToast{position:fixed;z-index:61;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);background:#181917;color:#fff;padding:11px 16px;border-radius:999px;font:500 13px Inter,system-ui,sans-serif;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 #askToast[hidden]{display:none}
+#mission .vf-summary{margin:14px 0 6px;padding:12px;border-radius:12px;background:#f5f5f5;overflow-wrap:anywhere}
+#mission .vf-summary strong{font-size:19px;letter-spacing:-.6px}
+#mission .vf-summary small{display:block;margin-top:5px}
+#mission .vf-summary progress{display:block;width:100%;height:7px;accent-color:#e52d27;margin:8px 0}
+#mission h3{color:#555}
+#mission .check{border-color:#999}
+#mission .check:checked{background:#181917;border-color:#181917}
+#mission .num{color:#666}
 </style>
 <div class="top"><header><a class="brand" href="./"><b>D</b> Dashboard</a>
-<nav><a href="#learning" id="learnOpen" aria-haspopup="dialog">AI Learning</a><a href="household/">Household</a><a href="carnet/">Carnet voiture</a><a href="olympe/">Olympe</a><a href="core-memory-meals/">Recettes</a><a href="cockpit/#projets">Projets</a></nav>
+<nav><a href="#learning" id="learnOpen" aria-haspopup="dialog">AI Learning</a><a href="household/">Household</a><a href="carnet/">Carnet voiture</a><a href="olympe/">Olympe</a><a href="core-memory-meals/">Recettes</a><a href="https://dam29001.github.io/VoxFlow-C2g9/">VoxFlow ↗</a><a href="cockpit/#projets">Projets</a></nav>
 <button id="enlarge" class="light" aria-controls="board" aria-pressed="false">Agrandir</button><button id="refresh" class="light">Actualiser</button></header></div>
 <main>
 <div class="flex intro"><div><div id="date"></div><h1 id="hello">Bonjour</h1><div id="overview" hidden></div></div>
@@ -578,6 +586,18 @@ const priorities=[
  'Obsidian · Sauvegarder les coffres chaque semaine',
  'Actualiser AGENTS.md et le suivi du Dashboard'
 ]
+const reviews=[
+ ['vf-error','VoxFlow · Signaler les échecs de pause, reprise ou déplacement dans Spotify.'],
+ ['vf-live','VoxFlow · Tester Gemini en direct, la coupure du micro en pause et la reprise du même texte.'],
+ ['vf-view','VoxFlow · Vérifier le mode Compact après réouverture et le passage de Spotify à YouTube.']
+]
+const ideas=[
+ ['vf-lyrics','VoxFlow · Proposer la saisie des paroles introuvables et leur réutilisation à la prochaine écoute.'],
+ ['home-calendar','Household · Afficher la dernière synchronisation du calendrier familial et signaler les échecs.'],
+ ['meals-import','Recettes · Repérer les quantités manquantes avant de sauvegarder une recette importée.'],
+ ['fitness-avatar','Olympe · Lister les avatars manquants par catégorie.'],
+ ['car-history','Carnet · Signaler les mois incomplets avant de calculer la prévision.']
+]
 const personal=['Configurer le secret Gemini dans Supabase','Tester le Dashboard sur le Pixel','Entrer les dates des draps D+J et M']
 let allProjects=[], category=0
 function checklist(){
@@ -586,10 +606,20 @@ function checklist(){
  '<input class="check" type="checkbox" data-item="'+id+'" '+(id==='ia0'?'disabled ':'')+(done[id]?'checked':'')+'><span class="grow">'+esc(title)+'</span>'+
  (status&&!done[id]?'<span class="tag hold">'+status+'</span>':'')+'</label>'
  $('mine').innerHTML=personal.map((title,i)=>line(title,'user'+i)).join('')
- $('queue').innerHTML=priorities.map((title,i)=>(i===0?'<h3>Supabase</h3>':i===5?'<h3>Applications et suivi</h3>':'')+line(title,'ia'+i,i+1,i===9?'En pause':i===4&&!done.user0?'Clé requise':'')).join('')
+ const vf=allProjects.find(p=>p.id==='voxflow')
+ const pct=Math.max(0,Math.min(100,Number(vf?.pct)||0))
+ const group=items=>items.map(([id,title])=>line(title,id)).join('')
+ $('queue').innerHTML='<div class="vf-summary"><div class="flex"><strong>VoxFlow</strong><strong>'+(vf?pct+' %':'')+'</strong></div>'+
+ (vf?'<progress aria-label="Avancement estimé" max="100" value="'+pct+'"></progress>':'')+
+ '<small>Estimation du projet · Audit du 16.12.2026</small><small>1 bug reproduit en simulation. Les tests sur Pixel restent à faire.</small></div>'+
+ '<h3>Correction prioritaire</h3>'+group(reviews.slice(0,1))+
+ '<h3>À vérifier sur Pixel</h3>'+line(priorities[7],'ia7')+group(reviews.slice(1))+
+ '<h3>Suggestions IA</h3>'+group(ideas)+
+ priorities.map((title,i)=>i===7?'':(i===0?'<h3>Supabase</h3>':i===5?'<h3>Applications et suivi</h3>':'')+line(title,'ia'+i,i<7?i+1:i,i===9?'En pause':i===4&&!done.user0?'Clé requise':'')).join('')
  const pending=(items,prefix)=>items.filter((_,i)=>!done[prefix+i]).length
  $('mineCount').textContent=pending(personal,'user')+' à faire'
- $('left').textContent=pending(priorities,'ia')+' / '+priorities.length+' à faire'
+ const extra=[...reviews,...ideas]
+ $('left').textContent=(pending(priorities,'ia')+extra.filter(([id])=>!done[id]).length)+' / '+(priorities.length+extra.length)+' à faire'
 }
 for(const id of ['queue','mine'])$(id).onchange=e=>{
  const input=e.target
@@ -969,17 +999,20 @@ function prepareTask(row){
  const context=project?[project.nom,project.statut,project.pct+' %',project.prochaine_etape].filter(Boolean).join(' · '):note
  const blocker=row.querySelector('.tag.hold')?.textContent.trim()||project?.en_attente||''
  const words=title.toLowerCase().split(/[^a-zà-ÿ0-9]+/).filter(w=>w.length>4)
- const trace=lastActivity.find(a=>words.some(w=>String(a.title).toLowerCase().includes(w)))
+ const vox=id==='ia7'||id.startsWith('vf-')||project?.id==='voxflow'
+ const idea=ideas.some(([key])=>key===id)
+ const trace=!vox&&lastActivity.find(a=>words.some(w=>String(a.title).toLowerCase().includes(w)))
  selectedTask={id,title}
  $('taskName').textContent=title
  $('requestDetails').open=false
  $('requestText').value=[
-  'Aide-moi à terminer cette tâche : '+title,
-  'Contexte : '+context+'. Dashboard Mes-apps, branche main, utilisation sur Android Pixel.',
+  idea?'Évalue cette suggestion et propose un aperçu sans modifier le code : '+title:'Aide-moi à terminer cette tâche : '+title,
+  vox?'Dépôt Dam29001/VoxFlow-C2g9, branche main, index.html, Android Pixel.':'Contexte : '+context+'. Dashboard Mes-apps, branche main, utilisation sur Android Pixel.',
   blocker?'Bloqué par : '+blocker+'.':'',
   trace?'Dernière trace : '+String(trace.title).slice(0,140)+' ('+trace.agent+', '+short(trace.at)+').':'',
-  'Reprends la tâche là où elle s’est arrêtée : trouve d’abord l’erreur ou ce qui manque (table projets, journal, derniers commits), puis termine-la en une seule fois.',
-  'Vérifie les accès et l’état actuel avant de proposer une correction. Pour Mes-apps, consulte AGENTS.md dans Dam29001/Mes-apps.',
+  id==='vf-error'?'Dans spCmd, simule un rejet de SP.player.pause(). Vérifie que le lecteur affiche une erreur.':'',
+  idea?'Attends ma validation avant de développer.':'Reprends la tâche là où elle s’est arrêtée : trouve d’abord l’erreur ou ce qui manque (table projets, journal, derniers commits), puis termine-la en une seule fois.',
+  vox?'Vérifie le lecteur actuel et distingue les tests simulés des essais réels.':'Vérifie les accès et l’état actuel avant de proposer une correction. Pour Mes-apps, consulte AGENTS.md dans Dam29001/Mes-apps.',
   'Montre-moi un aperçu avant toute modification ou publication. Indique les vérifications effectuées et ce qui reste à faire. Ne demande aucune clé secrète dans le chat.'
  ].filter(Boolean).join('\n')
 }
