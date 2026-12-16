@@ -12,6 +12,22 @@ Lis d'abord les données, pas le code.
 4. **En fin de session** : mets à jour la ligne du projet (`pct`, `statut`, `prochaine_etape`, `en_attente`, `maj = now()`).
    À chaque session, même si le travail est reporté, actualise le Dashboard dès qu’une attente apparaît, change ou est levée. Pour chaque projet concerné, ajoute dans `en_attente` les validations, tests ou décisions attendus de Damien, sans doublons. Conserve les autres attentes et retire uniquement celles qui sont résolues. Mets `NULL` quand il ne reste rien. Place le travail restant pour les IA dans `prochaine_etape`. Relis les lignes pour vérifier la mise à jour et signale tout échec de synchronisation.
 
+## Versions des projets
+
+Colonnes de `projets` : `version` (version publiée, ex. `V1`), `maj_version`, `maj_nom`, `maj_pct`, `maj_debut`, `maj_fin` (mise à jour en cours).
+- Première version en construction : rouge, pas de bulle, `pct` < 100.
+- Projet terminé : vert, bulle de `version`. Un projet n'est jamais clos : une nouvelle fonction devient une mise à jour.
+- Mise à jour en cours : orange, avec son propre `maj_pct`. `V1.1`, `V1.2` pour une petite fonction ; `V2` pour un gros chantier. À 100 % : `version = maj_version`, puis vide les colonnes `maj_*`.
+- Réévalue `pct` ou `maj_pct` à chaque nouvelle demande : il peut baisser si le travail grandit.
+
+## Brainstorm
+
+Le bouton Brainstorm du Dashboard perso ouvre le micro, transcrit en direct et enregistre chaque idée dans `docs` (`app` = `moi`, `coll` = `brainstorm`, `data` = `{texte, at, ia, statut}`) avant d'ouvrir Claude ou ChatGPT. Les idées se gèrent dans Cockpit › Idées (`cockpit/#idees`).
+1. Lis les idées `statut = 'à trier'` et la table `projets`.
+2. Rattache chaque idée à un projet (ou propose un nouveau projet), et dis si c'est une étape de la première version ou une mise à jour (voir Versions).
+3. Range directement dans les bonnes cases, sans attendre : travail que l'IA peut faire seule → `prochaine_etape` (IA · en autonomie) ; validations, tests ou décisions de Damien → `en_attente` (À toi). Sans doublons, garde les attentes des autres IA. Un nouveau projet ou un choix qui ne se défait pas va dans `en_attente`.
+4. Passe l'idée à `statut = 'trié'` avec `tri` = liste de `{projet, version, case: 'IA' | 'Damien', texte}` (où chaque morceau est allé), relis pour vérifier, puis résume le tri à Damien.
+
 Pages : `cockpit/` lit tout ça en direct (onglets Cockpit et Projets).
 
 ## Où est le code de chaque page (pour économiser les tokens)
@@ -23,6 +39,7 @@ Ouvre seulement le fichier de la page concernée. `index.html` de chaque app ne 
 | Mes-apps | Dashboard famille | `index.html` + `shared/dashboard-family.js` |
 | Mes-apps | Dashboard perso | `moi/index.html` + `moi/pages/dashboard.js` |
 | Mes-apps | Onglet IA (famille et perso) | `moi/pages/ia.js` |
+| Mes-apps | Brainstorm (perso) | `moi/pages/brainstorm.js` |
 | Carnet voiture | Cockpit · Pleins · Trajets · Entretien · Stats | `carnet/pages/cockpit.js` · `pleins.js` · `trajets.js` · `entretien.js` · `stats.js` |
 | Household | Jour · Agenda · Tâches · Projets | `household/pages/jour.js` · `agenda.js` · `taches.js` · `projets.js` |
 | Household | Linge | `household/linen.js` (le tableau) + `household/pages/linge.js` (lien avec l'app) |
