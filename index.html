@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mes apps · Famille</title>
-<link rel="stylesheet" href="shared/dashboard.css?v=cal3">
+<link rel="stylesheet" href="shared/dashboard.css?v=bs2">
 <body>
 <div class="top"><header>
 <a class="brand" href="./"><b>D</b> Famille</a>
@@ -14,7 +14,7 @@
 <button id="refresh" type="button" class="light">Actualiser</button>
 </div></header></div>
 <main>
-<nav class="dashboard-nav" aria-label="Navigation"><a href="household/">Household</a><a href="carnet/">Carnet voiture</a><a href="olympe/">Olympe</a><a href="core-memory-meals/">Recettes</a><a href="household/?tab=linge">Linge</a><button id="iaOpen" type="button" class="light" aria-haspopup="dialog">IA<span id="iaPending" hidden></span></button></nav>
+<nav class="dashboard-nav" aria-label="Navigation"><a href="household/">Household</a><a href="carnet/">Carnet voiture</a><a href="olympe/">Olympe</a><a href="core-memory-meals/">Recettes</a><a href="household/?tab=linge">Linge</a><button id="iaOpen" type="button" class="light" aria-haspopup="dialog">IA<span id="iaPending" hidden></span></button><a href="#brainstorm" id="bsOpen" aria-haspopup="dialog" hidden>Brainstorm</a></nav>
 <div class="flex intro"><div><div id="date"></div><h1>Dashboard famille</h1></div></div>
 <div id="status" role="status">Chargement…</div>
 <div id="board" class="compact" hidden>
@@ -42,7 +42,8 @@
 <script src="shared/shim.js?v=dashboards"></script>
 <script src="moi/pages/ia.js"></script>
 <script src="household/linen.js?v=dash23"></script>
-<script src="shared/dashboard-family.js?v=cal3"></script>
+<script src="shared/dashboard-family.js?v=bs2"></script>
+<script src="moi/pages/brainstorm.js?v=bs2"></script>
 <script src="shared/update.js?v=learn4" data-app="Dashboard famille" data-mount="#dashboardEdit" data-files="index.html shared/dashboard-family.js shared/dashboard.css" data-pages='{"IA":"moi/pages/ia.js"}'></script>
 </body>
 </html>

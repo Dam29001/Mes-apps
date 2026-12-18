@@ -524,38 +524,49 @@ html[data-app=moi] #gantt .over i em{background:var(--prog)}
 html[data-app=moi] #gantt i b.maj{background:#fbe3c6}
 html[data-app=moi] #gantt i b.maj em{background:var(--upd)}
 html[data-app=moi] #gantt .g>span .ver{font-size:9px;line-height:12px;padding:0 4px;background:transparent}
-/* Brainstorm : micro ouvert d'emblée, transcription en direct, Ask Claude / Ask ChatGPT */
-html[data-app=moi] #bsOpen{border-color:#e7c9a6;color:#8a3f12}
+/* Brainstorm (Dashboard perso et famille) : micro + un seul bouton Envoyer, blanc et rouge */
+#bsOpen{display:inline-flex;align-items:center;gap:6px;background:#e52d27;border-color:#e52d27;color:#fff}
+#bsOpen:hover{color:#fff;background:#c9221d}
+#bsOpen[hidden]{display:none}
+#brainstorm{width:min(440px,94%)}
+#brainstorm h2{color:#e52d27}
 #brainstorm .close{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#0000000b;color:inherit;flex:none;font-size:22px}
-.bs-state{display:flex;align-items:center;gap:8px;margin:2px 0 10px;font-size:13px;color:var(--muted,#6f6a60)}
-.bs-state i{width:8px;height:8px;border-radius:50%;background:#c9c2b6}
-.bs-state.on{color:#b3261e}.bs-state.on i{background:#e53935;animation:bsDot 1.2s ease-in-out infinite}
-.bs-talk{border:1px solid var(--line);border-radius:18px;background:#fbfaf7;padding:12px 14px;min-height:170px;max-height:46vh;overflow:auto;box-sizing:border-box;cursor:text}
-#brainstorm textarea{display:block;width:100%;box-sizing:border-box;min-height:1.55em;overflow:hidden;border:0;padding:0;background:none;font:17px/1.55 Manrope,Inter,sans-serif;resize:none;color:var(--ink)}
+.bs-state{display:flex;align-items:center;gap:8px;margin:2px 0 10px;font-size:13px;color:#60615f}
+.bs-state i{width:8px;height:8px;border-radius:50%;background:#cfcfcb}
+.bs-state.on{color:#c9221d}.bs-state.on i{background:#e52d27;animation:bsDot 1.2s ease-in-out infinite}
+.bs-talk{border:1px solid #ecece9;border-radius:18px;background:#fff;padding:12px 14px;min-height:170px;max-height:46vh;overflow:auto;box-sizing:border-box;cursor:text}
+#brainstorm textarea{display:block;width:100%;box-sizing:border-box;min-height:1.55em;overflow:hidden;border:0;padding:0;background:none;font:17px/1.55 Manrope,Inter,sans-serif;resize:none;color:#181917}
 #brainstorm textarea:focus{outline:none}
-#bsLive{margin:0;min-height:1.5em;font:17px/1.55 Manrope,Inter,sans-serif;color:#9b958a}
-#bsError{color:#b3261e;font-size:13px;margin:6px 0 0}
-.bs-bar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;margin-top:14px}
-.bs-ask{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:6px 8px;border-radius:24px;border:1px solid var(--line);background:var(--paper);font-weight:700;font-size:13px;white-space:nowrap;color:var(--ink)}
-.bs-ask:hover{background:var(--soft)}
-.bs-ask img{width:17px;height:17px;flex:none}
-.bs-mic{position:relative;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--ink);color:#fff;border:0}
-.bs-mic svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#bsLive{margin:0;min-height:1.5em;font:17px/1.55 Manrope,Inter,sans-serif;color:#9a9a96}
+#bsError{color:#c9221d;font-size:13px;margin:6px 0 0}
+.bs-bar{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:14px}
+.bs-mic{position:relative;display:grid;place-items:center;width:60px;height:60px;border-radius:50%;background:#fff;color:#e52d27;border:2px solid #e52d27;flex:none}
+.bs-mic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .bs-mic svg rect{fill:currentColor;stroke:none}
 .bs-wave{display:none;gap:3px;align-items:center;height:28px}
 .bs-wave b{width:4px;height:8px;border-radius:2px;background:#fff;animation:bsWave .9s ease-in-out infinite}
 .bs-wave b:nth-child(2){animation-delay:.15s}.bs-wave b:nth-child(3){animation-delay:.3s}.bs-wave b:nth-child(4){animation-delay:.45s}.bs-wave b:nth-child(5){animation-delay:.6s}
-.bs-mic.live{background:#e53935;box-shadow:0 0 0 8px #e5393522}
+.bs-mic.live{background:#e52d27;color:#fff;box-shadow:0 0 0 8px #e52d2722}
 .bs-mic.live svg{display:none}.bs-mic.live .bs-wave{display:flex}
+.bs-sendwrap{position:relative;flex:1;max-width:220px}
+.bs-send{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:56px;padding:0 18px 0 8px;border-radius:28px;border:0;background:#e52d27;color:#fff;font-weight:700;font-size:16px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;transition:transform .15s ease,background .15s ease}
+.bs-send:hover{color:#fff;background:#c9221d}
+.bs-send.press{transform:scale(.95)}
+.bs-logo{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#fff;flex:none}
+.bs-logo img,.bs-pick img{width:22px;height:22px;display:block;pointer-events:none}
+.bs-pick{position:absolute;right:0;bottom:64px;display:flex;gap:8px;padding:8px;background:#fff;border:1.5px solid #e52d27;border-radius:18px;box-shadow:0 8px 24px #0000001f;animation:bsPop .16s ease-out}
+.bs-pick[hidden]{display:none}
+.bs-pick button{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;border:1px solid #ecece9;background:#fff;padding:0}
+.bs-pick button[aria-checked=true]{border:2.5px solid #e52d27;background:#fdeceb}
+@keyframes bsPop{from{opacity:0;transform:translateY(6px) scale(.96)}}
 @keyframes bsWave{0%,100%{height:6px}50%{height:24px}}
 @keyframes bsDot{50%{opacity:.3}}
-@media(prefers-reduced-motion:reduce){.bs-wave b,.bs-state.on i{animation:none;height:14px}}
-#bsNote{font-size:13px;color:#2f6b3a;margin:10px 0 0;text-align:center}
-.bs-manage{display:block;text-align:center;margin:12px 0 0;font-size:13px;font-weight:700;color:var(--ink);text-decoration:none}
+@media(prefers-reduced-motion:reduce){.bs-wave b,.bs-state.on i{animation:none;height:14px}.bs-pick{animation:none}.bs-send{transition:none}}
+#bsNote{font-size:13px;color:#181917;margin:10px 0 0;text-align:center}
+.bs-manage{display:block;text-align:center;margin:12px 0 0;font-size:13px;font-weight:700;color:#e52d27;text-decoration:none}
 .bs-manage:hover{text-decoration:underline}
 
-.bs-bar{grid-template-columns:1fr 1fr auto 1fr 1fr;gap:6px}
-.bs-ask img,#askPop img{width:22px;height:22px}
+#askPop img{width:22px;height:22px}
 #askPop button{min-width:44px;height:44px;justify-content:center}
 .dashboard-controls{flex-wrap:wrap;justify-content:flex-end}
 #choices .choice a{justify-content:center;min-height:44px}

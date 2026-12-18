@@ -270,7 +270,7 @@ async function load(){
   ])
   if(calendarResult.error||taskResult.error)throw calendarResult.error||taskResult.error
   $('date').textContent=new Date().toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long',year:'numeric'})
-  $('personalLink').hidden=access.data!==true
+  $('personalLink').hidden=$('bsOpen').hidden=access.data!==true
   const family=populateFamily([...calendarResult.data,...taskResult.data])
   showLinen(linenResult.error?null:linenResult.data,client)
   $('board').hidden=false
