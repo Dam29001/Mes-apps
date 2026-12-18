@@ -17,7 +17,7 @@ if(!$('brainstorm')){
  const d=document.createElement('dialog');d.id='brainstorm';d.setAttribute('aria-labelledby','bsTitle')
  d.innerHTML='<div class="flex"><h2 id="bsTitle">Brainstorm</h2><button type="button" class="close" id="bsClose" aria-label="Fermer">×</button></div>'
  +'<p id="bsState" class="bs-state" role="status"><i></i><span>Appuie sur le micro pour parler</span></p>'
- +'<div class="bs-talk"><textarea id="bsText" rows="1" aria-label="Tes idées" placeholder="Parle, le texte s’écrit ici…"></textarea><p id="bsLive" aria-hidden="true"></p></div>'
+ +'<div class="bs-talk"><textarea id="bsText" rows="1" aria-label="Tes idées" placeholder="Parle, le texte s’écrit ici…"></textarea><div id="bsShow" class="bs-show" hidden><span id="bsFinal"></span><span id="bsLive"></span><i class="bs-caret" aria-hidden="true"></i></div></div>'
  +'<p id="bsError" role="alert"></p>'
  +'<div class="bs-bar"><button type="button" id="bsMic" class="bs-mic" aria-label="Démarrer la dictée"><span class="bs-wave"><b></b><b></b><b></b><b></b><b></b></span>'+MIC+'</button>'
  +'<div class="bs-sendwrap"><button type="button" id="bsSend" class="bs-send"><span class="bs-logo"><img alt="" draggable="false"></span><span>Envoyer</span></button>'
@@ -25,7 +25,7 @@ if(!$('brainstorm')){
  +'<p id="bsNote" role="status"></p><a class="bs-manage" href="'+ROOT+'cockpit/#idees">Gérer les idées ›</a>'
  document.body.appendChild(d)
 }
-const box=$('brainstorm'), text=$('bsText'), live=$('bsLive'), mic=$('bsMic'), state=$('bsState'), note=$('bsNote'), err=$('bsError'), send=$('bsSend'), pick=$('bsPick')
+const box=$('brainstorm'), text=$('bsText'), live=$('bsLive'), show=$('bsShow'), fin=$('bsFinal'), mic=$('bsMic'), state=$('bsState'), note=$('bsNote'), err=$('bsError'), send=$('bsSend'), pick=$('bsPick')
 const DRAFT='brainstorm-draft', DEF='brainstorm-ia'
 let ai='Claude'
 try{const v=localStorage.getItem(DEF);if(AIS[v])ai=v}catch{}
@@ -58,26 +58,50 @@ async function save(ideas,ai){
 // Dictée en direct. Chrome coupe l'écoute après un silence : on la relance tant que la fenêtre est ouverte.
 const Rec=window.SpeechRecognition||window.webkitSpeechRecognition
 let rec=null, want=false
+// Affichage façon Claude : pendant l'écoute, le texte retenu (noir) et les mots en cours (gris)
+// s'écrivent au fil de la parole, au même endroit, avec un curseur. En pause, le texte redevient modifiable.
+const join=(a,b)=>[a.trim(),b.trim()].filter(Boolean).join(' ')
+let base='', drawn=0
+function draw(said,maybe){
+ text.value=join(base,said)
+ fin.textContent=text.value; live.textContent=maybe?(text.value?' ':'')+maybe.trim():''
+ if(!drawn)drawn=requestAnimationFrame(()=>{drawn=0;const t=show.parentNode;t.scrollTop=t.scrollHeight})
+ try{localStorage.setItem(DRAFT,text.value)}catch{}
+}
+// Chrome sur Android renvoie parfois des résultats qui répètent les précédents : on garde la version la plus longue.
+function heard(results){
+ const done=[];let maybe=''
+ for(let i=0;i<results.length;i++){
+  const t=results[i][0].transcript.trim(); if(!t)continue
+  if(results[i].isFinal){const last=done[done.length-1];if(last&&t.startsWith(last))done[done.length-1]=t;else if(!last||!last.endsWith(t))done.push(t)}
+  else maybe=maybe?maybe+' '+t:t
+ }
+ const said=done.join(' ')
+ if(said&&maybe.startsWith(said))maybe=maybe.slice(said.length)
+ return [said,maybe]
+}
+function writing(on){show.hidden=!on;text.hidden=on;if(!on){live.textContent='';fit()}}
 function listen(){
  if(!Rec){say('Utilise le micro du clavier pour dicter');text.focus();return}
  want=true
- rec=new Rec();rec.lang='fr-CH';rec.continuous=true;rec.interimResults=true
- rec.onresult=e=>{
-  let tmp=''
-  for(let i=e.resultIndex;i<e.results.length;i++){
-   const t=e.results[i][0].transcript
-   if(e.results[i].isFinal){text.value=(text.value.trim()+' '+t.trim()).trim()+' ';keep()}else tmp+=t
-  }
-  live.textContent=tmp
-  fit()
+ const start=()=>{
+  base=text.value
+  rec=new Rec();rec.lang='fr-CH';rec.continuous=true;rec.interimResults=true
+  rec.onresult=e=>{const [said,maybe]=heard(e.results);draw(said,maybe);err.textContent=''}
+  rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){want=false;say('Micro refusé · autorise-le ou utilise le micro du clavier')}}
+  // Chrome coupe l'écoute après un silence : on relance tout de suite, sans perdre le texte.
+  rec.onend=()=>{live.textContent='';if(want&&box.open){start()}else{rec=null;writing(false);idle()}}
+  try{rec.start()}catch{}
  }
- rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){want=false;say('Micro refusé · autorise-le ou utilise le micro du clavier')}}
- rec.onend=()=>{live.textContent='';if(want&&box.open){try{rec.start()}catch{}}else idle()}
- try{rec.start()}catch{}
+ start()
+ fin.textContent=text.value;writing(true)
  mic.classList.add('live');mic.setAttribute('aria-label','Mettre la dictée en pause');say('J’écoute…',true)
 }
 function idle(){mic.classList.remove('live');mic.setAttribute('aria-label','Démarrer la dictée');say(text.value.trim()?'En pause · relis, corrige, puis envoie':'Appuie sur le micro pour parler')}
-function stop(){want=false;if(rec){rec.onend=null;try{rec.stop()}catch{}rec=null}live.textContent='';idle()}
+function stop(){want=false;if(rec){rec.onend=null;try{rec.stop()}catch{}rec=null}
+ // Ce qui est encore en gris est gardé : tu l'as vu à l'écran, il ne doit pas disparaître.
+ if(live.textContent.trim()){text.value=join(text.value,live.textContent);try{localStorage.setItem(DRAFT,text.value)}catch{}}
+ writing(false);idle()}
 mic.onclick=()=>rec?stop():listen()
 async function go(){
  const ideas=(text.value+' '+live.textContent).trim()
@@ -112,7 +136,7 @@ pick.querySelectorAll('button').forEach(b=>b.onclick=()=>{
 })
 box.addEventListener('pointerdown',e=>{if(!pick.hidden&&!pick.contains(e.target)&&!send.contains(e.target))pick.hidden=true})
 pick.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();pick.hidden=true;send.focus()}})
-document.querySelector('.bs-talk').onclick=e=>{if(e.target!==text)text.focus()}
+document.querySelector('.bs-talk').onclick=e=>{if(e.target===text)return;if(rec)stop();text.focus();const n=text.value.length;try{text.setSelectionRange(n,n)}catch{}}
 $('bsOpen').onclick=e=>{e.preventDefault();note.textContent='';err.textContent='';pick.hidden=true;box.showModal();fit();listen()}
 $('bsClose').onclick=()=>box.close()
 box.addEventListener('close',stop)
