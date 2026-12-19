@@ -5,6 +5,8 @@
 // il crée lui-même la fenêtre, la page n'a besoin que d'un bouton #bsOpen.
 // L'idée est gardée dans Supabase (docs · app moi · coll brainstorm) avant l'envoi, pour ne rien perdre.
 // L'IA range chaque idée dans les projets (voir « Brainstorm » dans AGENTS.md).
+// Pièces jointes (trombone) : photo ou fichier, 4 max. Les photos sont réduites (1600 px, JPEG 0,80)
+// puis rangées dans le stockage privé Supabase « brainstorm-files » ; docs ne garde que {path, name, mime, size}.
 ;(()=>{
 const ROOT=(document.currentScript&&document.currentScript.src||'').replace(/moi\/pages\/brainstorm\.js.*$/,'')
 const $=id=>document.getElementById(id)
@@ -12,20 +14,48 @@ const SVG={"Claude": "<svg height=\"1em\" style=\"flex:none;line-height:1\" view
 const logo=n=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(SVG[n])
 const AIS={Claude:q=>'https://claude.ai/new?q='+q,ChatGPT:q=>'https://chatgpt.com/?q='+q,Gemini:()=>'https://gemini.google.com/app',Grok:()=>'https://grok.com/'}
 const NAMES=Object.keys(AIS)
+const CLIP='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5 5 0 0 1-7.1-7.1l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/></svg>'
+const CAM='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'
+const GAL='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>'
+const DOC='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>'
 const MIC='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>'
 if(!$('brainstorm')){
  const d=document.createElement('dialog');d.id='brainstorm';d.setAttribute('aria-labelledby','bsTitle')
  d.innerHTML='<div class="flex"><h2 id="bsTitle">Brainstorm</h2><button type="button" class="close" id="bsClose" aria-label="Fermer">×</button></div>'
  +'<p id="bsState" class="bs-state" role="status"><i></i><span>Appuie sur le micro pour parler</span></p>'
  +'<div class="bs-talk"><textarea id="bsText" rows="1" aria-label="Tes idées" placeholder="Parle, le texte s’écrit ici…"></textarea><div id="bsShow" class="bs-show" hidden><span id="bsFinal"></span><span id="bsLive"></span><i class="bs-caret" aria-hidden="true"></i></div></div>'
+ +'<div id="bsFiles" class="bs-files" aria-label="Pièces jointes" hidden></div>'
  +'<p id="bsError" role="alert"></p>'
- +'<div class="bs-bar"><button type="button" id="bsMic" class="bs-mic" aria-label="Démarrer la dictée"><span class="bs-wave"><b></b><b></b><b></b><b></b><b></b></span>'+MIC+'</button>'
+ +'<div class="bs-bar"><div class="bs-clipwrap"><button type="button" id="bsClip" class="bs-clip" aria-label="Joindre une photo ou un fichier" aria-haspopup="menu" aria-expanded="false">'+CLIP+'<span id="bsCount" class="bs-count" hidden></span></button>'
+ +'<div id="bsAttach" class="bs-attach" role="menu" aria-label="Joindre" hidden><button type="button" role="menuitem" id="bsCamBtn">'+CAM+'<span>Caméra</span></button><button type="button" role="menuitem" id="bsGalBtn">'+GAL+'<span>Galerie / fichier</span></button></div>'
+ +'<input type="file" id="bsCam" accept="image/*" capture="environment" hidden><input type="file" id="bsGal" accept="image/*,application/pdf,.txt,.md" multiple hidden></div>'
+ +'<button type="button" id="bsMic" class="bs-mic" aria-label="Démarrer la dictée"><span class="bs-wave"><b></b><b></b><b></b><b></b><b></b></span>'+MIC+'</button>'
  +'<div class="bs-sendwrap"><button type="button" id="bsSend" class="bs-send"><span class="bs-logo"><img alt="" draggable="false"></span><span>Envoyer</span></button>'
  +'<div id="bsPick" class="bs-pick" role="menu" aria-label="IA par défaut" hidden>'+NAMES.map(n=>'<button type="button" role="menuitemradio" data-ai="'+n+'" aria-label="'+n+'"><img alt="" draggable="false" src="'+logo(n)+'"></button>').join('')+'</div></div></div>'
  +'<p id="bsNote" role="status"></p><a class="bs-manage" href="'+ROOT+'cockpit/#idees">Gérer les idées ›</a>'
  document.body.appendChild(d)
 }
-const box=$('brainstorm'), text=$('bsText'), live=$('bsLive'), show=$('bsShow'), fin=$('bsFinal'), mic=$('bsMic'), state=$('bsState'), note=$('bsNote'), err=$('bsError'), send=$('bsSend'), pick=$('bsPick')
+// Le Dashboard famille n'a pas shared/dashboard.css : on y ajoute les styles des pièces jointes (copie de ce fichier).
+if(!document.querySelector('link[href*="dashboard.css"]')&&!$('bsAttachCss')){const st=document.createElement('style');st.id='bsAttachCss';st.textContent=`.bs-bar{gap:12px}
+.bs-clipwrap{position:relative;flex:none}
+.bs-clip{position:relative;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;border:1.5px solid var(--line,#ecece9);background:var(--tile,#fff);color:var(--ink,#181917);padding:0}
+.bs-clip svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bs-clip[aria-expanded=true]{border-color:var(--pink,#e52d27);color:var(--pink,#e52d27)}
+.bs-count{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--pink,#e52d27);color:#fff;font:700 12px/20px Manrope,Inter,sans-serif;text-align:center}
+.bs-count[hidden]{display:none}
+.bs-attach{position:absolute;left:0;bottom:58px;z-index:2;display:flex;flex-direction:column;gap:6px;width:max-content;padding:8px;background:var(--card,#fff);border:1.5px solid var(--pink,#e52d27);border-radius:18px;box-shadow:0 8px 24px #0000001f;animation:bsPop .16s ease-out}
+.bs-attach[hidden]{display:none}
+.bs-attach button{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 16px 0 12px;border-radius:14px;border:1px solid var(--line,#ecece9);background:var(--tile,#fff);color:var(--ink,#181917);font:600 15px Manrope,Inter,sans-serif;text-align:left}
+.bs-attach svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--pink,#e52d27);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bs-files{display:flex;gap:8px;margin-top:10px;overflow-x:auto;padding:6px 2px 2px}
+.bs-files[hidden]{display:none}
+.bs-file{position:relative;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:72px;height:72px;border-radius:14px;border:1px solid var(--line,#ecece9);background:var(--tile,#f4f4f1);color:var(--ink,#181917)}
+.bs-file img{width:100%;height:100%;object-fit:cover;border-radius:13px;display:block}
+.bs-file svg{width:22px;height:22px;fill:none;stroke:var(--pink,#e52d27);stroke-width:2;stroke-linejoin:round}
+.bs-file span{max-width:64px;font-size:10px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bs-file button{position:absolute;top:-6px;right:-6px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:2px solid var(--card,#fff);background:#181917;color:#fff;font-size:16px;line-height:1;padding:0}
+@media(prefers-reduced-motion:reduce){.bs-attach{animation:none}}`;document.head.appendChild(st)}
+const box=$('brainstorm'), filesBox=$('bsFiles'), clip=$('bsClip'), attach=$('bsAttach'), count=$('bsCount'), text=$('bsText'), live=$('bsLive'), show=$('bsShow'), fin=$('bsFinal'), mic=$('bsMic'), state=$('bsState'), note=$('bsNote'), err=$('bsError'), send=$('bsSend'), pick=$('bsPick')
 const DRAFT='brainstorm-draft', DEF='brainstorm-ia'
 let ai='Claude'
 try{const v=localStorage.getItem(DEF);if(AIS[v])ai=v}catch{}
@@ -40,20 +70,95 @@ const fit=()=>{text.style.height='auto';text.style.height=text.scrollHeight+'px'
 const keep=()=>{fit();err.textContent='';try{localStorage.setItem(DRAFT,text.value)}catch{}}
 text.oninput=keep
 const say=(msg,on)=>{state.querySelector('span').textContent=msg;state.classList.toggle('on',!!on)}
-const prompt=(ai,ideas)=>[
+const prompt=(ai,ideas,pieces)=>[
  'Brainstorm · Dashboard perso',
  'Dépôt GitHub : Dam29001/mes-apps (branche main). Lis AGENTS.md, section « Brainstorm », puis la table Supabase « projets » (projet pktyosdnzdxybnsdzhle).',
  'Voici mes idées en vrac (dictées, à interpréter) :',
- '« '+ideas+' »',
+ '« '+(ideas||'(pas de texte, voir les pièces jointes)')+' »',
+ ...pieceLines(pieces),
  '',
  'Pour chaque idée : rattache-la au bon projet (ou propose un nouveau projet), dis si c’est une mise à jour (projet déjà terminé → V1.1 petite, V2 grosse) ou une étape de la première version, réévalue le pourcentage et l’échéance.',
  'Range directement dans les bonnes cases : ce que l’IA peut faire seule dans prochaine_etape (IA · en autonomie), ce qui attend ma validation ou mes tests dans en_attente (À toi). Sans doublons, en gardant les attentes des autres IA.',
  'Marque l’idée comme triée avec où elle est allée (champ tri de AGENTS.md), relis les lignes pour vérifier, puis résume-moi le tri en quelques lignes.',
  'Tu es '+ai+'.'
 ].join('\n')
-async function save(ideas,ai){
- const client=await maClient(), at=Date.now()
- return client.from('docs').upsert({app:'moi',coll:'brainstorm',id:String(at),data:{texte:ideas,at,ia:ai,statut:'à trier'},updated_at:new Date(at).toISOString()})
+// ---------- Pièces jointes ----------
+const BUCKET='brainstorm-files', MAXN=4, MAXB=5*1024*1024, SIDE=1600, Q=.8
+const OKMIME={'application/pdf':1,'text/plain':1,'text/markdown':1,'image/jpeg':1,'image/png':1,'image/webp':1}
+let files=[]  // {blob, name, mime, size, url}
+const mb=n=>(n/1048576).toFixed(n<1048576?2:1).replace('.',',')+' Mo'
+const clean=n=>(n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9._-]+/g,'-').replace(/-+/g,'-').replace(/^[-.]+|-+$/g,'')||'fichier').slice(-60)
+const pathOf=(at,i,f)=>at+'/'+i+'-'+clean(f.name)
+function pieceLines(p){
+ if(!p||!p.length)return []
+ return ['Pièces jointes (stockage privé Supabase, lien signé dans Cockpit › Idées) :',...p.map(x=>'- '+x.name+' → '+BUCKET+'/'+x.path)]
+}
+// Photo : on la redresse (EXIF), on la réduit à 1600 px de côté et on la ré-encode en JPEG 0,80.
+async function shrink(file){
+ let bmp
+ try{bmp=await createImageBitmap(file,{imageOrientation:'from-image'})}catch{bmp=await createImageBitmap(file)}
+ const k=Math.min(1,SIDE/Math.max(bmp.width,bmp.height)), w=Math.round(bmp.width*k), h=Math.round(bmp.height*k)
+ const c=document.createElement('canvas');c.width=w;c.height=h
+ const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(bmp,0,0,w,h);bmp.close&&bmp.close()
+ const blob=await new Promise((ok,ko)=>c.toBlob(b=>b?ok(b):ko(new Error('jpeg')),'image/jpeg',Q))
+ return {blob,name:file.name.replace(/\.[^.]*$/,'')+'.jpg',mime:'image/jpeg',size:blob.size}
+}
+function kind(file){
+ const ext=(file.name.split('.').pop()||'').toLowerCase()
+ if(file.type.startsWith('image/'))return 'image'
+ if(file.type==='application/pdf'||ext==='pdf')return 'application/pdf'
+ if(ext==='md'||file.type==='text/markdown')return 'text/markdown'
+ if(ext==='txt'||file.type==='text/plain')return 'text/plain'
+ return ''
+}
+async function add(list){
+ const msgs=[]
+ for(const f of list){
+  if(files.length>=MAXN){msgs.push(MAXN+' pièces maximum par idée.');break}
+  const k=kind(f)
+  if(!k){msgs.push('« '+f.name+' » : format non pris en charge (photo, PDF, .txt ou .md).');continue}
+  try{
+   const it=k==='image'?await shrink(f):{blob:f,name:f.name,mime:k,size:f.size}
+   if(!OKMIME[it.mime]){msgs.push('« '+f.name+' » : format non pris en charge.');continue}
+   if(it.size>MAXB){msgs.push('« '+f.name+' » est trop lourd ('+mb(it.size)+'). Maximum 5 Mo.');continue}
+   files.push(it)
+  }catch{msgs.push('« '+f.name+' » : photo illisible (essaie une capture JPEG ou PNG).')}
+ }
+ drawFiles();err.textContent=msgs.join(' ')
+}
+function drawFiles(){
+ filesBox.querySelectorAll('img').forEach(i=>URL.revokeObjectURL(i.src))
+ filesBox.hidden=!files.length
+ count.hidden=!files.length;count.textContent=files.length
+ clip.setAttribute('aria-label',files.length?'Joindre · '+files.length+' pièce'+(files.length>1?'s':'')+' sur '+MAXN:'Joindre une photo ou un fichier')
+ filesBox.innerHTML=files.map((f,i)=>'<div class="bs-file'+(f.mime.startsWith('image/')?' img':'')+'">'
+  +(f.mime.startsWith('image/')?'<img alt="" src="'+URL.createObjectURL(f.blob)+'">':DOC+'<span>'+f.name.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';')+'</span>')
+  +'<button type="button" data-i="'+i+'" aria-label="Retirer '+f.name.replace(/"/g,'')+'">×</button></div>').join('')
+ filesBox.querySelectorAll('button').forEach(b=>b.onclick=()=>{files.splice(+b.dataset.i,1);err.textContent='';drawFiles()})
+}
+function freeFiles(){filesBox.querySelectorAll('img').forEach(i=>{URL.revokeObjectURL(i.src);i.removeAttribute('src')})}
+const menu=on=>{attach.hidden=!on;clip.setAttribute('aria-expanded',on)}
+clip.onclick=()=>{if(!attach.hidden){menu(false);return}stop();pick.hidden=true
+ if(files.length>=MAXN){err.textContent=MAXN+' pièces maximum par idée. Retire-en une avec ×.';return}
+ menu(true);$('bsCamBtn').focus()}
+$('bsCamBtn').onclick=()=>{menu(false);$('bsCam').click()}
+$('bsGalBtn').onclick=()=>{menu(false);$('bsGal').click()}
+;[$('bsCam'),$('bsGal')].forEach(inp=>inp.onchange=()=>{const l=[...inp.files];inp.value='';if(l.length)add(l)})
+attach.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();menu(false);clip.focus()}})
+async function save(ideas,ai,at,list){
+ const client=await maClient(), store=client.storage.from(BUCKET), done=[]
+ const pieces=list.map((f,i)=>({path:pathOf(at,i,f),name:f.name,mime:f.mime,size:f.size}))
+ try{
+  for(let i=0;i<list.length;i++){
+   const r=await store.upload(pieces[i].path,list[i].blob,{contentType:list[i].mime,upsert:false})
+   if(r.error)throw r.error
+   done.push(pieces[i].path)
+  }
+  const data={texte:ideas,at,ia:ai,statut:'à trier'};if(pieces.length)data.pieces=pieces
+  const r=await client.from('docs').upsert({app:'moi',coll:'brainstorm',id:String(at),data,updated_at:new Date(at).toISOString()})
+  if(r.error)throw r.error
+  return r
+ }catch(e){if(done.length)store.remove(done).catch(()=>{});throw e}
 }
 // Dictée en direct. Chrome coupe l'écoute après un silence : on la relance tant que la fenêtre est ouverte.
 const Rec=window.SpeechRecognition||window.webkitSpeechRecognition
@@ -105,25 +210,27 @@ function stop(){want=false;if(rec){rec.onend=null;try{rec.stop()}catch{}rec=null
 mic.onclick=()=>rec?stop():listen()
 async function go(){
  const ideas=(text.value+' '+live.textContent).trim()
- if(!ideas){err.textContent='Dis ou écris au moins une idée.';return}
- const who=ai
- stop()
+ if(!ideas&&!files.length){err.textContent='Dis ou écris au moins une idée, ou joins une photo.';return}
+ const who=ai, at=Date.now(), list=files.slice()
+ const pieces=list.map((f,i)=>({path:pathOf(at,i,f),name:f.name}))
+ stop();menu(false)
  // L'ouverture doit suivre l'appui tout de suite, sinon le navigateur la bloque.
  const paste=who==='Grok'||who==='Gemini'
  if(paste){
-  try{await navigator.clipboard.writeText(prompt(who,ideas))}
+  try{await navigator.clipboard.writeText(prompt(who,ideas,pieces))}
   catch{err.textContent='Copie impossible. Sélectionne et copie ton idée manuellement.';text.value=ideas;fit();text.select();return}
  }
- window.open(AIS[who](encodeURIComponent(prompt(who,ideas))),'_blank','noopener')
+ window.open(AIS[who](encodeURIComponent(prompt(who,ideas,pieces))),'_blank','noopener')
  const dispatched=who==='Grok'&&document.documentElement.dataset.app==='moi'&&typeof window.dispatchGrok==='function'
-  ?window.dispatchGrok({action:'brainstorm_triage',title:'Brainstorm',details:ideas,source:'brainstorm'})
+  ?window.dispatchGrok({action:'brainstorm_triage',title:'Brainstorm',details:[ideas,...pieceLines(pieces)].filter(Boolean).join('\n'),source:'brainstorm'})
   :Promise.resolve(false)
- save(ideas,who).then(r=>{
-  if(r.error)throw r.error
+ note.textContent=list.length?'Envoi de '+list.length+' pièce'+(list.length>1?'s':'')+'…':''
+ save(ideas,who,at,list).then(()=>{
+  files=files.filter(f=>!list.includes(f));drawFiles()
   text.value='';fit();try{localStorage.removeItem(DRAFT)}catch{}
   note.textContent=paste?'Idée gardée · colle la demande dans '+who:'Idée gardée · '+who+' s’ouvre pour la trier';idle()
   dispatched.then(ok=>{if(ok)note.textContent='Idée gardée · envoyée à Grok Bot'}).catch(()=>{})
- }).catch(()=>{note.textContent='Ouverture de '+who+', mais pas gardée dans Supabase. Le texte reste ici.'})
+ }).catch(()=>{note.textContent='Ouverture de '+who+', mais pas gardée dans Supabase. Le texte'+(list.length?' et les pièces restent':' reste')+' ici.'})
 }
 // Appui court : envoyer. Appui long (0,5 s) : choisir l'IA par défaut, sans envoyer.
 let timer=null, long=false
@@ -138,10 +245,10 @@ pick.querySelectorAll('button').forEach(b=>b.onclick=()=>{
  ai=b.dataset.ai;try{localStorage.setItem(DEF,ai)}catch{}
  showAI();pick.hidden=true;note.textContent=ai+' par défaut · appuie sur Envoyer';send.focus()
 })
-box.addEventListener('pointerdown',e=>{if(!pick.hidden&&!pick.contains(e.target)&&!send.contains(e.target))pick.hidden=true})
+box.addEventListener('pointerdown',e=>{if(!pick.hidden&&!pick.contains(e.target)&&!send.contains(e.target))pick.hidden=true;if(!attach.hidden&&!attach.contains(e.target)&&!clip.contains(e.target))menu(false)})
 pick.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();pick.hidden=true;send.focus()}})
 document.querySelector('.bs-talk').onclick=e=>{if(e.target===text)return;if(rec)stop();text.focus();const n=text.value.length;try{text.setSelectionRange(n,n)}catch{}}
-$('bsOpen').onclick=e=>{e.preventDefault();note.textContent='';err.textContent='';pick.hidden=true;box.showModal();fit();listen()}
+$('bsOpen').onclick=e=>{e.preventDefault();note.textContent='';err.textContent='';pick.hidden=true;menu(false);box.showModal();drawFiles();fit();listen()}
 $('bsClose').onclick=()=>box.close()
-box.addEventListener('close',stop)
+box.addEventListener('close',()=>{stop();menu(false);freeFiles()})
 })()

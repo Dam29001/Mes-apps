@@ -636,3 +636,23 @@ html[data-app=moi] #gantt .g>span .ver{font-size:9px;line-height:12px;padding:0 
 @media(min-width:700px){#board.compact .schedule{grid-template-columns:minmax(0,2fr) minmax(0,1fr)!important;grid-template-areas:"cal up" "cal todo" "linge linge";grid-template-rows:auto 1fr auto}}
 @media(min-width:1100px){#board.compact .schedule{grid-template-columns:minmax(0,2.2fr) minmax(0,1fr) minmax(0,1fr)!important;grid-template-areas:"cal up todo" "linge linge linge";grid-template-rows:auto auto}}
 #board.compact #calendar .month .entry,#board.compact #calendar .month .entry .subject{hyphens:none!important;word-break:normal!important;overflow-wrap:break-word!important}
+/* Brainstorm · pièces jointes : trombone, mini-menu Caméra / Galerie, vignettes avec × */
+.bs-bar{gap:12px}
+.bs-clipwrap{position:relative;flex:none}
+.bs-clip{position:relative;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;border:1.5px solid var(--line,#ecece9);background:var(--tile,#fff);color:var(--ink,#181917);padding:0}
+.bs-clip svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bs-clip[aria-expanded=true]{border-color:var(--pink,#e52d27);color:var(--pink,#e52d27)}
+.bs-count{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--pink,#e52d27);color:#fff;font:700 12px/20px Manrope,Inter,sans-serif;text-align:center}
+.bs-count[hidden]{display:none}
+.bs-attach{position:absolute;left:0;bottom:58px;z-index:2;display:flex;flex-direction:column;gap:6px;width:max-content;padding:8px;background:var(--card,#fff);border:1.5px solid var(--pink,#e52d27);border-radius:18px;box-shadow:0 8px 24px #0000001f;animation:bsPop .16s ease-out}
+.bs-attach[hidden]{display:none}
+.bs-attach button{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 16px 0 12px;border-radius:14px;border:1px solid var(--line,#ecece9);background:var(--tile,#fff);color:var(--ink,#181917);font:600 15px Manrope,Inter,sans-serif;text-align:left}
+.bs-attach svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--pink,#e52d27);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bs-files{display:flex;gap:8px;margin-top:10px;overflow-x:auto;padding:6px 2px 2px}
+.bs-files[hidden]{display:none}
+.bs-file{position:relative;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:72px;height:72px;border-radius:14px;border:1px solid var(--line,#ecece9);background:var(--tile,#f4f4f1);color:var(--ink,#181917)}
+.bs-file img{width:100%;height:100%;object-fit:cover;border-radius:13px;display:block}
+.bs-file svg{width:22px;height:22px;fill:none;stroke:var(--pink,#e52d27);stroke-width:2;stroke-linejoin:round}
+.bs-file span{max-width:64px;font-size:10px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bs-file button{position:absolute;top:-6px;right:-6px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:2px solid var(--card,#fff);background:#181917;color:#fff;font-size:16px;line-height:1;padding:0}
+@media(prefers-reduced-motion:reduce){.bs-attach{animation:none}}
