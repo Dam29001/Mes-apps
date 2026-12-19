@@ -87,10 +87,10 @@ function close(){
  pop.classList.remove('on')
  anchor?.classList.remove('tsk-hot')
 }
-function toast(text,undo){
+function toast(text,undo,label='Annuler'){
  build();clearTimeout(toastTimer)
  toastEl.replaceChildren(el('span',null,esc(text)))
- if(undo){const b=el('button',null,'Annuler');b.type='button';b.onclick=()=>{toastEl.classList.remove('on');undo()};toastEl.append(b)}
+ if(undo){const b=el('button',null,esc(label));b.type='button';b.onclick=()=>{toastEl.classList.remove('on');undo()};toastEl.append(b)}
  toastEl.classList.add('on')
  toastTimer=setTimeout(()=>toastEl.classList.remove('on'),undo?6000:2600)
 }
@@ -149,6 +149,20 @@ function launch(url,pkg){
  if(/Android/i.test(navigator.userAgent)&&pkg){const u=new URL(url);location.href='intent://'+u.host+u.pathname+u.search+'#Intent;scheme=https;package='+pkg+';S.browser_fallback_url='+encodeURIComponent(url)+';end'}
  else window.open(url,'_blank','noopener')
 }
+// Lance la routine Claude Code en arrière-plan (fonction claude-dispatch). Faux si elle n’est pas prête : l’appelant ouvre alors Claude.
+async function runClaude(text){
+ try{
+  const client=await window.maClient()
+  const r=await client.functions.invoke('claude-dispatch',{body:{text}})
+  if(!r.error&&r.data?.ok===true){
+   const url=r.data.session
+   toast('Lancé dans Claude · notification si une autorisation est nécessaire',url?()=>window.open(url,'_blank','noopener'):null,'Voir')
+   return true
+  }
+  if(r.response?.status===429){toast('Trop de lancements cette heure · réessaie plus tard');return true}
+ }catch{}
+ return false
+}
 async function defaultSend(task,name){
  const text=context(task)
  if(name==='Grok'){
@@ -160,6 +174,7 @@ async function defaultSend(task,name){
   try{await navigator.clipboard.writeText(text)}catch{}
   launch('https://grok.com/');toast('Grok Bot indisponible · contexte copié pour grok.com');return
  }
+ if(await runClaude(text))return
  try{await navigator.clipboard.writeText(text)}catch{}
  launch('https://claude.ai/new?q='+encodeURIComponent(text),'com.anthropic.claude')
  toast('Ouverture de Claude avec le contexte')
@@ -170,5 +185,5 @@ async function send(chosen){
  if(task.send)return task.send(chosen,task)
  return defaultSend(task,chosen)
 }
-window.taskSheet={open,close,toast,route,flash}
+window.taskSheet={open,close,toast,route,flash,runClaude}
 })()

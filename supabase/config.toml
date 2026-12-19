@@ -10,3 +10,6 @@ project_id = "pktyosdnzdxybnsdzhle"
 
 [functions.recipe-import]
 verify_jwt = true
+
+[functions.claude-dispatch]
+verify_jwt = true

@@ -28,6 +28,7 @@ Sur les deux Dashboards, toucher une tâche de « Priorités par échéance » o
 - Code, correction ou publication d’une app → toujours Claude.
 - Audit, vérification, veille, recherche → Grok Bot (`grok-dispatch`).
 - Le reste → Claude. ChatGPT et Gemini sont en suspens tant qu’ils ne sont pas paramétrés.
+- L’envoi est direct : Grok Bot via `grok-dispatch`, Claude via `claude-dispatch`, qui lance la routine Claude Code « Mes-apps · tâche du Dashboard » (secrets `CLAUDE_ROUTINE_URL` et `CLAUDE_ROUTINE_TOKEN`). Sans ces secrets, Claude s’ouvre avec la demande préremplie.
 
 Grok Bot lit la table `projets` pour ses routines. À chaque intervention, garde donc à jour `pct`, `statut`, `fin` et surtout `prochaine_etape` : une tâche future par ligne d’environ 12 mots, séparées par ` · `, avec un verbe d’action (« Vérifier… », « Corriger… »), pour qu’elle soit attribuable sans contexte.
 

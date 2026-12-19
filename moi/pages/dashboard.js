@@ -643,7 +643,7 @@ $('deadlines').onclick=e=>{
  if(!window.taskSheet){continueChat(row);return}
  const id=row.dataset.task.slice(8),p=allProjects.find(x=>x.id===id)
  taskSheet.open({anchor:row,projectId:id,projectName:p?.nom,kind:row.dataset.kind,item:row.dataset.item,onChange:()=>load(),
-  send:name=>{prepareTask(row);const service=services.find(s=>s.name===name);if(service)sendTo(service)}})
+  send:async name=>{prepareTask(row);if(name==='Claude'&&await taskSheet.runClaude($('requestText').value))return;const service=services.find(s=>s.name===name);if(service)sendTo(service)}})
 }
 $('openPriorities').onclick=()=>dashboardIA.open('queue')
 $('iaPanel').addEventListener('close',closePop)
