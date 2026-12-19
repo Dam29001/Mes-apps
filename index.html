@@ -82,8 +82,34 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 .detail{display:none;margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
 .card.open .detail{display:block}
 .detail h3{margin:8px 0 4px;font-size:13px;font-weight:600;color:var(--mute)}
-.detail li{font-size:14px;line-height:1.4;color:#d8d8dc;margin:4px 0}
-.detail ul{margin:0;padding-left:18px}
+.detail li{margin:4px 0}
+.detail ul{margin:0;padding:0;list-style:none}
+/* Tâches du détail : touchables comme les Priorités (volet IA, micro, ✓) */
+.dt{display:flex;align-items:flex-start;gap:10px;width:100%;min-height:44px;padding:11px 12px;border-radius:12px;background:var(--tile);text-align:left;font-size:14px;line-height:1.4;color:#d8d8dc;transition:background-color .2s,transform .18s cubic-bezier(.3,1.6,.5,1)}
+.dt:active{transform:scale(.98)}
+.dt:before{content:"";flex:none;width:8px;height:8px;margin-top:6px;border-radius:50%;background:var(--c,var(--teal))}
+.dt[data-kind=toi]{--c:var(--orange)}
+/* Choisir plusieurs tâches */
+.pick{float:right;margin-top:-2px;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);color:#d6d6da;font-size:13px}
+.pick[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#0e0e10;font-weight:600}
+.pick svg{width:18px;height:18px}
+.picking .pr .num{position:relative;color:transparent}
+.picking .pr .num:after,.picking .dt:before{content:"";position:absolute;left:0;top:0;width:20px;height:20px;border-radius:50%;border:2px solid #55555c;box-sizing:border-box;transition:background-color .15s,border-color .15s}
+.picking .dt:before{position:static;flex:none;margin-top:0;background:none}
+.picking .pr.sel .num:after,.picking .dt.sel:before{border-color:var(--teal);background:var(--teal) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230e0e10' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/14px no-repeat}
+.picking .sel{background:#37d4c414}
+.selbar{position:fixed;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:6px;padding:6px 6px 6px 16px;background:#202024;border:1px solid #2e2e33;border-radius:999px;box-shadow:0 12px 32px #000c;transform:none;transition:transform .32s cubic-bezier(.3,1.3,.5,1),opacity .2s}
+.selbar[hidden]{display:flex;opacity:0;transform:translateY(90px);pointer-events:none}
+.selbar .cnt{min-width:74px;font-size:14px;font-weight:600;white-space:nowrap}
+.selbar button{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#121214;transition:transform .18s cubic-bezier(.3,1.6,.5,1),opacity .2s}
+.selbar button:active{transform:scale(.88)}
+.selbar button:disabled{opacity:.35}
+.selbar img{width:24px;height:24px}
+.selbar .sep{width:1px;height:26px;background:#2e2e33;margin:0 2px}
+.selbar svg{width:22px;height:22px;fill:none;stroke:#f2f2f3;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.selbar .ok svg{stroke:var(--teal)}
+body:has(#projets.picking) .tsk-toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+@media (prefers-reduced-motion:reduce){.selbar{transition:none}}
 .empty{color:var(--mute);font-size:15px;margin:6px 0}
 #status{color:var(--mute);margin:8px 4px 14px}
 #status:empty{display:none}
@@ -374,9 +400,10 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stro
     <div class="gantt" id="gantt"></div>
     <div class="legend"><span><i style="background:#ff3d71"></i>En construction</span><span><i style="background:#58d26b"></i>Publié</span><span><i style="background:#ff7a2f"></i>Mise à jour</span><span><i style="background:#55555c"></i>En pause</span><span><i style="background:#f2f2f3;width:2px;height:12px"></i>Aujourd’hui</span></div>
    </article>
-   <article class="card" aria-labelledby="hPrio"><h2 id="hPrio">Priorités par échéance</h2><p class="sub">Touche une tâche : logo entouré = IA conseillée · ✓ = fait</p><div id="prio"></div></article>
+   <article class="card" aria-labelledby="hPrio"><button type="button" class="pick" id="pickBtn" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5.5l1.5 1.5l2.5 -2.5"/><path d="M3.5 11.5l1.5 1.5l2.5 -2.5"/><path d="M3.5 17.5l1.5 1.5l2.5 -2.5"/><path d="M11 6l9 0"/><path d="M11 12l9 0"/><path d="M11 18l9 0"/></svg><span>Choisir plusieurs</span></button><h2 id="hPrio">Priorités par échéance</h2><p class="sub">Touche une tâche : IA, crayon pour la dicter à nouveau, ✓ = fait · appui long = en choisir plusieurs</p><div id="prio"></div></article>
   </div>
   <div class="grid" id="projGrid"></div>
+  <div class="selbar" id="selbar" role="toolbar" aria-label="Tâches choisies" hidden><span class="cnt" id="selCnt" aria-live="polite">0 choisie</span><button type="button" data-act="Claude" aria-label="Envoyer les tâches choisies à Claude"><img alt="" id="selClaude"></button><button type="button" data-act="Grok" aria-label="Envoyer les tâches choisies à Grok Bot"><img alt="" id="selGrok"></button><span class="sep"></span><button type="button" class="ok" data-act="done" aria-label="C’est fait : retirer les tâches choisies"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button><button type="button" data-act="quit" aria-label="Arrêter de choisir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
  </section>
 
  <section class="page" id="taches" data-page="taches" aria-labelledby="hTask" hidden>
@@ -565,7 +592,7 @@ function projCard(p){
  +'<div class="bar"><div class="bl"><span>Part qui attend ta réponse</span><b>'+share+' %</b></div><div class="tr"><em style="width:'+share+'%;background:linear-gradient(90deg,#ff2d55,#ff7a2f,#e8d23a)"></em></div></div></div>'
  +(ia[0]?'<p class="note">Prochaine étape : '+esc(ia[0])+'</p>':'')
  +'<button type="button" class="view" data-toggle aria-expanded="false"><span>Voir le détail</span>'+icon('arrow-right')+'</button>'
- +'<div class="detail">'+(toi.length?'<h3>À toi</h3><ul>'+toi.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+(ia.length?'<h3>Pour les IA</h3><ul>'+ia.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+(!toi.length&&!ia.length?'<h3>Rien en attente</h3>':'')+'</div></article>'
+ +'<div class="detail">'+(toi.length?'<h3>À toi</h3><ul>'+toi.map(x=>'<li><button type="button" class="dt" data-pid="'+esc(p.id)+'" data-kind="toi" data-item="'+esc(x)+'">'+esc(x)+'</button></li>').join('')+'</ul>':'')+(ia.length?'<h3>Pour les IA</h3><ul>'+ia.map(x=>'<li><button type="button" class="dt" data-pid="'+esc(p.id)+'" data-kind="ia" data-item="'+esc(x)+'">'+esc(x)+'</button></li>').join('')+'</ul>':'')+(!toi.length&&!ia.length?'<h3>Rien en attente</h3>':'')+'</div></article>'
 }
 function showProjects(){
  const rows=[...projects].sort((a,b)=>(+(+a.pct>=100&&!a.maj_version))-(+(+b.pct>=100&&!b.maj_version))||String(a.maj_fin||a.fin||'9').localeCompare(String(b.maj_fin||b.fin||'9')))
@@ -577,7 +604,7 @@ function showProjects(){
  $('projWhen').textContent=rows.length+' projets · triés par échéance'
  showPlan()
 }
-$('projGrid').addEventListener('click',e=>{const b=e.target.closest('[data-toggle]');if(!b)return;const c=b.closest('.card'),open=!c.classList.contains('open');c.classList.toggle('open',open);c.querySelector('.view').setAttribute('aria-expanded',String(open));if(open&&!still.matches)c.querySelector('.detail').animate([{opacity:0,transform:'translateY(-4px)'},{opacity:1,transform:'none'}],{duration:200,easing:'ease-out'})})
+$('projGrid').addEventListener('click',e=>{const t=e.target.closest('.dt');if(t){openTask(t);return}const b=e.target.closest('[data-toggle]');if(!b)return;const c=b.closest('.card'),open=!c.classList.contains('open');c.classList.toggle('open',open);c.querySelector('.view').setAttribute('aria-expanded',String(open));if(open&&!still.matches)c.querySelector('.detail').animate([{opacity:0,transform:'translateY(-4px)'},{opacity:1,transform:'none'}],{duration:200,easing:'ease-out'})})
 
 // ---------- Frise et priorités par échéance (mêmes règles que le Dashboard perso) ----------
 const released=p=>!!p.version||+p.pct>=100,updating=p=>!!p.maj_version
@@ -599,6 +626,7 @@ function showPlan(){
  const block=(k,title,list)=>{const shown=prioAll[k]?list:list.slice(0,5)
   return '<h3 class="cat '+k+'">'+title+'<span><b>'+list.length+'</b></span></h3>'+(shown.map(({p,t},i)=>{const[w,c,f]=when(p);return '<button type="button" class="pr" data-pid="'+esc(p.id)+'" data-kind="'+k+'" data-item="'+esc(t)+'"><span class="num">'+String(i+1).padStart(2,'0')+'</span><span><b>'+esc(t)+'</b><small>'+esc(p.nom)+'</small></span><span class="tag '+c+'">'+w+(f?'<br>'+f:'')+'</span></button>'}).join('')||'<p class="empty">Rien ici.</p>')
   +(list.length>5?'<button type="button" class="prmore" data-more="'+k+'">'+(prioAll[k]?'Réduire':'Voir les '+(list.length-5)+' autres')+'</button>':'')}
+ queueMicrotask(markPicks)
  $('prio').innerHTML=block('toi','À toi · j’ai besoin de toi',open.flatMap(p=>items(p.en_attente).map(t=>({p,t}))))+block('ia','IA · en autonomie',open.flatMap(p=>items(p.prochaine_etape).map(t=>({p,t}))))
 }
 // Tuiles du haut : mènent à la partie qui les détaille (À toi et IA s’ouvrent en entier).
@@ -612,8 +640,44 @@ document.querySelector('.kpis').addEventListener('click',e=>{const b=e.target.cl
 $('prio').addEventListener('click',e=>{const m=e.target.closest('[data-more]');if(m){prioAll[m.dataset.more]=!prioAll[m.dataset.more];showPlan()}})
 document.querySelector('.plan').addEventListener('click',e=>{const b=e.target.closest('[data-pid]');if(!b)return
  // Tâche de la liste Priorités : volet « C’est fait » ou envoi à l’IA choisie (shared/task-sheet.js).
- if(b.classList.contains('pr')&&window.taskSheet){const p=projects.find(x=>x.id===b.dataset.pid);taskSheet.open({anchor:b,projectId:b.dataset.pid,projectName:p?.nom,status:p?[p.statut,(+p.pct||0)+' %'].filter(Boolean).join(' · '):'',kind:b.dataset.kind,item:b.dataset.item,onChange:()=>load()});return}
+ if(b.classList.contains('pr')){openTask(b);return}
 const card=[...$('projGrid').children].find(c=>c.dataset.pid===b.dataset.pid);if(!card)return;card.scrollIntoView({behavior:still.matches?'auto':'smooth',block:'start'});if(!still.matches)card.animate([{boxShadow:'0 0 0 2px #37d4c4'},{boxShadow:'0 0 0 2px #37d4c400'}],{duration:1400,delay:350,easing:'ease-out'})})
+
+// ---------- Tâches de projet (Priorités et détail des cartes) : un toucher ouvre le volet (IA, micro, ✓) ;
+// « Choisir plusieurs » ou un appui long coche plusieurs tâches, traitées ensemble depuis la barre du bas.
+let picking=false,longFired=false
+const picked=new Map()
+const keyOf=b=>b.dataset.pid+'|'+b.dataset.kind+'|'+b.dataset.item
+const taskEls=()=>[...document.querySelectorAll('#projets .pr,#projets .dt')]
+function taskOf(b){const p=projects.find(x=>x.id===b.dataset.pid);return{anchor:b,projectId:b.dataset.pid,projectName:p?.nom,status:p?[p.statut,(+p.pct||0)+' %'].filter(Boolean).join(' · '):'',kind:b.dataset.kind,item:b.dataset.item,voice:true,onChange:()=>load()}}
+function openTask(b){if(longFired){longFired=false;return}if(picking){togglePick(b);return}window.taskSheet?.open(taskOf(b))}
+function togglePick(b){const k=keyOf(b);if(picked.has(k))picked.delete(k);else picked.set(k,true);try{navigator.vibrate&&navigator.vibrate(8)}catch{};markPicks()}
+function markPicks(){
+ const els=taskEls(),keys=new Set(els.map(keyOf))
+ for(const k of [...picked.keys()])if(!keys.has(k))picked.delete(k)
+ els.forEach(b=>{const on=picking&&picked.has(keyOf(b));b.classList.toggle('sel',on);if(picking)b.setAttribute('aria-pressed',String(on));else b.removeAttribute('aria-pressed')})
+ $('projets').classList.toggle('picking',picking)
+ $('pickBtn').setAttribute('aria-pressed',String(picking));$('pickBtn').querySelector('span').textContent=picking?'Terminer':'Choisir plusieurs'
+ $('selbar').hidden=!picking
+ const n=picked.size;$('selCnt').textContent=n+(n>1?' choisies':' choisie')
+ $('selbar').querySelectorAll('[data-act]:not([data-act=quit])').forEach(x=>x.disabled=!n)
+}
+function setPicking(on){picking=on;if(!on)picked.clear();window.taskSheet?.close();markPicks()}
+$('pickBtn').onclick=()=>setPicking(!picking)
+$('selbar').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const act=b.dataset.act
+ if(act==='quit'){setPicking(false);return}
+ const els=taskEls(),list=[...picked.keys()].map(k=>els.find(x=>keyOf(x)===k)).filter(Boolean).map(taskOf)
+ setPicking(false)
+ window.taskSheet?.batch(list,act,()=>load())})
+// Appui long sur une tâche : passe en mode « choisir plusieurs » avec cette tâche cochée.
+let lpTimer=0,lpX=0,lpY=0
+$('projets').addEventListener('pointerdown',e=>{longFired=false;const b=e.target.closest('.pr,.dt');if(!b||picking)return;lpX=e.clientX;lpY=e.clientY;clearTimeout(lpTimer)
+ lpTimer=setTimeout(()=>{longFired=true;setPicking(true);togglePick(b);try{navigator.vibrate&&navigator.vibrate(20)}catch{}},480)})
+const lpCancel=()=>clearTimeout(lpTimer)
+$('projets').addEventListener('pointerup',lpCancel);$('projets').addEventListener('pointercancel',lpCancel)
+$('projets').addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-lpX,e.clientY-lpY)>10)lpCancel()})
+$('projets').addEventListener('contextmenu',e=>{if(e.target.closest('.pr,.dt'))e.preventDefault()})
+addEventListener('load',()=>{if(window.taskSheet?.LOGO){$('selClaude').src=taskSheet.LOGO.Claude;$('selGrok').src=taskSheet.LOGO.Grok}})
 
 // ---------- Tâches : cocher d'un pouce, enregistré tout de suite ; un 2e appui annule ; en cas d'échec la case revient ----------
 function showTasks(){
@@ -676,7 +740,7 @@ go(location.hash.slice(1),true)
 load(true)
 })()
 </script>
-<script src="shared/task-sheet.js?v=3"></script>
+<script src="shared/task-sheet.js?v=4"></script>
 <script src="moi/pages/brainstorm.js?v=att1"></script>
 <script src="shared/update.js?v=upd3" data-app="Dashboard famille" data-files="index.html"></script>
 </body>

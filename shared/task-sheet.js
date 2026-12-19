@@ -28,13 +28,33 @@ const CSS=`.tsk{position:fixed;z-index:61;display:flex;align-items:center;gap:6p
 .tsk .done{width:42px;height:42px;background:none}
 .tsk .done svg{width:22px;height:22px;stroke:#8d8d94;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .tsk .done:hover svg,.tsk .done:focus-visible svg{stroke:#37d4c4}
+.tsk button[hidden]{display:none}
 .tsk button:focus-visible{outline:2px solid #37d4c4;outline-offset:2px}
 .tsk-hot{background:#37d4c41f!important;border-radius:10px;transition:background .2s}
 .tsk-sent{animation:tskSent .7s ease-out}
 @keyframes tskSent{0%{box-shadow:inset 3px 0 #37d4c4;background:#37d4c42e}100%{box-shadow:inset 3px 0 #37d4c400;background:transparent}}
 .tsk-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;background:#2a2a2f;color:#f2f2f3;padding:12px 16px;border-radius:14px;font:14px Figtree,system-ui,sans-serif;transition:.3s cubic-bezier(.3,1.3,.5,1);z-index:62;display:flex;gap:14px;align-items:center;max-width:92vw;pointer-events:none}
 .tsk-toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}.tsk-toast button{font:inherit;background:none;border:0;color:#37d4c4;font-weight:700;cursor:pointer}
-@media (prefers-reduced-motion:reduce){.tsk,.tsk .ai,.tsk .ai.best:before,.tsk-toast{transition:none!important}.tsk-sent{animation:none}}`
+.tsv{position:fixed;inset:0;z-index:63;display:flex;align-items:flex-end;justify-content:center;background:#0008;opacity:0;pointer-events:none;transition:opacity .2s}
+.tsv.on{opacity:1;pointer-events:auto}
+.tsv .box{width:min(560px,100%);background:#202024;border:1px solid #2e2e33;border-bottom:0;border-radius:24px 24px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));color:#f2f2f3;font:15px/1.4 Figtree,system-ui,sans-serif;transform:translateY(40px);transition:transform .32s cubic-bezier(.3,1.3,.5,1)}
+.tsv.on .box{transform:none}
+.tsv small{display:block;color:#8d8d94;font-size:12.5px}
+.tsv .old{margin:4px 0 12px;color:#8d8d94;text-decoration:line-through;text-decoration-color:#ff3d7180}
+.tsv .say{min-height:84px;max-height:40vh;overflow:auto;padding:12px 14px;border-radius:16px;background:#121214;font-size:17px;line-height:1.45}
+.tsv .say i{color:#8d8d94;font-style:normal}
+.tsv .say:empty:before{content:"Parle : ta phrase remplacera la tâche";color:#6b6b72}
+.tsv .row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}
+.tsv .row button{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;border:0;background:#121214;color:#f2f2f3;cursor:pointer;transition:transform .18s cubic-bezier(.3,1.6,.5,1),opacity .2s}
+.tsv .row button:active{transform:scale(.88)}
+.tsv .row button:disabled{opacity:.35}
+.tsv .row svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.tsv .rec{width:72px!important;height:72px!important;background:#ff3d71!important;color:#fff!important}
+.tsv .rec.live{animation:tsvPulse 1.4s ease-out infinite}
+.tsv .save{background:#37d4c4!important;color:#0e0e10!important}
+.tsv .hint{text-align:center;margin-top:10px}
+@keyframes tsvPulse{0%{box-shadow:0 0 0 0 #ff3d7199}100%{box-shadow:0 0 0 18px #ff3d7100}}
+@media (prefers-reduced-motion:reduce){.tsv,.tsv .box{transition:none!important}.tsv .rec.live{animation:none}.tsk,.tsk .ai,.tsk .ai.best:before,.tsk-toast{transition:none!important}.tsk-sent{animation:none}}`
 let pop,toastEl,toastTimer,current,anchor
 const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}
@@ -45,9 +65,10 @@ function build(){
  pop=el('div','tsk');toastEl=el('div','tsk-toast')
  pop.setAttribute('role','menu')
  pop.innerHTML=AIS.map((n,i)=>'<button type="button" role="menuitem" class="ai" data-ai="'+n+'" style="--i:'+i+'"><img alt="" src="'+LOGO[n]+'"></button>').join('')
-  +'<span class="sep"></span><button type="button" role="menuitem" class="done" aria-label="C’est fait : retirer la tâche"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>'
+  +'<button type="button" role="menuitem" class="done mic" aria-label="Modifier la tâche (au micro)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.8 2.8 0 0 0 -4 -4L4 16v4"/><path d="M13.5 6.5l4 4"/></svg></button><span class="sep"></span><button type="button" role="menuitem" class="done ok" aria-label="C’est fait : retirer la tâche"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>'
  document.body.append(pop,toastEl)
- pop.querySelector('.done').onclick=done
+ pop.querySelector('.ok').onclick=done
+ pop.querySelector('.mic').onclick=()=>{const t=current;close();voice(t)}
  pop.onclick=e=>{const b=e.target.closest('.ai');if(b)send(b.dataset.ai)}
  document.addEventListener('pointerdown',e=>{if(pop.classList.contains('on')&&!pop.contains(e.target)&&!(anchor&&anchor.contains(e.target)))close()},true)
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pop.classList.contains('on')){close();anchor?.focus?.()}})
@@ -77,6 +98,7 @@ function open(task){
   b.classList.toggle('best',isBest)
   b.setAttribute('aria-label',(isBest?'Recommandé : ':'')+'Envoyer à '+(n==='Grok'?'Grok Bot':n)+' · '+task.item)
  })
+ pop.querySelector('.mic').hidden=!task.voice
  anchor?.classList.add('tsk-hot')
  pop.classList.remove('on')
  if(anchor)place(anchor)
@@ -185,5 +207,156 @@ async function send(chosen){
  if(task.send)return task.send(chosen,task)
  return defaultSend(task,chosen)
 }
-window.taskSheet={open,close,toast,route,flash,runClaude}
+// ---------- Modifier une tâche au micro seulement : la phrase dictée remplace la tâche ----------
+const Rec=window.SpeechRecognition||window.webkitSpeechRecognition
+const ICO={x:'<path d="M6 6l12 12M18 6L6 18"/>',redo:'<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/>',mic:'<path d="M9 5a3 3 0 0 1 6 0v5a3 3 0 0 1 -6 0z"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M8 21h8M12 17v4"/>',stop:'<rect x="7" y="7" width="10" height="10" rx="2"/>',ok:'<path d="M5 12.5l4.5 4.5L19 7.5"/>'}
+const svg=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+ICO[k]+'</svg>'
+let vbox,vrec=null,vwant=false,vtask=null,vsaid='',vmaybe=''
+function heard(results){
+ const done=[];let maybe=''
+ for(let i=0;i<results.length;i++){
+  const t=results[i][0].transcript.trim();if(!t)continue
+  if(results[i].isFinal){const last=done[done.length-1];if(last&&t.startsWith(last))done[done.length-1]=t;else if(!last||!last.endsWith(t))done.push(t)}
+  else maybe=maybe?maybe+' '+t:t
+ }
+ const said=done.join(' ')
+ if(said&&maybe.startsWith(said))maybe=maybe.slice(said.length)
+ return[said,maybe.trim()]
+}
+function vbuild(){
+ if(vbox)return
+ build()
+ vbox=el('div','tsv')
+ vbox.innerHTML='<div class="box" role="dialog" aria-modal="true" aria-label="Modifier la tâche au micro"><small>Tâche actuelle</small><p class="old"></p><small>Nouvelle tâche</small><div class="say" aria-live="polite"></div>'
+  +'<div class="row"><button type="button" class="no" aria-label="Annuler">'+svg('x')+'</button><button type="button" class="redo" aria-label="Recommencer">'+svg('redo')+'</button><button type="button" class="rec" aria-label="Arrêter la dictée">'+svg('stop')+'</button><button type="button" class="save" aria-label="Enregistrer la nouvelle tâche">'+svg('ok')+'</button></div><small class="hint"></small></div>'
+ document.body.append(vbox)
+ vbox.onclick=e=>{if(e.target===vbox)vclose()}
+ vbox.querySelector('.no').onclick=vclose
+ vbox.querySelector('.redo').onclick=()=>{vsaid='';vmaybe='';vdraw();vlisten()}
+ vbox.querySelector('.rec').onclick=()=>vrec?vstop():vlisten()
+ vbox.querySelector('.save').onclick=vsave
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&vbox.classList.contains('on'))vclose()})
+}
+const vtext=()=>[vsaid,vmaybe].filter(Boolean).join(' ').replace(/\s+/g,' ').trim()
+function vdraw(){
+ const say=vbox.querySelector('.say')
+ say.innerHTML=esc(vsaid)+(vmaybe?(vsaid?' ':'')+'<i>'+esc(vmaybe)+'</i>':'')
+ say.scrollTop=say.scrollHeight
+ vbox.querySelector('.save').disabled=!vtext()
+}
+function vstate(on){
+ const b=vbox.querySelector('.rec');b.classList.toggle('live',on);b.innerHTML=svg(on?'stop':'mic')
+ b.setAttribute('aria-label',on?'Arrêter la dictée':'Reprendre la dictée')
+ vbox.querySelector('.hint').textContent=on?'J’écoute… touche ■ quand tu as fini':(vtext()?'Touche ✓ pour remplacer la tâche':'Touche le micro pour parler')
+}
+function vlisten(){
+ if(vrec)return
+ vwant=true
+ const start=()=>{
+  const base=vsaid
+  vrec=new Rec();vrec.lang='fr-CH';vrec.continuous=true;vrec.interimResults=true
+  vrec.onresult=e=>{const[said,maybe]=heard(e.results);vsaid=[base,said].filter(Boolean).join(' ');vmaybe=maybe;vdraw()}
+  vrec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){vwant=false;vbox.querySelector('.hint').textContent='Micro refusé · autorise-le dans le navigateur'}}
+  // Chrome coupe l’écoute après un silence : on relance tant que le volet est ouvert.
+  vrec.onend=()=>{if(vmaybe){vsaid=vtext();vmaybe=''}vrec=null;if(vwant&&vbox.classList.contains('on'))start();else{vstate(false);vdraw()}}
+  try{vrec.start()}catch{}
+ }
+ start();vstate(true)
+}
+function vstop(){vwant=false;if(vrec){const r=vrec;vrec=null;r.onend=null;try{r.stop()}catch{}}if(vmaybe){vsaid=vtext();vmaybe=''}vstate(false);vdraw()}
+function voice(task){
+ if(!task)return
+ if(!Rec){toast('Dictée indisponible sur ce navigateur · ouvre la page dans Chrome');return}
+ vbuild();vtask=task;vsaid='';vmaybe=''
+ vbox.querySelector('.old').textContent=task.item
+ vdraw();vbox.classList.add('on');vlisten()
+}
+function vclose(){vstop();vbox?.classList.remove('on');vtask=null}
+// Remplace un élément d’une liste « a · b · c » à la même place.
+function swap(text,item,next){
+ const parts=String(text||'').split(' · ').map(s=>s.trim()).filter(Boolean),i=parts.indexOf(item.trim())
+ if(i<0)return null
+ parts[i]=next.replace(/\s*·\s*/g,', ');return parts.join(' · ')
+}
+async function vsave(){
+ const task=vtask,next=vtext().replace(/^./,c=>c.toUpperCase());if(!task||!next)return
+ vclose()
+ const col=task.kind==='toi'?'en_attente':'prochaine_etape'
+ try{
+  const client=await window.maClient()
+  const got=await client.from('projets').select(col).eq('id',task.projectId).single()
+  if(got.error)throw got.error
+  const before=got.data[col],after=swap(before,task.item,next)
+  if(after==null)throw new Error('absent')
+  const upd=await client.from('projets').update({[col]:after,maj:new Date().toISOString()}).eq('id',task.projectId).select('id')
+  if(upd.error||!upd.data?.length)throw upd.error||new Error('denied')
+  flash(task.anchor);task.onChange?.()
+  toast('Tâche modifiée',async()=>{
+   const back=await client.from('projets').update({[col]:before,maj:new Date().toISOString()}).eq('id',task.projectId).select('id')
+   toast(back.error||!back.data?.length?'Impossible de remettre l’ancienne tâche':'Ancienne tâche remise')
+   task.onChange?.()
+  })
+ }catch(e){toast(String(e?.message)==='absent'?'Tâche déjà modifiée ailleurs : actualise':'Pas enregistré : seul le compte du Cockpit peut modifier une tâche')}
+}
+// ---------- Plusieurs tâches à la fois : toutes faites, ou envoyées ensemble à une IA ----------
+async function batchDone(list,onChange){
+ const groups=new Map()
+ for(const t of list){const col=t.kind==='toi'?'en_attente':'prochaine_etape',k=t.projectId+'|'+col;if(!groups.has(k))groups.set(k,{id:t.projectId,col,items:[]});groups.get(k).items.push(t.item)}
+ const client=await window.maClient(),undo=[];let n=0,fail=0
+ await Promise.all(list.map(t=>leave(t.anchor)))
+ for(const g of groups.values()){
+  try{
+   const got=await client.from('projets').select(g.col).eq('id',g.id).single()
+   if(got.error)throw got.error
+   const before=got.data[g.col];let after=before,gone=0
+   for(const it of g.items){const a=without(after,it);if((a||'')!==(after||'')){after=a;gone++}}
+   if(!gone){fail+=g.items.length;continue}
+   const upd=await client.from('projets').update({[g.col]:after,maj:new Date().toISOString()}).eq('id',g.id).select('id')
+   if(upd.error||!upd.data?.length)throw upd.error||new Error('denied')
+   undo.push({...g,before});n+=gone;fail+=g.items.length-gone
+  }catch{fail+=g.items.length}
+ }
+ onChange?.()
+ if(!n){toast('Pas enregistré : seul le compte du Cockpit peut finir une tâche');return}
+ toast(n+(n>1?' tâches retirées':' tâche retirée')+(fail?' · '+fail+' non retirée'+(fail>1?'s':''):''),async()=>{
+  let ok=true
+  for(const g of undo){const b=await client.from('projets').update({[g.col]:g.before,maj:new Date().toISOString()}).eq('id',g.id).select('id');if(b.error||!b.data?.length)ok=false}
+  toast(ok?'Tâches remises':'Certaines tâches n’ont pas pu être remises');onChange?.()
+ })
+}
+function batchContext(list){
+ const byP=new Map();for(const t of list){const k=t.projectName||t.projectId;if(!byP.has(k))byP.set(k,[]);byP.get(k).push(t)}
+ const lines=['Tâches à traiter ensemble ('+list.length+') :']
+ for(const[p,ts]of byP){lines.push('Projet '+p+' :');ts.forEach(t=>lines.push('- '+t.item+(t.kind==='toi'?' (attend ma décision ou mon test : pose-moi la question)':' (autonomie)')))}
+ return lines.concat([
+  'Dashboard Mes-apps (Dam29001/Mes-apps, branche main), utilisé sur Android Pixel.',
+  'Lis AGENTS.md avant de commencer. Traite les tâches une par une. Montre-moi un aperçu avant toute publication.',
+  'À la fin, mets à jour chaque projet concerné dans la table projets (pct, statut, prochaine_etape, en_attente, maj) comme le dit AGENTS.md.',
+  'Ne demande aucune clé secrète dans le chat.'
+ ]).join('\n')
+}
+async function batchSend(list,name){
+ list.forEach(t=>flash(t.anchor))
+ if(name==='Grok'){
+  let ok=0
+  try{
+   const client=await window.maClient()
+   for(const t of list){const r=await client.functions.invoke('grok-dispatch',{body:{action:/audit|vérifi|tester|inspect/i.test(t.item)?'targeted_audit':'custom_task',project:t.projectId,title:t.item.slice(0,200),details:context(t),source:'cockpit'}});if(!r.error&&r.data?.ok===true)ok++}
+  }catch{}
+  if(ok===list.length){toast(ok+' tâches envoyées à Grok Bot');return}
+  try{await navigator.clipboard.writeText(batchContext(list))}catch{}
+  launch('https://grok.com/');toast((ok?ok+' envoyées · ':'')+'Grok Bot indisponible · liste copiée pour grok.com');return
+ }
+ const text=batchContext(list)
+ if(await runClaude(text))return
+ try{await navigator.clipboard.writeText(text)}catch{}
+ launch('https://claude.ai/new?q='+encodeURIComponent(text),'com.anthropic.claude')
+ toast('Ouverture de Claude avec les '+list.length+' tâches')
+}
+function batch(list,action,onChange){
+ if(!list?.length)return
+ if(action==='done')return batchDone(list,onChange)
+ return batchSend(list,action)
+}
+window.taskSheet={open,close,toast,route,flash,runClaude,voice,batch,LOGO}
 })()
