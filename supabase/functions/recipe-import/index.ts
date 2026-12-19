@@ -32,31 +32,70 @@ function meta(html: string, name: string) {
   const tag = html.match(re)?.[0] || "";
   return entities(tag.match(/content=["']([^"']*)["']/i)?.[1] || "");
 }
-function safeTarget(raw: string) {
+// --- Anti-SSRF : chaque adresse (y compris après redirection) doit viser un hôte public. ---
+const BLOCKED_SUFFIXES = [".localhost", ".local", ".internal", ".lan", ".home", ".home.arpa", ".intranet", ".corp"];
+function privateIp(ip: string) {
+  const v4 = ip.match(/^(?:::ffff:)?(\d+)\.(\d+)\.(\d+)\.(\d+)$/i);
+  if (v4) {
+    const [a, b] = [+v4[1], +v4[2]];
+    return a === 0 || a === 10 || a === 127 || a >= 224 || (a === 100 && b >= 64 && b <= 127) ||
+      (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) ||
+      (a === 192 && b === 0) || (a === 198 && (b === 18 || b === 19));
+  }
+  const h = ip.toLowerCase();
+  return h === "::" || h === "::1" || /^f[cd]/.test(h) || /^fe[89ab]/.test(h) || h.startsWith("::ffff:") || h.startsWith("64:ff9b:");
+}
+async function safeTarget(raw: string) {
   let u: URL;
   try { u = new URL(raw); } catch { throw new Problem("Adresse invalide."); }
   if (!["https:", "http:"].includes(u.protocol)) throw new Problem("Adresse invalide.");
-  const h = u.hostname.toLowerCase();
-  if (h === "localhost" || h.endsWith(".local") || h.endsWith(".internal") || /^(\d+\.){3}\d+$/.test(h) || h.includes(":"))
+  if (u.username || u.password) throw new Problem("Adresse non autorisée.");
+  if (u.port && !["80", "443"].includes(u.port)) throw new Problem("Adresse non autorisée.");
+  const h = u.hostname.toLowerCase().replace(/\.$/, "");
+  // IP littérales (v4, toutes formes normalisées par URL, et v6), localhost, noms sans domaine, suffixes internes.
+  if (h === "localhost" || !h.includes(".") || BLOCKED_SUFFIXES.some((x) => h.endsWith(x)) ||
+      /^(\d+\.){3}\d+$/.test(h) || h.includes(":") || h.startsWith("["))
     throw new Problem("Adresse non autorisée.");
+  // Un nom public qui pointe vers une adresse privée (ex. 127.0.0.1.nip.io) est aussi refusé.
+  const ips: string[] = [];
+  for (const type of ["A", "AAAA"] as const) {
+    try { ips.push(...(await Deno.resolveDns(h, type)) as string[]); } catch { /* pas d'enregistrement de ce type */ }
+  }
+  if (ips.some(privateIp)) throw new Problem("Adresse non autorisée.");
   return u;
 }
+// fetch sans suivi automatique : chaque redirection est vérifiée par safeTarget (5 au plus).
+const MAX_REDIRECTS = 5;
+async function safeFetch(raw: string, init: RequestInit) {
+  let url = raw;
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    const u = await safeTarget(url);
+    const r = await fetch(u.href, { ...init, redirect: "manual" });
+    const loc = r.headers.get("Location");
+    if (r.status >= 300 && r.status < 400 && loc) {
+      await r.body?.cancel();
+      url = new URL(loc, u).href;
+      continue;
+    }
+    return { r, url: u.href };
+  }
+  throw new Problem("Trop de redirections.");
+}
 async function get(url: string, ua = BROWSER) {
-  const r = await fetch(url, {
+  const { r, url: finalUrl } = await safeFetch(url, {
     headers: { "User-Agent": ua, "Accept-Language": "fr-CH,fr;q=0.9,en;q=0.6", Accept: "text/html,application/xhtml+xml" },
-    redirect: "follow",
     signal: AbortSignal.timeout(15000),
   });
   if (!r.ok) throw new Problem("La page ne répond pas (" + r.status + ").");
   const text = await r.text();
-  return { html: text.slice(0, 3_000_000), url: r.url };
+  return { html: text.slice(0, 3_000_000), url: finalUrl };
 }
 async function picture(url: string) {
   if (!url) return "";
   try {
-    const r = await fetch(url, { headers: { "User-Agent": BROWSER }, signal: AbortSignal.timeout(10000) });
+    const { r } = await safeFetch(url, { headers: { "User-Agent": BROWSER }, signal: AbortSignal.timeout(10000) });
     const type = r.headers.get("Content-Type") || "";
-    if (!r.ok || !type.startsWith("image/")) return "";
+    if (!r.ok || !type.startsWith("image/") || +(r.headers.get("Content-Length") || 0) > 1_500_000) { await r.body?.cancel(); return ""; }
     const buf = new Uint8Array(await r.arrayBuffer());
     if (buf.length > 1_500_000) return "";
     let bin = "";
@@ -220,7 +259,7 @@ async function run(body: any) {
       if (!r.ingredients.length && !r.steps.length) throw new Problem("Ce texte ne contient pas de recette.");
       return json({ kind: "recipe", ...r });
     }
-    const u = safeTarget(String(body.url || ""));
+    const u = await safeTarget(String(body.url || ""));
     const ig = /(^|\.)instagram\.com$/i.test(u.hostname);
     const found: any = ig ? await instagram(u) : await page(u);
     let r;
@@ -247,10 +286,51 @@ async function run(body: any) {
   }
 }
 
+// --- Accès : compte Supabase connecté (JWT) ET membre de la famille. ---
+// Le JWT est vérifié par Supabase Auth (/auth/v1/user), l'appartenance par la fonction SQL is_member().
+const APPS = ["recettes", "household", "moi"]; // « recettes » n'existe pas encore dans members : sans effet tant qu'il n'est pas ajouté.
+async function caller(req: Request): Promise<{ id: string } | Response> {
+  const auth = (req.headers.get("Authorization") || "").trim();
+  const token = auth.match(/^Bearer\s+(\S+)$/i)?.[1] || "";
+  // La clé publique seule n'est pas une connexion : il faut un jeton de session (3 parties séparées par des points).
+  if (!token || token.split(".").length !== 3 || token === PUBLISHABLE)
+    return json({ error: "Connectez-vous pour utiliser l’import en ligne.", auth: "login" }, 401);
+  const base = Deno.env.get("SUPABASE_URL") || "";
+  const key = Deno.env.get("SUPABASE_ANON_KEY") || PUBLISHABLE;
+  if (!base) return json({ error: "Service mal configuré." }, 500);
+  const headers = { apikey: key, Authorization: "Bearer " + token, "Content-Type": "application/json" };
+  const who = await fetch(base + "/auth/v1/user", { headers, signal: AbortSignal.timeout(8000) }).catch(() => null);
+  if (!who?.ok) return json({ error: "Session expirée. Reconnectez-vous pour utiliser l’import en ligne.", auth: "login" }, 401);
+  const user = await who.json().catch(() => ({}));
+  if (!user?.id) return json({ error: "Session expirée. Reconnectez-vous pour utiliser l’import en ligne.", auth: "login" }, 401);
+  for (const a of APPS) {
+    const m = await fetch(base + "/rest/v1/rpc/is_member", { method: "POST", headers, body: JSON.stringify({ a }), signal: AbortSignal.timeout(8000) }).catch(() => null);
+    if (m?.ok && (await m.json().catch(() => false)) === true) return { id: user.id };
+  }
+  return json({ error: "Ce compte n’a pas accès à l’import en ligne des recettes.", auth: "member" }, 403);
+}
+
+// --- Limite de débit par utilisateur : 8 imports par minute et 40 par heure. ---
+// Compteur en mémoire de l'instance : il suffit à freiner un usage abusif d'un compte ;
+// une instance neuve repart de zéro (limite « au mieux », sans table ni service payant).
+const LIMITS = [{ ms: 60_000, max: 8 }, { ms: 3_600_000, max: 40 }];
+const hits = new Map<string, number[]>();
+function limited(id: string, now = Date.now()) {
+  const list = (hits.get(id) || []).filter((t) => now - t < LIMITS[LIMITS.length - 1].ms);
+  const over = LIMITS.find((l) => list.filter((t) => now - t < l.ms).length >= l.max);
+  if (!over) list.push(now);
+  hits.set(id, list);
+  if (hits.size > 500) for (const [k, v] of hits) if (!v.length || now - v[v.length - 1] > 3_600_000) hits.delete(k);
+  return over ? Math.ceil(over.ms / 60_000) : 0;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "Méthode non permise." }, 405);
-  if (req.headers.get("apikey") !== PUBLISHABLE) return json({ error: "Accès refusé." }, 401);
+  const who = await caller(req);
+  if (who instanceof Response) return who;
+  const wait = limited(who.id);
+  if (wait) return json({ error: wait === 1 ? "Trop d’imports en peu de temps. Réessayez dans une minute." : "Limite d’imports atteinte pour l’heure. Réessayez plus tard." }, 429);
   let body;
   try { body = await req.json(); } catch { return json({ error: "Requête illisible." }, 400); }
   return run(body);

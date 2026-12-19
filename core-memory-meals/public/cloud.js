@@ -1,7 +1,10 @@
 // Import « en ligne » : la fonction Supabase lit la page (Instagram compris) ou les captures
 // et renvoie une fiche réduite à l'essentiel. En cas d'échec, l'appli lit sur l'appareil.
-const ENDPOINT = "https://pktyosdnzdxybnsdzhle.supabase.co/functions/v1/recipe-import";
+const SUPA = "https://pktyosdnzdxybnsdzhle.supabase.co";
+const ENDPOINT = SUPA + "/functions/v1/recipe-import";
 const KEY = "sb_publishable_VSal70syHDNt3GMsVMKPxw_oe31qY58";
+// Session Supabase partagée par toutes les apps Mes-apps (même origine GitHub Pages, clé par défaut de supabase-js).
+const SESSION = "sb-pktyosdnzdxybnsdzhle-auth-token";
 
 export const categories = [
   "Petit déjeuner", "Entrée", "Plat principal", "Pâtes", "Salade", "Soupe",
@@ -15,12 +18,62 @@ export class CloudError extends Error {
   }
 }
 
+// Message bref sous l'écran (même zone que les toasts de l'appli), sans bloquer le repli sur l'appareil.
+let noticeTimer;
+function notice(text) {
+  const el = document.getElementById("notice");
+  if (!el) return;
+  el.textContent = text;
+  el.classList.add("on");
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => el.classList.remove("on"), 5200);
+}
+
+let refreshing;
+// Jeton de session valide, rafraîchi si besoin ; "" si personne n'est connecté sur cet appareil.
+async function accessToken() {
+  let s;
+  try { s = JSON.parse(localStorage.getItem(SESSION) || "null"); } catch { s = null; }
+  s = s?.currentSession || s; // anciens formats de supabase-js
+  if (!s?.access_token) return "";
+  if ((s.expires_at || 0) * 1000 > Date.now() + 60_000) return s.access_token;
+  if (!s.refresh_token || !navigator.onLine) return "";
+  refreshing ||= (async () => {
+    try {
+      const r = await fetch(SUPA + "/auth/v1/token?grant_type=refresh_token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: KEY },
+        body: JSON.stringify({ refresh_token: s.refresh_token }),
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!r.ok) return "";
+      const fresh = await r.json();
+      if (!fresh.access_token) return "";
+      fresh.expires_at ||= Math.floor(Date.now() / 1000) + (fresh.expires_in || 3600);
+      localStorage.setItem(SESSION, JSON.stringify(fresh)); // les autres apps reprennent la session rafraîchie
+      return fresh.access_token;
+    } catch {
+      return "";
+    } finally {
+      refreshing = null;
+    }
+  })();
+  return refreshing;
+}
+
+const LOGIN = "Import en ligne réservé aux comptes de la famille : connectez-vous dans une app Mes-apps (Dashboard).";
+
 export async function cloudImport(payload, signal) {
+  const token = await accessToken();
+  if (!token) {
+    notice(LOGIN);
+    throw new CloudError(LOGIN);
+  }
   let res;
   try {
     res = await fetch(ENDPOINT, {
       method: "POST",
-      headers: { "Content-Type": "application/json", apikey: KEY },
+      headers: { "Content-Type": "application/json", apikey: KEY, Authorization: "Bearer " + token },
       body: JSON.stringify(payload),
       signal,
     });
@@ -31,6 +84,14 @@ export async function cloudImport(payload, signal) {
   let data = {};
   try { data = await res.json(); } catch {}
   if (res.ok) return data;
+  if (res.status === 401 || res.status === 403) {
+    const text = res.status === 401
+      ? "Session expirée : reconnectez-vous dans une app Mes-apps pour l’import en ligne."
+      : "Ce compte n’a pas accès à l’import en ligne des recettes.";
+    notice(text);
+    throw new CloudError(text);
+  }
+  if (res.status === 429) notice(data.error || "Trop d’imports en peu de temps. Réessayez dans une minute.");
   // 422 = la source a répondu mais sans recette exploitable : inutile de réessayer ailleurs.
   throw new CloudError(data.error || "Service d’import indisponible.", { final: res.status === 422 && !!data.error });
 }
