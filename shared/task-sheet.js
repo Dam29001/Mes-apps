@@ -6,72 +6,100 @@ const LOGO={
  Claude:'data:image/svg+xml;base64,PHN2ZyBoZWlnaHQ9IjFlbSIgc3R5bGU9ImZsZXg6bm9uZTtsaW5lLWhlaWdodDoxIiB2aWV3Qm94PSIwIDAgMjQgMjQiIHdpZHRoPSIxZW0iIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHRpdGxlPkNsYXVkZTwvdGl0bGU+PHBhdGggZD0iTTQuNzA5IDE1Ljk1NWw0LjcyLTIuNjQ3LjA4LS4yMy0uMDgtLjEyOEg5LjJsLS43OS0uMDQ4LTIuNjk4LS4wNzMtMi4zMzktLjA5Ny0yLjI2Ni0uMTIyLS41NzEtLjEyMUwwIDExLjc4NGwuMDU1LS4zNTIuNDgtLjMyMS42ODYuMDYgMS41Mi4xMDMgMi4yNzguMTU4IDEuNjUyLjA5NyAyLjQ0OS4yNTVoLjM4OWwuMDU1LS4xNTctLjEzNC0uMDk4LS4xMDMtLjA5Ny0yLjM1OC0xLjU5Ni0yLjU1Mi0xLjY4OC0xLjMzNi0uOTcyLS43MjQtLjQ5MS0uMzY0LS40NjItLjE1OC0xLjAwOC42NTYtLjcyMi44ODEuMDYuMjI1LjA2MS44OTMuNjg2IDEuOTA4IDEuNDc2IDIuNDkxIDEuODMzLjM2NS4zMDQuMTQ1LS4xMDMuMDE5LS4wNzMtLjE2NC0uMjc0LTEuMzU1LTIuNDQ2LTEuNDQ2LTIuNDktLjY0NC0xLjAzMi0uMTctLjYxOWEyLjk3IDIuOTcgMCAwMS0uMTA0LS43MjlMNi4yODMuMTM0IDYuNjk2IDBsLjk5Ni4xMzQuNDIuMzY0LjYyIDEuNDE0IDEuMDAyIDIuMjI5IDEuNTU1IDMuMDMuNDU2Ljg5OC4yNDMuODMyLjA5MS4yNTVoLjE1OFY5LjAxbC4xMjgtMS43MDYuMjM3LTIuMDk1LjIzLTIuNjk1LjA4LS43Ni4zNzYtLjkxLjc0Ny0uNDkyLjU4NC4yOC40OC42ODUtLjA2Ny40NDQtLjI4NiAxLjg1MS0uNTU5IDIuOTAzLS4zNjQgMS45NDJoLjIxMmwuMjQzLS4yNDIuOTg1LTEuMzA2IDEuNjUyLTIuMDY0LjczLS44Mi44NS0uOTA0LjU0Ny0uNDMxaDEuMDMzbC43NiAxLjEyOS0uMzQgMS4xNjYtMS4wNjQgMS4zNDctLjg4MSAxLjE0Mi0xLjI2NCAxLjctLjc5IDEuMzYuMDczLjExLjE4OC0uMDIgMi44NTYtLjYwNiAxLjU0My0uMjggMS44NDEtLjMxNS44MzMuMzg4LjA5MS4zOTUtLjMyOC44MDctMS45NjkuNDg2LTIuMzA5LjQ2Mi0zLjQzOS44MTMtLjA0Mi4wMy4wNDkuMDYxIDEuNTQ5LjE0Ni42NjIuMDM2aDEuNjIybDMuMDIuMjI1Ljc5LjUyMi40NzQuNjM4LS4wNzkuNDg1LTEuMjE1LjYyLTEuNjQtLjM4OS0zLjgyOS0uOTEtMS4zMTItLjMyOWgtLjE4MnYuMTFsMS4wOTMgMS4wNjggMi4wMDYgMS44MSAyLjUwOSAyLjMzLjEyNy41NzgtLjMyMi40NTUtLjM0LS4wNDktMi4yMDUtMS42NTctLjg1MS0uNzQ3LTEuOTI2LTEuNjJoLS4xMjh2LjE3bC40NDQuNjQ5IDIuMzQ1IDMuNTIxLjEyMiAxLjA4LS4xNy4zNTMtLjYwOC4yMTMtLjY2OC0uMTIyLTEuMzc0LTEuOTI1LTEuNDE1LTIuMTY3LTEuMTQzLTEuOTQzLS4xNC4wOC0uNjc0IDcuMjU0LS4zMTYuMzctLjcyOS4yOC0uNjA3LS40NjEtLjMyMi0uNzQ3LjMyMi0xLjQ3Ni4zODktMS45MjQuMzE1LTEuNTMuMjg2LTEuOS4xNy0uNjMyLS4wMTItLjA0Mi0uMTQuMDE4LTEuNDM0IDEuOTY3LTIuMTggMi45NDUtMS43MjYgMS44NDUtLjQxNC4xNjQtLjcxNy0uMzcuMDY3LS42NjIuNDAxLS41ODkgMi4zODgtMy4wMzYgMS40NC0xLjg4Mi45My0xLjA4Ni0uMDA2LS4xNThoLS4wNTVMNC4xMzIgMTguNTZsLTEuMTMuMTQ2LS40ODctLjQ1Ni4wNjEtLjc0Ni4yMzEtLjI0MyAxLjkwOC0xLjMxMi0uMDA2LjAwNnoiIGZpbGw9IiNEOTc3NTciIGZpbGwtcnVsZT0ibm9uemVybyI+PC9wYXRoPjwvc3ZnPg==',
  Grok:'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjZjJmMmYzIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGhlaWdodD0iMWVtIiBzdHlsZT0iZmxleDpub25lO2xpbmUtaGVpZ2h0OjEiIHZpZXdCb3g9IjAgMCAyNCAyNCIgd2lkdGg9IjFlbSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+R3JvazwvdGl0bGU+PHBhdGggZD0iTTkuMjcgMTUuMjlsNy45NzgtNS44OTdjLjM5MS0uMjkuOTUtLjE3NyAxLjEzNy4yNzIuOTggMi4zNjkuNTQyIDUuMjE1LTEuNDEgNy4xNjktMS45NTEgMS45NTQtNC42NjcgMi4zODItNy4xNDkgMS40MDZsLTIuNzExIDEuMjU3YzMuODg5IDIuNjYxIDguNjExIDIuMDAzIDExLjU2Mi0uOTUzIDIuMzQxLTIuMzQ0IDMuMDY2LTUuNTM5IDIuMzg4LTguNDJsLjAwNi4wMDdjLS45ODMtNC4yMzIuMjQyLTUuOTI0IDIuNzUtOS4zODMuMDYtLjA4Mi4xMi0uMTY0LjE3OS0uMjQ4bC0zLjMwMSAzLjMwNXYtLjAxTDkuMjY3IDE1LjI5Mk03LjYyMyAxNi43MjNjLTIuNzkyLTIuNjctMi4zMS02LjgwMS4wNzEtOS4xODQgMS43NjEtMS43NjMgNC42NDctMi40ODMgNy4xNjYtMS40MjVsMi43MDUtMS4yNWE3LjgwOCA3LjgwOCAwIDAwLTEuODI5LTFBOC45NzUgOC45NzUgMCAwMDUuOTg0IDUuODNjLTIuNTMzIDIuNTM2LTMuMzMgNi40MzYtMS45NjIgOS43NjQgMS4wMjIgMi40ODctLjY1MyA0LjI0Ni0yLjM0IDYuMDIyLS41OTkuNjMtMS4xOTkgMS4yNTktMS42ODIgMS45MjVsNy42Mi02LjgxNSI+PC9wYXRoPjwvc3ZnPg=='
 }
-const AIS=[['Claude',''],['Grok',''],['ChatGPT','en suspens'],['Gemini','à paramétrer']]
+const AIS=['Claude','Grok']
 // Règles de choix (à remplacer par le choix de Grok Bot quand ses routines répondront en direct).
 function route(text){
  const t=String(text||'')
- if(/\b(code|bug|corrig|correctif|css|js|html|page|bouton|appli|app\b|404|publier|écran|onglet|fonction|déboguer|police|cache)/i.test(t))return['Claude','C’est du code : toujours Claude']
- if(/audit|vérifi|veille|recherche|nouveaut|surveill|inspect/i.test(t))return['Grok','Vérification ou veille : Grok Bot']
- return['Claude','Par défaut : Claude']
+ if(/\b(code|bug|corrig|correctif|css|js|html|page|bouton|appli|app\b|404|publier|écran|onglet|fonction|déboguer|police|cache)/i.test(t))return'Claude'
+ if(/audit|vérifi|veille|recherche|nouveaut|surveill|inspect/i.test(t))return'Grok'
+ return'Claude'
 }
-const CSS=`.tsk-scrim{position:fixed;inset:0;background:#000a;opacity:0;pointer-events:none;transition:opacity .25s;z-index:60}.tsk-scrim.on{opacity:1;pointer-events:auto}
-.tsk{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;background:#18181b;color:#f2f2f3;border-radius:24px 24px 0 0;border-top:1px solid #26262a;padding:10px 18px calc(22px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .32s cubic-bezier(.2,.9,.3,1);z-index:61;font:15px/1.4 Figtree,system-ui,sans-serif}
-.tsk.on{transform:none}.tsk button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-.tsk .grab{width:40px;height:4px;border-radius:4px;background:#3a3a40;margin:0 auto 12px}
-.tsk .t{font-size:16px;font-weight:600}.tsk .p{color:#8d8d94;font-size:13px;margin:2px 0 14px}
-.tsk .done{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px;border-radius:16px;background:#121214;border:1px solid #26262a;font-weight:600}
-.tsk .done svg{width:20px;height:20px;stroke:#37d4c4;fill:none;stroke-width:2.4}
-.tsk .lab{color:#8d8d94;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;margin:18px 0 8px}
-.tsk .pick{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:#37d4c414;border:1px solid #37d4c455}
-.tsk .pick img{width:34px;height:34px;padding:6px;border-radius:12px;background:#ffffff0d}.tsk .pick b{display:block}.tsk .pick small{color:#8d8d94;font-size:12.5px}
-.tsk .ais{display:flex;gap:10px;margin-top:12px}.tsk .ai{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border-radius:14px;background:#121214;border:1px solid #26262a;font-size:11.5px;color:#8d8d94}
-.tsk .ai img{width:24px;height:24px}.tsk .ai[aria-pressed=true]{border-color:#37d4c4;color:#f2f2f3}.tsk .ai:disabled{opacity:.38;cursor:default}.tsk .ai em{font-style:normal;font-size:10.5px}
-.tsk .send{width:100%;margin-top:10px;padding:14px;border-radius:16px;background:#37d4c4!important;color:#0e0e10!important;font-weight:700}
-.tsk-toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;background:#2a2a2f;color:#f2f2f3;padding:12px 16px;border-radius:14px;font:14px Figtree,system-ui,sans-serif;transition:.3s;z-index:62;display:flex;gap:14px;align-items:center;max-width:92vw;pointer-events:none}
-.tsk-toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}.tsk-toast button{font:inherit;background:none;border:0;color:#37d4c4;font-weight:700;cursor:pointer}`
-let sheet,scrim,toastEl,toastTimer,current,chosen
+const CSS=`.tsk{position:fixed;z-index:61;display:flex;align-items:center;gap:6px;padding:6px;background:#202024;border:1px solid #2e2e33;border-radius:999px;box-shadow:0 12px 32px #000c,0 2px 6px #0008;transform-origin:var(--ox,50%) var(--oy,100%);opacity:0;transform:scale(.6);pointer-events:none;transition:opacity .16s,transform .32s cubic-bezier(.3,1.5,.5,1)}
+.tsk.on{opacity:1;transform:none;pointer-events:auto}
+.tsk:after{content:"";position:absolute;left:var(--ax,40px);top:var(--ay,auto);bottom:var(--ab,-6px);width:12px;height:12px;background:#202024;border:solid #2e2e33;border-width:0 1px 1px 0;transform:rotate(var(--ar,45deg))}
+.tsk button{position:relative;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;border:0;background:#121214;color:#f2f2f3;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .18s cubic-bezier(.3,1.6,.5,1),background .2s}
+.tsk button:active{transform:scale(.88)}
+.tsk button img{width:26px;height:26px}
+.tsk .ai{opacity:0;transform:translateY(8px) scale(.7)}
+.tsk.on .ai{opacity:1;transform:none;transition:opacity .2s calc(var(--i)*60ms + 60ms),transform .38s cubic-bezier(.3,1.6,.5,1) calc(var(--i)*60ms + 60ms)}
+.tsk .ai.best:before{content:"";position:absolute;inset:-4px;border-radius:50%;border:2.5px solid #37d4c4;opacity:0;transform:scale(1.25)}
+.tsk.on .ai.best:before{opacity:1;transform:none;transition:opacity .2s .26s,transform .4s cubic-bezier(.3,1.6,.5,1) .26s}
+.tsk .sep{width:1px;height:28px;background:#2e2e33;margin:0 2px}
+.tsk .done{width:42px;height:42px;background:none}
+.tsk .done svg{width:22px;height:22px;stroke:#8d8d94;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.tsk .done:hover svg,.tsk .done:focus-visible svg{stroke:#37d4c4}
+.tsk button:focus-visible{outline:2px solid #37d4c4;outline-offset:2px}
+.tsk-hot{background:#37d4c41f!important;border-radius:10px;transition:background .2s}
+.tsk-sent{animation:tskSent .7s ease-out}
+@keyframes tskSent{0%{box-shadow:inset 3px 0 #37d4c4;background:#37d4c42e}100%{box-shadow:inset 3px 0 #37d4c400;background:transparent}}
+.tsk-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;background:#2a2a2f;color:#f2f2f3;padding:12px 16px;border-radius:14px;font:14px Figtree,system-ui,sans-serif;transition:.3s cubic-bezier(.3,1.3,.5,1);z-index:62;display:flex;gap:14px;align-items:center;max-width:92vw;pointer-events:none}
+.tsk-toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}.tsk-toast button{font:inherit;background:none;border:0;color:#37d4c4;font-weight:700;cursor:pointer}
+@media (prefers-reduced-motion:reduce){.tsk,.tsk .ai,.tsk .ai.best:before,.tsk-toast{transition:none!important}.tsk-sent{animation:none}}`
+let pop,toastEl,toastTimer,current,anchor
+const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 function build(){
- if(sheet)return
+ if(pop)return
  document.head.append(el('style',null,CSS))
- scrim=el('div','tsk-scrim');sheet=el('div','tsk');toastEl=el('div','tsk-toast')
- sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');sheet.setAttribute('aria-labelledby','tskT')
- sheet.innerHTML='<div class="grab"></div><div class="t" id="tskT"></div><div class="p"></div>'
-  +'<button type="button" class="done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>C’est fait · retirer la tâche</button>'
-  +'<div class="lab">Ou confier à une IA</div><div class="pick"><img alt=""><span><b></b><small></small></span></div>'
-  +'<div class="ais">'+AIS.map(([n,off])=>'<button type="button" class="ai" data-ai="'+n+'"'+(off?' disabled':'')+' aria-pressed="false">'+(LOGO[n]?'<img alt="" src="'+LOGO[n]+'">':'<span style="height:24px"></span>')+n+(off?'<em>'+off+'</em>':'')+'</button>').join('')+'</div>'
-  +'<button type="button" class="send"></button>'
- document.body.append(scrim,sheet,toastEl)
- scrim.onclick=close
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet.classList.contains('on'))close()})
- sheet.querySelector('.done').onclick=done
- sheet.querySelector('.ais').onclick=e=>{const b=e.target.closest('.ai:not(:disabled)');if(b)pick(b.dataset.ai,'Choisi à la main')}
- sheet.querySelector('.send').onclick=send
+ pop=el('div','tsk');toastEl=el('div','tsk-toast')
+ pop.setAttribute('role','menu')
+ pop.innerHTML=AIS.map((n,i)=>'<button type="button" role="menuitem" class="ai" data-ai="'+n+'" style="--i:'+i+'"><img alt="" src="'+LOGO[n]+'"></button>').join('')
+  +'<span class="sep"></span><button type="button" role="menuitem" class="done" aria-label="C’est fait : retirer la tâche"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>'
+ document.body.append(pop,toastEl)
+ pop.querySelector('.done').onclick=done
+ pop.onclick=e=>{const b=e.target.closest('.ai');if(b)send(b.dataset.ai)}
+ document.addEventListener('pointerdown',e=>{if(pop.classList.contains('on')&&!pop.contains(e.target)&&!(anchor&&anchor.contains(e.target)))close()},true)
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pop.classList.contains('on')){close();anchor?.focus?.()}})
+ addEventListener('scroll',()=>close(),{passive:true,capture:true})
+ addEventListener('resize',()=>close())
 }
-function pick(name,why){
- chosen=name
- sheet.querySelector('.pick img').src=LOGO[name]
- sheet.querySelector('.pick b').textContent=(why==='Choisi à la main'?'':'Choix auto : ')+name
- sheet.querySelector('.pick small').textContent=why
- sheet.querySelector('.send').textContent='Envoyer à '+(name==='Grok'?'Grok Bot':name)
- sheet.querySelectorAll('.ai').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ai===name)))
+function place(row){
+ const r=row.getBoundingClientRect(),w=pop.offsetWidth,h=pop.offsetHeight
+ const left=Math.max(8,Math.min(innerWidth-w-8,r.left+20))
+ const above=r.top-h-12>8
+ const top=above?r.top-h-12:r.bottom+12
+ const ax=Math.max(18,Math.min(w-30,r.left+40-left))
+ Object.assign(pop.style,{left:left+'px',top:top+'px'})
+ pop.style.setProperty('--ax',ax+'px');pop.style.setProperty('--ox',(ax+6)+'px')
+ pop.style.setProperty('--oy',above?'100%':'0%')
+ pop.style.setProperty('--ab',above?'-7px':'auto');pop.style.setProperty('--ay',above?'auto':'-7px')
+ pop.style.setProperty('--ar',above?'45deg':'225deg')
 }
 function open(task){
- build();current=task
- sheet.querySelector('.t').textContent=task.item
- sheet.querySelector('.p').textContent=task.projectName||''
- const [n,why]=route(task.item);pick(n,why)
- scrim.classList.add('on');sheet.classList.add('on')
- setTimeout(()=>sheet.querySelector('.send').focus({preventScroll:true}),50)
+ build()
+ if(pop.classList.contains('on')&&anchor===task.anchor){close();return}
+ close(true)
+ current=task;anchor=task.anchor
+ const best=route(task.item)
+ pop.querySelectorAll('.ai').forEach(b=>{
+  const n=b.dataset.ai,isBest=n===best
+  b.classList.toggle('best',isBest)
+  b.setAttribute('aria-label',(isBest?'Recommandé : ':'')+'Envoyer à '+(n==='Grok'?'Grok Bot':n)+' · '+task.item)
+ })
+ anchor?.classList.add('tsk-hot')
+ pop.classList.remove('on')
+ if(anchor)place(anchor)
+ requestAnimationFrame(()=>{pop.classList.add('on');pop.querySelector('.ai.best')?.focus({preventScroll:true})})
 }
-function close(){if(!sheet)return;scrim.classList.remove('on');sheet.classList.remove('on')}
+function close(){
+ if(!pop)return
+ pop.classList.remove('on')
+ anchor?.classList.remove('tsk-hot')
+}
 function toast(text,undo){
  build();clearTimeout(toastTimer)
  toastEl.replaceChildren(el('span',null,esc(text)))
  if(undo){const b=el('button',null,'Annuler');b.type='button';b.onclick=()=>{toastEl.classList.remove('on');undo()};toastEl.append(b)}
  toastEl.classList.add('on')
  toastTimer=setTimeout(()=>toastEl.classList.remove('on'),undo?6000:2600)
+}
+function flash(row){if(!row||still())return;row.classList.remove('tsk-sent');void row.offsetWidth;row.classList.add('tsk-sent')}
+// Fait glisser la ligne hors de la liste avant d’enregistrer.
+function leave(row){
+ if(!row||still())return Promise.resolve()
+ const h=row.offsetHeight
+ return row.animate([{opacity:1,transform:'none',height:h+'px'},{opacity:0,transform:'translateX(48px)',height:h+'px',offset:.6},{opacity:0,transform:'translateX(48px)',height:'0px',paddingTop:0,paddingBottom:0}],{duration:420,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'}).finished.catch(()=>{})
 }
 // Retire un élément d’une liste « a · b · c » sans toucher aux autres.
 function without(text,item){
@@ -86,6 +114,7 @@ async function done(){
  const task=current;if(!task)return
  const col=task.kind==='toi'?'en_attente':'prochaine_etape'
  close()
+ const gone=leave(task.anchor)
  try{
   const client=await window.maClient()
   const got=await client.from('projets').select(col).eq('id',task.projectId).single()
@@ -94,6 +123,7 @@ async function done(){
   if(after===before||(after||'')===(before||''))throw new Error('absent')
   const upd=await client.from('projets').update({[col]:after,maj:new Date().toISOString()}).eq('id',task.projectId).select('id')
   if(upd.error||!upd.data?.length)throw upd.error||new Error('denied')
+  await gone
   task.onChange?.()
   toast('Tâche retirée',async()=>{
    const back=await client.from('projets').update({[col]:before,maj:new Date().toISOString()}).eq('id',task.projectId).select('id')
@@ -101,6 +131,7 @@ async function done(){
    task.onChange?.()
   })
  }catch(e){
+  await gone;task.anchor?.getAnimations?.().forEach(a=>a.cancel())
   toast(String(e?.message)==='absent'?'Tâche déjà modifiée ailleurs : actualise':'Pas enregistré : seul le compte du Cockpit peut finir une tâche')
  }
 }
@@ -133,11 +164,11 @@ async function defaultSend(task,name){
  launch('https://claude.ai/new?q='+encodeURIComponent(text),'com.anthropic.claude')
  toast('Ouverture de Claude avec le contexte')
 }
-async function send(){
+async function send(chosen){
  const task=current;if(!task)return
- close()
+ close();flash(task.anchor)
  if(task.send)return task.send(chosen,task)
  return defaultSend(task,chosen)
 }
-window.taskSheet={open,close,toast,route}
+window.taskSheet={open,close,toast,route,flash}
 })()

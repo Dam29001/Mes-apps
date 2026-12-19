@@ -141,7 +141,7 @@ function showDeadlines(){
   }).join('')||empty('Rien à faire ici'))+(items.length>5?'<button type="button" class="more" data-more="'+kind+'">'+(showAll[kind]?'Réduire':(items.length-5>1?'Voir les '+(items.length-5)+' autres':'Voir l’autre'))+'</button>':'')
  }
  $('deadlines').innerHTML='<h3>Priorités par échéance</h3>'+block('toi','À toi · j’ai besoin de toi',mine)+block('ia','IA · en autonomie',auto)+
-  '<small>Toucher : finir ou confier à une IA · appui long : choisir l’IA à la main</small>'
+  '<small>Toucher : logo entouré = IA conseillée · ✓ = fait · appui long : toutes les IA</small>'
 }
 function showProjects(){
  const previous=$('name').textContent
@@ -642,7 +642,7 @@ $('deadlines').onclick=e=>{
  // Un toucher : volet « C’est fait » ou envoi à l’IA choisie (shared/task-sheet.js). Appui long : choix manuel de l’IA.
  if(!window.taskSheet){continueChat(row);return}
  const id=row.dataset.task.slice(8),p=allProjects.find(x=>x.id===id)
- taskSheet.open({projectId:id,projectName:p?.nom,kind:row.dataset.kind,item:row.dataset.item,onChange:()=>load(),
+ taskSheet.open({anchor:row,projectId:id,projectName:p?.nom,kind:row.dataset.kind,item:row.dataset.item,onChange:()=>load(),
   send:name=>{prepareTask(row);const service=services.find(s=>s.name===name);if(service)sendTo(service)}})
 }
 $('openPriorities').onclick=()=>dashboardIA.open('queue')

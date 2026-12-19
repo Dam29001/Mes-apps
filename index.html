@@ -35,7 +35,10 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 .page[hidden],.view[hidden]{display:none}
 /* Chiffres clés */
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
-.kpi{display:flex;align-items:center;gap:14px;padding:14px;background:var(--card);border:1px solid var(--line);border-radius:20px;min-width:0;position:relative}
+.kpi{display:flex;align-items:center;gap:14px;padding:14px;background:var(--card);border:1px solid var(--line);border-radius:20px;min-width:0;position:relative;font:inherit;color:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .2s cubic-bezier(.3,1.6,.5,1),border-color .2s}
+.kpi:active{transform:scale(.96)}.kpi:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.cat.pulse{animation:catPulse 1s ease-out}@keyframes catPulse{0%{transform:scale(1.04)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.kpi,.cat.pulse{transition:none;animation:none}}
 .tileicon{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:linear-gradient(160deg,#3a3a40,#232327);box-shadow:inset 0 1px 0 #ffffff14;color:#e9e9ec;flex:none}
 .kpi .n{font-size:26px;font-weight:600;line-height:1}
 .kpi .n sup,.n sup{font-size:12px;color:var(--mute);font-weight:500;margin-left:3px;vertical-align:10px}
@@ -339,10 +342,10 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stro
  <section class="page" id="projets" data-page="projets" aria-labelledby="hProj" hidden>
   <div class="head"><div><h1 id="hProj">Mes projets</h1><p id="projWhen"></p></div><button type="button" class="reload" aria-label="Actualiser"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3 8l4 -16l3 8h4" /></svg><span>Actualiser</span></button></div>
   <div class="kpis">
-   <div class="kpi"><span class="tileicon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /> <path d="M7 12a5 5 0 1 0 10 0a5 5 0 1 0 -10 0" /> <path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /></svg></span><div class="grow"><div class="n"><span data-n id="pAvg">0</span><sup>%</sup></div><div class="l">Avancement moyen</div></div><svg class="ring" viewBox="0 0 46 46" aria-hidden="true"><circle class="bg" cx="23" cy="23" r="19"/><circle class="fg" id="pRing" cx="23" cy="23" r="19" stroke-dasharray="119.4" stroke-dashoffset="119.4"/></svg></div>
-   <div class="kpi"><span class="tileicon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" /> <path d="M6 21v-2a4 4 0 0 1 4 -4h4" /> <path d="M15 19l2 2l4 -4" /></svg></span><div class="grow"><div class="n"><span data-n id="pToi">0</span></div><div class="l">Attendent ta réponse</div></div></div>
-   <div class="kpi"><span class="tileicon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -4" /> <path d="M12 2v2" /> <path d="M9 12v9" /> <path d="M15 12v9" /> <path d="M5 16l4 -2" /> <path d="M15 14l4 2" /> <path d="M9 18h6" /> <path d="M10 8v.01" /> <path d="M14 8v.01" /></svg></span><div class="grow"><div class="n"><span data-n id="pIA">0</span></div><div class="l">Tâches pour les IA</div></div></div>
-   <div class="kpi"><span class="tileicon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 7a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2l0 -10" /> <path d="M7 7l0 10" /> <path d="M4 8l0 8" /></svg></span><div class="grow"><div class="n"><span data-n id="pDone">0</span><sup id="pOf"></sup></div><div class="l">Projets publiés</div></div></div>
+   <button type="button" class="kpi" data-kgo="frise" aria-label="Voir l’avancement"><span class="tileicon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /> <path d="M7 12a5 5 0 1 0 10 0a5 5 0 1 0 -10 0" /> <path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /></svg></span><div class="grow"><div class="n"><span data-n id="pAvg">0</span><sup>%</sup></div><div class="l">Avancement moyen</div></div><svg class="ring" viewBox="0 0 46 46" aria-hidden="true"><circle class="bg" cx="23" cy="23" r="19"/><circle class="fg" id="pRing" cx="23" cy="23" r="19" stroke-dasharray="119.4" stroke-dashoffset="119.4"/></svg></button>
+   <button type="button" class="kpi" data-kgo="toi" aria-label="Voir ce qui attend ta réponse"><span class="tileicon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" /> <path d="M6 21v-2a4 4 0 0 1 4 -4h4" /> <path d="M15 19l2 2l4 -4" /></svg></span><div class="grow"><div class="n"><span data-n id="pToi">0</span></div><div class="l">Attendent ta réponse</div></div></button>
+   <button type="button" class="kpi" data-kgo="ia" aria-label="Voir les tâches pour les IA"><span class="tileicon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -4" /> <path d="M12 2v2" /> <path d="M9 12v9" /> <path d="M15 12v9" /> <path d="M5 16l4 -2" /> <path d="M15 14l4 2" /> <path d="M9 18h6" /> <path d="M10 8v.01" /> <path d="M14 8v.01" /></svg></span><div class="grow"><div class="n"><span data-n id="pIA">0</span></div><div class="l">Tâches pour les IA</div></div></button>
+   <button type="button" class="kpi" data-kgo="grid" aria-label="Voir les projets"><span class="tileicon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 7a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2l0 -10" /> <path d="M7 7l0 10" /> <path d="M4 8l0 8" /></svg></span><div class="grow"><div class="n"><span data-n id="pDone">0</span><sup id="pOf"></sup></div><div class="l">Projets publiés</div></div></button>
   </div>
   <div class="plan">
    <article class="card" aria-labelledby="hFrise"><h2 id="hFrise">Avancement</h2><p class="sub" id="friseWhen"></p>
@@ -350,7 +353,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stro
     <div class="gantt" id="gantt"></div>
     <div class="legend"><span><i style="background:#ff3d71"></i>En construction</span><span><i style="background:#58d26b"></i>Publié</span><span><i style="background:#ff7a2f"></i>Mise à jour</span><span><i style="background:#55555c"></i>En pause</span><span><i style="background:#f2f2f3;width:2px;height:12px"></i>Aujourd’hui</span></div>
    </article>
-   <article class="card" aria-labelledby="hPrio"><h2 id="hPrio">Priorités par échéance</h2><p class="sub">Touche une tâche : la finir ou la confier à une IA</p><div id="prio"></div></article>
+   <article class="card" aria-labelledby="hPrio"><h2 id="hPrio">Priorités par échéance</h2><p class="sub">Touche une tâche : logo entouré = IA conseillée · ✓ = fait</p><div id="prio"></div></article>
   </div>
   <div class="grid" id="projGrid"></div>
  </section>
@@ -557,10 +560,18 @@ function showPlan(){
   +(list.length>5?'<button type="button" class="prmore" data-more="'+k+'">'+(prioAll[k]?'Réduire':'Voir les '+(list.length-5)+' autres')+'</button>':'')}
  $('prio').innerHTML=block('toi','À toi · j’ai besoin de toi',open.flatMap(p=>items(p.en_attente).map(t=>({p,t}))))+block('ia','IA · en autonomie',open.flatMap(p=>items(p.prochaine_etape).map(t=>({p,t}))))
 }
+// Tuiles du haut : mènent à la partie qui les détaille (À toi et IA s’ouvrent en entier).
+document.querySelector('.kpis').addEventListener('click',e=>{const b=e.target.closest('[data-kgo]');if(!b)return;const go=b.dataset.kgo
+ if(go==='toi'||go==='ia'){prioAll[go]=true;showPlan()}
+ const target=go==='frise'?$('hFrise').closest('.card'):go==='grid'?$('projGrid'):$('prio').querySelector('.cat.'+go)
+ if(!target)return
+ target.scrollIntoView({behavior:still.matches?'auto':'smooth',block:'start'})
+ if(target.classList.contains('cat')){target.classList.remove('pulse');void target.offsetWidth;target.classList.add('pulse')}
+ else if(!still.matches)target.animate([{boxShadow:'0 0 0 2px #37d4c4'},{boxShadow:'0 0 0 2px #37d4c400'}],{duration:1400,delay:350,easing:'ease-out'})})
 $('prio').addEventListener('click',e=>{const m=e.target.closest('[data-more]');if(m){prioAll[m.dataset.more]=!prioAll[m.dataset.more];showPlan()}})
 document.querySelector('.plan').addEventListener('click',e=>{const b=e.target.closest('[data-pid]');if(!b)return
  // Tâche de la liste Priorités : volet « C’est fait » ou envoi à l’IA choisie (shared/task-sheet.js).
- if(b.classList.contains('pr')&&window.taskSheet){const p=projects.find(x=>x.id===b.dataset.pid);taskSheet.open({projectId:b.dataset.pid,projectName:p?.nom,status:p?[p.statut,(+p.pct||0)+' %'].filter(Boolean).join(' · '):'',kind:b.dataset.kind,item:b.dataset.item,onChange:()=>load()});return}
+ if(b.classList.contains('pr')&&window.taskSheet){const p=projects.find(x=>x.id===b.dataset.pid);taskSheet.open({anchor:b,projectId:b.dataset.pid,projectName:p?.nom,status:p?[p.statut,(+p.pct||0)+' %'].filter(Boolean).join(' · '):'',kind:b.dataset.kind,item:b.dataset.item,onChange:()=>load()});return}
 const card=[...$('projGrid').children].find(c=>c.dataset.pid===b.dataset.pid);if(!card)return;card.scrollIntoView({behavior:still.matches?'auto':'smooth',block:'start'});if(!still.matches)card.animate([{boxShadow:'0 0 0 2px #37d4c4'},{boxShadow:'0 0 0 2px #37d4c400'}],{duration:1400,delay:350,easing:'ease-out'})})
 
 // ---------- Tâches : cocher d'un pouce, enregistré tout de suite ; un 2e appui annule ; en cas d'échec la case revient ----------
@@ -623,7 +634,7 @@ go(location.hash.slice(1),true)
 load(true)
 })()
 </script>
-<script src="shared/task-sheet.js?v=1"></script>
+<script src="shared/task-sheet.js?v=2"></script>
 <script src="moi/pages/brainstorm.js?v=att1"></script>
 <script src="shared/update.js?v=upd3" data-app="Dashboard famille" data-files="index.html"></script>
 </body>
