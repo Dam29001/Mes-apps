@@ -38,7 +38,8 @@ Ouvre seulement le fichier de la page concernée. `cockpit/` tient dans un seul 
 
 | App | Page | Fichier |
 |---|---|---|
-| Mes-apps | Dashboard famille | `index.html` + `shared/dashboard-family.js` |
+| Mes-apps | Dashboard famille (ex-bêta : Accueil, Projets, Tâches, Linge) | `index.html` (une seule page ; `beta/` redirige ici) |
+| Mes-apps | Ancien Dashboard famille (onglet IA, vue agrandie) | `classique.html` + `shared/dashboard-family.js` |
 | Mes-apps | Dashboard perso | `moi/index.html` + `moi/pages/dashboard.js` |
 | Mes-apps | Onglet IA (famille et perso) | `moi/pages/ia.js` |
 | Mes-apps | Brainstorm (perso) | `moi/pages/brainstorm.js` |
