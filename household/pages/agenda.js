@@ -90,7 +90,7 @@ function initCalendar(){
   window.addEventListener('focus',()=>{if(access)refreshGoogle()});
 }
 
-function evCat(s) { s = s.toLowerCase(); if (/piquet|travail|couvoir|service/.test(s)) return 'work'; if (/cado|pension|toiletteur|véto|veto/.test(s)) return 'dog'; if (/vacances|holiday|congé|anna|goran|anniv|fête|noël/.test(s)) return 'fam'; return 'rdv'; }
+function evCat(s) { s = s.toLowerCase(); if (/piquet|travail|couvoir|service/.test(s)) return 'work'; if (/pension|toiletteur|véto|veto/.test(s) || famRe(FOYER.animal).test(s)) return 'dog'; if (/vacances|holiday|congé|anniv|fête|noël/.test(s) || FOYER.proches.some(p => famRe(p).test(s))) return 'fam'; return 'rdv'; }
 
 function normEvents(p) {
   if (typeof p === 'string') { try { p = JSON.parse(p); } catch(e) { return []; } }
