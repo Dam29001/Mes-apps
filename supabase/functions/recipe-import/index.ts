@@ -110,12 +110,13 @@ async function picture(url: string) {
 async function instagram(u: URL) {
   const code = u.pathname.match(/\/(?:p|reels?|tv)\/([\w-]+)/)?.[1];
   if (!code) throw new Problem("Lien Instagram sans publication. Partagez la publication elle-même.");
-  let caption = "", image = "", author = "";
+  let caption = "", image = "", author = "", handle = "";
   try {
     const { html } = await get(`https://www.instagram.com/p/${code}/embed/captioned/`);
     const block = html.match(/<div class="Caption">([\s\S]*?)<div class="CaptionComments">/)?.[1] || "";
     if (block) {
       author = plain(block.match(/<a[^>]*class="CaptionUsername"[^>]*>([\s\S]*?)<\/a>/)?.[1] || "");
+      handle = author;
       caption = plain(block.replace(/<a[^>]*class="CaptionUsername"[^>]*>[\s\S]*?<\/a>/, ""));
     }
     if (!caption) {
@@ -134,11 +135,12 @@ async function instagram(u: URL) {
         caption = d.replace(/^[\s\S]*?\b(?:on|le|am|il)\s+[^:"]{3,40}:\s*"?/, "").replace(/"\.?\s*$/, "") || d;
       }
       image ||= meta(html, "og:image");
-      author ||= meta(html, "og:title").replace(/ on Instagram.*$/i, "");
+      author ||= meta(html, "og:title").replace(/\s+(on|sur|auf) Instagram[\s\S]*$/i, "").slice(0, 40);
     } catch { /* rien */ }
   }
   if (!caption.trim()) throw new Problem("Instagram ne donne pas la légende de cette publication. Faites des captures de la recette.");
-  return { text: caption, image, source: author ? "Instagram · " + author : "Instagram" };
+  handle ||= caption.match(/@([\w.]{3,30})/)?.[1] || "";
+  return { text: caption, image, handle: handle.replace(/^@/, ""), source: author ? "Instagram · " + author : "Instagram" };
 }
 
 function findRecipe(v: any): any {
@@ -159,8 +161,15 @@ function iso(v: any) {
   return min >= 60 ? `${Math.floor(min / 60)} h${min % 60 ? " " + (min % 60) : ""}` : `${min} min`;
 }
 
-async function page(u: URL) {
+async function page(u: URL, french = true): Promise<any> {
   const { html, url } = await get(u.href);
+  // Le blog existe en français : on prend cette version.
+  if (french) {
+    const fr = html.match(/<link[^>]+hreflang=["']fr(?:-[a-z]+)?["'][^>]*>/i)?.[0]?.match(/href=["']([^"']+)["']/i)?.[1];
+    if (fr && new URL(fr, url).href !== url && !/^fr/i.test(html.match(/<html[^>]+lang=["']([^"']+)/i)?.[1] || "")) {
+      try { return await page(new URL(entities(fr), url), false); } catch { /* on garde la page lue */ }
+    }
+  }
   const image = meta(html, "og:image");
   for (const m of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
     let r;
@@ -169,6 +178,7 @@ async function page(u: URL) {
     const ingredients = lines(r.recipeIngredient), steps = lines(r.recipeInstructions);
     if (!ingredients.length && !steps.length) continue;
     const imgs = [r.image].flat().map((x: any) => x?.url || x).filter((x: any) => typeof x === "string");
+    const video = [r.video].flat().map((v: any) => v?.contentUrl || "").find((v: string) => /^https:\/\//.test(v)) || "";
     return {
       structured: {
         title: plain(String(r.name || "")), ingredients, steps,
@@ -178,11 +188,103 @@ async function page(u: URL) {
       },
       image: imgs[0] ? new URL(imgs[0], url).href : image,
       source: u.hostname.replace(/^www\./, ""),
+      url, video,
     };
   }
   const body = (html.match(/<article[\s\S]*?<\/article>/i)?.[0] || html.match(/<main[\s\S]*?<\/main>/i)?.[0] || html)
     .replace(/<(script|style|nav|footer|header|aside|form|svg|noscript)[\s\S]*?<\/\1>/gi, "");
   return { text: (meta(html, "og:title") + "\n" + plain(body)).slice(0, 24000), image, source: u.hostname.replace(/^www\./, "") };
+}
+
+// --- Recette complète sur le site du créateur (lien Instagram). ---
+const SOCIAL = /(^|\.)(instagram|facebook|fb|tiktok|youtube|youtu|pinterest|twitter|x|threads|whatsapp|t|linktr|beacons|lnk|snapchat|amazon|amzn)\.[a-z.]+$/i;
+const STOP = new Set("this that with your from have will more like recipe recette recettes holiday holidays dish main easy best looking vegetarian vegan avec pour dans plus cette votre comment under post link bio blog french francais classic classique authentic authentique traditionnel traditional maison facile simple ultimate rapide quick".split(" "));
+const STOP6 = new Set([...STOP].map((w) => w.replace(/(es|s)$/, "").slice(0, 6)));
+// Petit dictionnaire anglais → français pour comparer une légende anglaise à un blog français.
+const EN_FR: Record<string, string> = { mushroom: "champignon", chicken: "poulet", beef: "boeuf", pork: "porc", lamb: "agneau", carrot: "carotte",
+  potato: "pomme", apple: "pomme", onion: "oignon", cheese: "fromage", salmon: "saumon", shrimp: "crevette", pasta: "pates", soup: "soupe",
+  tart: "tarte", cake: "gateau", chocolate: "chocolat", lemon: "citron", garlic: "ail", leek: "poireau", pumpkin: "potiron", squash: "courge",
+  spinach: "epinard", eggplant: "aubergine", zucchini: "courgette", strawberry: "fraise", pear: "poire", bread: "pain", stew: "ragout", lentil: "lentille", bean: "haricot", rice: "riz" };
+const MEATS = ["boeuf", "beef", "poulet", "chicken", "porc", "pork", "agneau", "lamb", "veau", "canard", "duck", "saumon", "salmon", "thon", "crevette", "shrimp", "lardon", "jambon", "bacon"];
+const stems = (s: string) => {
+  const out = new Set<string>();
+  for (const w of s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/œ/g, "oe").match(/[a-z]{3,}/g) || []) {
+    const b = w.replace(/(es|s)$/, "");
+    out.add(b.slice(0, 6));
+    if (EN_FR[b]) out.add(EN_FR[b].slice(0, 6));
+  }
+  return out;
+};
+// Ressemblance entre la publication et une page : mots communs du titre, viande absente de la publication = pénalité.
+function likeness(keys: Set<string>, title: string) {
+  const t = stems(title);
+  let score = 0;
+  for (const w of t) if (w.length >= 4 && keys.has(w) && !STOP6.has(w)) score++;
+  for (const m of MEATS) if (t.has(m.slice(0, 6)) && !keys.has(m.slice(0, 6))) score -= 2;
+  return score;
+}
+const words = (s: string) => [...new Set(s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").match(/[a-z]{5,}/g) || [])].filter((w) => !STOP.has(w));
+// 1) le site : lien de la bio Instagram (ou page « link in bio »), sinon recherche Google via Gemini.
+async function creatorSite(handle: string, caption: string): Promise<string[]> {
+  const sites: string[] = [];
+  const add = (raw?: string) => { try { const u = new URL(raw || ""); if (/^https?:$/.test(u.protocol) && !SOCIAL.test(u.hostname) && !sites.includes(u.origin)) sites.push(u.origin); } catch { /* ignoré */ } };
+  for (const m of caption.matchAll(/https?:\/\/[^\s"'<>]+/g)) add(m[0]);
+  if (handle) {
+    try {
+      const r = await fetch(`https://i.instagram.com/api/v1/users/web_profile_info/?username=${encodeURIComponent(handle)}`, {
+        headers: { "x-ig-app-id": "936619743392459", "User-Agent": BROWSER }, signal: AbortSignal.timeout(8000),
+      });
+      if (r.ok) {
+        const user = (await r.json())?.data?.user || {};
+        const links = [user.external_url, ...(user.bio_links || []).map((l: any) => l.url)].filter(Boolean);
+        for (const l of links) {
+          const host = (() => { try { return new URL(l).hostname; } catch { return ""; } })();
+          if (/linktr\.ee|beacons\.ai|lnk\.bio|linkin\.bio|campsite\.bio|bio\.link/i.test(host)) {
+            try { const { html } = await get(l); for (const m of html.matchAll(/href=["'](https?:\/\/[^"']+)["']/gi)) add(entities(m[1])); } catch { /* ignoré */ }
+          } else add(l);
+        }
+      }
+    } catch { /* Instagram ne répond pas */ }
+  }
+  return sites.slice(0, 3);
+}
+// 2) la page de la recette sur ce site (recherche WordPress gratuite), sinon Google via Gemini.
+async function blogRecipe(found: any, title = "") {
+  const head = found.text.split(/[.!?\n]/).slice(0, 3).join(" ") + " " + title;
+  const keys = stems(head + " " + found.text.slice(0, 600));
+  const terms = [...new Set([title, ...words(head).sort((a, b) => b.length - a.length).slice(0, 3)].filter(Boolean))];
+  let best: any, bestScore = 0;
+  const tried = new Set<string>();
+  const tryPage = async (href: string, slugHint = "") => {
+    if (tried.has(href) || tried.size >= 6) return;
+    if (likeness(keys, slugHint || decodeURIComponent(new URL(href).pathname).replace(/[-/_]/g, " ")) < 1) return;
+    tried.add(href);
+    try {
+      const r = await page(await safeTarget(href));
+      if (!r?.structured || r.structured.ingredients.length < 3 || r.structured.steps.length < 2) return;
+      const sc = likeness(keys, r.structured.title + " " + r.url.replace(/[-/_]/g, " "));
+      if (sc > bestScore) { best = r; bestScore = sc; }
+    } catch { /* page suivante */ }
+  };
+  for (const site of await creatorSite(found.handle || "", found.text)) {
+    for (const t of terms) {
+      try {
+        const { html } = await get(`${site}/wp-json/wp/v2/search?search=${encodeURIComponent(t)}&per_page=5&subtype=post`, BROWSER);
+        for (const h of JSON.parse(html)) if (typeof h?.url === "string") await tryPage(h.url, String(h.title || "") + " " + h.url);
+      } catch { /* pas WordPress ou rien trouvé */ }
+      if (bestScore >= 2) return best;
+    }
+  }
+  if (best) return best;
+  // Dernier recours : demander à Google (via Gemini) le lien de la recette sur le site du créateur.
+  try {
+    const t = await gemini([{ text: `Trouve l'adresse exacte de cette recette sur le site ou blog personnel de son auteur (pas Instagram, Pinterest ni YouTube). Auteur Instagram : @${found.handle || "?"}. Légende : ${found.text.slice(0, 1200)}\nRéponds uniquement par l'URL, ou NONE.` }], true);
+    for (const m of String(t).matchAll(/https:\/\/[^\s"'<>)\]]+/g)) {
+      try { if (SOCIAL.test(new URL(m[0]).hostname)) continue; } catch { continue; }
+      await tryPage(m[0], m[0].replace(/[-/_]/g, " ") + " " + title);
+    }
+  } catch { /* pas de clé ou pas trouvé */ }
+  return best;
 }
 
 const schema = {
@@ -199,15 +301,15 @@ const schema = {
   },
   required: ["isRecipe", "title", "category", "ingredients", "steps"],
 };
-const RULES = `Tu extrais une recette de cuisine pour un carnet personnel en français.
-Garde uniquement l'essentiel : titre court, catégorie, portions, temps, ingrédients avec quantités, étapes.
-Ingrédients : un par ligne, quantité puis unité puis ingrédient (ex. « 200 g de farine »). Garde exactement les quantités de la source, n'invente rien.
-Étapes : une action par étape, phrases courtes à l'impératif ou à l'infinitif, dans l'ordre, sans numéro. Garde toutes les étapes, températures et durées.
-Supprime tout le reste : introduction, histoire, résumé, conseils marketing, hashtags, emojis, mentions @, appels à s'abonner, commentaires.
+const RULES = `Tu extrais une recette pour un carnet personnel en français. Mode strict : garde UNIQUEMENT l'essentiel pour cuisiner.
+Titre : le nom du plat, 2 à 6 mots, sans adjectif publicitaire (ex. « Bourguignon de champignons »).
+Ingrédients : un par ligne, « quantité unité ingrédient » (ex. « 200 g de farine »), en unités métriques. Pas de marque, pas de commentaire entre parenthèses sauf s'il change l'achat (ex. « (ou huile d'olive) »). Garde exactement les quantités, n'invente rien.
+Étapes : 8 au plus, dans l'ordre, sans numéro. Une action par étape, 20 mots au plus, à l'impératif. Garde toutes les températures, durées et quantités utiles. Fusionne les micro-étapes.
+Supprime tout le reste : anecdotes (« personnellement… »), introduction, conseils de service facultatifs, marketing, hashtags, emojis, mentions @, appels à commenter ou à s'abonner.
 Si la source est dans une autre langue, traduis en français. portions = 0 si inconnu ; prep et cook au format « 15 min » ou vide.
 Si aucune recette n'est présente (par exemple « recette en commentaire » ou « lien en bio »), isRecipe = false et listes vides.`;
 
-async function gemini(parts: any[]) {
+async function gemini(parts: any[], search = false) {
   const key = Deno.env.get("GEMINI_API_KEY");
   if (!key) throw new NoKey("Analyse indisponible (clé manquante).");
   for (const model of MODELS) {
@@ -217,14 +319,16 @@ async function gemini(parts: any[]) {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: RULES }] },
         contents: [{ role: "user", parts }],
-        generationConfig: { temperature: 0.1, responseMimeType: "application/json", responseSchema: schema },
+        ...(search
+          ? { tools: [{ google_search: {} }], generationConfig: { temperature: 0 } }
+          : { generationConfig: { temperature: 0.1, responseMimeType: "application/json", responseSchema: schema } }),
       }),
       signal: AbortSignal.timeout(45000),
     });
     if (r.ok) {
       const j = await r.json();
       const t = j.candidates?.[0]?.content?.parts?.map((p: any) => p.text || "").join("") || "{}";
-      return JSON.parse(t);
+      return search ? t : JSON.parse(t);
     }
     if (r.status === 429) throw new Problem("Trop d'imports d'un coup. Réessayez dans une minute.");
     if (r.status !== 404 && r.status !== 400) break;
@@ -261,25 +365,35 @@ async function run(body: any) {
     }
     const u = await safeTarget(String(body.url || ""));
     const ig = /(^|\.)instagram\.com$/i.test(u.hostname);
-    const found: any = ig ? await instagram(u) : await page(u);
+    let found: any = ig ? await instagram(u) : await page(u);
+    let pre: any;
+    if (ig) {
+      try { pre = clean(await gemini([{ text: found.text }])); } catch { /* sans clé : recherche sur la légende seule */ }
+      const blog = await blogRecipe(found, pre?.title || "");
+      if (blog) found = { ...blog, source: blog.source + " · blog de l’auteur", video: blog.video, igUrl: u.href };
+    }
     let r;
     if (found.structured) {
       r = found.structured;
-      if (!CATEGORIES.includes(r.category)) {
-        try { r.category = clean(await gemini([{ text: `Titre : ${r.title}\nIngrédients :\n${r.ingredients.join("\n")}\nÉtapes :\n${r.steps.join("\n")}` }])).category; }
-        catch { r.category = "Plat principal"; }
-      }
+      // Mode strict : on resserre aussi les recettes déjà structurées (titre, ingrédients, étapes).
+      try {
+        const short = clean(await gemini([{ text: `Titre : ${r.title}\nPortions : ${r.servings}\nIngrédients :\n${r.ingredients.join("\n")}\nÉtapes :\n${r.steps.join("\n")}` }]));
+        if (short.ingredients.length && short.steps.length) r = { ...r, ...short, servings: short.servings || r.servings, prep: short.prep || r.prep, cook: short.cook || r.cook };
+      } catch { r = { ...r, steps: r.steps.filter((x: string) => !/^(personnellement|perso|astuce|note|bon app)/i.test(x)) }; }
+      if (!CATEGORIES.includes(r.category)) r.category = "Plat principal";
     } else {
       try {
-        r = clean(await gemini([{ text: found.text }]));
+        r = pre || clean(await gemini([{ text: found.text }]));
       } catch (e) {
         if (!(e instanceof NoKey)) throw e;
-        return json({ kind: "text", text: found.text, source: found.source, photo: await picture(found.image), photoUrl: found.image || "" });
+        return json({ kind: "text", text: found.text, source: found.source, photo: await picture(found.image), photoUrl: found.image || "", video: ig ? u.href : "" });
       }
       if (!r.ingredients.length && !r.steps.length)
         throw new Problem(ig ? "La légende ne contient pas la recette (souvent « en commentaire » ou « en bio »). Faites des captures." : "Pas de recette trouvée sur cette page.");
     }
-    return json({ kind: "recipe", ...r, source: found.source, photo: await picture(found.image), photoUrl: found.image || "" });
+    const video = found.video || (ig ? u.href : "");
+    return json({ kind: "recipe", ...r, source: found.source, photo: await picture(found.image), photoUrl: found.image || "",
+      url: found.igUrl ? found.url : "", video, videoDirect: /\.(mp4|webm|m4v)(\?|$)/i.test(video) });
   } catch (e) {
     if (e instanceof NoKey) return json({ error: e.message, nokey: true }, 503);
     return json({ error: e instanceof Problem ? e.message : "Lecture impossible : " + String(e).slice(0, 160) }, 422);

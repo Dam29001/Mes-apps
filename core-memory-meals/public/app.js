@@ -201,7 +201,7 @@ function editTabs() {
   const dialog = $("#tabeditor");
   const available = Object.keys(tabOptions).filter(id => !tabDraft.some(t => t.id === id));
   dialog.innerHTML = `<h2 id="tabheading">Mes onglets</h2>
-    <p class="muted">Choisissez jusqu’à quatre raccourcis et modifiez leur nom ou leur ordre.</p>
+    <p class="muted">4 raccourcis au plus.</p>
     ${tabDraft.map(({id,label}, i) => `<div class="tabrow">
       <label>${tabOptions[id][1]}<input maxlength="14" data-label="${i}" value="${esc(label)}"></label>
       <button class="iconbtn" data-move="${i}" aria-label="Monter ${tabOptions[id][1]}" ${i ? "" : "disabled"}>${icon("arrow-up")}</button>
@@ -272,7 +272,7 @@ function screen() {
   }
 }
 function heading(title, sub, actions = "") {
-  return `<div class="head"><div><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ""}</div>${actions}</div>`;
+  return `<div class="head"><div><h1>${esc(title)}</h1></div>${actions}</div>`;
 }
 const importBtn = `<button class="primary" data-act="newimport">${icon("plus", 19)}Importer une recette</button>`;
 function duration(r) {
@@ -320,7 +320,7 @@ function cards(collection) {
         normalize([r.title, r.category, ...r.ingredients].join(" ")).includes(term),
     );
   if (!list.length)
-    return `<div class="empty">${icon(view === "favorites" ? "heart" : "book-open", 35)}<h3>${query || filter || cat ? "Aucune recette trouvée" : view === "favorites" ? "Vos favoris vous attendent ici" : "Votre carnet est prêt"}</h3><p>${query || filter || cat ? "Essayez une autre catégorie ou un autre ingrédient." : view === "favorites" ? "Touchez le cœur sur une recette pour la retrouver ici." : "Importez votre première recette par lien, capture ou texte."}</p>${query || filter || cat ? '<button class="secondary" data-act="clear">Effacer les filtres</button>' : view === "home" ? importBtn : ""}</div>`;
+    return `<div class="empty">${icon(view === "favorites" ? "heart" : "book-open", 35)}<h3>${query || filter || cat ? "Aucune recette trouvée" : view === "favorites" ? "Vos favoris vous attendent ici" : "Votre carnet est prêt"}</h3><p>${query || filter || cat ? "" : view === "favorites" ? "Touchez ♥ sur une recette." : ""}</p>${query || filter || cat ? '<button class="secondary" data-act="clear">Effacer les filtres</button>' : view === "home" ? importBtn : ""}</div>`;
   return `<div class="grid">${list.map((r) => `<article class="card"><button class="cardlink" data-open="${esc(r.id)}"><div class="cardvisual"><div class="placeholder">${icon("cooking-pot", 38)}</div>${photo(r.photo) ? `<img src="${esc(photo(r.photo))}" alt="" loading="lazy">` : ""}${duration(r) ? `<span class="time">${icon("clock-3", 13)}${esc(duration(r))}</span>` : ""}</div><div class="cardbody"><span class="caption cat">${esc(r.category || "Recette")}</span><h3>${esc(display(r))}</h3><div class="cardmeta">${r.servings ? `${icon("users", 14)}${esc(r.servings)} portions` : ""}${r.servings && r.equipment.length ? "<i></i>" : ""}${esc(r.equipment[0] || "")}</div></div></button><button class="heart ${r.favorite ? "liked" : ""}" data-heart="${esc(r.id)}" aria-pressed="${r.favorite}" aria-label="${r.favorite ? "Retirer des" : "Ajouter aux"} favoris : ${esc(display(r))}">${icon("heart", 17)}</button></article>`).join("")}</div>`;
 }
 function importPage() {
@@ -341,12 +341,12 @@ function importPage() {
       .join("")}</div>
  ${
    mode === "link"
-     ? `<h2>Depuis un lien</h2><label class="field">Adresse de la recette<input id="link" type="url" placeholder="https://…" value="${esc(link)}" ${busy ? "disabled" : ""}></label><p class="muted">Collez le lien pour lancer automatiquement l’import.</p>`
+     ? `<h2>Depuis un lien</h2><label class="field">Adresse de la recette<input id="link" type="url" placeholder="https://…" value="${esc(link)}" ${busy ? "disabled" : ""}></label>`
      : `<h2>${mode === "capture" ? "Depuis des captures" : "Depuis un texte"}</h2>${link ? `<p class="origin">${icon("link", 15)} Lien conservé · ${esc(link)}</p>` : ""}
  ${
    mode === "text"
      ? `<label class="field">Légende ou texte de la recette<textarea id="pasted" rows="9" placeholder="Collez ici le titre, les ingrédients et les étapes…">${esc(pasted)}</textarea></label>`
-     : `<p class="muted">Ajoutez les images dans l’ordre de lecture. Vous pourrez ensuite corriger le texte reconnu.</p><div class="actions"><label class="secondary filebtn">${icon("images")}Ajouter des captures<input type="file" id="images" accept="image/*" multiple ${busy ? "disabled" : ""}></label><label class="secondary filebtn">${icon("camera")}Prendre une photo<input type="file" id="camera" accept="image/*" capture="environment" ${busy ? "disabled" : ""}></label></div><ol class="files">${files.map((f, i) => `<li><span>${esc(f.name)}</span><button class="iconbtn" data-up="${i}" aria-label="Monter l’image ${i + 1}" ${busy || !i ? "disabled" : ""}>${icon("arrow-up", 16)}</button><button class="iconbtn" data-remove="${i}" aria-label="Retirer l’image ${i + 1}" ${busy ? "disabled" : ""}>${icon("x", 16)}</button></li>`).join("")}</ol>`
+     : `<p class="muted">Dans l’ordre de lecture.</p><div class="actions"><label class="secondary filebtn">${icon("images")}Ajouter des captures<input type="file" id="images" accept="image/*" multiple ${busy ? "disabled" : ""}></label><label class="secondary filebtn">${icon("camera")}Prendre une photo<input type="file" id="camera" accept="image/*" capture="environment" ${busy ? "disabled" : ""}></label></div><ol class="files">${files.map((f, i) => `<li><span>${esc(f.name)}</span><button class="iconbtn" data-up="${i}" aria-label="Monter l’image ${i + 1}" ${busy || !i ? "disabled" : ""}>${icon("arrow-up", 16)}</button><button class="iconbtn" data-remove="${i}" aria-label="Retirer l’image ${i + 1}" ${busy ? "disabled" : ""}>${icon("x", 16)}</button></li>`).join("")}</ol>`
  }`
  }
  ${fallback ? `<div class="alert" role="alert"><b>Import à compléter</b><p>${esc(fallback)}</p>${mode === "link" ? '<div class="actions"><button class="secondary" data-mode="capture">Importer des captures</button><button class="secondary" data-mode="text">Coller la légende</button></div>' : ""}</div>` : ""}
@@ -395,8 +395,10 @@ async function fromCloud(d, origin) {
   const r =
     d.kind === "recipe"
       ? fromStructured({ title: d.title, ingredients: d.ingredients || [], steps: d.steps || [], servings: d.servings || "",
-          prep: d.prep || "", cook: d.cook || "", category: d.category || "", source: d.source || origin.source }, origin.url)
+          prep: d.prep || "", cook: d.cook || "", category: d.category || "", source: d.source || origin.source }, safeUrl(d.url) || origin.url)
       : extract(d.text || "", { ...origin, source: d.source || origin.source }, true);
+  // Vidéo : celle du blog (lisible dans la fiche) ou le lien de la publication.
+  if (safeUrl(d.video)) { r.video = safeUrl(d.video); r.videoDirect = !!d.videoDirect; }
   if (d.photo) {
     try { r.photo = await smallPhoto(d.photo); } catch { r.photo = ""; }
   }
@@ -592,10 +594,12 @@ function recipeMedia(r) {
     : `<div class="recipevideo">${link}</div>`;
   return gallery + movie;
 }
+// Source affichée : courte (« Instagram · Géraldine Leverd »), sans la légende recopiée.
+const shortSource = (s = "") => { const t = s.split(/\s+sur Instagram|[:"«]/)[0].trim(); return t.length > 60 ? t.slice(0, 57) + "…" : t; };
 function recipePage() {
   const r = current(),
     base = Number(r.servings);
-  return `<button class="back" data-go="home">${icon("arrow-left", 16)}Mon carnet</button><div class="detailhead"><div><span class="caption cat">${esc(r.category || "Recette")}</span><h1>${esc(display(r))}</h1><p class="muted">${esc(r.source || "Source à préciser")}${safeUrl(r.url) ? ` · <a href="${esc(safeUrl(r.url))}" target="_blank" rel="noreferrer">Ouvrir la source ↗</a>` : ""}</p></div><div class="actions"><button class="heart big ${r.favorite ? "liked" : ""}" data-heart="${esc(r.id)}" aria-pressed="${r.favorite}" aria-label="${r.favorite ? "Retirer des favoris" : "Ajouter aux favoris"}">${icon("heart", 20)}</button><button class="secondary" data-act="edit">${icon("pencil", 16)}Modifier</button></div></div>
+  return `<button class="back" data-go="home">${icon("arrow-left", 16)}Mon carnet</button><div class="detailhead"><div><span class="caption cat">${esc(r.category || "Recette")}</span><h1>${esc(display(r))}</h1><p class="muted">${esc(shortSource(r.source) || "Source à préciser")}${safeUrl(r.url) ? ` · <a href="${esc(safeUrl(r.url))}" target="_blank" rel="noreferrer">Ouvrir la source ↗</a>` : ""}</p></div><div class="actions"><button class="heart big ${r.favorite ? "liked" : ""}" data-heart="${esc(r.id)}" aria-pressed="${r.favorite}" aria-label="${r.favorite ? "Retirer des favoris" : "Ajouter aux favoris"}">${icon("heart", 20)}</button><button class="secondary" data-act="edit">${icon("pencil", 16)}Modifier</button></div></div>
  ${recipeMedia(r)}
  <div class="detailsmeta">${[
    ["clock-3", "Préparation", r.prep],
@@ -623,7 +627,7 @@ function backupPage() {
       "Sauvegardes",
       "Gardez une copie de votre carnet ou transférez-le sur un autre appareil.",
     ) +
-    `<section class="panel formpanel"><h2>Exporter mon carnet</h2><p class="muted">Le fichier JSON contient vos recettes, leurs liens et vos favoris. Les photos et les vidéos y sont référencées par leur adresse.</p><button class="primary" data-act="export">${icon("download")}Exporter la sauvegarde</button><hr><h2>Restaurer un carnet</h2><p class="muted">Choisissez une sauvegarde Core Memory Meals. Vous pourrez confirmer le remplacement du carnet actuel.</p><label class="secondary filebtn">${icon("upload")}Choisir une sauvegarde<input type="file" accept=".json,application/json" id="restore"></label>${confirmRestore ? `<div class="alert"><b>Restaurer ${confirmRestore.length} recette(s) ?</b><p>Cette sauvegarde remplacera les ${library.length} recette(s) de cet appareil.</p><div class="actions"><button class="primary" data-act="restore">Confirmer la restauration</button><button class="secondary" data-act="cancelrestore">Annuler</button></div></div>` : ""}</section>`
+    `<section class="panel formpanel"><h2>Exporter mon carnet</h2><button class="primary" data-act="export">${icon("download")}Exporter la sauvegarde</button><hr><h2>Restaurer un carnet</h2><label class="secondary filebtn">${icon("upload")}Choisir une sauvegarde<input type="file" accept=".json,application/json" id="restore"></label>${confirmRestore ? `<div class="alert"><b>Restaurer ${confirmRestore.length} recette(s) ?</b><p>Cette sauvegarde remplacera les ${library.length} recette(s) de cet appareil.</p><div class="actions"><button class="primary" data-act="restore">Confirmer la restauration</button><button class="secondary" data-act="cancelrestore">Annuler</button></div></div>` : ""}</section>`
   );
 }
 function clearImport() {
