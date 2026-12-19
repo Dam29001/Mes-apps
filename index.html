@@ -155,7 +155,28 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 .cal.full .entry span{display:block}
 .days .out{visibility:hidden;pointer-events:none}
 .cal .days{overflow:hidden}
-.dayc{margin:10px 0 0;padding:14px 16px 8px;border-radius:18px;background:var(--tile);border:1px solid var(--line);transform-origin:top center}
+.dayc{position:sticky;top:8px;z-index:12;margin:12px 0 10px;padding:12px 12px 6px 16px;border-radius:18px;background:color-mix(in srgb,var(--tile) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);box-shadow:0 10px 24px -18px #000;transform-origin:top center}
+.dayh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:6px}
+.dayc .dayh h3{display:block;margin:0}
+.dayc .dayh h3 span{display:block;margin-top:2px}
+.dayl{max-height:34vh;overflow:auto;overscroll-behavior:contain;border-top:1px solid var(--line)}
+.addbtn{flex:none;display:flex;align-items:center;gap:6px;height:38px;padding:0 14px 0 10px;border-radius:999px;background:var(--teal);color:#06201d;font:600 14px Figtree,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;transition:transform .18s cubic-bezier(.3,1.6,.5,1)}
+.addbtn:active{transform:scale(.94)}.addbtn svg.i{width:18px;height:18px;stroke-width:2.6}
+.addbtn[aria-expanded=true]{background:#232327;color:var(--ink)}.addbtn[aria-expanded=true] svg{transform:rotate(45deg)}.addbtn svg{transition:transform .2s}
+.addpop{position:relative;margin:4px 0 10px;padding:14px;border-radius:16px;background:var(--card);border:1px solid #33333a;box-shadow:0 18px 40px -20px #000;transform-origin:top right}
+.addpop:before{content:'';position:absolute;top:-7px;right:34px;width:12px;height:12px;background:var(--card);border:1px solid #33333a;border-right:0;border-bottom:0;transform:rotate(45deg)}
+.addpop .k{margin:0 0 10px;color:var(--mute);font-size:12.5px;font-weight:600;letter-spacing:.02em;text-transform:uppercase}
+.addpop input{font:inherit;color:var(--ink);background:var(--tile);border:1px solid var(--line);border-radius:12px;padding:10px 12px;outline:none;min-width:0}
+.addpop input:focus{border-color:var(--teal)}
+.addpop #addT{width:100%;font-size:16px}
+.addpop .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:10px 0;padding:3px;border-radius:12px;background:var(--tile);border:1px solid var(--line)}
+.addpop .seg button{height:34px;border-radius:9px;color:var(--mute);font:600 13.5px Figtree,system-ui,sans-serif}
+.addpop .seg button[aria-pressed=true]{background:#2a2a30;color:var(--ink)}
+.addpop .tm{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.addpop .tm[hidden]{display:none}
+.addpop .tm label{display:grid;gap:4px;color:var(--mute);font-size:12px}
+.addpop .go{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:44px;border-radius:12px;background:var(--ink);color:#0e0e10;font:600 15px Figtree,system-ui,sans-serif}
+.addpop .go svg.i{width:18px;height:18px}
+.addpop .hint{margin:8px 0 0;color:var(--mute);font-size:12px;text-align:center}
 .dayc h3{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 4px;font-size:16px;font-weight:600}
 .dayc h3 span{color:var(--mute);font-size:12.5px;font-weight:500}
 .dayc .row+.row{border-top:1px solid var(--line)}
@@ -334,8 +355,8 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stro
   <article class="card calcard" aria-labelledby="month">
    <div class="cal-head"><h2 id="month"></h2><div class="cal-tools"><button type="button" id="prev" aria-label="Mois précédents"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6l6 6" /></svg></button><button type="button" id="todayBtn">Aujourd’hui</button><button type="button" id="next" aria-label="Mois suivants"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6l-6 6" /></svg></button></div></div>
    <div class="cal-opts"><div class="legend" id="legend"></div><label><input type="checkbox" id="fullTitles"> Titres complets</label></div>
-   <div id="cal" class="cal"></div>
    <div class="dayc" id="dayc" aria-live="polite"></div>
+   <div id="cal" class="cal"></div>
   </article>
  </section>
 
@@ -451,10 +472,7 @@ const monthName=d=>d.toLocaleDateString('fr-CH',{month:'long'}).replace(/^./,c=>
 function calendar(dir){
  const m2=new Date(month.getFullYear(),month.getMonth()+1,1)
  $('month').innerHTML=monthName(month)+' <span>'+month.getFullYear()+'</span>'
- const det=$('dayc');$('cal').after(det) // le sortir avant de reconstruire les mois
  $('cal').innerHTML=[month,m2].map((b,i)=>'<section class="mon" data-m="'+b.getFullYear()+'-'+b.getMonth()+'">'+(i?'<h3>'+monthName(b)+' <span>'+b.getFullYear()+'</span></h3>':'')+'<div class="days" role="group" aria-label="'+esc(monthName(b)+' '+b.getFullYear())+'">'+grid(b)+'</div></section>').join('')
- const mons=[...$('cal').querySelectorAll('.mon')],home=mons.find(x=>x.dataset.m===chosen.getFullYear()+'-'+chosen.getMonth())||mons[0]
- home.after(det)
  $('legend').innerHTML=['hol','piq','trip','dog','other'].map(c=>'<span><i style="background:'+KC[c]+'"></i>'+KN[c]+'</span>').join('')
  dayDetail()
  if(dir&&!still.matches)$('cal').animate([{opacity:0,transform:'translateX('+dir*28+'px)'},{opacity:1,transform:'none'}],{duration:340,easing:'cubic-bezier(.2,.8,.2,1)'})
@@ -469,12 +487,35 @@ function evRow(e){
 function dayDetail(animate){
  const k=day(chosen),here=events.filter(e=>e.start<=k&&e.end>=k)
  const name=k===day(Date.now())?'Aujourd’hui':diff(k)===1?'Demain':chosen.toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long'})
- $('dayc').innerHTML='<h3>'+esc(name.replace(/^./,c=>c.toUpperCase()))+'<span>'+(here.length?here.length+(here.length>1?' événements':' événement'):'')+'</span></h3>'+(here.map(evRow).join('')||'<p class="empty">Rien de prévu.</p>')
+ closeAdd(true)
+ $('dayc').innerHTML='<div class="dayh"><h3>'+esc(name.replace(/^./,c=>c.toUpperCase()))+'<span>'+(here.length?here.length+(here.length>1?' événements':' événement'):'Rien de prévu')+'</span></h3><button type="button" class="addbtn" id="addBtn" aria-expanded="false" aria-controls="addPop"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button></div>'+(here.length?'<div class="dayl">'+here.map(evRow).join('')+'</div>':'')
  if(animate&&!still.matches){
   $('dayc').animate([{opacity:0,transform:'translateY(-6px) scale(.985)'},{opacity:1,transform:'none'}],{duration:280,easing:'cubic-bezier(.2,.8,.2,1)'})
   $('dayc').querySelectorAll('.row').forEach((r,i)=>r.animate([{opacity:0,transform:'translateX(-8px)'},{opacity:1,transform:'none'}],{duration:260,delay:60+i*45,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}))
  }
 }
+// Ajouter un événement : petite bulle sous le bouton, ouvre Google Agenda pré-rempli à la date choisie.
+let addAllDay=false
+const gDate=k=>k.replaceAll('-','')
+function closeAdd(now){const p=$('addPop');if(!p)return;$('addBtn')?.setAttribute('aria-expanded','false');if(now||still.matches)return p.remove();p.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-6px) scale(.96)'}],{duration:160,easing:'ease-in'}).onfinish=()=>p.remove()}
+function openAdd(){
+ if($('addPop'))return closeAdd()
+ const k=day(chosen),label=chosen.toLocaleDateString('fr-CH',{weekday:'short',day:'numeric',month:'long'})
+ const p=document.createElement('div');p.className='addpop';p.id='addPop';p.setAttribute('role','dialog');p.setAttribute('aria-label','Nouvel événement')
+ p.innerHTML='<p class="k">Nouvel événement · '+esc(label)+'</p><input id="addT" type="text" placeholder="Titre (ex. Dentiste)" enterkeyhint="go" autocomplete="off"><div class="seg" role="group"><button type="button" data-ad="0" aria-pressed="'+!addAllDay+'">À une heure</button><button type="button" data-ad="1" aria-pressed="'+addAllDay+'">Journée</button></div><div class="tm"'+(addAllDay?' hidden':'')+'><label>Début <input id="addS" type="time" value="09:00"></label><label>Fin <input id="addE" type="time" value="10:00"></label></div><button type="button" class="go" id="addGo">Continuer dans Google Agenda <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></button><p class="hint">Choisis l’agenda « Family » dans Google, puis Enregistrer.</p>'
+ $('dayc').querySelector('.dayh').after(p);$('addBtn').setAttribute('aria-expanded','true')
+ if(!still.matches)p.animate([{opacity:0,transform:'translateY(-8px) scale(.96)'},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.9,.25,1.15)'})
+ setTimeout(()=>$('addT')?.focus({preventScroll:true}),60)
+ p.onclick=e=>{const b=e.target.closest('[data-ad]');if(b){addAllDay=b.dataset.ad==='1';p.querySelectorAll('[data-ad]').forEach(x=>x.setAttribute('aria-pressed',x===b));p.querySelector('.tm').hidden=addAllDay}}
+ $('addS').onchange=()=>{const [h,m]=$('addS').value.split(':').map(Number);if(!isNaN(h))$('addE').value=String(Math.min(23,h+1)).padStart(2,'0')+':'+String(m).padStart(2,'0')}
+ const go=()=>{const t=$('addT').value.trim(),s=$('addS').value,e=$('addE').value
+  let dates;if(addAllDay||!s){const n=new Date(chosen);n.setDate(n.getDate()+1);dates=gDate(k)+'/'+gDate(day(n))}else{dates=gDate(k)+'T'+s.replace(':','')+'00/'+gDate(k)+'T'+((e&&e>s)?e:s).replace(':','')+'00'}
+  open('https://calendar.google.com/calendar/render?action=TEMPLATE&ctz=Europe/Zurich&dates='+dates+(t?'&text='+encodeURIComponent(t):''),'_blank','noopener');closeAdd()}
+ $('addGo').onclick=go;$('addT').onkeydown=e=>{if(e.key==='Enter')go()}
+}
+$('dayc').addEventListener('click',e=>{if(e.target.closest('#addBtn'))openAdd()})
+document.addEventListener('click',e=>{if($('addPop')&&!e.target.closest('#addPop,#addBtn'))closeAdd()})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('addPop'))closeAdd()})
 function pickDay(k,scroll){
  chosen=dateOf(k)
  const a=month.getFullYear()*12+month.getMonth(),c=chosen.getFullYear()*12+chosen.getMonth()
