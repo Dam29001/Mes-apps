@@ -132,7 +132,7 @@ function showDeadlines(){
  }
  const split=text=>String(text||'').split(/ · (?=[A-ZÉ][a-zàâçéèêëîïôûù’]+ )/).map(t=>t.trim()).filter(Boolean)
  const mine=open.flatMap(p=>split(p.en_attente).map(t=>({p,t})))
- const auto=open.filter(p=>p.prochaine_etape).map(p=>({p,t:p.prochaine_etape}))
+ const auto=open.flatMap(p=>split(p.prochaine_etape).map(t=>({p,t})))
  const block=(kind,title,items)=>{
   const shown=showAll[kind]?items:items.slice(0,5)
   return '<h4 class="cat '+kind+'">'+title+'<span>'+items.length+'</span></h4>'+(shown.map(({p,t},i)=>{
@@ -141,7 +141,7 @@ function showDeadlines(){
   }).join('')||empty('Rien à faire ici'))+(items.length>5?'<button type="button" class="more" data-more="'+kind+'">'+(showAll[kind]?'Réduire':(items.length-5>1?'Voir les '+(items.length-5)+' autres':'Voir l’autre'))+'</button>':'')
  }
  $('deadlines').innerHTML='<h3>Priorités par échéance</h3>'+block('toi','À toi · j’ai besoin de toi',mine)+block('ia','IA · en autonomie',auto)+
-  '<small>Appui long : choisir une IA · le chat déjà lié se rouvre</small>'
+  '<small>Toucher : finir ou confier à une IA · appui long : choisir l’IA à la main</small>'
 }
 function showProjects(){
  const previous=$('name').textContent
@@ -638,7 +638,12 @@ $('deadlines').onclick=e=>{
  const more=e.target.closest('[data-more]')
  if(more){showAll[more.dataset.more]=!showAll[more.dataset.more];showDeadlines();return}
  const row=e.target.closest('.project-assist')
- if(row)continueChat(row)
+ if(!row)return
+ // Un toucher : volet « C’est fait » ou envoi à l’IA choisie (shared/task-sheet.js). Appui long : choix manuel de l’IA.
+ if(!window.taskSheet){continueChat(row);return}
+ const id=row.dataset.task.slice(8),p=allProjects.find(x=>x.id===id)
+ taskSheet.open({projectId:id,projectName:p?.nom,kind:row.dataset.kind,item:row.dataset.item,onChange:()=>load(),
+  send:name=>{prepareTask(row);const service=services.find(s=>s.name===name);if(service)sendTo(service)}})
 }
 $('openPriorities').onclick=()=>dashboardIA.open('queue')
 $('iaPanel').addEventListener('close',closePop)

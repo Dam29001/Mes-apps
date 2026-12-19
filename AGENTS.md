@@ -22,6 +22,15 @@ Colonnes de `projets` : `version` (version publiée, ex. `V1`), `maj_version`, `
 - Mise à jour en cours : orange, avec son propre `maj_pct`. `V1.1`, `V1.2` pour une petite fonction ; `V2` pour un gros chantier. À 100 % : `version = maj_version`, puis vide les colonnes `maj_*`.
 - Réévalue `pct` ou `maj_pct` à chaque nouvelle demande : il peut baisser si le travail grandit.
 
+## Tâches de projet et routines de Grok Bot
+
+Sur les deux Dashboards, toucher une tâche de « Priorités par échéance » ouvre un volet (`shared/task-sheet.js`) : « C’est fait » la retire de `en_attente` ou `prochaine_etape` ; sinon elle part à l’IA choisie automatiquement.
+- Code, correction ou publication d’une app → toujours Claude.
+- Audit, vérification, veille, recherche → Grok Bot (`grok-dispatch`).
+- Le reste → Claude. ChatGPT et Gemini sont en suspens tant qu’ils ne sont pas paramétrés.
+
+Grok Bot lit la table `projets` pour ses routines. À chaque intervention, garde donc à jour `pct`, `statut`, `fin` et surtout `prochaine_etape` : une tâche future par ligne d’environ 12 mots, séparées par ` · `, avec un verbe d’action (« Vérifier… », « Corriger… »), pour qu’elle soit attribuable sans contexte.
+
 ## Brainstorm
 
 Le bouton Brainstorm du Dashboard perso ouvre le micro, transcrit en direct et enregistre chaque idée dans `docs` (`app` = `moi`, `coll` = `brainstorm`, `data` = `{texte, at, ia, statut}`) avant d'ouvrir Claude ou ChatGPT. Les idées se gèrent dans Cockpit › Idées (`cockpit/#idees`).
@@ -43,6 +52,7 @@ Ouvre seulement le fichier de la page concernée. `cockpit/` tient dans un seul 
 | Mes-apps | Dashboard perso | `moi/index.html` + `moi/pages/dashboard.js` |
 | Mes-apps | Onglet IA (famille et perso) | `moi/pages/ia.js` |
 | Mes-apps | Brainstorm (perso) | `moi/pages/brainstorm.js` |
+| Mes-apps | Volet tâche (C’est fait / envoi à l’IA, les deux Dashboards) | `shared/task-sheet.js` |
 | Mes-apps | AI Learning (fenêtre du Dashboard perso) | `ai-learning.js` |
 | Mes-apps | Cockpit des projets (onglets Cockpit et Projets) | `cockpit/index.html` |
 | Carnet voiture | Cockpit · Pleins · Trajets · Entretien · Stats | `carnet/pages/cockpit.js` · `pleins.js` · `trajets.js` · `entretien.js` · `stats.js` |
