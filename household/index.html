@@ -322,7 +322,7 @@ body.wide .app:has(#v-agenda.on){max-width:1440px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../shared/stack.js"></script>
 <script src="../shared/shim.js"></script>
-<script src="./linen.js?v=dash24"></script>
+<script src="./linen.js?v=dash25"></script>
 <script src="pages/jour.js?v=p1"></script>
 <script src="pages/agenda.js?v=p2"></script>
 <script src="pages/taches.js?v=p2"></script>
@@ -352,14 +352,14 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 // docs (app 'household', coll 'config', id 'famille'), lus après connexion.
 // Format : {"adulte1":"…","adulte2":"…","parents":"…","enfant":"…","animal":"…","proches":["…"]}
 // (« proches » est facultatif : noms qui classent un événement en « famille » dans l'agenda).
-// Les clés techniques (catégories, linge, codes D / J / DJ) ne changent pas.
+// Catégories et linge de l’enfant et de l’animal : clés 🐕, 👶, d_👶. Codes D / J / DJ inchangés.
 const FOYER0 = {adulte1: 'Membre 1', adulte2: 'Membre 2', parents: 'Parents', enfant: 'Enfant', animal: 'Animal', proches: []};
 let FOYER = Object.assign({}, FOYER0);
 const famCouple = () => FOYER.adulte1 + ' & ' + FOYER.adulte2;
 const famIni = s => { const m = /^membre\s*(\d+)$/i.exec(String(s).trim()); return m ? m[1] : String(s).trim().charAt(0).toUpperCase(); };
 const reEsc = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const famRe = s => new RegExp(reEsc(String(s).toLowerCase()));
-const CATS = {maison:['Maison','1f3e0'], cuisine:['Cuisine','1f373'], menage:['Ménage','1f9f9'], linge:['Linge','1f9fa'], cado:['Animal','1f415'], maleo:['Enfant','1f476'], courses:['Courses','1f6d2'], voiture:['Voiture','1f697'], rdv:['Rendez-vous','1f4c5'], jardin:['Jardin','1f331'], recyclage:['Recyclage','267b-fe0f'], projet:['Projet','1f4e6']};
+const CATS = {maison:['Maison','1f3e0'], cuisine:['Cuisine','1f373'], menage:['Ménage','1f9f9'], linge:['Linge','1f9fa'], '🐕':['Animal','1f415'], '👶':['Enfant','1f476'], courses:['Courses','1f6d2'], voiture:['Voiture','1f697'], rdv:['Rendez-vous','1f4c5'], jardin:['Jardin','1f331'], recyclage:['Recyclage','267b-fe0f'], projet:['Projet','1f4e6']};
 const REC = {'':'Une fois', day:'Chaque jour', week:'Chaque semaine', month:'Chaque mois'};
 const ICO = {
   '1f3e0': '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11h14V9"/><path d="M10 20v-5h4v5"/>',
@@ -381,7 +381,7 @@ const catImg = c => icoSvg((CATS[c] || CATS.maison)[1]);
 const T0 = today();
 
 // ---------- données de départ (tirées de « Tâches maison » et des projets du vault) ----------
-const SEED_T = [['Pédiatre : carnet de santé et questions','maleo','2026-12-14','','h']];
+const SEED_T = [['Pédiatre : carnet de santé et questions','👶','2026-12-14','','h']];
 const SEED_P = [
  {id:'cave', title:'Réorganiser la cave', ico:'1f4e6', em:'📦', prio:'haute', created:'2026-11-22', goal:'une cave triée, rangée par catégories et étiquetée.', tags:['projet','maison','cave'],
   steps:['Tout sortir zone par zone, trier : garder · donner · vendre · jeter','Déchetterie / ramassage pour ce qui part','Mesurer et prévoir étagères / bacs','Installer les rangements','Ranger par catégories (outils, saison, bébé, animal, stock) et étiqueter','Faire une photo « après » 📸'].map(t => ({t, d:false})), log:[]},
@@ -395,21 +395,21 @@ const SEED_P = [
 // all: basket bar (+¼ per tap), ✅ wash, then À sécher (machine + dryer items) and À ranger; the date is saved when put away
 const LG = [{k:'dj', bar:true, hang2:true}, {k:'sdj', dry:true, bar:true},
   {k:'blanc', bar:true, hang2:true}, {k:'d_dj', dry:true, chip:true},
-  {k:'maleo', bar:true, hang2:true}, {k:'bip', dry:true, bar:true}, {k:'d_maleo', dry:true, chip:true},
+  {k:'👶', bar:true, hang2:true}, {k:'bip', dry:true, bar:true}, {k:'d_👶', dry:true, chip:true},
   {k:'d_amis', dry:true, chip:true},
   {k:'serv', dry:true, chip:true}, {k:'towels', dry:true, chip:true}];
-const LG_GRP = [['', ['dj','sdj','blanc']], ['', ['maleo','blanc','bip']], ['Draps', ['d_dj','d_maleo','d_amis']], ['Autres', ['serv','towels']]];
+const LG_GRP = [['', ['dj','sdj','blanc']], ['', ['👶','blanc','bip']], ['Draps', ['d_dj','d_👶','d_amis']], ['Autres', ['serv','towels']]];
 // libellés (n : long, s : court, fr : note du coffre), refaits quand config/famille arrive
 function lgLabels() {
   const c = famCouple(), e = FOYER.enfant, L = {
     dj: ['Vêtements · ' + c, 'Vêtements', 'Vêtements ' + c], sdj: ['Sous-vêtements · ' + c, 'Sous-vêtements', 'Sous-vêtements ' + c],
     blanc: ['Blanc', 'Blanc', 'Blanc'], d_dj: ['Draps · ' + c, c, 'Draps ' + c],
-    maleo: ['Vêtements · ' + e, 'Vêtements', 'Vêtements ' + e], bip: ['Bavoirs · ' + e, 'Bavoirs', 'Bavoirs ' + e], d_maleo: ['Draps · ' + e, e, 'Draps ' + e],
+    '👶': ['Vêtements · ' + e, 'Vêtements', 'Vêtements ' + e], bip: ['Bavoirs · ' + e, 'Bavoirs', 'Bavoirs ' + e], 'd_👶': ['Draps · ' + e, e, 'Draps ' + e],
     d_amis: ['Draps · chambre d’amis', 'Chambre d’amis', 'Draps chambre d’amis'],
     serv: ['Sac piscine', 'Sac piscine', 'Sac piscine'], towels: ['Serviettes', 'Serviettes', 'Serviettes']};
   for (const x of LG) [x.n, x.s, x.fr] = L[x.k];
   LG_GRP[0][0] = c; LG_GRP[1][0] = e;
-  CATS.cado[0] = FOYER.animal; CATS.maleo[0] = FOYER.enfant;
+  CATS['🐕'][0] = FOYER.animal; CATS['👶'][0] = FOYER.enfant;
 }
 lgLabels();
 function applyFam(d) {
