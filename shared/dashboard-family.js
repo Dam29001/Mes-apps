@@ -47,7 +47,7 @@ try{
 }catch{}
 // Calendrier du mois : semaines complètes, périodes en barres continues, rendez-vous en pastilles
 // Titres de l'agenda Family (écrits en anglais) affichés en français
-const FR=[[/^on[- ]?call\b:?\s*/i,'Piquet : '],[/^holiday\b:?\s*/i,'Vacances : '],[/^trip\b:?\s*/i,'Voyage : '],[/^dog daycare\b/i,'Pension de Cado'],[/^pediatrician\b:?\s*/i,'Pédiatre : '],[/^dentist( appointment)?\b:?\s*/i,'Dentiste : '],[/^doctor( appointment)?\b:?\s*/i,'Médecin : '],[/^pick up\b\s*/i,'Chercher '],[/^christmas dinner\b/i,'Souper de Noël'],[/^birthday\b:?\s*/i,'Anniversaire : '],[/^recycling\b/i,'Recyclage'],[/\bweek\b/gi,'semaine'],[/\bgermany\b/gi,'Allemagne'],[/\bfor\b/gi,'pour'],[/^(\S+) money$/i,'Argent de $1']]
+const FR=[[/^on[- ]?call\b:?\s*/i,'Piquet : '],[/^holiday\b:?\s*/i,'Vacances : '],[/^trip\b:?\s*/i,'Voyage : '],[/^dog daycare\b/i,'Pension du chien'],[/^pediatrician\b:?\s*/i,'Pédiatre : '],[/^dentist( appointment)?\b:?\s*/i,'Dentiste : '],[/^doctor( appointment)?\b:?\s*/i,'Médecin : '],[/^pick up\b\s*/i,'Chercher '],[/^christmas dinner\b/i,'Souper de Noël'],[/^birthday\b:?\s*/i,'Anniversaire : '],[/^recycling\b/i,'Recyclage'],[/\bweek\b/gi,'semaine'],[/\bgermany\b/gi,'Allemagne'],[/\bfor\b/gi,'pour'],[/^(\S+) money$/i,'Argent de $1']]
 const fr=t=>FR.reduce((s,[re,to])=>s.replace(re,to),String(t||'')).replace(/\s+:\s*$/,'').trim()
 const spanKind=e=>/piquet|on[- ]?call/i.test(e.title)?'piq':/pension|daycare|day care|hundepension/i.test(e.title)?'dog':/voyage|trip|travel|allemagne/i.test(e.title)?'trip':/vacances|holiday|vacation|congé|ferien/i.test(e.title)?'hol':'other'
 function calendar(){
@@ -272,6 +272,7 @@ async function load(){
   $('date').textContent=new Date().toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long',year:'numeric'})
   $('personalLink').hidden=$('bsOpen').hidden=access.data!==true
   const family=populateFamily([...calendarResult.data,...taskResult.data])
+  window.FOYER=(await Promise.resolve(client.from('docs').select('data').eq('app','household').eq('coll','config').eq('id','famille').maybeSingle()).catch(()=>null))?.data?.data||null
   showLinen(linenResult.error?null:linenResult.data,client)
   $('board').hidden=false
   $('status').textContent=ia.error?'Automatisations temporairement indisponibles.':''

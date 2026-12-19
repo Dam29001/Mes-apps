@@ -38,7 +38,7 @@ function editTask(t, isNew) {
   <div class="chips" style="margin-top:8px">${[['Aujourd’hui',T0],['Demain',addD(T0,1)],['Samedi',addD(monday(T0),5)],['Sans date','']].map(c => `<button class="chip" data-fd="${c[1]}">${c[0]}</button>`).join('')}</div>
   <label class="lbl">Répétition</label><div class="chips">${Object.entries(REC).map(([k, v]) => `<button class="chip" data-frec="${k}" aria-pressed="${ED.rec === k}">${v}</button>`).join('')}</div>
   <label class="lbl">Catégorie</label><div class="chips">${Object.entries(CATS).filter(c => c[0] !== 'projet').map(([k, v]) => `<button class="chip" data-fcat="${k}" aria-pressed="${ED.cat === k}">${icoSvg(v[1])}${v[0]}</button>`).join('')}</div>
-  <label class="lbl">Qui est concerné ?</label><div class="chips">${[['D', 'Damien'], ['J', 'Janine']].map(([k, n]) => `<button class="chip" data-fwho="${k}" aria-pressed="${(ED.who || '').includes(k)}">${n}</button>`).join('')}</div>
+  <label class="lbl">Qui est concerné ?</label><div class="chips">${[['D', FOYER.adulte1], ['J', FOYER.adulte2]].map(([k, n]) => `<button class="chip" data-fwho="${k}" aria-pressed="${(ED.who || '').includes(k)}">${esc(n)}</button>`).join('')}</div>
   <label class="lbl">Priorité</label><div class="chips"><button class="chip" data-fprio="" aria-pressed="${ED.prio !== 'h'}">Normal</button><button class="chip" data-fprio="h" aria-pressed="${ED.prio === 'h'}">Important</button></div>
   <div class="acts"><button class="btn acc" data-fsave>Enregistrer</button></div>
   ${isNew ? '' : `<div class="acts"><button class="btn out" data-fmove="1">Reporter à demain</button><button class="btn danger" data-fdel>Supprimer</button></div>`}`);

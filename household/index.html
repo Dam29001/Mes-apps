@@ -322,13 +322,13 @@ body.wide .app:has(#v-agenda.on){max-width:1440px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../shared/stack.js"></script>
 <script src="../shared/shim.js"></script>
-<script src="./linen.js?v=dash23"></script>
+<script src="./linen.js?v=dash25"></script>
 <script src="pages/jour.js?v=p1"></script>
-<script src="pages/agenda.js?v=p1"></script>
-<script src="pages/taches.js?v=p1"></script>
+<script src="pages/agenda.js?v=p2"></script>
+<script src="pages/taches.js?v=p2"></script>
 <script src="pages/projets.js?v=p1"></script>
 <script src="pages/linge.js?v=p1"></script>
-<script src="pages/assistant.js?v=p1"></script>
+<script src="pages/assistant.js?v=p2"></script>
 <script>
 // Script principal (fonctions communes). Les pages sont dans pages/.
 const $ = id => document.getElementById(id);
@@ -347,7 +347,19 @@ const monday = s => { const d = parse(s), w = (d.getDay() + 6) % 7; return addD(
 const weekNo = s => { const d = parse(s); d.setDate(d.getDate() + 3 - (d.getDay() + 6) % 7); const y = new Date(d.getFullYear(), 0, 4); return 1 + Math.round(((d - y) / 864e5 - 3 + (y.getDay() + 6) % 7) / 7); };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
-const CATS = {maison:['Maison','1f3e0'], cuisine:['Cuisine','1f373'], menage:['Ménage','1f9f9'], linge:['Linge','1f9fa'], cado:['Cado','1f415'], maleo:['Maléo','1f476'], courses:['Courses','1f6d2'], voiture:['Voiture','1f697'], rdv:['Rendez-vous','1f4c5'], jardin:['Jardin','1f331'], recyclage:['Recyclage','267b-fe0f'], projet:['Projet','1f4e6']};
+// ---------- foyer (noms privés) ----------
+// Les vrais noms ne sont jamais dans le code : ils viennent de Supabase,
+// docs (app 'household', coll 'config', id 'famille'), lus après connexion.
+// Format : {"adulte1":"…","adulte2":"…","parents":"…","enfant":"…","animal":"…","proches":["…"]}
+// (« proches » est facultatif : noms qui classent un événement en « famille » dans l'agenda).
+// Catégories et linge de l’enfant et de l’animal : clés 🐕, 👶, d_👶. Codes D / J / DJ inchangés.
+const FOYER0 = {adulte1: 'Membre 1', adulte2: 'Membre 2', parents: 'Parents', enfant: 'Enfant', animal: 'Animal', proches: []};
+let FOYER = Object.assign({}, FOYER0);
+const famCouple = () => FOYER.adulte1 + ' & ' + FOYER.adulte2;
+const famIni = s => { const m = /^membre\s*(\d+)$/i.exec(String(s).trim()); return m ? m[1] : String(s).trim().charAt(0).toUpperCase(); };
+const reEsc = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const famRe = s => new RegExp(reEsc(String(s).toLowerCase()));
+const CATS = {maison:['Maison','1f3e0'], cuisine:['Cuisine','1f373'], menage:['Ménage','1f9f9'], linge:['Linge','1f9fa'], '🐕':['Animal','1f415'], '👶':['Enfant','1f476'], courses:['Courses','1f6d2'], voiture:['Voiture','1f697'], rdv:['Rendez-vous','1f4c5'], jardin:['Jardin','1f331'], recyclage:['Recyclage','267b-fe0f'], projet:['Projet','1f4e6']};
 const REC = {'':'Une fois', day:'Chaque jour', week:'Chaque semaine', month:'Chaque mois'};
 const ICO = {
   '1f3e0': '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11h14V9"/><path d="M10 20v-5h4v5"/>',
@@ -369,10 +381,10 @@ const catImg = c => icoSvg((CATS[c] || CATS.maison)[1]);
 const T0 = today();
 
 // ---------- données de départ (tirées de « Tâches maison » et des projets du vault) ----------
-const SEED_T = [['Pédiatre Maléo : carnet de santé et questions','maleo','2026-12-14','','h']];
+const SEED_T = [['Pédiatre : carnet de santé et questions','👶','2026-12-14','','h']];
 const SEED_P = [
  {id:'cave', title:'Réorganiser la cave', ico:'1f4e6', em:'📦', prio:'haute', created:'2026-11-22', goal:'une cave triée, rangée par catégories et étiquetée.', tags:['projet','maison','cave'],
-  steps:['Tout sortir zone par zone, trier : garder · donner · vendre · jeter','Déchetterie / ramassage pour ce qui part','Mesurer et prévoir étagères / bacs','Installer les rangements','Ranger par catégories (outils, saison, bébé, Cado, stock) et étiqueter','Faire une photo « après » 📸'].map(t => ({t, d:false})), log:[]},
+  steps:['Tout sortir zone par zone, trier : garder · donner · vendre · jeter','Déchetterie / ramassage pour ce qui part','Mesurer et prévoir étagères / bacs','Installer les rangements','Ranger par catégories (outils, saison, bébé, animal, stock) et étiqueter','Faire une photo « après » 📸'].map(t => ({t, d:false})), log:[]},
  {id:'robot', title:'Jardin robot tondeuse', ico:'1f331', em:'🌱', name:'Jardin · tondeuse et robot tondeuse', prio:'moyenne', created:'2026-11-22', goal:'robot réinstallé au bon endroit puis hiverné.', tags:['projet','jardin','robot-tondeuse'],
   steps:['Passer la tondeuse sur les zones que le robot ne fait pas','Choisir le nouvel emplacement de la station du robot (à plat, près d’une prise, à l’abri)','Déplacer la station et adapter le câble périphérique','Tester un cycle complet et régler l’app / l’horaire','Hivernage du robot (nettoyer, ranger au sec)'].map(t => ({t, d:false})), log:[]}];
 
@@ -381,12 +393,31 @@ const SEED_P = [
 // fr: name used in the French vault note
 // lines with a bar: basket (+¼ per tap); chip lines (sheets, swimming bag, towels, bibs): one button that shows the stage — À laver → À sécher → À ranger.
 // all: basket bar (+¼ per tap), ✅ wash, then À sécher (machine + dryer items) and À ranger; the date is saved when put away
-const LG = [{k:'dj', n:'Vêtements · Janine & Damien', s:'Vêtements', fr:'Vêtements Janine & Damien', bar:true, hang2:true}, {k:'sdj', n:'Sous-vêtements · Janine & Damien', s:'Sous-vêtements', fr:'Sous-vêtements Janine & Damien', dry:true, bar:true},
-  {k:'blanc', n:'Blanc', s:'Blanc', fr:'Blanc', bar:true, hang2:true}, {k:'d_dj', n:'Draps · Janine & Damien', s:'Janine & Damien', fr:'Draps Janine & Damien', dry:true, chip:true},
-  {k:'maleo', n:'Vêtements · Maléo', s:'Vêtements', fr:'Vêtements Maléo', bar:true, hang2:true}, {k:'bip', n:'Bavoirs · Maléo', s:'Bavoirs', fr:'Bavoirs Maléo', dry:true, bar:true}, {k:'d_maleo', n:'Draps · Maléo', s:'Maléo', fr:'Draps Maléo', dry:true, chip:true},
-  {k:'d_amis', n:'Draps · chambre d’amis', s:'Chambre d’amis', fr:'Draps chambre d’amis', dry:true, chip:true},
-  {k:'serv', n:'Sac piscine', s:'Sac piscine', fr:'Sac piscine', dry:true, chip:true}, {k:'towels', n:'Serviettes', s:'Serviettes', fr:'Serviettes', dry:true, chip:true}];
-const LG_GRP = [['Janine & Damien', ['dj','sdj','blanc']], ['Maléo', ['maleo','blanc','bip']], ['Draps', ['d_dj','d_maleo','d_amis']], ['Autres', ['serv','towels']]];
+const LG = [{k:'dj', bar:true, hang2:true}, {k:'sdj', dry:true, bar:true},
+  {k:'blanc', bar:true, hang2:true}, {k:'d_dj', dry:true, chip:true},
+  {k:'👶', bar:true, hang2:true}, {k:'bip', dry:true, bar:true}, {k:'d_👶', dry:true, chip:true},
+  {k:'d_amis', dry:true, chip:true},
+  {k:'serv', dry:true, chip:true}, {k:'towels', dry:true, chip:true}];
+const LG_GRP = [['', ['dj','sdj','blanc']], ['', ['👶','blanc','bip']], ['Draps', ['d_dj','d_👶','d_amis']], ['Autres', ['serv','towels']]];
+// libellés (n : long, s : court, fr : note du coffre), refaits quand config/famille arrive
+function lgLabels() {
+  const c = famCouple(), e = FOYER.enfant, L = {
+    dj: ['Vêtements · ' + c, 'Vêtements', 'Vêtements ' + c], sdj: ['Sous-vêtements · ' + c, 'Sous-vêtements', 'Sous-vêtements ' + c],
+    blanc: ['Blanc', 'Blanc', 'Blanc'], d_dj: ['Draps · ' + c, c, 'Draps ' + c],
+    '👶': ['Vêtements · ' + e, 'Vêtements', 'Vêtements ' + e], bip: ['Bavoirs · ' + e, 'Bavoirs', 'Bavoirs ' + e], 'd_👶': ['Draps · ' + e, e, 'Draps ' + e],
+    d_amis: ['Draps · chambre d’amis', 'Chambre d’amis', 'Draps chambre d’amis'],
+    serv: ['Sac piscine', 'Sac piscine', 'Sac piscine'], towels: ['Serviettes', 'Serviettes', 'Serviettes']};
+  for (const x of LG) [x.n, x.s, x.fr] = L[x.k];
+  LG_GRP[0][0] = c; LG_GRP[1][0] = e;
+  CATS['🐕'][0] = FOYER.animal; CATS['👶'][0] = FOYER.enfant;
+}
+lgLabels();
+function applyFam(d) {
+  const o = Object.assign({}, FOYER0);
+  if (d && typeof d === 'object') for (const k of ['adulte1', 'adulte2', 'parents', 'enfant', 'animal']) if (typeof d[k] === 'string' && d[k].trim()) o[k] = d[k].trim();
+  o.proches = d && Array.isArray(d.proches) ? d.proches.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim()) : [];
+  FOYER = o; lgLabels();
+}
 const LG_HINT = {};
 const MAXL = 2; // at most 2 washes in progress per sub-category
 const isDry = k => !!(LG.find(x => x.k === k) || {}).dry;
@@ -611,12 +642,11 @@ let OUTB = null;
 let REFS = {}, TREFS = {};
 const evRef = ref => { const e = REFS[String(ref || '').toUpperCase()]; if (!e) throw new Error('unknown event reference ' + ref); if (!e.id) throw new Error('this event was just created; reopen the app to change it'); return e; };
 const dropEv = e => { ['p', 'f'].forEach(k => EVSRC[k] = EVSRC[k].filter(x => x !== e)); LOCALEV = LOCALEV.filter(x => x !== e); mergeEv(); };
-const JANINE = '';
-const whoName = w => w === 'DJ' ? 'Family' : w === 'D' ? 'Damien' : w === 'J' ? 'Janine' : '';
-const whoFlags = a => { const w = (Array.isArray(a) ? a.join(' ') : String(a || '')).toLowerCase(), f = /family|famille|both/.test(w); return {d: f || /damien/.test(w), j: f || /janine/.test(w)}; };
+const whoName = w => w === 'DJ' ? FOYER.parents : w === 'D' ? FOYER.adulte1 : w === 'J' ? FOYER.adulte2 : '';
+const whoFlags = a => { const w = (Array.isArray(a) ? a.join(' ') : String(a || '')).toLowerCase(), f = /family|famille|both/.test(w); return {d: f || famRe(FOYER.adulte1).test(w), j: f || famRe(FOYER.adulte2).test(w)}; };
 const whoCode = w => (w.d ? 'D' : '') + (w.j ? 'J' : '');
-const whoHint = (kind, w) => !w.d && !w.j ? 'Tick who it is for.' : kind === 'task' ? 'For ' + whoName(whoCode(w)) + '.' : w.j ? 'Family calendar · invitation sent to Janine.' : 'Your calendar only · no invitation.';
-const whoBox = it => `<div class="who"><div class="chips">${[['d', 'Damien'], ['j', 'Janine']].map(([k, n]) => `<button class="chip" data-pvwho="${it.pid}|${k}" aria-pressed="${!!it.who[k]}">${it.who[k] ? '☑' : '☐'} ${n}</button>`).join('')}</div><div class="d">${whoHint(it.kind, it.who)}</div></div>`;
+const whoHint = (kind, w) => !w.d && !w.j ? 'Tick who it is for.' : kind === 'task' ? 'For ' + whoName(whoCode(w)) + '.' : w.j ? 'Family calendar · invitation sent to ' + FOYER.adulte2 + '.' : 'Your calendar only · no invitation.';
+const whoBox = it => `<div class="who"><div class="chips">${[['d', FOYER.adulte1], ['j', FOYER.adulte2]].map(([k, n]) => `<button class="chip" data-pvwho="${it.pid}|${k}" aria-pressed="${!!it.who[k]}">${it.who[k] ? '☑' : '☐'} ${esc(n)}</button>`).join('')}</div><div class="d">${whoHint(it.kind, it.who)}</div></div>`;
 document.addEventListener('click', e => { const b = e.target.closest('[data-pvwho]'); if (!b) return; const [pid, k] = b.dataset.pvwho.split('|'), it = PEND.find(x => x.pid === pid); if (!it || it.busy) return; it.who[k] = !it.who[k]; const card = b.closest('.pvcard'); card.querySelector('.who').outerHTML = whoBox(it); const ok = card.querySelector('[data-pvok]'); if (ok) ok.disabled = !it.who.d && !it.who.j; });
 document.addEventListener('click', e => { const b = e.target.closest('[data-pvok],[data-pvno],[data-pvsee]'); if (!b) return; if (b.dataset.pvsee) { const c = document.querySelector(`.mcard [data-dayopen="${b.dataset.pvsee}"]`); $('gem').close(); if (c) c.scrollIntoView({behavior: 'smooth', block: 'center'}); return; } pvDecide(b.dataset.pvok || b.dataset.pvno, !!b.dataset.pvok); });
 const ASST_TOOLS = () => [
@@ -647,8 +677,8 @@ const ASST_TOOLS = () => [
      return propose(`Delete “${e.title}” · ${ddmm(e.s)}${e.e !== e.s ? ' → ' + ddmm(e.e) : ''}${e.tm ? ' ' + e.tm : ''}`, {old: e}, async () => {
        await mcp.callTool('Google Calendar', 'delete_event', {calendarId: e.cal || 'primary', eventId: e.id}); dropEv(e); render(); }, e.s);
    }},
-  {name: 'add_event', description: 'Preview one event in the shared Family Google calendar. No invitations. For several days (holidays, on-call week, trips, Cado boarding) pass date and end_date (last day, inclusive) in ONE event. Returns "ok" or throws an error.',
-   inputSchema: {type: 'object', properties: {title: {type: 'string'}, date: {type: 'string', description: 'first day YYYY-MM-DD'}, end_date: {type: 'string', description: 'last day YYYY-MM-DD (inclusive), only for events over several days'}, start: {type: 'string', description: 'HH:MM, omit for all day'}, end: {type: 'string', description: 'HH:MM, default duration one hour'}, all_day: {type: 'boolean'}, location: {type: 'string'}, who: {type: 'array', items: {type: 'string', enum: ['Damien', 'Janine']}, description: 'only if the user said who it is for; otherwise omit'}}, required: ['title', 'date']},
+  {name: 'add_event', description: 'Preview one event in the shared Family Google calendar. No invitations. For several days (holidays, on-call week, trips, ' + FOYER.animal + ' boarding) pass date and end_date (last day, inclusive) in ONE event. Returns "ok" or throws an error.',
+   inputSchema: {type: 'object', properties: {title: {type: 'string'}, date: {type: 'string', description: 'first day YYYY-MM-DD'}, end_date: {type: 'string', description: 'last day YYYY-MM-DD (inclusive), only for events over several days'}, start: {type: 'string', description: 'HH:MM, omit for all day'}, end: {type: 'string', description: 'HH:MM, default duration one hour'}, all_day: {type: 'boolean'}, location: {type: 'string'}, who: {type: 'array', items: {type: 'string', enum: [FOYER.adulte1, FOYER.adulte2]}, description: 'only if the user said who it is for; otherwise omit'}}, required: ['title', 'date']},
    async execute(i){
      const title=String(i.title||'').trim(), date=i.date, last=i.end_date||date;
      const valid=d=>/^\d{4}-\d\d-\d\d$/.test(d)&&iso(parse(d))===d;
@@ -690,7 +720,7 @@ const ASST_TOOLS = () => [
      return propose(`Delete task “${t.t}”${t.due ? ' · ' + ddmm(t.due) : ''}`, {}, async () => { if (!db) throw new Error('reload the page and sign in'); await db.collection('tasks').doc(t.id).delete(); TASKS = TASKS.filter(x => x !== t); render(); queueSync(); }, '');
    }},
   {name: 'add_task', description: 'Add a household to-do in the app (and the vault note). The user ticks who it is for on the preview and confirms.',
-   inputSchema: {type: 'object', properties: {title: {type: 'string'}, date: {type: 'string', description: 'YYYY-MM-DD, optional'}, category: {type: 'string', enum: Object.keys(CATS).filter(c => c !== 'projet')}, important: {type: 'boolean'}, who: {type: 'array', items: {type: 'string', enum: ['Damien', 'Janine']}, description: 'only if the user said who it is for; otherwise omit'}}, required: ['title']},
+   inputSchema: {type: 'object', properties: {title: {type: 'string'}, date: {type: 'string', description: 'YYYY-MM-DD, optional'}, category: {type: 'string', enum: Object.keys(CATS).filter(c => c !== 'projet')}, important: {type: 'boolean'}, who: {type: 'array', items: {type: 'string', enum: [FOYER.adulte1, FOYER.adulte2]}, description: 'only if the user said who it is for; otherwise omit'}}, required: ['title']},
    async execute(i) {
      const title = String(i.title || '').trim(); if (!title) throw new Error('title needed');
      const due = /^\d{4}-\d{2}-\d{2}$/.test(String(i.date || '')) ? String(i.date) : '';
@@ -728,6 +758,7 @@ async function boot() {
   if (!mcp) setSync('bad', 'Mise à jour du coffre indisponible ici.'); else setSync('', 'Coffre Obsidian prêt');
   let cfgReady = false, seeding = false, firstT = null;
   const trySeed = () => { if (cfgReady && firstT !== null && !seeding && !(CFG && CFG.seeded) && firstT === 0 && loaded.p && !PROJ.length) { seeding = true; seed().then(() => queueSync(1500)).catch(() => toast('Échec de l’import')); } };
+  db.doc('config/famille').onSnapshot(sn => { applyFam(sn.exists ? own(sn.data()) : null); render(); refreshLinen(); }, () => {});
   db.doc('config/sync').onSnapshot(sn => { CFG = sn.exists ? own(sn.data()) : null; cfgReady = true; trySeed(); if (!syncing && CFG && CFG.at) showSyncAt(); }, () => { cfgReady = true; });
   db.collection('tasks').onSnapshot(snap => { TASKS = snap.docs.filter(x => x.exists).map(x => Object.assign({id: x.id}, own(x.data()))).filter(t => t && typeof t.t === 'string'); if (firstT === null) firstT = TASKS.length; loaded.t = true; trySeed(); render(); if (!render.a) { render.a = 1; animIn($('v-' + TAB)); } }, () => { loaded.t = true; render(); });
   db.collection('projects').onSnapshot(snap => { PROJ = snap.docs.filter(x => x.exists).map(x => Object.assign({id: x.id}, own(x.data()))).filter(p => p && Array.isArray(p.steps)).sort((a, b) => a.created < b.created ? -1 : 1); loaded.p = true; render(); }, () => { loaded.p = true; });

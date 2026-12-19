@@ -178,21 +178,25 @@ path('M4 13l8 6h24l8 -6M13 19l21 23M35 19L14 42M10 42h7M31 42h7')+'<rect x="16" 
 path('M6 20h36l-4 19H10zM13 20v-4a3 3 0 013 -3h17a3 3 0 013 3v4M16 13V9q0 -3 3 -3h11q3 0 3 3v4M16 26l1 7M24 26v7M32 26l-1 7')]
 const bed=path('M5 39V21h38v18M5 34h38M9 21V11h30v10M14 21v-6h8v6M26 21v-6h8v6')
 const shirt=path('M17 8L4 15l5 10 5 -3v18h20V22l5 3 5 -10L31 8q-7 12 -14 0Z')
+// Noms du foyer : FOYER (lu dans Supabase par la page), sinon libellés neutres.
+const F=Object.assign({adulte1:'Membre 1',adulte2:'Membre 2',enfant:'Enfant'},typeof FOYER==='object'&&FOYER||{})
+const ini=s=>{const m=/^membre\s*(\d+)$/i.exec(String(s).trim());return m?m[1]:String(s).trim().charAt(0).toUpperCase()}
 const types=[
-['Draps · Damien et Janine','#c9b6ff',bed+'<path fill="currentColor" d="M24 31l-4 -4q0 -4 4 -2 4 -2 4 2Z"/>'],
-['Bavoirs · M','#ffafcf',path('M18 6q0 16 12 8l1 -8 7 4 -1 19a13 13 0 01-26 0l-1 -19zM19 25h.3M29 25h.3M20 31q4 4 8 0')],
-['Vêtements · Damien et Janine','#99dfaa',shirt,true],
+['Draps · '+F.adulte1+' et '+F.adulte2,'#c9b6ff',bed+'<path fill="currentColor" d="M24 31l-4 -4q0 -4 4 -2 4 -2 4 2Z"/>'],
+['Bavoirs · '+ini(F.enfant),'#ffafcf',path('M18 6q0 16 12 8l1 -8 7 4 -1 19a13 13 0 01-26 0l-1 -19zM19 25h.3M29 25h.3M20 31q4 4 8 0')],
+['Vêtements · '+F.adulte1+' et '+F.adulte2,'#99dfaa',shirt,true],
 ['Draps · Chambre d’amis','#c9b6ff',bed+path('M20 28h8m-2 -2v4')],
 ['Serviettes','#95cef9','<rect x="6" y="24" width="36" height="12" rx="5"/><rect x="10" y="12" width="28" height="12" rx="5"/>'+path('M14 18h19M11 30h25')],
 ['Blanc','#ffffff',shirt+path('M24 19l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z'),true],
-['Vêtements · M','#ffafcf',path('M17 6L5 13l5 10 5 -4v10q7 2 7 10h5q0 -8 7 -10V19l5 4 5 -10L31 6q-7 12 -14 0Z'),true],
-['Draps · M','#c9b6ff',bed+path('M26 24a4 4 0 11-5 5q6 1 5 -5')],
+['Vêtements · '+ini(F.enfant),'#ffafcf',path('M17 6L5 13l5 10 5 -4v10q7 2 7 10h5q0 -8 7 -10V19l5 4 5 -10L31 6q-7 12 -14 0Z'),true],
+['Draps · '+ini(F.enfant),'#c9b6ff',bed+path('M26 24a4 4 0 11-5 5q6 1 5 -5')],
 ['Sac piscine','#95cef9',path('M7 38l3 -21h28l3 21zM18 17q0 -17 12 0M14 28q3 -4 7 0t7 0 7 0')],
 ['Sous-vêtements','#99dfaa',path('M5 12h38l-3 12q-10 1 -12 12h-8Q18 25 8 24zM6 18h36')]]
-const shortNames=['D + J','BIP','D + J','Amis','Bain','Blanc','M','M','Piscine','D + J']
+const AD=ini(F.adulte1)+' + '+ini(F.adulte2), EN=ini(F.enfant)
+const shortNames=[AD,'BIP',AD,'Amis','Bain','Blanc',EN,EN,'Piscine',AD]
 const frenchStages=['Rangé','À laver','Machine','Sèche-linge','Étendoir','À ranger']
-const englishLabels=['Sheets · Damien & Janine','Bibs · M','Clothes · Damien & Janine','Guest room sheets','Towels','Whites','Clothes · M','Sheets · M','Pool bag','Underwear']
-const englishShort=['D + J','Bibs','D + J','Guest','Bath','Whites','M','M','Pool','D + J']
+const englishLabels=['Sheets · '+F.adulte1+' & '+F.adulte2,'Bibs · '+EN,'Clothes · '+F.adulte1+' & '+F.adulte2,'Guest room sheets','Towels','Whites','Clothes · '+EN,'Sheets · '+EN,'Pool bag','Underwear']
+const englishShort=[AD,'Bibs',AD,'Guest','Bath','Whites',EN,EN,'Pool',AD]
 const englishStages=['Done','To wash','Washer','Dryer','Drying rack','Put away']
 function readPref(key){try{return localStorage.getItem(key)}catch{return null}}
 function writePref(key,value){try{localStorage.setItem(key,value)}catch{}}
@@ -201,13 +205,13 @@ let en=readPref('linen-lang')==='en'
 const textFor=(fr,english)=>en?english:fr
 const categoryName=type=>en?englishLabels[type]:types[type][0]
 const hangOnly=index=>types[index%types.length][3]===true
-// Shared whites sit between D+J and M. Keep stored type IDs stable.
+// Shared whites sit between the adults and the child. Keep stored type IDs stable.
 const baskets=[2,9,5,6,1]
 const displayOrder=[...baskets,0,7,3,8,4]
-const keys=['d_dj','bip','dj','d_amis','towels','blanc','maleo','d_maleo','serv','sdj']
+const keys=['d_dj','bip','dj','d_amis','towels','blanc','👶','d_👶','serv','sdj']
 const phases=[null,'laver','machine','secher','etendre','ranger']
-// Draps D+J et M : remis « à laver » 21 jours après le dernier lavage (une seule fois par date).
-const SHEETS=['d_dj','d_maleo']
+// Draps des adultes et de l’enfant : remis « à laver » 21 jours après le dernier lavage (une seule fois par date).
+const SHEETS=['d_dj','d_👶']
 const autoQueued=[]
 if(!data.auto||typeof data.auto!=='object')data.auto={}
 for(const k of SHEETS){
@@ -548,8 +552,8 @@ function renderHistory(){
  info.textContent=graph?(bib?textFor('Bavoirs · en cours','Bibs · in progress'):textFor('Tournées terminées','Completed loads')):textFor('Draps auto · 3 sem.','Sheets · 3 weeks')
  title.append(info)
  const labels=en?
-  ['Sheets · D + J','Bibs · M','Clothes · D + J','Sheets · Guests','Towels','Whites','Clothes · M','Sheets · M','Pool bag','Underwear · D + J']:
-  ['Draps · D + J','Bavoirs · M','Vêtements · D + J','Draps · Amis','Serviettes','Blanc','Vêtements · M','Draps · M','Sac piscine','Sous-vêt. · D + J']
+  ['Sheets · '+AD,'Bibs · '+EN,'Clothes · '+AD,'Sheets · Guests','Towels','Whites','Clothes · '+EN,'Sheets · '+EN,'Pool bag','Underwear · '+AD]:
+  ['Draps · '+AD,'Bavoirs · '+EN,'Vêtements · '+AD,'Draps · Amis','Serviettes','Blanc','Vêtements · '+EN,'Draps · '+EN,'Sac piscine','Sous-vêt. · '+AD]
  const grid=root.getElementById('dates')
  grid.replaceChildren()
  const now=today()
