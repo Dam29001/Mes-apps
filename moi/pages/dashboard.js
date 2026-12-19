@@ -301,7 +301,6 @@ async function loadAssociations(client){
  const local=Object.entries(saved.taskChats||{}).filter(([id,link])=>link?.pending||(link?.url&&!(id in remoteLinks)))
  for(const [id,link] of local){
   const cut=id.lastIndexOf('|'),task=id.slice(0,cut),assistant=id.slice(cut+1)
-  if(assistant==='Grok')continue
   const filter={user_id:accountId,task_id:task,assistant}
   try{
    const table=client.from('task_chats')
@@ -331,8 +330,19 @@ function renderChoices(){
   a.rel='noopener noreferrer'
   a.setAttribute('aria-label',(url?'Reprendre avec ':'Demander à ')+service.name)
   a.innerHTML='<img alt="" src="'+service.logo+'">'
-  a.onclick=()=>{
+  a.onclick=async e=>{
    assign(selectedTask.id,service.name)
+   if(service.name==='Grok'&&!url){
+    e.preventDefault()
+    if(await dispatchGrok(grokPayload('cockpit'))){
+     toast('Envoyé à Grok Bot')
+     assist.close()
+     return
+    }
+    copyRequest()
+    launch(service,service.url)
+    return
+   }
    if(!url)copyRequest()
   }
   const edit=document.createElement('button')
@@ -396,11 +406,11 @@ $('bindChat').onsubmit=e=>{
 $('detach').onclick=()=>saveAssociation('')
 async function saveAssociation(url){
  const task=selectedTask.id,assistant=editing.name,id=linkKey(task,assistant)
- const record={url,pending:assistant!=='Grok'}
+ const record={url,pending:true}
  if(!persist({...saved,taskChats:{...saved.taskChats,[id]:record}}))return
  renderChoices()
  $('assistStatus').textContent=url?'Lien enregistré sur cet appareil.':'Lien dissocié sur cet appareil.'
- if(!cloudAvailable||assistant==='Grok')return
+ if(!cloudAvailable)return
  try{
   const table=(await maClient()).from('task_chats')
   const filter={user_id:accountId,task_id:task,assistant}
@@ -410,7 +420,30 @@ async function saveAssociation(url){
   record.pending=false
   persist(saved)
   if(selectedTask.id===task)$('assistStatus').textContent='Modification synchronisée avec ton compte.'
- }catch{ /* The local association stays usable offline. */ }
+ }catch{ /* The local association stays usable offline, including before the Grok constraint is migrated. */ }
+}
+function grokAction(title){
+ return /audit|vérifi|tester|inspect/i.test(title||'')?'targeted_audit':'custom_task'
+}
+async function dispatchGrok(payload){
+ try{
+  const client=await maClient()
+  const session=(await client.auth.getSession()).data.session
+  if(!session?.access_token)return false
+  const result=await client.functions.invoke('grok-dispatch',{body:payload})
+  return !result.error&&result.data?.ok===true
+ }catch{return false}
+}
+window.dispatchGrok=dispatchGrok
+function grokPayload(source){
+ const project=selectedTask?.id?.startsWith('project:')?selectedTask.id.slice(8):''
+ return {
+  action:grokAction(selectedTask?.title),
+  project,
+  title:selectedTask?.title||'',
+  details:$('requestText').value,
+  source
+ }
 }
 function prepareTask(row){
  const kind=row.dataset.kind
@@ -475,6 +508,10 @@ function launch(service,url){
 async function sendTo(service,url=linked(service)){
  assign(selectedTask.id,service.name)
  if(url){launch(service,url);toast('Reprise de la conversation '+service.name+'…');return}
+ if(service.name==='Grok'&&await dispatchGrok(grokPayload('cockpit'))){
+  toast('Envoyé à Grok Bot')
+  return
+ }
  let copied=true
  try{await navigator.clipboard.writeText($('requestText').value)}catch{copied=false}
  const q=encodeURIComponent($('requestText').value)

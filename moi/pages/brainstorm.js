@@ -115,10 +115,14 @@ async function go(){
   catch{err.textContent='Copie impossible. Sélectionne et copie ton idée manuellement.';text.value=ideas;fit();text.select();return}
  }
  window.open(AIS[who](encodeURIComponent(prompt(who,ideas))),'_blank','noopener')
+ const dispatched=who==='Grok'&&document.documentElement.dataset.app==='moi'&&typeof window.dispatchGrok==='function'
+  ?window.dispatchGrok({action:'brainstorm_triage',title:'Brainstorm',details:ideas,source:'brainstorm'})
+  :Promise.resolve(false)
  save(ideas,who).then(r=>{
   if(r.error)throw r.error
   text.value='';fit();try{localStorage.removeItem(DRAFT)}catch{}
   note.textContent=paste?'Idée gardée · colle la demande dans '+who:'Idée gardée · '+who+' s’ouvre pour la trier';idle()
+  dispatched.then(ok=>{if(ok)note.textContent='Idée gardée · envoyée à Grok Bot'}).catch(()=>{})
  }).catch(()=>{note.textContent='Ouverture de '+who+', mais pas gardée dans Supabase. Le texte reste ici.'})
 }
 // Appui court : envoyer. Appui long (0,5 s) : choisir l'IA par défaut, sans envoyer.
