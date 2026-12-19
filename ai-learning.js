@@ -69,6 +69,13 @@ nav{justify-content:start;gap:5px;overflow:auto}nav button{font-size:13px;white-
 #feed summary{display:block;padding:0;font-size:15px}#feed summary:before{content:"";position:absolute;left:-23px;top:17px;width:9px;height:9px;background:var(--red);border-radius:50%;box-shadow:0 0 0 4px white}
 #feed small{display:block;color:#a92a26;margin-bottom:4px;font-size:11px}#feed p{white-space:pre-line}
 @media(prefers-reduced-motion:no-preference){main>* ,#feed details{animation:enter .32s ease-out both}@keyframes enter{from{opacity:0;transform:translateY(10px)}}}
+.news{margin:4px 0 18px;text-align:left;color:#191a18}.news h3{font:21px Fraunces,Georgia,serif;margin:18px 0 8px}.news-state{color:#666;font-size:13px;margin:0 0 8px}
+.news-card{background:#fff;border:1px solid #e8e8e5;border-left:4px solid #e52d27;border-radius:14px;padding:13px 14px;margin-bottom:8px;overflow-wrap:anywhere}
+.news-card h4{font:600 16px/1.3 Fraunces,Georgia,serif;margin:5px 0 6px}.news-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:11px;color:#666}
+.news-by{background:#fff3f1;color:#ae221b;border-radius:20px;padding:2px 8px;font-weight:700}.news-card ul{margin:6px 0 0;padding-left:18px}.news-card li{margin:4px 0;line-height:1.4}
+.news-src{display:inline-block;margin-top:8px;font-size:13px;color:#ae221b;text-decoration:underline;text-underline-offset:3px}
+.news-list{list-style:none;margin:0;padding:0;border:1px solid #e8e8e5;border-radius:14px;background:#fff}.news-list li{display:flex;gap:10px;justify-content:space-between;padding:10px 13px;border-bottom:1px solid #f0f0ee;font-size:14px}.news-list li:last-child{border:0}.news-list small{color:#888;white-space:nowrap;font-size:11px}
+.news-more{width:100%;margin-top:8px;font-size:13px;background:#fff3f1;color:#ae221b;border-radius:12px;padding:11px 12px}
 </style><dialog aria-label="AI Learning"><header><h1>AI Learning</h1><button aria-label="Fermer">×</button></header><nav></nav><div role="status" id="msg"></div><main></main></dialog>`
 const el=s=>root.querySelector(s),d=el('dialog'),m=el('main'),tabs=['Parcours','Skills','Automatismes','Journal','Comparer','Usage']
 let data,k,tab=0
@@ -260,7 +267,7 @@ function overview(history){
  m.innerHTML=`<section class="hub">
  <div class="cap">${history?'JOURNAL PERSONNEL':'MON PARCOURS'}<div>${icons}</div></div>
  <h2>${history?'Mon évolution':'Où j’en suis'}</h2>
- <div class="metrics">${[[done.size,lessons.length,'Ateliers validés',0],[learned,terms.length,'Mots maîtrisés',6]].map(([n,total,label,id])=>`<button data-go="${id}"><b>${n} <i>/ ${total}</i></b>${label}<progress value="${n}" max="${total}"></progress></button>`).join('')}</div>
+ <div class="metrics">${[[done.size,lessons.length,'Ateliers validés',0],[learned,terms.length,'Mots maîtrisés',6]].map(([n,total,label,id])=>`<button data-go="${id}"><b>${n} <i>/ ${total}</i></b>${label}<progress value="${n}" max="${total}"></progress></button>`).join('')}</div><section class="news" id="news" aria-live="polite"></section>
  ${history?`<button class="lookup" data-go="6">Dictionnaire · ${terms.length} fiches <span>→</span></button>
  <div class="filters">${['Tout','Discussions','Projets','Notes'].map((v,j)=>'<button data-filter="'+j+'">'+v+'</button>').join('')}</div>
  <div id="feed"></div><small>Notes locales, fils liés, échanges Gemini disponibles et activité synchronisée.</small>`:
@@ -268,6 +275,7 @@ function overview(history){
  <h3>Sommaire</h3><div class="menu">${menu}</div>
  <button class="lookup" data-go="8">Mon évolution <span>→</span></button>`}</section>`
  m.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>draw(+b.dataset.go))
+ paintNews()
  if(!history)return
  const filters=[...m.querySelectorAll('[data-filter]')]
  function paint(j){
@@ -293,6 +301,66 @@ function overview(history){
  filters.forEach((b,j)=>b.onclick=()=>paint(j))
  paint(0)
 }
+// Fiches IA lues dans Supabase (docs · ia/nouveautes), lecture seule, rendu sans innerHTML
+let news={status:'idle',items:[]}
+const newsTime=x=>{const t=Date.parse(x.data?.date||'');return [isNaN(t)?0:t,Date.parse(x.updated_at||'')||0]}
+async function loadNews(){
+ if(news.status==='loading')return
+ news={status:'loading',items:news.items}
+ paintNews()
+ try{
+  if(typeof maClient!=='function'||!navigator.onLine)throw Error('offline')
+  const db=await maClient()
+  const {data:rows,error}=await db.from('docs').select('id,data,updated_at').eq('app','ia').eq('coll','nouveautes')
+  if(error)throw error
+  news={status:'ok',items:(rows||[]).filter(r=>r&&r.data&&typeof r.data.titre==='string'&&r.data.titre.trim())
+   .sort((a,b)=>{const [da,ua]=newsTime(a),[db2,ub]=newsTime(b);return db2-da||ub-ua})}
+ }catch{news={status:'error',items:news.items}}
+ paintNews()
+}
+const mk=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function newsDate(v){const t=Date.parse(v||'');return isNaN(t)?'':new Date(t).toLocaleDateString('fr-CH',{day:'numeric',month:'short',year:'numeric'})}
+function newsSource(src){
+ const m=String(src||'').match(/https:\/\/[^\s<>"']+/)
+ if(!m)return null
+ let url;try{url=new URL(m[0])}catch{return null}
+ if(url.protocol!=='https:')return null
+ const label=String(src).replace(m[0],'').replace(/[\s—–\-:·]+$/,'').trim()||url.hostname
+ const a=mk('a','news-src','Source : '+label+' ↗');a.href=url.href;a.target='_blank';a.rel='noopener noreferrer'
+ return a
+}
+function newsCard(x){
+ const v=x.data,card=mk('div','news-card'),meta=mk('div','news-meta')
+ const date=newsDate(v.date)
+ if(date)meta.append(mk('span','',date))
+ if(v.par)meta.append(mk('span','news-by',String(v.par)))
+ card.append(meta,mk('h4','',String(v.titre)))
+ const points=String(v.texte).split(' · ').map(t=>t.replace(/^\s*\d+[.)]\s*/,'').trim()).filter(Boolean)
+ if(points.length>1){const ul=mk('ul');points.forEach(t=>ul.append(mk('li','',t)));card.append(ul)}
+ else if(points.length)card.append(mk('p','',points[0]))
+ const a=newsSource(v.source);if(a)card.append(a)
+ return card
+}
+function newsShort(rows){
+ const ul=mk('ul','news-list')
+ rows.forEach(x=>{const li=mk('li');li.append(mk('span','',String(x.data.titre)+(x.data.par?' · '+x.data.par:'')));const dt=newsDate(x.data.date);if(dt)li.append(mk('small','',dt));ul.append(li)})
+ return ul
+}
+// Remplit #news : complet dans Ateliers, aperçu (3 fiches) dans Sommaire et Mon évolution
+function paintNews(){
+ const box=root.getElementById('news')
+ if(!box)return
+ const full=box.dataset.mode==='full',parts=[mk('h3','','Nouveautés & fiches IA')]
+ const items=full?news.items:news.items.slice(0,3)
+ if(news.status==='loading'&&!news.items.length)parts.push(mk('p','news-state','Chargement des fiches…'))
+ if(news.status==='error')parts.push(mk('p','news-state',news.items.length?'Hors ligne : dernières fiches chargées.':'Fiches indisponibles pour le moment (hors ligne ?). Les ateliers restent accessibles.'))
+ if(news.status==='ok'&&!items.length)parts.push(mk('p','news-state','Aucune fiche pour le moment.'))
+ const rich=full?items.filter(x=>typeof x.data.texte==='string'&&x.data.texte.trim()):[],short=items.filter(x=>!rich.includes(x))
+ rich.forEach(x=>parts.push(newsCard(x)))
+ if(short.length)parts.push(newsShort(short))
+ if(!full&&news.items.length>3){const b=mk('button','news-more','Lire les '+news.items.length+' fiches →');b.onclick=()=>draw(0);parts.push(b)}
+ box.replaceChildren(...parts)
+}
 const navOrder=[7,8,6]
 function draw(i){
  tab=i
@@ -304,7 +372,7 @@ function draw(i){
  if(i===0){
  const done=new Set(data.map(x=>x.id).filter(id=>Number.isInteger(id)&&id>=0&&id<lessons.length)),n=lessons.findIndex((_,j)=>!done.has(j)),l=lessons[n]
  m.innerHTML=`<article><small>${l?'PROCHAIN EXERCICE · '+l[2].toUpperCase():'PARCOURS TERMINÉ'}</small><h2>${l?l[1]:'Bravo, six essais réalisés'}</h2><p>${l?['Configure un Gem qui te fait pratiquer sur tes propres applications.','Prépare une demande ciblée avec le crayon.','Teste une relecture sur VoxFlow.','Compare deux solutions sur une recette.','Dessine une connexion sécurisée.','Contrôle un ajout au calendrier.'][n]:'Reprends un exercice et compare tes résultats.'}</p><button>${l?'Commencer  →':'Revoir mes essais'}</button></article>
- <div class="line"><h2>Ma progression</h2><b>${done.size} / ${lessons.length}</b></div><progress max="6" value="${done.size}"></progress><small>Exercices validés sur cet appareil</small><h2>Ateliers pratiques</h2>`+
+ <div class="line"><h2>Ma progression</h2><b>${done.size} / ${lessons.length}</b></div><progress max="6" value="${done.size}"></progress><small>Exercices validés sur cet appareil</small><section class="news" id="news" data-mode="full" aria-live="polite"></section><h2>Ateliers pratiques</h2>`+
  lessons.map(([a,b,c,t,p,u],j)=>`<details><summary><small>${done.has(j)?'✓ Validé · ':''}${a} · ${c}</small>${b}</summary><p>${t}</p><textarea aria-label="Consigne">${p}</textarea><button class="copy">Copier</button>${u?'<a class="action" target="_blank" rel="noreferrer" href="'+u+'">Ouvrir '+a+' ↗</a>':''}<p>Qu’as-tu appris ou vérifié ?</p><textarea aria-label="Résultat" placeholder="Mon résultat, ma prochaine amélioration…"></textarea><button class="ok">Valider mon essai</button></details>`).join('')
  m.insertAdjacentHTML('beforeend',`<h2>Repères de tes projets</h2>
  <details><summary>Dashboard · économiser les tokens</summary><p>Pars du crayon sur la page concernée. Indique le geste, le résultat attendu et ce qui doit rester intact. Vérifie le dernier commit avant de retoucher un fichier partagé entre IA.</p></details>
@@ -315,6 +383,7 @@ function draw(i){
  const compareLesson=m.querySelectorAll('details:has(.ok)')[3]
  compareLesson.querySelector('.copy').insertAdjacentHTML('afterend','<button type="button" class="open-comparison">Ouvrir le comparateur</button>')
  compareLesson.querySelector('.open-comparison').onclick=()=>draw(4)
+ paintNews()
  m.querySelector('article button').onclick=()=>{if(!l)return draw(3);let v=m.querySelectorAll('details')[n];v.open=true;v.scrollIntoView({block:'start'})}
  m.querySelectorAll('details:has(.ok)').forEach((v,j)=>{
  const [p,r]=v.querySelectorAll('textarea')
@@ -567,6 +636,7 @@ document.getElementById('learnOpen').onclick=e=>{
  k=nextKey
  try{data=JSON.parse(localStorage.getItem(k)||'[]');if(!Array.isArray(data))throw Error()}catch{alert('Notes locales inaccessibles.');return}
  draw(8);d.showModal()
+ loadNews()
  for(const id of ['jobs','activity'])obs.observe(document.getElementById(id),{childList:true,subtree:true,characterData:true})
 }
 })()
