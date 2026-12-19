@@ -81,6 +81,7 @@ let view = "home",
   confirmRestore = null,
   checked = new Set();
 let notices;
+let dupWarned = ""; // id de la fiche pour laquelle on a déjà signalé un doublon
 function toast(s) {
   $("#notice").textContent = s;
   $("#notice").classList.add("on");
@@ -899,6 +900,13 @@ document.addEventListener("submit", (e) => {
     toast("Vérifiez les portions et les champs de la recette.");
     return;
   }
+  const twin = !library.some((r) => r.id === draft.id) && duplicateOf(draft);
+  if (twin && dupWarned !== draft.id) {
+    dupWarned = draft.id;
+    toast("« " + twin.title + " » est déjà dans votre carnet. Touchez de nouveau Enregistrer pour l’ajouter quand même.");
+    return;
+  }
+  dupWarned = "";
   const id = draft.id,
     next = library.some((r) => r.id === id)
       ? library.map((r) => (r.id === id ? draft : r))
@@ -998,15 +1006,29 @@ if ("serviceWorker" in navigator)
 // Muse can only add recipes. Never send the local notebook to GitHub.
 const museKey = key + ".muse.v1";
 let syncingMuse = false;
+// Clé de comparaison d'un lien : sans www, http/https, suivi (utm_, fbclid, igsh…), ancre ni slash final.
 function sourceKey(url) {
   const href = safeUrl(url);
   if (!href) return "";
   const u = new URL(href);
   u.hash = "";
+  u.protocol = "https:";
+  u.hostname = u.hostname.replace(/^(www|m)\./, "");
   for (const k of [...u.searchParams.keys()])
-    if (/^(utm_|fbclid$|gclid$|igsh$)/i.test(k)) u.searchParams.delete(k);
+    if (/^(utm_|fbclid$|gclid$|igsh(id)?$|mc_[ce]id$|si$|_ga$)/i.test(k)) u.searchParams.delete(k);
   u.searchParams.sort();
-  return u.href.replace(/\/$/, "");
+  // Instagram : /reel/CODE, /reels/CODE, /tv/CODE et /p/CODE désignent la même publication.
+  const ig = u.hostname === "instagram.com" && u.pathname.match(/^\/(?:[\w.]+\/)?(?:p|reels?|tv)\/([\w-]+)/);
+  if (ig) u.pathname = "/p/" + ig[1];
+  u.pathname = u.pathname.replace(/\/+$/, "") || "/";
+  return u.href.replace(/\/(?=$|\?)/, "");
+}
+// Clé de comparaison d'un titre : sans accents, majuscules, ponctuation ni espaces en trop.
+const titleKey = (s) => normalize(String(s || "")).replace(/[^a-z0-9]+/g, " ").trim();
+// Recette déjà présente dans le carnet (même lien ou même titre), en ignorant la fiche elle-même.
+function duplicateOf(r, list = library) {
+  const url = sourceKey(r.url), title = titleKey(r.title);
+  return list.find((o) => o.id !== r.id && ((url && sourceKey(o.url) === url) || (title && titleKey(o.title) === title)));
 }
 function museRecipe(raw) {
   if (!raw || typeof raw.id !== "string" || !/^[a-z0-9-]{1,100}$/.test(raw.id)) return;
@@ -1042,7 +1064,6 @@ async function syncMuse() {
     if (!Array.isArray(current) || !current.every(validRecipe)) return;
     const ids = new Set(current.map(r => r.id));
     const urls = new Set(current.map(r => sourceKey(r.url)).filter(Boolean));
-    const titleKey = s => normalize(s.trim()).replace(/\s+/g," ");
     const titles = new Set(current.map(r => titleKey(r.title)));
     const added = [];
     for (const raw of feed) {
@@ -1051,7 +1072,7 @@ async function syncMuse() {
       if (!r) continue;
       seen.add(r.id);
       const url = sourceKey(r.url), title = titleKey(r.title);
-      if (ids.has(r.id) || (url && urls.has(url)) || titles.has(title)) continue;
+      if (ids.has(r.id) || (url && urls.has(url)) || (title && titles.has(title))) continue;
       added.push(r);
       ids.add(r.id);
       if (url) urls.add(url);

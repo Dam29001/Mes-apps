@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const cachePrefix = "core-memory-meals-" + scope;
-const cacheName = cachePrefix + "v5";
+const cacheName = cachePrefix + "v6";
 const assets = [
   "./",
   "./index.html",

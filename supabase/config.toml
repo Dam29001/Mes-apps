@@ -1,0 +1,12 @@
+# Réglages Supabase des fonctions (projet pktyosdnzdxybnsdzhle).
+# Seule « recipe-import » est décrite ici ; les autres fonctions gardent leurs réglages actuels.
+#
+# Déploiement (depuis la racine du dépôt) :
+#   supabase functions deploy recipe-import --project-ref pktyosdnzdxybnsdzhle
+# Le CLI lit verify_jwt ci-dessous : la passerelle refuse (401) tout appel sans jeton de session.
+# La fonction revérifie ensuite le jeton (/auth/v1/user) et l'appartenance via is_member().
+
+project_id = "pktyosdnzdxybnsdzhle"
+
+[functions.recipe-import]
+verify_jwt = true
