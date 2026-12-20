@@ -17,6 +17,31 @@
  })
  // Bouton « Fluide »
  function wire(){
+  // Même mode de lecture au changement d’espace et au retour depuis le cache.
+  const size=document.getElementById('enlarge'),board=document.getElementById('board')
+  if(size && !size._reading){
+   size._reading=true
+   const reading='dashboard-reading:shared'
+   function apply(tablet){
+    if(R.dataset.space==='perso')board?.classList.toggle('large',!tablet)
+    else R.classList.toggle('tablet',tablet)
+    size.textContent=tablet?'Agrandir':'Vue tablette'
+    size.setAttribute('aria-pressed',String(tablet))
+   }
+   function restore(){
+    try{
+     const mode=localStorage.getItem(reading)??localStorage.getItem('dashboard-reading:famille')
+     apply(mode==null?localStorage.getItem('dashboard-reading:moi')==='false':mode==='tablet')
+    }catch{apply(false)}
+   }
+   restore()
+   addEventListener('pageshow',e=>{if(e.persisted)restore()})
+   size.addEventListener('click',()=>{
+    const tablet=size.getAttribute('aria-pressed')!=='true'
+    apply(tablet)
+    try{localStorage.setItem(reading,tablet?'tablet':'normal')}catch{}
+   })
+  }
   const b=document.getElementById('liquid');if(!b||b._w)return;b._w=1
   const sync=()=>b.setAttribute('aria-pressed',String(!R.classList.contains('no-liquid')))
   sync();b.addEventListener('click',()=>{const o=R.classList.toggle('no-liquid');try{localStorage.setItem(KEY,o?'off':'on')}catch{}sync();dispatchEvent(new Event('liquidchange'))})

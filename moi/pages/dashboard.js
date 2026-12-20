@@ -9,21 +9,6 @@ const label=(name,note)=>'<div class="grow"><b>'+esc(name)+'</b><small>'+esc(not
 const external=' target="_blank" rel="noreferrer"'
 let projects=[], turns=[], saved, key, archived=false
 let gauge=0, animation, busy=false
-const enlarge=$('enlarge')
-function setReadingView(large){
- $('board').classList.toggle('large',large)
- enlarge.textContent=large?'Vue tablette':'Agrandir'
- enlarge.setAttribute('aria-pressed',String(large))
-}
-try{setReadingView(localStorage.getItem('dashboard-reading:'+document.documentElement.dataset.app)==='true')}catch{}
-enlarge.onclick=()=>{
- const large=!$('board').classList.contains('large')
- const update=()=>setReadingView(large)
- if(document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches){
-   document.startViewTransition(update)
- }else update()
- try{localStorage.setItem('dashboard-reading:'+document.documentElement.dataset.app,String(large))}catch{}
-}
 const ticks=Array.from({length:31},(_,i)=>{
  const tick=document.createElement('i')
  tick.style.transform='rotate('+(-90+i*6)+'deg) translateY(-84px)'

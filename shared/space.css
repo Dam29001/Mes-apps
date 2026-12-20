@@ -1,19 +1,40 @@
 /* Haut commun des deux Dashboards (Famille et Perso) : même place, même taille, même police, même ordre
    (onglets Famille | Perso · Fluide · logos IA · Vue tablette/Agrandir · Actualiser).
    + Passage « liquide » d'un espace à l'autre : View Transitions entre pages (Chrome Android), shared/space.js.
-   Le haut ne bouge pas ; la page sortante glisse et s'efface, la nouvelle arrive de côté et s'étire à peine.
+   Le haut ne bouge pas ; la page sortante glisse et s'efface, la nouvelle arrive de côté et pivote légèrement.
    Bouton « Fluide » éteint (html.no-liquid) ou mouvement réduit : changement de page normal, sans effet. */
 .topwrap{max-width:1280px;margin:0 auto;padding:14px 12px 0}
 header.topbar.topbar{width:auto;max-width:none;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-height:0;margin:0;padding:0;background:none;border:0;font-family:"Figtree",system-ui,sans-serif;view-transition-name:space-top}
 .topbar.topbar .spaces{margin:0!important}
 .topbar .tools{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;margin-left:auto}
 .topbar.topbar .pill{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid #2e3138;background:#181a1e;color:#f2f4f3;font:600 14px/1 "Figtree",system-ui,sans-serif;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform var(--dur-press,110ms) var(--ease-press,ease-out)}
-.topbar.topbar .pill.solid,.topbar.topbar #enlarge.pill{background:#f2f4f3;color:#0e1013;border-color:#f2f4f3}
+.topbar.topbar .pill.solid,.topbar.topbar #enlarge.pill{background:#24282c;color:#dde3e4;border-color:#3a4246}
 .topbar .pill:active{transform:scale(.97)}
 .topbar .pill:disabled{opacity:.6}
 .topbar.topbar #enlarge{min-width:120px;min-height:44px}
 .topbar #dashboardEdit{--paper:#181a1e;--soft:#ffffff14}
-.topbar #dashboardEdit .upd-inline .ai{width:36px;height:36px}
+.topbar #dashboardEdit .upd-inline .ai{width:36px;height:38px;min-width:0;padding:0;border:0;background:transparent;box-shadow:none}
+.topbar #dashboardEdit .ai:is(:hover,:focus-visible){background:#2e3138}
+.topbar #dashboardEdit .ai img{width:20px;height:20px}
+#bsSend .bs-logo,#bsPick,#bsPick button{background:#181a1e;border-color:#393e45}
+#bsPick button[aria-checked=true]{background:#06402b;border-color:#16845c}
+:is(#dashboardEdit,#bsPick) :is([data-ai="ChatGPT"],[data-ai="Grok"]) img,
+#bsSend:is([aria-label^="Envoyer à ChatGPT"],[aria-label^="Envoyer à Grok"]) img{filter:invert(80%) sepia(6%) saturate(260%) hue-rotate(145deg)}
+.topbar .tools .pill{box-sizing:border-box;letter-spacing:normal}
+@media(max-width:440px){
+ .topbar .tools{display:grid;grid-template-columns:152px minmax(0,1.14fr) minmax(0,1fr)}
+ .topbar #dashboardEdit .upd-inline .ai{width:35px}
+ .topbar.topbar .tools .pill,.topbar.topbar .tools #enlarge.pill{min-width:0;width:100%;margin:0;padding:0 3px;font-size:13px}
+}
+@media(max-width:379px){
+ .topbar .tools{grid-template-columns:132px minmax(0,1.14fr) minmax(0,1fr);gap:4px}
+ .topbar #dashboardEdit .upd-inline .ai{width:30px}
+ .topbar.topbar .tools .pill,.topbar.topbar .tools #enlarge.pill{font-size:12px}
+}
+@media(max-width:345px){
+ .topbar .tools{grid-template-columns:1fr 1fr}
+ .topbar #dashboardEdit{grid-column:1/-1;justify-self:center}
+}
 .topbar .pill.liq{gap:6px;padding:0 14px 0 11px;color:#9499a1}
 .topbar .pill.liq svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
 .topbar .pill.liq[aria-pressed=true]{background:#06402B;color:#f2f4f3;box-shadow:inset 0 0 0 1px #0a6b4740}
@@ -26,7 +47,7 @@ header.topbar.topbar{width:auto;max-width:none;display:flex;align-items:center;j
  ::view-transition-new(space-top){animation:none}
  ::view-transition-group(space-top){animation:none}
  ::view-transition-old(root){animation:sp-out 300ms cubic-bezier(.22,1,.36,1) both}
- ::view-transition-new(root){animation:sp-in 360ms cubic-bezier(.22,1,.36,1) both;transform-origin:50% 0}
+ ::view-transition-new(root){animation:sp-in 360ms cubic-bezier(.22,1,.36,1) both;transform-origin:center}
 }
-@keyframes sp-out{to{opacity:0;transform:translateX(calc(var(--sp-d,1) * -28%)) scaleX(.98)}}
-@keyframes sp-in{0%{opacity:.25;transform:translateX(calc(var(--sp-d,1) * 36%))}45%{opacity:1;transform:translateX(calc(var(--sp-d,1) * -1%)) scaleX(1.03)}to{opacity:1;transform:none}}
+@keyframes sp-out{to{opacity:0;transform:perspective(1100px) translate3d(calc(var(--sp-d,1) * -10%),0,-36px) rotateY(calc(var(--sp-d,1) * 4deg))}}
+@keyframes sp-in{from{opacity:0;transform:perspective(1100px) translate3d(calc(var(--sp-d,1) * 14%),0,-42px) rotateY(calc(var(--sp-d,1) * -5deg))}to{opacity:1;transform:none}}
