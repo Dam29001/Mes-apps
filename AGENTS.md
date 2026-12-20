@@ -82,3 +82,10 @@ La demande qui t'arrive commence par `Mise à jour · <App> › <Page>`, donne l
   Page: Household › Linge
   ```
 - Une nouvelle page ou un nouveau fichier : ajoute-le dans `data-files` / `data-pages` de la balise `update.js` de l'app.
+
+## Règles multi-agents et preuves
+
+1. **Une zone, un seul agent qui écrit** : les autres agents lisent ou contrôlent seulement.
+2. **Relecture à froid** : donne au relecteur l'objectif, le diff et la preuve, jamais l'historique du chat.
+3. **Preuve obligatoire + anti-récidive** : rien n'est « terminé » sans capture (mobile ou desktop) ou log vérifié ; une erreur qui revient devient 1 règle courte ajoutée ici.
+4. **Suivi rapide** : en fin de lot, mets à jour `PROGRESS.md` (`Fait` / `En cours` / `Bloqué`, 5 lignes max par bloc).
