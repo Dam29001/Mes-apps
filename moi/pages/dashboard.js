@@ -579,6 +579,11 @@ for(const event of ['pointerup','pointercancel','scroll'])document.addEventListe
 document.addEventListener('contextmenu',e=>{
  if(e.target.closest(taskSelector))e.preventDefault()
 })
+// Android : un appui long lance la sélection de texte, qui annule l’appui (pointercancel). On l’empêche sur les tâches.
+document.addEventListener('selectstart',e=>{
+ const t=e.target.nodeType===1?e.target:e.target.parentElement
+ if(hold||t?.closest?.(taskSelector))e.preventDefault()
+},true)
 document.addEventListener('click',e=>{
  if(performance.now()<blockedTap&&e.detail){
   e.preventDefault()

@@ -24,7 +24,7 @@ const CSS=`.pc-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,
 .pc-count span.me{background:#3a2516;color:#ffb37a}
 .pc-tasks{display:none;margin-top:8px;border-top:1px solid #2e3138}
 .pc.open .pc-tasks{display:block}
-.pc-t{display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid #242428}
+.pc-t{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid #242428}
 .pc-t:last-child{border-bottom:0}
 .pc-t[hidden]{display:none}
 .pc-logo{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#242428}
