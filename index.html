@@ -5,6 +5,7 @@
 <meta name="theme-color" content="#0e0e10">
 <title>Mes apps · Famille</title>
 <link rel="stylesheet" href="shared/fonts/figtree.css?v=b1">
+<link rel="stylesheet" href="shared/space-tabs.css?v=1">
 <style>
 /* Dashboard famille (ex-bêta du 18.12) · toute l'app dans le style de la vidéo de référence du 18.12 (sombre, cartes, grands chiffres, jauges, rail d'icônes).
    Une seule page ; le rail change de vue sans recharger. Données lues en direct (Supabase). Ancienne version : classique.html.
@@ -28,6 +29,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 .rail #bsOpen[hidden]{display:none}
 .rail .beta{font-size:10px;font-weight:700;letter-spacing:.02em;color:var(--orange);padding:2px 0 4px}
 /* En-tête de vue */
+.spaces{margin:2px 2px 10px}
 .head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:4px 2px 14px}
 .head h1{margin:0;font-size:24px;font-weight:600;letter-spacing:-.01em}
 .head p{margin:2px 0 0;color:var(--mute);font-size:14px}
@@ -337,13 +339,12 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stro
  <a href="#brainstorm" id="bsOpen" aria-haspopup="dialog" aria-label="Brainstorm" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 3 -3a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3a3 3 0 0 1 -3 -3l0 -5" /> <path d="M5 10a7 7 0 0 0 14 0" /> <path d="M8 21l8 0" /> <path d="M12 17l0 4" /></svg></a>
  <hr>
  <a href="classique.html" aria-label="Ancien Dashboard famille (avec l’onglet IA)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12l-9 -9l-9 9h2v7a2 2 0 0 0 2 2h6" /> <path d="M9 21v-6a2 2 0 0 1 2 -2h2c.39 0 .754 .112 1.061 .304" /> <path d="M19 21.5l2.518 -2.58a1.74 1.74 0 0 0 0 -2.413a1.627 1.627 0 0 0 -2.346 0l-.168 .172l-.168 -.172a1.627 1.627 0 0 0 -2.346 0a1.74 1.74 0 0 0 0 2.412l2.51 2.59l0 -.009" /></svg></a>
- <a href="moi/" aria-label="Dashboard perso actuel"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /> <path d="M13.45 11.55l2.05 -2.05" /> <path d="M6.4 20a9 9 0 1 1 11.2 0l-11.2 0" /></svg></a>
- <a href="household/" aria-label="Household"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-11a1 1 0 0 1 -1 -1v-14a1 1 0 0 1 1 -1m3 0v18" /> <path d="M13 8l2 0" /> <path d="M13 12l2 0" /></svg></a>
  <a href="carnet/" aria-label="Carnet voiture"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /> <path d="M15 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /> <path d="M5 17h-2v-6l2 -5h9l4 5h1a2 2 0 0 1 2 2v4h-2m-4 0h-6m-6 -6h15m-6 0v-5" /></svg></a>
  <a href="olympe/" aria-label="Olympe"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h1" /> <path d="M6 8h-2a1 1 0 0 0 -1 1v6a1 1 0 0 0 1 1h2" /> <path d="M6 7v10a1 1 0 0 0 1 1h1a1 1 0 0 0 1 -1v-10a1 1 0 0 0 -1 -1h-1a1 1 0 0 0 -1 1" /> <path d="M9 12h6" /> <path d="M15 7v10a1 1 0 0 0 1 1h1a1 1 0 0 0 1 -1v-10a1 1 0 0 0 -1 -1h-1a1 1 0 0 0 -1 1" /> <path d="M18 8h2a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-2" /> <path d="M22 12h-1" /></svg></a>
  <a href="core-memory-meals/" aria-label="Recettes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3v12h-5c-.023 -3.681 .184 -7.406 5 -12m0 12v6h-1v-3m-10 -14v17m-3 -17v3a3 3 0 1 0 6 0v-3" /></svg></a>
 </nav>
 <main>
+ <nav class="space-tabs spaces" aria-label="Dashboards"><a href="./" aria-current="page">Famille</a><a href="moi/">Perso</a></nav>
  <div id="status" role="status">Chargement…</div>
 
  <section class="page" id="accueil" data-page="accueil" aria-labelledby="hAcc">
@@ -678,6 +679,6 @@ load(true)
 </script>
 <script src="shared/task-sheet.js?v=3"></script>
 <script src="moi/pages/brainstorm.js?v=att1"></script>
-<script src="shared/update.js?v=upd3" data-app="Dashboard famille" data-files="index.html"></script>
+<script src="shared/update.js?v=grok1" data-app="Dashboard famille" data-files="index.html"></script>
 </body>
 </html>
