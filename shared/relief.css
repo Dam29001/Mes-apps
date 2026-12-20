@@ -49,11 +49,11 @@
 /* <input type="checkbox" class="switch" role="switch"> · piste 26 px (rayon 13), marge 3 → curseur 20 px (rayon 10) */
 input.switch{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:44px;height:26px;margin:0;border:0;border-radius:13px;background:#0b0c0f;box-shadow:inset 0 2px 4px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.06);cursor:pointer;-webkit-tap-highlight-color:transparent}
 input.switch::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,var(--primary-edge),var(--primary,#98b4a0));box-shadow:inset 0 2px 4px rgba(0,0,0,.35);opacity:0;transition:opacity var(--dur-switch) var(--ease-switch)}
-input.switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:10px;background:linear-gradient(180deg,#fbfbfa,#d5d8dc);box-shadow:0 1px 2px rgba(0,0,0,.55),inset 0 -1px 0 rgba(0,0,0,.12);transform-origin:left center;transition:transform var(--dur-switch) var(--ease-switch)}
+input.switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:10px;background:linear-gradient(180deg,#fbfbfa,#d5d8dc);box-shadow:0 1px 2px rgba(0,0,0,.55),inset 0 -1px 0 rgba(0,0,0,.12);transform-origin:left center;transition:transform var(--sp-follow-d,var(--dur-switch)) var(--sp-follow,var(--ease-switch))}
 input.switch:checked::before{opacity:1}
 input.switch:checked::after{transform:translateX(18px);transform-origin:right center}
-input.switch:active::after{transform:scaleX(1.15)}
-input.switch:checked:active::after{transform:translateX(18px) scaleX(1.15)}
+input.switch:active::after{transform:scaleX(1.22)}
+input.switch:checked:active::after{transform:translateX(18px) scaleX(1.22)}
 input.switch:focus-visible{outline:2px solid var(--primary,#98b4a0);outline-offset:2px}
 
 /* ---------- 3 bis. Onglets et segments : piste encastrée + pastille unique qui glisse ----------
@@ -62,6 +62,9 @@ input.switch:focus-visible{outline:2px solid var(--primary,#98b4a0);outline-offs
 [data-slide]{position:relative;isolation:isolate;--pad:4px;--gap:4px}
 [data-slide]::before{content:"";position:absolute;z-index:-1;top:var(--pad);bottom:var(--pad);left:var(--pad);width:calc((100% - 2 * var(--pad) - (var(--n,2) - 1) * var(--gap)) / var(--n,2));border-radius:var(--pill-r,999px);background:linear-gradient(180deg,#2c3035,#212428);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 1px 3px rgba(0,0,0,.55);transform:translateX(calc(var(--i,0) * (100% + var(--gap))));transition:transform var(--dur-slide) var(--ease-slide),opacity var(--dur-slide)}
 [data-slide][data-none]::before{opacity:0}
+/* Pastille élastique pendant le trajet (shared/relief.js) */
+[data-slide][data-jelly]::before{transition:opacity var(--dur-slide);transform:translateX(var(--jx)) scaleX(var(--js));transform-origin:0 50%}
+[data-slide=y][data-jelly]::before{transform:translateY(var(--jx)) scaleY(var(--js));transform-origin:50% 0}
 [data-slide=y]::before{top:var(--pad);bottom:auto;left:50%;width:var(--item);height:var(--item);margin-left:calc(var(--item) / -2);transform:translateY(calc(var(--i,0) * (var(--item) + var(--gap))))}
 .track3d{background:#0b0c0f!important;box-shadow:inset 0 2px 4px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.04)!important;border-color:transparent!important}
 
@@ -81,7 +84,7 @@ body:has(> .sheet.open)::after{opacity:1}
 
 /* ---------- Mouvement réduit : plus aucun déplacement, fondus courts ---------- */
 @media (prefers-reduced-motion:reduce){
- :root{--dur-press:0ms;--dur-switch:0ms;--dur-slide:0ms}
+ :root{--dur-press:0ms;--dur-switch:0ms;--dur-slide:0ms;--sp-follow-d:0ms}
  .press:active,.cta3d:active{transform:none}
  .cta3d:active::before{transform:translateY(3px)}
  input.switch:active::after{transform:none}

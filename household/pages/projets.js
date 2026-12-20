@@ -11,7 +11,7 @@ function projets() {
     <div class="addrow"><input id="ns-${p.id}" placeholder="Nouvelle étape…" aria-label="Nouvelle étape"><button class="btn acc sm" data-addstep="${p.id}">Ajouter</button></div>
     <div class="lbl">Journal et décisions</div>${(p.log || []).map(l => `<div class="note" style="margin:4px 0">${ddmm(l[0])} · ${esc(l[1])}</div>`).join('') || '<div class="note" style="margin:4px 0">Pas encore de note.</div>'}
     <div class="addrow"><input id="nl-${p.id}" placeholder="Ajouter une note…" aria-label="Log note"><button class="btn sm" data-addlog="${p.id}">Enregistrer</button></div>
-    <div class="acts"><button class="btn out sm" data-ptask="${p.id}">+ Tâche liée au projet</button><button class="btn danger sm" data-delp="${p.id}">Supprimer le projet</button></div></div>` : ''}</div>`; }).join('')
+    <div class="acts"><button class="btn out sm" data-ptask="${p.id}">+ Tâche liée au projet</button><button class="btn danger sm" data-delp="${p.id}" data-hold data-hold-text="Supprimer le projet">Supprimer le projet</button></div></div>` : ''}</div>`; }).join('')
   + `<button class="btn acc block" data-newp style="margin-top:12px">+ Nouveau projet</button>`;
 }
 

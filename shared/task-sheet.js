@@ -14,14 +14,14 @@ function route(text){
  if(/audit|vérifi|veille|recherche|nouveaut|surveill|inspect/i.test(t))return'Grok'
  return'Claude'
 }
-const CSS=`.tsk{position:fixed;z-index:61;display:flex;align-items:center;gap:6px;padding:6px;background:#202024;border:1px solid #2e2e33;border-radius:999px;box-shadow:0 12px 32px #000c,0 2px 6px #0008;transform-origin:var(--ox,50%) var(--oy,100%);opacity:0;transform:scale(.6);pointer-events:none;transition:opacity .16s,transform .32s cubic-bezier(.3,1.5,.5,1)}
+const CSS=`.tsk{position:fixed;z-index:61;display:flex;align-items:center;gap:6px;padding:6px;background:#202024;border:1px solid #2e2e33;border-radius:999px;box-shadow:0 12px 32px #000c,0 2px 6px #0008;transform-origin:var(--ox,50%) var(--oy,100%);opacity:0;transform:scale(.6);pointer-events:none;transition:opacity .16s,transform var(--sp-pop-d,.32s) var(--sp-pop,cubic-bezier(.3,1.5,.5,1))}
 .tsk.on{opacity:1;transform:none;pointer-events:auto}
 .tsk:after{content:"";position:absolute;left:var(--ax,40px);top:var(--ay,auto);bottom:var(--ab,-6px);width:12px;height:12px;background:#202024;border:solid #2e2e33;border-width:0 1px 1px 0;transform:rotate(var(--ar,45deg))}
 .tsk button{position:relative;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;border:0;background:#242428;color:#f2f4f3;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .18s cubic-bezier(.3,1.6,.5,1),background .2s}
 .tsk button:active{transform:scale(.88)}
 .tsk button img{width:26px;height:26px}
-.tsk .ai{opacity:0;transform:translateY(8px) scale(.7)}
-.tsk.on .ai{opacity:1;transform:none;transition:opacity .2s calc(var(--i)*60ms + 60ms),transform .38s cubic-bezier(.3,1.6,.5,1) calc(var(--i)*60ms + 60ms)}
+.tsk .ai{opacity:0;transform:translateY(8px) scale(.7);filter:blur(3px)}
+.tsk.on .ai{opacity:1;transform:none;filter:none;transition:opacity .2s calc(var(--i)*40ms + 50ms),filter .2s calc(var(--i)*40ms + 50ms),transform var(--sp-pop-d,.38s) var(--sp-pop,cubic-bezier(.3,1.6,.5,1)) calc(var(--i)*40ms + 50ms)}
 .tsk .ai.best:before{content:"";position:absolute;inset:-4px;border-radius:50%;border:2.5px solid #98b4a0;opacity:0;transform:scale(1.25)}
 .tsk.on .ai.best:before{opacity:1;transform:none;transition:opacity .2s .26s,transform .4s cubic-bezier(.3,1.6,.5,1) .26s}
 .tsk .sep{width:1px;height:28px;background:#2e2e33;margin:0 2px}
@@ -88,6 +88,7 @@ function close(){
  anchor?.classList.remove('tsk-hot')
 }
 function toast(text,undo,label='Annuler'){
+ if(window.Micro){Micro.toast(text,{undo,label});return}
  build();clearTimeout(toastTimer)
  toastEl.replaceChildren(el('span',null,esc(text)))
  if(undo){const b=el('button',null,esc(label));b.type='button';b.onclick=()=>{toastEl.classList.remove('on');undo()};toastEl.append(b)}

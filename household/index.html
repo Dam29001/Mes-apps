@@ -39,7 +39,7 @@ section{display:none}section.on{display:block;animation:fade .18s ease}
 .note{font-size:13px;color:var(--ink2);margin:12px 2px}
 .btn{min-height:48px;padding:0 20px;border-radius:24px;border:0;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;white-space:nowrap;font-size:15px;background:var(--s3);color:var(--ink);text-decoration:none}
 .btn.acc{background:var(--acc);color:var(--on-acc)}.btn.txt{background:none;color:var(--acc);padding:0 12px;min-height:40px}.btn.out{background:none;border:1px solid var(--line)}
-.btn.block{width:100%}.btn.danger{color:var(--err);background:none}.btn.sm{min-height:36px;padding:0 12px;font-size:13px}
+.btn.block{width:100%}.btn.danger{color:var(--err);background:none}.btn.danger[data-hold]{--hold-c:var(--err);box-shadow:inset 0 0 0 1.5px var(--err)}.btn.sm{min-height:36px;padding:0 12px;font-size:13px}
 .acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.acts .btn{flex:1}
 .badge{font-size:11px;font-weight:500;padding:2px 8px;border-radius:8px;white-space:nowrap;display:inline-block;vertical-align:1px;background:var(--s3);color:var(--ink2)}
 .badge.h{background:var(--errc);color:var(--err)}.badge.a{background:var(--accc);color:var(--acc)}
@@ -320,13 +320,14 @@ body.wide .app:has(#v-agenda.on){max-width:1440px}
 <a class="dashboard-tab" href="../"><span><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>Dashboard</a>
 </div></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../shared/micro.js?v=micro1"></script>
 <script src="../shared/stack.js?v=relief1"></script>
 <script src="../shared/shim.js"></script>
 <script src="./linen.js?v=dash26"></script>
 <script src="pages/jour.js?v=p1"></script>
 <script src="pages/agenda.js?v=p2"></script>
-<script src="pages/taches.js?v=p2"></script>
-<script src="pages/projets.js?v=p1"></script>
+<script src="pages/taches.js?v=micro1"></script>
+<script src="pages/projets.js?v=micro1"></script>
 <script src="pages/linge.js?v=p1"></script>
 <script src="pages/assistant.js?v=p2"></script>
 <script>
@@ -432,7 +433,7 @@ const agoTxt = n => n <= 0 ? 'aujourd’hui' : n === 1 ? 'hier' : `il y a ${n} j
 // ---------- état ----------
 let db = null, mcp = null, TASKS = [], PROJ = [], CFG = null, EVENTS = [], EVT_AT = null, loaded = {t:false, p:false};
 let TAB = new URLSearchParams(location.search).get('tab')==='linge'?'linge':'agenda', SEL = T0, MON = T0.slice(0, 7) + '-01', TSEG = 'routine', OPENP = null;
-const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2600); };
+const toast = m => { if (window.Micro) return Micro.toast(m); const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2600); };
 const setSync = () => {}; /* plus de vault Obsidian */
 
 const nextDue = (t, from) => { let d = t.due || from; const step = x => t.rec === 'day' ? addD(x, 1) : t.rec === 'week' ? addD(x, 7) : addM(x, 1); d = step(d); while (d <= from) d = step(d); return d; };
@@ -558,7 +559,7 @@ document.addEventListener('click', e => {
   if (D.fcat) { ED.cat = D.fcat; b.parentNode.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === b)); return; }
   if (D.fprio !== undefined) { ED.prio = D.fprio; b.parentNode.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === b)); return; }
   if (D.fwho) { const w = ED.who || '', on = !w.includes(D.fwho); ED.who = ['D', 'J'].filter(k => k === D.fwho ? on : w.includes(k)).join(''); b.setAttribute('aria-pressed', on); return; }
-  if (D.fsave !== undefined) { const t = $('ft').value.trim(); if (!t) { $('ft').focus(); return toast('Saisis la tâche'); } ED.t = t; ED.due = $('fd').value || (ED.rec ? T0 : ''); const x = Object.assign({}, ED); delete x.isNew; const i = TASKS.findIndex(y => y.id === x.id); if (i >= 0) TASKS[i] = x; else TASKS.push(x); closeSheet(); render(); putT(x); return toast(ED.isNew ? 'Tâche ajoutée' : 'Enregistré'); }
+  if (D.fsave !== undefined) { const t = $('ft').value.trim(); if (!t) { $('ft').focus(); return toast('Saisis la tâche'); } ED.t = t; ED.due = $('fd').value || (ED.rec ? T0 : ''); const x = Object.assign({}, ED); delete x.isNew; const i = TASKS.findIndex(y => y.id === x.id); if (i >= 0) TASKS[i] = x; else TASKS.push(x); if (window.Micro) { const isNew = ED.isNew; Micro.act(b, () => putT(x), { busy: 'Enregistrement', done: isNew ? 'Tâche ajoutée' : 'Enregistré', hold: 550 }).finally(() => { closeSheet(); render(); }); return; } closeSheet(); render(); putT(x); return toast(ED.isNew ? 'Tâche ajoutée' : 'Enregistré'); }
   if (D.fmove !== undefined) { const t = TASKS.find(y => y.id === ED.id); t.due = addD(T0, 1); closeSheet(); render(); putT(t); return toast('Reportée à demain'); }
   if (D.fdel !== undefined) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Confirmer la suppression'; return; } TASKS = TASKS.filter(y => y.id !== ED.id); closeSheet(); render(); if (db) db.collection('tasks').doc(ED.id).delete().then(queueSync).catch(() => {}); return; }
   if (D.pprio) { b.parentNode.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === b)); return; }
