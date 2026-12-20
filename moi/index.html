@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr" data-app="moi">
+<html lang="fr" data-app="moi" data-space="perso">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mes apps · Perso</title>
@@ -8,14 +8,19 @@
 <link rel="stylesheet" href="../shared/dashboard.css?v=rail2">
 <link rel="stylesheet" href="../shared/theme-dashboard.css?v=relief1">
 <link rel="stylesheet" href="../shared/space-tabs.css?v=relief1">
+<link rel="stylesheet" href="../shared/fonts/figtree.css?v=b1">
+<link rel="stylesheet" href="../shared/space.css?v=space1">
+<script src="../shared/space.js?v=space1"></script>
 <body>
-<div class="top"><header>
-<a class="brand" href="./"><b>D</b> Perso</a>
-<div class="dashboard-controls">
-<div id="dashboardEdit"></div>
-<button id="enlarge" type="button" class="light" aria-controls="board" aria-pressed="false">Agrandir</button>
-<button id="refresh" type="button" class="light">Actualiser</button>
-</div></header></div>
+<div class="topwrap"><header class="topbar">
+ <nav class="space-tabs spaces" aria-label="Dashboards" data-slide style="--i:1"><a href="../">Famille</a><a href="./" aria-current="page">Perso</a></nav>
+ <button type="button" class="pill liq" id="liquid" aria-pressed="true" title="Effets fluides (fusion au défilement, glissements)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8c3-2.5 6 2.5 9 0s6-2.5 9 0"/><path d="M3 14c3-2.5 6 2.5 9 0s6-2.5 9 0"/></svg><span>Fluide</span></button>
+ <div class="tools">
+  <div id="dashboardEdit"></div>
+  <button id="enlarge" type="button" class="pill solid" aria-controls="board" aria-pressed="false">Agrandir</button>
+  <button id="refresh" type="button" class="pill">Actualiser</button>
+ </div>
+</header></div>
 <main>
 <nav class="dashboard-nav rail" aria-label="Pages perso : IA et projets">
  <a href="./" aria-current="page" aria-label="Dashboard perso" title="Dashboard perso"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /> <path d="M14 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /> <path d="M4 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /> <path d="M14 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /></svg></a>
@@ -28,7 +33,6 @@
  <a href="#brainstorm" id="bsOpen" aria-haspopup="dialog" aria-label="Brainstorm" title="Brainstorm"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 3 -3a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3a3 3 0 0 1 -3 -3l0 -5" /> <path d="M5 10a7 7 0 0 0 14 0" /> <path d="M8 21l8 0" /> <path d="M12 17l0 4" /></svg></a>
 </nav>
 <div class="perso-main">
-<nav class="space-tabs spaces" aria-label="Dashboards" data-slide style="--i:1"><a href="../">Famille</a><a href="./" aria-current="page">Perso</a></nav>
 <div class="flex intro"><div><div id="date"></div><h1>Dashboard perso</h1></div></div>
 <div id="status" role="status">Chargement…</div>
 <div id="board" hidden>

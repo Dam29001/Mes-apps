@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr" data-app="cockpit">
+<html lang="fr" data-app="cockpit" data-space="famille">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0e1013">
@@ -7,6 +7,8 @@
 <link rel="stylesheet" href="shared/fonts/figtree.css?v=b1">
 <link rel="stylesheet" href="shared/space-tabs.css?v=relief1">
 <link rel="stylesheet" href="shared/relief.css?v=relief1">
+<link rel="stylesheet" href="shared/space.css?v=space1">
+<script src="shared/space.js?v=space1"></script>
 <style>
 /* Dashboard famille (ex-bêta du 18.12) · toute l'app dans le style de la vidéo de référence du 18.12 (sombre, cartes, grands chiffres, jauges, rail d'icônes).
    Une seule page ; le rail change de vue sans recharger. Données lues en direct (Supabase). Ancienne version : classique.html.
@@ -31,15 +33,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 .rail #bsOpen{color:#fff;background:#e08a7a26;box-shadow:inset 0 0 0 1px #e08a7a40}
 .rail #bsOpen[hidden]{display:none}
 .rail .beta{font-size:10px;font-weight:700;letter-spacing:.02em;color:var(--orange);padding:2px 0 4px}
-/* Barre du haut : onglets Famille | Perso, logos IA, Vue tablette, Actualiser (comme l'ancien Dashboard) */
-.topbar{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.topbar .spaces{margin:0}
-.topbar .tools{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;margin-left:auto}
-.topbar .pill{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14px;font-weight:600;white-space:nowrap}
-.topbar .pill.solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.topbar .pill:active{transform:scale(.97)}
-#dashboardEdit{--paper:var(--card);--soft:#ffffff14}
-#dashboardEdit .upd-inline .ai{width:36px;height:36px}
+/* Barre du haut : commune aux deux Dashboards (shared/space.css) */
 #enlarge{display:none}
 @media (max-width:900px){#enlarge{display:inline-flex}}
 html.tablet body{zoom:.8}
@@ -352,17 +346,104 @@ html.tablet body{zoom:.8}
  #brainstorm:before{content:'';display:block;width:38px;height:5px;margin:0 auto 10px;border-radius:3px;background:#3a3a40}
 }
 @media (prefers-reduced-motion:reduce){#brainstorm,#brainstorm::backdrop{transition:none}#brainstorm[open]>*{animation:none}.bs-mic.live{animation:none}}
+
+/* ===== Lisibilité et effets « liquides » (inspirés des designs mobiles de @Deslinz_, adaptés au thème Calm) =====
+   Résumé du jour en pastilles, bande « Prochain », tuiles-dates, barres de couleur + étiquettes ;
+   en-tête qui fond et fusionne au défilement, glissement liquide entre les vues, dock en verre (téléphone).
+   Pendant un mouvement : transform et opacity seulement. Bouton « Fluide » (html.no-liquid) ou mouvement réduit :
+   plus de fusion ni d'étirement, dock opaque, tout reste lisible. */
+:root{--liq:cubic-bezier(.22,1,.36,1);--r-hero:26px}
+/* Carte d'en-tête : une phrase, les chiffres clés en pastilles */
+.hero-wrap{position:relative;z-index:14;margin:0 0 12px}
+#accueil .hero-wrap{margin-bottom:0}
+.hero{position:relative;padding:14px 18px 15px;border-radius:var(--r-hero) var(--r-hero) 0 0;background:#1d2024;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.sum{margin:0;font-size:16.5px;line-height:1.6;font-weight:500;color:#e6e8e7;letter-spacing:-.005em}
+.pn{display:inline-block;min-width:1.75em;padding:2px 8px;margin:0 1px;border-radius:10px;background:#98b4a0;color:#0e1013;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.3;text-align:center}
+.pn.warn{background:#e08a7a}
+/* Coins « liquides » : 4 petits masques qui rétrécissent (transform) au lieu d'animer border-radius sur une grande carte */
+.cap{position:absolute;width:var(--r-hero);height:var(--r-hero);pointer-events:none}
+.hero .cap{bottom:0;background:radial-gradient(circle at var(--cx) 0,transparent calc(var(--r-hero) - .5px),var(--bg) var(--r-hero))}
+.hero .bl{left:0;--cx:100%;transform-origin:0 100%}
+.hero .br{right:0;--cx:0;transform-origin:100% 100%}
+/* Raccord : efface le filet clair du haut de la grande carte au moment du contact */
+.seam{position:absolute;left:0;right:0;bottom:-2px;height:2.5px;background:#1d2024;opacity:0;pointer-events:none}
+.sheet{position:relative;border-top-left-radius:0!important;border-top-right-radius:0!important}
+.sheet .cap{top:-1.5px;z-index:3;background:radial-gradient(circle at var(--cx) 100%,transparent calc(var(--r-hero) - 2px),#43474e calc(var(--r-hero) - 1.5px),#43474e calc(var(--r-hero) - .5px),var(--bg) var(--r-hero))}
+.sheet .tl{left:-1.5px;--cx:100%;transform-origin:0 0}
+.sheet .tr{right:-1.5px;--cx:0;transform-origin:100% 0}
+html:not(.no-liquid) #accueil .hero-wrap{position:sticky;top:0;padding-top:8px;margin-top:-8px;background:var(--bg)}
+html:not(.no-liquid) #accueil .dayc{top:calc(var(--hero-h,0px) + 8px)}
+.body{transform-origin:50% 0}
+/* Bande « Prochain » : le tout prochain événement en pilules */
+.next{display:block;width:100%;margin:0;padding:12px 4px 14px;text-align:left}
+.next[hidden]{display:none}
+.next[hidden]+.sheet{margin-top:10px}
+.next .lab{display:block;margin:0 0 7px 2px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.next .pills{display:flex;flex-wrap:wrap;gap:6px}
+.pl{display:inline-flex;align-items:center;min-height:32px;max-width:100%;padding:0 13px;border-radius:9999px;background:#242428;border:1px solid #2e3138;color:#f2f4f3;font-size:14px;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pl>span{overflow:hidden;text-overflow:ellipsis}
+.pl.main{background:#98b4a0;border-color:#98b4a0;color:#0e1013;font-weight:600}
+.next .pills{transition:transform var(--dur-press) var(--ease-press)}.next:active .pills{transform:scale(.98)}
+/* À venir : tuile-date à gauche de chaque carte (rayon 12 + marge 10 = carte 22, concentrique) */
+.strip{grid-auto-columns:minmax(208px,62%)}
+.strip .ev{flex-direction:row;align-items:stretch;gap:11px;min-height:92px;padding:10px 12px 10px 10px;border-radius:22px;background:#242428}
+.strip .ev:before{display:none}
+.ev .tx{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+.dt{flex:none;display:grid;grid-template-rows:17px 1fr;width:44px;height:48px;border-radius:12px;overflow:hidden;background:#0e1013;box-shadow:inset 0 0 0 1px #2e3138;text-align:center}
+.dt i{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.08em;line-height:17px;background:var(--dc,#98b4a0);color:#0e1013}
+.dt>span{display:grid;place-items:center;font-size:20px;font-weight:700;line-height:1;color:#f2f4f3;font-variant-numeric:tabular-nums}
+/* Listes : barre verticale de couleur + étiquettes harmonisées */
+.vb{flex:none;align-self:stretch;width:3px;border-radius:999px;background:var(--c,#98b4a0)}
+.pr{grid-template-columns:3px minmax(0,1fr);gap:12px;padding:12px 0}
+.task{gap:10px}.task .vb{margin:12px 0}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.pr .tag,.task .tag{margin:0;display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;background:#242428;color:#b4b8bf;font-size:11.5px;font-weight:500;line-height:1.5;white-space:nowrap;text-align:left;font-variant-numeric:tabular-nums}
+.tag.pj::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c,#98b4a0)}
+.pr .tag.soon,.task .tag.soon{background:#e08a7a1f;color:#eca596}
+.pr .tag.late,.task .tag.late{background:#e08a7a;color:#0e1013;font-weight:600}
+/* Dock « verre liquide » flottant (téléphone) : flou limité à ces deux petites pièces */
+.dock{display:none}
+.dock>*{pointer-events:auto}
+.dock-pill,.dock-act{background:rgba(24,26,30,.72);-webkit-backdrop-filter:blur(12px) saturate(1.3);backdrop-filter:blur(12px) saturate(1.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px rgba(255,255,255,.06),0 12px 28px -12px rgba(0,0,0,.9)}
+.dock-pill{display:flex;align-items:center;gap:2px;padding:5px;border-radius:9999px}
+.dock a{display:grid;place-items:center;width:44px;height:44px;border-radius:9999px;color:#9499a1;transition:color .2s,transform var(--dur-press) var(--ease-press)}
+.dock a:active{transform:scale(.92)}
+.dock a svg.i{width:22px;height:22px}
+.dock-views{display:flex;gap:2px;--pad:0px;--gap:2px;--pill-r:9999px}
+.dock-views a[aria-current=page]{color:#cce8d4}
+.dock-views[data-slide]::before{background:radial-gradient(120% 100% at 50% 0,rgba(204,232,212,.24),rgba(152,180,160,.1));box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(152,180,160,.3)}
+.dock-views[data-slide]:not([data-jelly])::before{transition:transform 320ms var(--liq),opacity .2s}
+.dock-sep{width:1px;height:22px;margin:0 5px;background:rgba(255,255,255,.12)}
+.dock-act{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;color:#e08a7a;transition:transform var(--dur-press) var(--ease-press)}
+.dock-act[hidden]{display:none}
+.dock-act:active{transform:scale(.94)}
+.dock-act svg.i{width:24px;height:24px}
+@media (max-width:760px){
+ .app{grid-template-columns:minmax(0,1fr);padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+ .rail{display:none}
+ .head .bsTop{display:none!important}
+ .dock{position:fixed;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));z-index:40;display:flex;justify-content:center;align-items:center;gap:10px;pointer-events:none}
+}
+.no-liquid :is(.dock-pill,.dock-act){background:#181a1e;-webkit-backdrop-filter:none;backdrop-filter:none}
+@media (prefers-reduced-motion:reduce){
+ #accueil .hero-wrap{position:relative!important;padding-top:0!important;margin-top:0!important}
+ #accueil .dayc{top:8px!important}
+ :is(.dock-pill,.dock-act){background:#181a1e;-webkit-backdrop-filter:none;backdrop-filter:none}
+}
 </style>
 <body>
-<div class="app layer-back">
+<div class="topwrap">
 <header class="topbar">
  <nav class="space-tabs spaces" aria-label="Dashboards" data-slide style="--i:0"><a href="./" aria-current="page">Famille</a><a href="moi/">Perso</a></nav>
+ <button type="button" class="pill liq" id="liquid" aria-pressed="true" title="Effets fluides (fusion au défilement, glissements)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8c3-2.5 6 2.5 9 0s6-2.5 9 0"/><path d="M3 14c3-2.5 6 2.5 9 0s6-2.5 9 0"/></svg><span>Fluide</span></button>
  <div class="tools">
   <div id="dashboardEdit"></div>
   <button id="enlarge" type="button" class="pill solid" aria-pressed="false">Vue tablette</button>
   <button type="button" class="pill reload">Actualiser</button>
  </div>
 </header>
+</div>
+<div class="app layer-back">
 <nav class="rail" aria-label="Pages" data-slide="y" data-items="[data-go]">
  <a href="#accueil" data-go="accueil" aria-label="Accueil : agenda et à venir"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /> <path d="M14 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /> <path d="M4 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /> <path d="M14 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /></svg></a>
  <a href="#taches" data-go="taches" aria-label="Tâches"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5.5l1.5 1.5l2.5 -2.5" /> <path d="M3.5 11.5l1.5 1.5l2.5 -2.5" /> <path d="M3.5 17.5l1.5 1.5l2.5 -2.5" /> <path d="M11 6l9 0" /> <path d="M11 12l9 0" /> <path d="M11 18l9 0" /></svg></a>
@@ -378,20 +459,26 @@ html.tablet body{zoom:.8}
 
  <section class="page" id="accueil" data-page="accueil" aria-labelledby="hAcc">
   <div class="head"><div><h1 id="hAcc">Agenda</h1><p id="today"></p></div><div class="hact"><button type="button" class="bsTop cta3d" id="bsTop" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 3 -3a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3a3 3 0 0 1 -3 -3l0 -5" /> <path d="M5 10a7 7 0 0 0 14 0" /> <path d="M8 21l8 0" /> <path d="M12 17l0 4" /></svg><span>Brainstorm</span></button></div></div>
+  <div class="hero-wrap"><div class="hero"><p class="sum" id="sumAcc" aria-live="polite">Aujourd’hui : …</p><i class="cap bl" aria-hidden="true"></i><i class="cap br" aria-hidden="true"></i><i class="seam" aria-hidden="true"></i></div></div>
+  <div class="body">
+  <button type="button" class="next" id="next" hidden></button>
+  <article class="card calcard sheet" aria-labelledby="month"><i class="cap tl" aria-hidden="true"></i><i class="cap tr" aria-hidden="true"></i>
   <section class="soon" aria-labelledby="hUp">
    <div class="soonh"><h2 id="hUp">À venir</h2><span class="sub" id="sync"></span></div>
    <div class="strip" id="upList" role="list"></div>
   </section>
-  <article class="card calcard" aria-labelledby="month">
    <div class="cal-head"><h2 id="month"></h2><div class="cal-tools"><button type="button" id="prev" aria-label="Mois précédents"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6l6 6" /></svg></button><button type="button" id="todayBtn">Aujourd’hui</button><button type="button" id="next" aria-label="Mois suivants"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6l-6 6" /></svg></button></div></div>
    <div class="cal-opts"><div class="legend" id="legend"></div><label>Titres complets <input type="checkbox" class="switch" role="switch" id="fullTitles"></label></div>
    <div class="dayc" id="dayc" aria-live="polite"></div>
    <div id="cal" class="cal"></div>
   </article>
+  </div>
  </section>
 
  <section class="page" id="projets" data-page="projets" aria-labelledby="hProj" hidden>
   <div class="head"><div><h1 id="hProj">Mes projets</h1><p id="projWhen"></p></div><button type="button" class="reload" aria-label="Actualiser"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3 8l4 -16l3 8h4" /></svg><span>Actualiser</span></button></div>
+  <div class="hero-wrap"><div class="hero"><p class="sum" id="sumProj" aria-live="polite"></p><i class="cap bl" aria-hidden="true"></i><i class="cap br" aria-hidden="true"></i></div></div>
+  <div class="body">
   <div class="kpis">
    <button type="button" class="kpi" data-kgo="frise" aria-label="Voir l’avancement"><span class="tileicon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /> <path d="M7 12a5 5 0 1 0 10 0a5 5 0 1 0 -10 0" /> <path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /></svg></span><div class="grow"><div class="n"><span data-n id="pAvg">0</span><sup>%</sup></div><div class="l">Avancement moyen</div></div><svg class="ring" viewBox="0 0 46 46" aria-hidden="true"><circle class="bg" cx="23" cy="23" r="19"/><circle class="fg" id="pRing" cx="23" cy="23" r="19" stroke-dasharray="119.4" stroke-dashoffset="119.4"/></svg></button>
    <button type="button" class="kpi" data-kgo="toi" aria-label="Voir ce qui attend ta réponse"><span class="tileicon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" /> <path d="M6 21v-2a4 4 0 0 1 4 -4h4" /> <path d="M15 19l2 2l4 -4" /></svg></span><div class="grow"><div class="n"><span data-n id="pToi">0</span></div><div class="l">Attendent ta réponse</div></div></button>
@@ -407,19 +494,28 @@ html.tablet body{zoom:.8}
    <article class="card" aria-labelledby="hPrio"><h2 id="hPrio">Priorités par échéance</h2><p class="sub">Touche une tâche : logo entouré = IA conseillée · ✓ = fait</p><div id="prio"></div></article>
   </div>
   <div class="grid" id="projGrid"></div>
+  </div>
  </section>
 
  <section class="page" id="taches" data-page="taches" aria-labelledby="hTask" hidden>
-  <div class="head"><div><h1 id="hTask">Tâches</h1><p id="taskCount"></p></div></div>
+  <div class="head"><div><h1 id="hTask">Tâches</h1></div></div>
+  <div class="hero-wrap"><div class="hero"><p class="sum" id="sumTask" aria-live="polite"></p><i class="cap bl" aria-hidden="true"></i><i class="cap br" aria-hidden="true"></i></div></div>
+  <div class="body">
   <article class="card"><div class="top"><span style="color:var(--teal)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5.5l1.5 1.5l2.5 -2.5" /> <path d="M3.5 11.5l1.5 1.5l2.5 -2.5" /> <path d="M3.5 17.5l1.5 1.5l2.5 -2.5" /> <path d="M11 6l9 0" /> <path d="M11 12l9 0" /> <path d="M11 18l9 0" /></svg></span></div><h2>À faire</h2><p class="sub">Household et Carnet voiture · coche d’un pouce, un 2e appui annule</p><div id="todo"></div></article>
+  </div>
  </section>
 
  <section class="page" id="linge" data-page="linge" aria-labelledby="hLinge" hidden>
-  <div class="head"><div><h1 id="hLinge">Linge</h1><p>Le même tableau que dans Household</p></div></div>
-  <div class="lingecard"><div id="linen"></div></div>
+  <div class="head"><div><h1 id="hLinge">Linge</h1></div></div>
+  <div class="hero-wrap"><div class="hero"><p class="sum" aria-live="polite">Linge : le même tableau que dans Household.</p><i class="cap bl" aria-hidden="true"></i><i class="cap br" aria-hidden="true"></i></div></div>
+  <div class="body"><div class="lingecard"><div id="linen"></div></div></div>
  </section>
 </main>
 </div>
+<nav class="dock" aria-label="Navigation">
+ <div class="dock-pill"><div class="dock-views" data-slide data-items="[data-go]"><a href="#accueil" data-go="accueil" aria-label="Accueil"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /> <path d="M14 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /> <path d="M4 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /> <path d="M14 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /></svg></a><a href="#taches" data-go="taches" aria-label="Tâches"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5.5l1.5 1.5l2.5 -2.5" /> <path d="M3.5 11.5l1.5 1.5l2.5 -2.5" /> <path d="M3.5 17.5l1.5 1.5l2.5 -2.5" /> <path d="M11 6l9 0" /> <path d="M11 12l9 0" /> <path d="M11 18l9 0" /></svg></a><a href="#linge" data-go="linge" aria-label="Linge"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -14" /> <path d="M8 14a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /> <path d="M8 6h.01" /> <path d="M11 6h.01" /> <path d="M14 6h2" /> <path d="M8 14c1.333 -.667 2.667 -.667 4 0c1.333 .667 2.667 .667 4 0" /></svg></a></div><span class="dock-sep" aria-hidden="true"></span><a href="carnet/" aria-label="Carnet voiture"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /> <path d="M15 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /> <path d="M5 17h-2v-6l2 -5h9l4 5h1a2 2 0 0 1 2 2v4h-2m-4 0h-6m-6 -6h15m-6 0v-5" /></svg></a><a href="olympe/" aria-label="Olympe"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h1" /> <path d="M6 8h-2a1 1 0 0 0 -1 1v6a1 1 0 0 0 1 1h2" /> <path d="M6 7v10a1 1 0 0 0 1 1h1a1 1 0 0 0 1 -1v-10a1 1 0 0 0 -1 -1h-1a1 1 0 0 0 -1 1" /> <path d="M9 12h6" /> <path d="M15 7v10a1 1 0 0 0 1 1h1a1 1 0 0 0 1 -1v-10a1 1 0 0 0 -1 -1h-1a1 1 0 0 0 -1 1" /> <path d="M18 8h2a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-2" /> <path d="M22 12h-1" /></svg></a><a href="core-memory-meals/" aria-label="Recettes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3v12h-5c-.023 -3.681 .184 -7.406 5 -12m0 12v6h-1v-3m-10 -14v17m-3 -17v3a3 3 0 1 0 6 0v-3" /></svg></a></div>
+ <button type="button" class="dock-act" id="dockAct" aria-label="Brainstorm" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 3 -3a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3a3 3 0 0 1 -3 -3l0 -5" /> <path d="M5 10a7 7 0 0 0 14 0" /> <path d="M8 21l8 0" /> <path d="M12 17l0 4" /></svg></button>
+</nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="shared/shim.js"></script>
 <script src="household/linen.js?v=dash26"></script>
@@ -430,6 +526,8 @@ const icon=n=>'<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+(I[n]||''
 const $=id=>document.getElementById(id)
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const still=matchMedia('(prefers-reduced-motion: reduce)')
+// Effets « liquides » : bouton « Fluide » (shared/space.js, commun avec Perso) ; toujours coupés en mouvement réduit.
+const liquid=()=>!still.matches&&!document.documentElement.classList.contains('no-liquid')
 // 3D au doigt : inclinaison vers le point touché, moins forte sur les éléments larges
 document.addEventListener('pointerdown',e=>{const el=e.target.closest('.kpi,.strip .ev,.pr');if(!el||still.matches)return
  const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5,m=Math.max(3,Math.min(8,1400/r.width))
@@ -442,24 +540,36 @@ const diff=k=>Math.round((dateOf(k)-dateOf(day(Date.now())))/864e5)
 let client=null, events=[], chosen=new Date(), month=new Date(), tasks=[], projects=[]
 
 // ---------- Navigation : le rail change de vue sans recharger ----------
-const PAGES=['accueil','projets','taches','linge']
+const PAGES=['accueil','projets','taches','linge'],ORDER=['accueil','taches','linge','projets']
+let cur=null
 function go(name,first){
  if(!PAGES.includes(name))name='accueil'
+ const prev=cur;cur=name
  document.querySelectorAll('.page').forEach(p=>p.hidden=p.dataset.page!==name)
- document.querySelectorAll('.rail [data-go]').forEach(a=>{if(a.dataset.go===name)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})
- if(!first){window.scrollTo({top:0,behavior:'instant'});play(document.querySelector('.page[data-page="'+name+'"]'))}
+ document.querySelectorAll('[data-go]').forEach(a=>{if(a.dataset.go===name)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})
+ if(!first){window.scrollTo({top:0,behavior:'instant'});const pg=document.querySelector('.page[data-page="'+name+'"]'),sw=!!prev&&prev!==name&&liquid();if(sw)swipe(pg,Math.sign(ORDER.indexOf(name)-ORDER.indexOf(prev))||1);play(pg,sw)}
+ melt.tick()
+}
+// Glissement « liquide » entre les vues : la barre du haut ne bouge pas, la pastille glisse (relief.js),
+// la phrase-résumé arrive de côté avec parallaxe, la carte du bas glisse et s'étire à peine (scaleX 1 → 1,03 → 1).
+// Un nouvel appui annule l'animation en cours : 5 changements rapides restent nets.
+function swipe(pg,dir){
+ document.querySelectorAll('.page .sum,.page .body').forEach(el=>el.getAnimations().forEach(a=>a.cancel()))
+ const ease='cubic-bezier(.22,1,.36,1)'
+ pg.querySelector('.sum')?.animate([{opacity:0,transform:'translateX('+dir*44+'px)'},{opacity:1,transform:'none'}],{duration:260,easing:ease})
+ pg.querySelector('.body')?.animate([{opacity:.3,transform:'translateX('+dir*22+'px)'},{opacity:1,transform:'translateX('+(-dir*2)+'px) scaleX(1.03)',offset:.45},{opacity:1,transform:'none'}],{duration:280,easing:ease})
 }
 addEventListener('hashchange',()=>go(location.hash.slice(1)))
 
 // ---------- Animations : chiffres qui comptent, jauges qui se remplissent, cartes qui montent ----------
 function count(el,ms){const to=+el.dataset.to||0;if(window.Micro&&!still.matches){Micro.roll(el,to);return}if(still.matches){el.textContent=to;return}const t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/ms);el.textContent=Math.round(to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
 function ring(el,frac){const L=119.4;if(still.matches){el.style.strokeDashoffset=L*(1-frac);return}el.style.transition='none';el.style.strokeDashoffset=L;el.getBoundingClientRect();el.style.transition='stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1)';el.style.strokeDashoffset=L*(1-frac)}
-function play(scope){
+function play(scope,swiped){
  if(!scope)return
  scope.querySelectorAll('[data-n]').forEach(el=>count(el,900))
  scope.querySelectorAll('.ring .fg').forEach(r=>ring(r,+r.dataset.frac||0))
  if(still.matches)return
- scope.querySelectorAll('.kpi,.card').forEach((c,i)=>c.animate([{opacity:0,transform:c.classList.contains('kpi')?'perspective(800px) rotateX(-26deg) translateY(8px)':'translateY(12px)'},{opacity:1,transform:'none'}],{duration:380,delay:Math.min(i,10)*40,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}))
+ if(!swiped)scope.querySelectorAll('.kpi,.card').forEach((c,i)=>c.animate([{opacity:0,transform:c.classList.contains('kpi')?'perspective(800px) rotateX(-26deg) translateY(8px)':'translateY(12px)'},{opacity:1,transform:'none'}],{duration:380,delay:Math.min(i,10)*40,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}))
  scope.querySelectorAll('.bar em').forEach((b,i)=>b.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:900,delay:150+Math.min(i,20)*20,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}))
 }
 const setN=(id,v)=>{$(id).dataset.to=v;$(id).textContent=still.matches?v:0}
@@ -567,10 +677,36 @@ function upcoming(){
  const t=day(Date.now()),lim=new Date();lim.setDate(lim.getDate()+90)
  const list=events.filter(e=>e.end>=t&&e.start<=day(lim))
  $('upList').innerHTML=list.map(e=>{const n=diff(e.start),when=e.start<=t?(e.end>t?'en cours':'aujourd’hui'):n===1?'demain':'dans '+n+' j'
-  return '<button type="button" role="listitem" class="ev" data-k="'+(e.start<t?t:e.start)+'" style="--k:'+KC[kind(e)]+'"><span class="when'+(e.start<=t?' now':'')+'">'+when+'</span><b>'+esc(e.title)+'</b><small>'+esc(e.end>e.start?short(e.start)+' → '+short(e.end):short(e.start)+(e.hour?' · '+e.hour:''))+'</small></button>'}).join('')||'<p class="empty">Rien sur 90 jours.</p>'
+  const k=e.start<t?t:e.start,D=dateOf(k),mon=D.toLocaleDateString('fr-CH',{month:'short'}).replace('.','').toUpperCase().slice(0,4)
+  return '<button type="button" role="listitem" class="ev" data-k="'+k+'" style="--k:'+KC[kind(e)]+'"><span class="dt" style="--dc:'+(n<=1?'#e08a7a':'#98b4a0')+'" aria-hidden="true"><i>'+mon+'</i><span>'+D.getDate()+'</span></span><span class="tx"><span class="when'+(e.start<=t?' now':'')+'">'+when+'</span><b>'+esc(e.title)+'</b><small>'+esc(e.end>e.start?short(e.start)+' → '+short(e.end):D.toLocaleDateString('fr-CH',{weekday:'short'})+(e.hour?' · '+hh(e.hour)+(e.until?'–'+hh(e.until):''):''))+'</small></span></button>'}).join('')||'<p class="empty">Rien sur 90 jours.</p>'
  if(!still.matches)$('upList').querySelectorAll('.ev').forEach((c,i)=>c.animate([{opacity:0,transform:'translateX(16px)'},{opacity:1,transform:'none'}],{duration:380,delay:Math.min(i,6)*50,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}))
 }
 $('upList').onclick=e=>{const b=e.target.closest('[data-k]');if(b)pickDay(b.dataset.k,true)}
+// « Prochain » : le tout prochain événement (titre, horaire, lieu ou catégorie) ; un appui ouvre son jour
+const hh=v=>v?v.replace(/^0/,'').replace(':00','h').replace(':','h'):''
+function nextUp(){
+ const t=day(Date.now()),now=time(Date.now()),b=$('next')
+ const list=events.filter(e=>e.end>t||(e.end===t&&(!e.until||e.until>now)))
+ const e=list.find(x=>x.start>=t)||list[0]
+ if(!e){b.hidden=true;return}
+ const n=diff(e.start),rel=e.start<t?'en cours':n===0?'aujourd’hui':n===1?'demain':dateOf(e.start).toLocaleDateString('fr-CH',{weekday:'short',day:'numeric',month:'short'})
+ const hrs=e.hour?hh(e.hour)+(e.until?'–'+hh(e.until):''):e.end>e.start?short(e.start)+' → '+short(e.end):'Journée'
+ b.hidden=false;b.dataset.k=e.start<t?t:e.start;b.setAttribute('aria-label','Prochain, '+rel+' : '+e.title+', '+hrs)
+ b.innerHTML='<span class="lab">Prochain · '+esc(rel)+'</span><span class="pills"><span class="pl main"><span>'+esc(e.title)+'</span></span><span class="pl">'+esc(hrs)+'</span><span class="pl"><span>'+esc(e.place||KN[kind(e)])+'</span></span></span>'
+}
+$('next').onclick=()=>{const k=$('next').dataset.k;if(k)pickDay(k,true)}
+// Phrases-résumés des vues : chiffres en pastilles (sauge = normal, corail = demande attention)
+const pn=(n,w)=>'<b class="pn'+(w?' warn':'')+'">'+n+'</b>'
+const pl=(n,a,b)=>n>1?b:a
+function summaries(){
+ const t=day(Date.now()),rdv=events.filter(e=>e.start<=t&&e.end>=t&&e.start===e.end).length
+ const open=tasks.filter(x=>!x.checked),late=open.filter(x=>x.due&&day(x.due)<t).length
+ $('sumAcc').innerHTML='Aujourd’hui : '+pn(rdv)+' rendez-vous et '+pn(open.length,late)+' '+pl(open.length,'tâche','tâches')+' à suivre'+(late?', dont '+pn(late,1)+' en retard':'')+'.'
+ $('sumTask').innerHTML=tasks.length?pn(open.length,late)+' '+pl(open.length,'tâche ouverte','tâches ouvertes')+' sur '+tasks.length+(late?', dont '+pn(late,1)+' en retard':'')+'.':'Aucune tâche. Bravo.'
+ const live=projects.filter(p=>(updating(p)||(p.statut!=='Terminé'&&+p.pct<100))&&p.statut!=='En pause').map(p=>(updating(p)&&p.maj_fin)||p.fin).filter(Boolean).map(diff)
+ const lateP=live.filter(d=>d<0).length,week=live.filter(d=>d>=0&&d<=7).length
+ $('sumProj').innerHTML='Projets : '+pn(lateP,lateP)+' en retard et '+pn(week)+' à rendre cette semaine.'
+}
 $('bsTop').onclick=()=>$('bsOpen').click()
 
 // ---------- Projets (table « projets ») ----------
@@ -631,7 +767,7 @@ function showPlan(){
  const today=day(Date.now()),open=projects.filter(p=>(updating(p)||(p.statut!=='Terminé'&&+p.pct<100))&&p.statut!=='En pause').sort((a,b)=>String((updating(a)&&a.maj_fin)||a.fin||'9999').localeCompare(String((updating(b)&&b.maj_fin)||b.fin||'9999')))
  const when=p=>{const f=updating(p)&&p.maj_fin?p.maj_fin:p.fin;if(!f)return['Sans date','',''];const d=diff(f);return[d<0?'Retard '+(-d)+' j':d===0?'Aujourd’hui':'J-'+d,d<0?'late':d<=3?'soon':'',short(f)]}
  const block=(k,title,list)=>{const shown=prioAll[k]?list:list.slice(0,5)
-  return '<h3 class="cat '+k+'">'+title+'<span><b>'+list.length+'</b></span></h3>'+(shown.map(({p,t},i)=>{const[w,c,f]=when(p);return '<button type="button" class="pr" data-pid="'+esc(p.id)+'" data-kind="'+k+'" data-item="'+esc(t)+'"><span class="num">'+String(i+1).padStart(2,'0')+'</span><span><b>'+esc(t)+'</b><small>'+esc(p.nom)+'</small></span><span class="tag '+c+'">'+w+(f?'<br>'+f:'')+'</span></button>'}).join('')||'<p class="empty">Rien ici.</p>')
+  return '<h3 class="cat '+k+'">'+title+'<span><b>'+list.length+'</b></span></h3>'+(shown.map(({p,t},i)=>{const[w,c,f]=when(p);return '<button type="button" class="pr" style="--c:'+(PTINT[p.id]||'#98b4a0')+'" data-pid="'+esc(p.id)+'" data-kind="'+k+'" data-item="'+esc(t)+'"><span class="vb" aria-hidden="true"></span><span><b>'+esc(t)+'</b><span class="tags"><span class="tag '+c+'">'+w+(f?' · '+f:'')+'</span><span class="tag pj">'+esc(PSHORT[p.nom]||p.nom)+'</span></span></span></button>'}).join('')||'<p class="empty">Rien ici.</p>')
   +(list.length>5?'<button type="button" class="prmore" data-more="'+k+'">'+(prioAll[k]?'Réduire':'Voir les '+(list.length-5)+' autres')+'</button>':'')}
  $('prio').innerHTML=block('toi','À toi · j’ai besoin de toi',open.flatMap(p=>items(p.en_attente).map(t=>({p,t}))))+block('ia','IA · en autonomie',open.flatMap(p=>items(p.prochaine_etape).map(t=>({p,t}))))
 }
@@ -651,10 +787,11 @@ const card=[...$('projGrid').children].find(c=>c.dataset.pid===b.dataset.pid);if
 
 // ---------- Tâches : cocher d'un pouce, enregistré tout de suite ; un 2e appui annule ; en cas d'échec la case revient ----------
 function showTasks(){
- $('todo').innerHTML=tasks.map((t,i)=>'<div class="task'+(t.checked?' done':'')+'" data-i="'+i+'"><button type="button" class="chk" role="checkbox" aria-checked="'+!!t.checked+'" aria-label="'+esc(t.title)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button><span class="grow"><b>'+esc(t.title)+'</b><small>'+esc(t.note)+'</small></span><a href="'+t.href+'" aria-label="Ouvrir dans '+esc(t.app)+'">'+icon('chevron-right')+'</a></div>').join('')||'<p class="empty">Rien à faire. Bravo.</p>'
+ $('todo').innerHTML=tasks.map((t,i)=>'<div class="task'+(t.checked?' done':'')+'" data-i="'+i+'" style="--c:'+t.color+'"><span class="vb" aria-hidden="true"></span><button type="button" class="chk" role="checkbox" aria-checked="'+!!t.checked+'" aria-label="'+esc(t.title)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button><span class="grow"><b>'+esc(t.title)+'</b><span class="tags">'+taskTags(t)+'</span></span><a href="'+t.href+'" aria-label="Ouvrir dans '+esc(t.app)+'">'+icon('chevron-right')+'</a></div>').join('')||'<p class="empty">Rien à faire. Bravo.</p>'
  taskCount()
 }
-function taskCount(){const open=tasks.filter(t=>!t.checked).length;$('taskCount').textContent=tasks.length?open+' ouvertes sur '+tasks.length:'Aucune tâche'}
+function taskTags(t){let h='<span class="tag pj">'+esc(t.app)+'</span>';if(t.due){const d=diff(t.due);h+='<span class="tag '+(d<0?'late':d<=3?'soon':'')+'">'+(d<0?'Retard '+(-d)+' j':d===0?'Aujourd’hui':'J-'+d+' · '+short(t.due))+'</span>'}return h}
+function taskCount(){summaries()}
 async function saveTask(t){
  if(t.saving){t.again=true;return}
  t.saving=true;const want=!!t.checked,data=Object.assign({},t.doc.data,{[t.key]:want});let ok=false
@@ -694,12 +831,12 @@ async function load(first){
   const fam=(cal.data||[])[0]
   events=parseEvents(fam)
   $('sync').textContent=fam?'mis à jour '+short(fam.updated_at):'agenda indisponible'
-  tasks=[];for(const doc of tk.data||[]){const t=doc.data||{};if(doc.app==='household'&&!t.done)tasks.push({doc,key:'done',title:t.t||t.title,note:'Household'+(t.due?' · '+short(t.due):''),href:'household/',app:'Household'});if(doc.app==='carnet'&&!t.fait)tasks.push({doc,key:'fait',title:t.texte,note:'Carnet voiture',href:'carnet/',app:'Carnet voiture'})}
+  tasks=[];for(const doc of tk.data||[]){const t=doc.data||{};if(doc.app==='household'&&!t.done)tasks.push({doc,key:'done',title:t.t||t.title,due:t.due,color:'#98b4a0',href:'household/',app:'Household'});if(doc.app==='carnet'&&!t.fait)tasks.push({doc,key:'fait',title:t.texte,color:'#a78bfa',href:'carnet/',app:'Carnet voiture'})}
   projects=pr.error?[]:(pr.data||[])
-  $('bsOpen').hidden=$('bsTop').hidden=moi.data!==true
+  $('bsOpen').hidden=$('bsTop').hidden=$('dockAct').hidden=moi.data!==true
   $('today').textContent=new Date().toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase())
   window.FOYER=(await Promise.resolve(client.from('docs').select('data').eq('app','household').eq('coll','config').eq('id','famille').maybeSingle()).catch(()=>null))?.data?.data||null
-  calendar();upcoming();showProjects();showTasks();showLinen(lin.error?null:lin.data)
+  calendar();upcoming();nextUp();showProjects();showTasks();showLinen(lin.error?null:lin.data);summaries();melt.tick()
   $('status').textContent=pr.error?'Projets indisponibles pour le moment.':''
   play(document.querySelector('.page:not([hidden])'))
  }catch{$('status').textContent='Actualisation impossible. Vérifie ta connexion et réessaie.'}
@@ -711,13 +848,38 @@ const enlarge=$('enlarge'),readKey='dashboard-reading:famille'
 function tablet(on){document.documentElement.classList.toggle('tablet',on);enlarge.textContent=on?'Agrandir':'Vue tablette';enlarge.setAttribute('aria-pressed',String(on))}
 try{tablet(localStorage.getItem(readKey)==='tablet')}catch{}
 enlarge.onclick=()=>{const on=!document.documentElement.classList.contains('tablet');tablet(on);try{localStorage.setItem(readKey,on?'tablet':'')}catch{}}
+// En-tête qui « fond et fusionne » au défilement (Accueil). Calculé depuis la position à chaque image :
+// réversible, interruptible, sans saut. Seuls bougent la bande « Prochain » (opacity, translateY) et 4 petits coins (scale).
+const melt=(()=>{
+ const pg=$('accueil'),wrap=pg.querySelector('.hero-wrap'),body=pg.querySelector('.body'),band=$('next'),sheet=pg.querySelector('.sheet')
+ const caps=[...wrap.querySelectorAll('.cap'),...sheet.querySelectorAll('.cap')],seam=wrap.querySelector('.seam'),clamp=v=>v<0?0:v>1?1:v
+ let raf=0,lastM=-1,lastK=-1
+ function apply(k,m){
+  if(m!==lastM){lastM=m;const s=m?'scale('+(1-m).toFixed(3)+')':'';caps.forEach(c=>c.style.transform=s);seam.style.opacity=m?m:'';wrap.toggleAttribute('data-merged',m>=1)}
+  if(k!==lastK){lastK=k;band.style.opacity=k?(1-clamp(k/.7)).toFixed(3):'';band.style.transform=k?'translateY('+(-8*k).toFixed(2)+'px)':''}
+ }
+ function frame(){raf=0
+  if(pg.hidden||!liquid())return apply(0,0)
+  const st=sheet.getBoundingClientRect().top,gap0=st-body.getBoundingClientRect().top,g=st-wrap.getBoundingClientRect().bottom
+  if(gap0<=0)return apply(0,0)
+  apply(+clamp(1-g/gap0).toFixed(3),+clamp(1-g/Math.min(28,gap0)).toFixed(3))
+ }
+ const tick=()=>{if(!raf)raf=requestAnimationFrame(frame)}
+ const setH=()=>{pg.style.setProperty('--hero-h',wrap.offsetHeight+'px');tick()}
+ addEventListener('scroll',tick,{passive:true});addEventListener('resize',setH)
+ if(window.ResizeObserver)new ResizeObserver(setH).observe(wrap);setH()
+ still.addEventListener?.('change',tick)
+ return{tick}
+})()
+addEventListener('liquidchange',()=>melt.tick())
+$('dockAct').onclick=()=>$('bsOpen').click()
 go(location.hash.slice(1),true)
 load(true)
 })()
 </script>
 <script src="shared/micro.js?v=micro1"></script>
 <script src="shared/task-sheet.js?v=micro1"></script>
-<script src="shared/relief.js?v=micro1"></script>
+<script src="shared/relief.js?v=liquid1"></script>
 <script src="moi/pages/brainstorm.js?v=att1"></script>
 <script src="shared/update.js?v=grok1" data-app="Dashboard famille" data-mount="#dashboardEdit" data-files="index.html"></script>
 </body>

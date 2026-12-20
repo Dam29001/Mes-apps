@@ -14,19 +14,22 @@
  // Pose --jx (décalage) et --js (étirement) pendant le trajet ; à l'arrivée, le CSS (--i) reprend la main.
  function jelly(box,from,to){
   if(reduit.matches||!window.Micro)return
-  const cs=getComputedStyle(box),y=box.dataset.slide==='y',n=items(box).length,pad=parseFloat(cs.getPropertyValue('--pad'))||4,gap=parseFloat(cs.getPropertyValue('--gap'))||4
+  const cs=getComputedStyle(box),y=box.dataset.slide==='y',n=items(box).length,num=(v,d)=>{const x=parseFloat(v);return isNaN(x)?d:x},pad=num(cs.getPropertyValue('--pad'),4),gap=num(cs.getPropertyValue('--gap'),4)
   const W=y?(parseFloat(cs.getPropertyValue('--item'))||44):(box.clientWidth-2*pad-(n-1)*gap)/n,step=W+gap
   if(!(W>0))return
   const j=box._j||(box._j={a:{x:from*step,v:0},b:{x:from*step+W,v:0}})
   if(!box._jrun){j.a={x:from*step,v:0};j.b={x:from*step+W,v:0}}
-  const ga=to*step,gb=to*step+W,fwd=to>from,lead=Micro.spring('lead'),trail=Micro.spring('trail'),A=fwd?trail:lead,B=fwd?lead:trail
-  box.setAttribute('data-jelly','');let last=performance.now()
-  const draw=()=>{box.style.setProperty('--jx',j.a.x+'px');box.style.setProperty('--js',Math.max(.5,(j.b.x-j.a.x)/W))}
-  const tick=t=>{const dt=Math.min(.032,(t-last)/1000);last=t
+  const fwd=to>from,lead=Micro.spring('lead'),trail=Micro.spring('trail')
+  // Cible lue à chaque image : un nouvel appui pendant le trajet redirige la même boucle (plus de pastille bloquée).
+  box._jt={ga:to*step,gb:to*step+W,A:fwd?trail:lead,B:fwd?lead:trail,W}
+  box.setAttribute('data-jelly','')
+  const draw=()=>{box.style.setProperty('--jx',j.a.x+'px');box.style.setProperty('--js',Math.max(.5,(j.b.x-j.a.x)/box._jt.W))}
+  let last=performance.now()
+  const tick=t=>{const dt=Math.min(.032,(t-last)/1000),{ga,gb,A,B}=box._jt;last=t
    j.a.v+=(-A.k*(j.a.x-ga)-A.c*j.a.v)*dt;j.a.x+=j.a.v*dt;j.b.v+=(-B.k*(j.b.x-gb)-B.c*j.b.v)*dt;j.b.x+=j.b.v*dt;draw()
-   if(box._jto===to&&Math.abs(j.a.x-ga)+Math.abs(j.b.x-gb)+Math.abs(j.a.v)/60+Math.abs(j.b.v)/60>.3){requestAnimationFrame(tick);return}
-   if(box._jto===to){box._jrun=false;box.removeAttribute('data-jelly')}}
-  box._jto=to;draw();if(!box._jrun){box._jrun=true;requestAnimationFrame(tick)}
+   if(Math.abs(j.a.x-ga)+Math.abs(j.b.x-gb)+Math.abs(j.a.v)/60+Math.abs(j.b.v)/60>.3){requestAnimationFrame(tick);return}
+   box._jrun=false;box.removeAttribute('data-jelly')}
+  draw();if(!box._jrun){box._jrun=true;requestAnimationFrame(tick)}
  }
  function wire(box){
   if(box._slide)return;box._slide=true;place(box)
