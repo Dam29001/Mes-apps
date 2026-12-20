@@ -41,6 +41,11 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 .kpi:active{transform:scale(.96)}.kpi:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .cat.pulse{animation:catPulse 1s ease-out}@keyframes catPulse{0%{transform:scale(1.04)}100%{transform:none}}
 @media (prefers-reduced-motion:reduce){.kpi,.cat.pulse{transition:none;animation:none}}
+/* 3D au doigt (skill animations-ui § 6 bis) : la tuile penche du côté touché (--rx/--ry posés au pointerdown), retour en ressort */
+@media (prefers-reduced-motion:no-preference){
+ .pr{transition:transform .36s linear(0,.25 7%,.6 16%,.86 27%,1.02 40%,1.03 48%,1.01 62%,1)}
+ .kpi:active,.strip .ev:active,.pr:active{transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(.97);transition-duration:.14s}
+}
 .tileicon{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:linear-gradient(160deg,#3a3a40,#232327);box-shadow:inset 0 1px 0 #ffffff14;color:#e9e9ec;flex:none}
 .kpi .n{font-size:26px;font-weight:600;line-height:1}
 .kpi .n sup,.n sup{font-size:12px;color:var(--mute);font-weight:500;margin-left:3px;vertical-align:10px}
@@ -401,6 +406,10 @@ const icon=n=>'<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+(I[n]||''
 const $=id=>document.getElementById(id)
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const still=matchMedia('(prefers-reduced-motion: reduce)')
+// 3D au doigt : inclinaison vers le point touché, moins forte sur les éléments larges
+document.addEventListener('pointerdown',e=>{const el=e.target.closest('.kpi,.strip .ev,.pr');if(!el||still.matches)return
+ const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5,m=Math.max(3,Math.min(8,1400/r.width))
+ el.style.setProperty('--ry',(x*2*m).toFixed(2)+'deg');el.style.setProperty('--rx',(-y*2*m).toFixed(2)+'deg')},{passive:true})
 const dateOf=v=>new Date(typeof v==='string'&&v.length===10?v+'T12:00:00':v)
 const day=v=>dateOf(v).toLocaleDateString('sv-SE')
 const short=v=>dateOf(v).toLocaleDateString('fr-CH',{day:'numeric',month:'short'})
@@ -426,7 +435,7 @@ function play(scope){
  scope.querySelectorAll('[data-n]').forEach(el=>count(el,900))
  scope.querySelectorAll('.ring .fg').forEach(r=>ring(r,+r.dataset.frac||0))
  if(still.matches)return
- scope.querySelectorAll('.kpi,.card').forEach((c,i)=>c.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:380,delay:Math.min(i,10)*40,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}))
+ scope.querySelectorAll('.kpi,.card').forEach((c,i)=>c.animate([{opacity:0,transform:c.classList.contains('kpi')?'perspective(800px) rotateX(-26deg) translateY(8px)':'translateY(12px)'},{opacity:1,transform:'none'}],{duration:380,delay:Math.min(i,10)*40,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}))
  scope.querySelectorAll('.bar em').forEach((b,i)=>b.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:900,delay:150+Math.min(i,20)*20,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}))
 }
 const setN=(id,v)=>{$(id).dataset.to=v;$(id).textContent=still.matches?v:0}
@@ -498,14 +507,14 @@ function dayDetail(animate){
 // Ajouter un événement : petite bulle sous le bouton, ouvre Google Agenda pré-rempli à la date choisie.
 let addAllDay=false
 const gDate=k=>k.replaceAll('-','')
-function closeAdd(now){const p=$('addPop');if(!p)return;$('addBtn')?.setAttribute('aria-expanded','false');if(now||still.matches)return p.remove();p.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-6px) scale(.96)'}],{duration:160,easing:'ease-in'}).onfinish=()=>p.remove()}
+function closeAdd(now){const p=$('addPop');if(!p)return;$('addBtn')?.setAttribute('aria-expanded','false');if(now||still.matches)return p.remove();p.animate([{opacity:1,transform:'none'},{opacity:0,transform:'perspective(900px) rotateX(-12deg) translateY(-4px) scale(.96)'}],{duration:160,easing:'ease-in'}).onfinish=()=>p.remove()}
 function openAdd(){
  if($('addPop'))return closeAdd()
  const k=day(chosen),label=chosen.toLocaleDateString('fr-CH',{weekday:'short',day:'numeric',month:'long'})
  const p=document.createElement('div');p.className='addpop';p.id='addPop';p.setAttribute('role','dialog');p.setAttribute('aria-label','Nouvel événement')
  p.innerHTML='<p class="k">Nouvel événement · '+esc(label)+'</p><input id="addT" type="text" placeholder="Titre (ex. Dentiste)" enterkeyhint="go" autocomplete="off"><div class="seg" role="group"><button type="button" data-ad="0" aria-pressed="'+!addAllDay+'">À une heure</button><button type="button" data-ad="1" aria-pressed="'+addAllDay+'">Journée</button></div><div class="tm"'+(addAllDay?' hidden':'')+'><label>Début <input id="addS" type="time" value="09:00"></label><label>Fin <input id="addE" type="time" value="10:00"></label></div><button type="button" class="go" id="addGo">Continuer dans Google Agenda <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></button><p class="hint">Choisis l’agenda « Family » dans Google, puis Enregistrer.</p>'
  $('dayc').querySelector('.dayh').after(p);$('addBtn').setAttribute('aria-expanded','true')
- if(!still.matches)p.animate([{opacity:0,transform:'translateY(-8px) scale(.96)'},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.9,.25,1.15)'})
+ if(!still.matches)p.animate([{opacity:0,transform:'perspective(900px) rotateX(-16deg) translateY(-6px) scale(.95)'},{opacity:1,transform:'none'}],{duration:300,easing:'cubic-bezier(.2,.9,.25,1.15)'})
  setTimeout(()=>$('addT')?.focus({preventScroll:true}),60)
  p.onclick=e=>{const b=e.target.closest('[data-ad]');if(b){addAllDay=b.dataset.ad==='1';p.querySelectorAll('[data-ad]').forEach(x=>x.setAttribute('aria-pressed',x===b));p.querySelector('.tm').hidden=addAllDay}}
  $('addS').onchange=()=>{const [h,m]=$('addS').value.split(':').map(Number);if(!isNaN(h))$('addE').value=String(Math.min(23,h+1)).padStart(2,'0')+':'+String(m).padStart(2,'0')}
