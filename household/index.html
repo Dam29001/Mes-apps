@@ -769,7 +769,7 @@ render();
 let tries = 0;
 (function wait() { if (window.claude && typeof window.claude.use === 'function') return boot(); if (++tries < 60) return setTimeout(wait, 200); loaded.t = loaded.p = true; TASKS = SEED_T.map((s, i) => ({id: 's' + i, t: s[0], cat: s[1], due: s[2], rec: s[3] || '', prio: s[4] || ''})); PROJ = JSON.parse(JSON.stringify(SEED_P)); setSync('bad', 'Preview only: reload the page and sign in to save.'); render(); })();
 </script>
-<script src="../shared/update.js?v=upd3" data-app="Household" data-files="household/index.html household/journee.css" data-pages='{"Jour": "household/pages/jour.js", "Agenda": "household/pages/agenda.js", "Tâches": "household/pages/taches.js", "Projets": "household/pages/projets.js", "Linge": ["household/linen.js", "household/pages/linge.js"]}'></script>
+<script src="../shared/update.js?v=grok1" data-app="Household" data-files="household/index.html household/journee.css" data-pages='{"Jour": "household/pages/jour.js", "Agenda": "household/pages/agenda.js", "Tâches": "household/pages/taches.js", "Projets": "household/pages/projets.js", "Linge": ["household/linen.js", "household/pages/linge.js"]}'></script>
 </body>
 </html>
 
