@@ -125,11 +125,12 @@ function showDeadlines(){
   const shown=showAll[kind]?items:items.slice(0,5)
   return '<h4 class="cat '+kind+'">'+title+'<span>'+items.length+'</span></h4>'+(shown.map(({p,t},i)=>{
    const [left,cls]=when(p)
-   return '<button type="button" class="row project-assist" data-task="project:'+esc(p.id)+'" data-kind="'+kind+'" data-item="'+esc(t)+'"><span class="num">'+String(i+1).padStart(2,'0')+'</span><span class="grow"><b>'+esc(t.length>140?t.slice(0,139)+'…':t)+'</b><small>'+esc(p.nom)+' '+bubble(p)+'</small></span><span class="tag '+cls+'">'+left+((updating(p)&&p.maj_fin||p.fin)?'<br>'+short(updating(p)&&p.maj_fin||p.fin):'')+'</span></button>'
+   return '<button type="button" class="row project-assist" aria-pressed="false" data-task="project:'+esc(p.id)+'" data-kind="'+kind+'" data-item="'+esc(t)+'" data-pk="'+esc(p.id+'¦'+kind+'¦'+t)+'"><span class="num">'+String(i+1).padStart(2,'0')+'</span><span class="grow"><b>'+esc(t.length>140?t.slice(0,139)+'…':t)+'</b><small>'+esc(p.nom)+' '+bubble(p)+'</small></span><span class="tag '+cls+'">'+left+((updating(p)&&p.maj_fin||p.fin)?'<br>'+short(updating(p)&&p.maj_fin||p.fin):'')+'</span></button>'
   }).join('')||empty('Rien à faire ici'))+(items.length>5?'<button type="button" class="more" data-more="'+kind+'">'+(showAll[kind]?'Réduire':(items.length-5>1?'Voir les '+(items.length-5)+' autres':'Voir l’autre'))+'</button>':'')
  }
  $('deadlines').innerHTML='<h3>Priorités par échéance</h3>'+block('toi','À toi · j’ai besoin de toi',mine)+block('ia','IA · en autonomie',auto)+
-  '<small>Toucher : logo entouré = IA conseillée · ✓ = fait · appui long : toutes les IA</small>'
+  '<small>Touche pour cocher, puis Valider : chaque tâche part à son IA · ✓ Fait la retire</small>'
+ window.taskSheet?.sync?.($('deadlines'))
 }
 function showProjects(){
  const previous=$('name').textContent
@@ -557,7 +558,8 @@ function cancelHold(){
  hold.row.classList.remove('holding')
  hold=null
 }
-const taskSelector='#queue .row,#mine .row,#projectAssist .row,#deadlines .row'
+// Priorités (#deadlines) : 1 tap coche, pas d’appui long.
+const taskSelector='#queue .row,#mine .row,#projectAssist .row'
 document.addEventListener('pointerdown',e=>{
  cancelHold()
  blockedTap=0
@@ -634,11 +636,11 @@ $('deadlines').onclick=e=>{
  if(more){showAll[more.dataset.more]=!showAll[more.dataset.more];showDeadlines();return}
  const row=e.target.closest('.project-assist')
  if(!row)return
- // Un toucher : volet « C’est fait » ou envoi à l’IA choisie (shared/task-sheet.js). Appui long : choix manuel de l’IA.
+ // 1 tap : coche la tâche (plusieurs possibles) ; la barre « Valider » envoie chacune à son IA (shared/task-sheet.js).
  if(!window.taskSheet){continueChat(row);return}
  const id=row.dataset.task.slice(8),p=allProjects.find(x=>x.id===id)
- taskSheet.open({anchor:row,projectId:id,projectName:p?.nom,kind:row.dataset.kind,item:row.dataset.item,onChange:()=>load(),
-  send:async name=>{prepareTask(row);if(name==='Claude'&&await taskSheet.runClaude($('requestText').value))return;const service=services.find(s=>s.name===name);if(service)sendTo(service)}})
+ taskSheet.pick({anchor:row,status:p?[p.statut,(+p.pct||0)+' %'].filter(Boolean).join(' · '):'',projectId:id,projectName:p?.nom,kind:row.dataset.kind,item:row.dataset.item,onChange:()=>load(),
+  send:async (name,t)=>{prepareTask(t?.anchor||row);if(name==='Claude'&&await taskSheet.runClaude($('requestText').value))return;const service=services.find(s=>s.name===name);if(service)sendTo(service)}})
 }
 $('openPriorities').onclick=()=>dashboardIA.open('queue')
 $('iaPanel').addEventListener('close',closePop)
