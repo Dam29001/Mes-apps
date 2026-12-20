@@ -13,7 +13,10 @@ const $=id=>document.getElementById(id)
 const SVG={"Claude": "<svg height=\"1em\" style=\"flex:none;line-height:1\" viewBox=\"0 0 24 24\" width=\"1em\" xmlns=\"http://www.w3.org/2000/svg\"><title>Claude</title><path d=\"M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z\" fill=\"#D97757\" fill-rule=\"nonzero\"></path></svg>", "ChatGPT": "<svg fill=\"#111\" fill-rule=\"evenodd\" height=\"1em\" style=\"flex:none;line-height:1\" viewBox=\"0 0 24 24\" width=\"1em\" xmlns=\"http://www.w3.org/2000/svg\"><title>OpenAI</title><path d=\"M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z\"></path></svg>", "Gemini": "<svg height=\"1em\" style=\"flex:none;line-height:1\" viewBox=\"0 0 24 24\" width=\"1em\" xmlns=\"http://www.w3.org/2000/svg\"><title>Gemini</title><path d=\"M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z\" fill=\"#3186FF\"></path><path d=\"M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z\" fill=\"url(#lobe-icons-gemini-0-_R_0_)\"></path><path d=\"M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z\" fill=\"url(#lobe-icons-gemini-1-_R_0_)\"></path><path d=\"M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z\" fill=\"url(#lobe-icons-gemini-2-_R_0_)\"></path><defs><linearGradient gradientUnits=\"userSpaceOnUse\" id=\"lobe-icons-gemini-0-_R_0_\" x1=\"7\" x2=\"11\" y1=\"15.5\" y2=\"12\"><stop stop-color=\"#08B962\"></stop><stop offset=\"1\" stop-color=\"#08B962\" stop-opacity=\"0\"></stop></linearGradient><linearGradient gradientUnits=\"userSpaceOnUse\" id=\"lobe-icons-gemini-1-_R_0_\" x1=\"8\" x2=\"11.5\" y1=\"5.5\" y2=\"11\"><stop stop-color=\"#F94543\"></stop><stop offset=\"1\" stop-color=\"#F94543\" stop-opacity=\"0\"></stop></linearGradient><linearGradient gradientUnits=\"userSpaceOnUse\" id=\"lobe-icons-gemini-2-_R_0_\" x1=\"3.5\" x2=\"17.5\" y1=\"13.5\" y2=\"12\"><stop stop-color=\"#FABC12\"></stop><stop offset=\".46\" stop-color=\"#FABC12\" stop-opacity=\"0\"></stop></linearGradient></defs></svg>", "Grok": "<svg fill=\"#111\" fill-rule=\"evenodd\" height=\"1em\" style=\"flex:none;line-height:1\" viewBox=\"0 0 24 24\" width=\"1em\" xmlns=\"http://www.w3.org/2000/svg\"><title>Grok</title><path d=\"M9.27 15.29l7.978-5.897c.391-.29.95-.177 1.137.272.98 2.369.542 5.215-1.41 7.169-1.951 1.954-4.667 2.382-7.149 1.406l-2.711 1.257c3.889 2.661 8.611 2.003 11.562-.953 2.341-2.344 3.066-5.539 2.388-8.42l.006.007c-.983-4.232.242-5.924 2.75-9.383.06-.082.12-.164.179-.248l-3.301 3.305v-.01L9.267 15.292M7.623 16.723c-2.792-2.67-2.31-6.801.071-9.184 1.761-1.763 4.647-2.483 7.166-1.425l2.705-1.25a7.808 7.808 0 00-1.829-1A8.975 8.975 0 005.984 5.83c-2.533 2.536-3.33 6.436-1.962 9.764 1.022 2.487-.653 4.246-2.34 6.022-.599.63-1.199 1.259-1.682 1.925l7.62-6.815\"></path></svg>"}
 const logo=n=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(SVG[n])
 const AIS={Claude:q=>'https://claude.ai/new?q='+q,ChatGPT:q=>'https://chatgpt.com/?q='+q,Gemini:()=>'https://gemini.google.com/app',Grok:()=>'https://grok.com/'}
-const NAMES=Object.keys(AIS)
+const NAMES=['Grok','Gemini','Claude','ChatGPT']
+// Rôle de chaque IA : Grok trie (en arrière-plan), Gemini s'occupe de l'agenda Family, Claude et ChatGPT s'ouvrent.
+const ROLE={Grok:'Trie tes idées dans les projets',Gemini:'Ajoute ou change des rendez-vous',Claude:'Ouvre Claude avec ton idée',ChatGPT:'Ouvre ChatGPT avec ton idée'}
+const VERB={Grok:'Trier avec Grok',Gemini:'Agenda avec Gemini',Claude:'Envoyer à Claude',ChatGPT:'Envoyer à ChatGPT'}
 const CLIP='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5 5 0 0 1-7.1-7.1l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/></svg>'
 const CAM='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'
 const GAL='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>'
@@ -30,9 +33,9 @@ if(!$('brainstorm')){
  +'<div id="bsAttach" class="bs-attach" role="menu" aria-label="Joindre" hidden><button type="button" role="menuitem" id="bsCamBtn">'+CAM+'<span>Caméra</span></button><button type="button" role="menuitem" id="bsGalBtn">'+GAL+'<span>Galerie / fichier</span></button></div>'
  +'<input type="file" id="bsCam" accept="image/*" capture="environment" hidden><input type="file" id="bsGal" accept="image/*,application/pdf,.txt,.md" multiple hidden></div>'
  +'<button type="button" id="bsMic" class="bs-mic" aria-label="Démarrer la dictée"><span class="bs-wave"><b></b><b></b><b></b><b></b><b></b></span>'+MIC+'</button>'
- +'<div class="bs-sendwrap"><button type="button" id="bsSend" class="bs-send"><span class="bs-logo"><img alt="" draggable="false"></span><span>Envoyer</span></button>'
- +'<div id="bsPick" class="bs-pick" role="menu" aria-label="IA par défaut" hidden>'+NAMES.map(n=>'<button type="button" role="menuitemradio" data-ai="'+n+'" aria-label="'+n+'"><img alt="" draggable="false" src="'+logo(n)+'"></button>').join('')+'</div></div></div>'
- +'<p id="bsNote" role="status"></p><a class="bs-manage" href="'+ROOT+'cockpit/#idees">Gérer les idées ›</a>'
+ +'<div class="bs-sendwrap"><button type="button" id="bsSend" class="bs-send"><span class="bs-logo"><img alt="" draggable="false"></span><span id="bsVerb">Envoyer</span></button>'
+ +'<div id="bsPick" class="bs-pick" role="menu" aria-label="IA par défaut" hidden>'+'<p class="bs-pickh">Appui long · choisis l’IA</p>'+NAMES.map(n=>'<button type="button" role="menuitemradio" data-ai="'+n+'" aria-label="'+n+' · '+ROLE[n]+'"><span class="lg"><img alt="" draggable="false" src="'+logo(n)+'"></span><span class="tx"><b>'+n+'</b><small>'+ROLE[n]+'</small></span><i class="ck" aria-hidden="true"></i></button>').join('')+'</div></div></div>'
+ +'<div id="bsAgenda" class="bs-agenda" hidden></div><p id="bsNote" role="status"></p><a class="bs-manage" href="'+ROOT+'cockpit/#idees">Gérer les idées ›</a>'
  document.body.appendChild(d)
 }
 // Le Dashboard famille n'a pas shared/dashboard.css : on y ajoute les styles des pièces jointes (copie de ce fichier).
@@ -55,13 +58,39 @@ if(!document.querySelector('link[href*="dashboard.css"]')&&!$('bsAttachCss')){co
 .bs-file span{max-width:64px;font-size:10px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bs-file button{position:absolute;top:-6px;right:-6px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:2px solid var(--card,#fff);background:#181917;color:#fff;font-size:16px;line-height:1;padding:0}
 @media(prefers-reduced-motion:reduce){.bs-attach{animation:none}}`;document.head.appendChild(st)}
+if(!$('bsRoleCss')){const st=document.createElement('style');st.id='bsRoleCss';st.textContent=`#bsPick{flex-direction:column;gap:2px;width:min(300px,calc(100vw - 48px));padding:6px;background:var(--card,#18181b);border:1px solid var(--line,#26262a);box-shadow:0 18px 40px -16px #000;transform-origin:bottom right}
+.bs-pickh{margin:4px 10px 6px;color:var(--mute,#8d8d94);font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+#bsPick button{display:flex;align-items:center;gap:12px;width:100%;height:auto;min-height:56px;padding:6px 12px 6px 6px;border-radius:14px;border:1px solid transparent;background:transparent;color:var(--ink,#f2f2f3);text-align:left}
+#bsPick button .lg{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#fff;flex:none}
+#bsPick button .tx{flex:1;min-width:0}#bsPick button b{display:block;font-size:15px}#bsPick button small{display:block;color:var(--mute,#8d8d94);font-size:12.5px;margin-top:1px}
+#bsPick button .ck{width:20px;height:20px;border-radius:50%;border:2px solid var(--line,#33333a);flex:none}
+#bsPick button[aria-checked=true]{background:color-mix(in srgb,var(--pink,#ff3d71) 12%,transparent);border-color:color-mix(in srgb,var(--pink,#ff3d71) 45%,transparent)}
+#bsPick button[aria-checked=true] .ck{border-color:var(--pink,#ff3d71);background:radial-gradient(var(--pink,#ff3d71) 45%,transparent 50%)}
+.bs-agenda{margin-top:14px;padding:14px;border-radius:18px;background:var(--tile,#121214);border:1px solid var(--line,#26262a);animation:bsPop .22s cubic-bezier(.2,.9,.25,1.1)}
+.bs-agenda[hidden]{display:none}
+.bs-agh{display:flex;align-items:center;gap:10px;margin-bottom:10px}.bs-agh .lg{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#fff;flex:none}.bs-agh .lg img{width:18px;height:18px}
+.bs-agh b{display:block;font-size:15px}.bs-agh small{display:block;color:var(--mute,#8d8d94);font-size:12.5px}
+.bs-ev{display:flex;gap:12px;align-items:flex-start;padding:11px 4px;border-top:1px solid var(--line,#26262a);cursor:pointer}
+.bs-ev input{appearance:none;flex:none;width:22px;height:22px;margin:1px 0 0;border-radius:7px;border:2px solid var(--line,#3a3a40);display:grid;place-items:center}
+.bs-ev input:checked{background:var(--teal,#37d4c4);border-color:var(--teal,#37d4c4)}.bs-ev input:checked:after{content:'';width:6px;height:11px;border:solid #06201d;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+.bs-ev .t{flex:1;min-width:0}.bs-ev .t b{display:block;font-size:15px}.bs-ev .t small{display:block;color:var(--mute,#8d8d94);font-size:13px;margin-top:2px}
+.bs-ev .t s{opacity:.7}
+.bs-tag{display:inline-block;margin-bottom:3px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.02em}
+.bs-tag.add{background:#37d4c41f;color:var(--teal,#37d4c4)}.bs-tag.update{background:#e8d23a1f;color:var(--yellow,#e8d23a)}.bs-tag.delete{background:#ff3d711f;color:var(--pink,#ff3d71)}
+.bs-agf{display:flex;gap:8px;margin-top:12px}.bs-agf button{flex:1;height:48px;border-radius:14px;font:700 15px inherit;font-family:inherit}
+.bs-agf .no{background:transparent;border:1px solid var(--line,#33333a);color:var(--ink,#f2f2f3)}.bs-agf .ok{flex:1.6;border:0;background:var(--teal,#37d4c4);color:#06201d}.bs-agf .ok:disabled{opacity:.4}
+.bs-wait{display:flex;flex-direction:column;gap:8px;padding:4px 0}.bs-wait i{height:44px;border-radius:12px;background:linear-gradient(90deg,#ffffff08,#ffffff14,#ffffff08);background-size:200% 100%;animation:bsShim 1.2s linear infinite}
+@keyframes bsShim{to{background-position:-200% 0}}
+.bs-done{display:flex;align-items:center;gap:10px;color:var(--ink,#f2f2f3);font-size:14px}.bs-done:before{content:'✓';display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--teal,#37d4c4);color:#06201d;font-weight:800;flex:none}
+@media(prefers-reduced-motion:reduce){.bs-agenda{animation:none}.bs-wait i{animation:none}}`;document.head.appendChild(st)}
 const box=$('brainstorm'), filesBox=$('bsFiles'), clip=$('bsClip'), attach=$('bsAttach'), count=$('bsCount'), text=$('bsText'), live=$('bsLive'), show=$('bsShow'), fin=$('bsFinal'), mic=$('bsMic'), state=$('bsState'), note=$('bsNote'), err=$('bsError'), send=$('bsSend'), pick=$('bsPick')
-const DRAFT='brainstorm-draft', DEF='brainstorm-ia'
-let ai='Claude'
+const DRAFT='brainstorm-draft', DEF='brainstorm-ia2'
+let ai='Grok'
 try{const v=localStorage.getItem(DEF);if(AIS[v])ai=v}catch{}
 function showAI(){
  send.querySelector('img').src=logo(ai)
- send.setAttribute('aria-label','Envoyer à '+ai+' · appui long pour changer d’IA')
+ $('bsVerb').textContent=VERB[ai]
+ send.setAttribute('aria-label',VERB[ai]+' · appui long pour changer d’IA')
  pick.querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',b.dataset.ai===ai))
 }
 showAI()
@@ -214,24 +243,87 @@ async function go(){
  const who=ai, at=Date.now(), list=files.slice()
  const pieces=list.map((f,i)=>({path:pathOf(at,i,f),name:f.name}))
  stop();menu(false)
- // L'ouverture doit suivre l'appui tout de suite, sinon le navigateur la bloque.
- const paste=who==='Grok'||who==='Gemini'
- if(paste){
-  try{await navigator.clipboard.writeText(prompt(who,ideas,pieces))}
-  catch{err.textContent='Copie impossible. Sélectionne et copie ton idée manuellement.';text.value=ideas;fit();text.select();return}
- }
- window.open(AIS[who](encodeURIComponent(prompt(who,ideas,pieces))),'_blank','noopener')
- const dispatched=who==='Grok'&&document.documentElement.dataset.app==='moi'&&typeof window.dispatchGrok==='function'
-  ?window.dispatchGrok({action:'brainstorm_triage',title:'Brainstorm',details:[ideas,...pieceLines(pieces)].filter(Boolean).join('\n'),source:'brainstorm'})
-  :Promise.resolve(false)
+ // Claude / ChatGPT : l'ouverture doit suivre l'appui tout de suite, sinon le navigateur la bloque.
+ if(who==='Claude'||who==='ChatGPT')window.open(AIS[who](encodeURIComponent(prompt(who,ideas,pieces))),'_blank','noopener')
+ const agenda=who==='Gemini'?agendaAsk(ideas):null
+ if(agenda)agendaWait()
  note.textContent=list.length?'Envoi de '+list.length+' pièce'+(list.length>1?'s':'')+'…':''
  save(ideas,who,at,list).then(()=>{
   files=files.filter(f=>!list.includes(f));drawFiles()
   text.value='';fit();try{localStorage.removeItem(DRAFT)}catch{}
-  note.textContent=paste?'Idée gardée · colle la demande dans '+who:'Idée gardée · '+who+' s’ouvre pour la trier';idle()
-  dispatched.then(ok=>{if(ok)note.textContent='Idée gardée · envoyée à Grok Bot'}).catch(()=>{})
- }).catch(()=>{note.textContent='Ouverture de '+who+', mais pas gardée dans Supabase. Le texte'+(list.length?' et les pièces restent':' reste')+' ici.'})
+  idle()
+  if(who==='Grok'){note.textContent='Idée gardée · envoi à Grok Bot…';grokSend(ideas,pieces).then(ok=>{note.textContent=ok?'Idée gardée · Grok Bot la trie dans les projets':'Idée gardée « à trier » · Grok Bot injoignable pour le moment'})}
+  else if(who==='Gemini')note.textContent='Idée gardée'
+  else note.textContent='Idée gardée · '+who+' s’ouvre'
+ }).catch(()=>{note.textContent='Pas gardée dans Supabase. Le texte'+(list.length?' et les pièces restent':' reste')+' ici.'})
+ if(agenda)agenda.then(agendaShow,()=>agendaShow({error:true}))
 }
+// Grok Bot trie en arrière-plan (fonction Supabase grok-dispatch), sur les deux dashboards.
+async function grokSend(ideas,pieces){
+ try{
+  if(typeof window.dispatchGrok==='function')return await window.dispatchGrok({action:'brainstorm_triage',title:'Brainstorm',details:[ideas,...pieceLines(pieces)].filter(Boolean).join('\n'),source:'brainstorm'})
+  const client=await maClient(),r=await client.functions.invoke('grok-dispatch',{body:{action:'brainstorm_triage',title:'Brainstorm',details:[ideas,...pieceLines(pieces)].filter(Boolean).join('\n'),source:'brainstorm'}})
+  return !r.error&&r.data?.ok===true
+ }catch{return false}
+}
+// ---------- Gemini · agenda Family ----------
+// Gemini lit l'idée et propose des changements ; rien ne part sans « Confirmer ».
+// Les changements confirmés vont dans docs (household / agenda_queue) ; le script Google les écrit dans l'agenda Family.
+const agBox=$('bsAgenda'), DAYS=['dim.','lun.','mar.','mer.','jeu.','ven.','sam.']
+const pad=n=>String(n).padStart(2,'0'), ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())
+const fmtDay=k=>{const d=new Date(k+'T12:00:00');return DAYS[d.getDay()]+' '+d.getDate()+' '+d.toLocaleDateString('fr-CH',{month:'short'})}
+let agRefs={}, agList=[]
+const TOOL={name:'propose_changes',description:'Propose the calendar changes found in the user notes. Only real appointments or events with a date. Empty list if none.',parameters:{type:'object',properties:{changes:{type:'array',items:{type:'object',properties:{
+ action:{type:'string',enum:['add','update','delete']},ref:{type:'string',description:'E# reference of the existing event, for update or delete'},
+ title:{type:'string',description:'French title'},date:{type:'string',description:'first day YYYY-MM-DD'},end_date:{type:'string',description:'last day YYYY-MM-DD inclusive, only for several days'},
+ start:{type:'string',description:'HH:MM, omit for all day'},end:{type:'string',description:'HH:MM'},all_day:{type:'boolean'}},required:['action']}}},required:['changes']}}
+async function agendaAsk(ideas){
+ const client=await maClient(), now=new Date(), t0=ymd(now)
+ const r=await client.from('docs').select('data').eq('app','household').eq('coll','calendar').eq('id','family').maybeSingle()
+ agRefs={}
+ const evs=(r.data?.data?.events||[]).filter(e=>e.status!=='cancelled'&&(e.end?.date||e.end?.dateTime||'')>=t0).slice(0,60).map((e,i)=>{const ref='E'+(i+1);agRefs[ref]=e;return '['+ref+'] '+(e.start.date||e.start.dateTime.slice(0,16).replace('T',' '))+(e.end?.date?' → '+e.end.date+' (exclusive)':'')+' '+e.summary}).join('\n')||'(none)'
+ const days=[...Array(15)].map((_,i)=>{const d=new Date(now);d.setDate(d.getDate()+i);return DAYS[d.getDay()]+' '+ymd(d)}).join(', ')
+ const ask='You manage the shared "Family" Google calendar of a Swiss household (Europe/Zurich). Today: '+t0+'. Next days: '+days+'.\nExisting events:\n'+evs+'\n\nUser notes (dictated in French, may also contain non-calendar ideas, ignore those):\n«'+ideas+'»\n\nCall propose_changes once with every calendar change you are sure about. Default duration one hour. Use refs for update/delete. Never invent dates.'
+ const res=await client.functions.invoke('ask',{body:{app:'household',contents:[{role:'user',parts:[{text:ask}]}],tools:[TOOL]}})
+ if(res.error)throw res.error
+ const call=(res.data?.content?.parts||[]).find(p=>p.functionCall)?.functionCall
+ return {changes:(call?.args?.changes||[]).filter(c=>c&&['add','update','delete'].includes(c.action))}
+}
+function agendaWait(){agBox.hidden=false;agBox.innerHTML='<div class="bs-agh"><span class="lg"><img alt="" src="'+logo('Gemini')+'"></span><span><b>Gemini lit ton idée…</b><small>Recherche des rendez-vous</small></span></div><div class="bs-wait"><i></i><i></i></div>'}
+function evLine(c,old){
+ const k=c.date||(old&&(old.start.date||old.start.dateTime.slice(0,10)))
+ const tm=c.all_day||(!c.start&&!(old&&old.start.dateTime))?'journée':(c.start||(old&&old.start.dateTime.slice(11,16)))+(c.end?' – '+c.end:'')
+ return (k?fmtDay(k):'')+(c.end_date&&c.end_date!==k?' → '+fmtDay(c.end_date):'')+' · '+tm
+}
+function agendaShow(r){
+ agBox.hidden=false
+ const head=(b,s)=>'<div class="bs-agh"><span class="lg"><img alt="" src="'+logo('Gemini')+'"></span><span><b>'+b+'</b><small>'+s+'</small></span></div>'
+ if(r.error){agBox.innerHTML=head('Gemini injoignable','Ton idée est gardée. Réessaie plus tard.');return}
+ agList=r.changes.map(c=>Object.assign({},c,{old:c.ref?agRefs[String(c.ref).toUpperCase()]:null})).filter(c=>c.action==='add'?c.title&&c.date:c.old)
+ if(!agList.length){agBox.innerHTML=head('Aucun rendez-vous trouvé','Rien à changer dans l’agenda. Ton idée est gardée.');return}
+ const TAG={add:'Ajouter',update:'Modifier',delete:'Supprimer'}
+ agBox.innerHTML=head('Gemini propose '+agList.length+' changement'+(agList.length>1?'s':''),'Agenda Family · rien ne part sans ton accord')
+  +agList.map((c,i)=>'<label class="bs-ev"><input type="checkbox" checked data-i="'+i+'"><span class="t"><span class="bs-tag '+c.action+'">'+TAG[c.action]+'</span>'
+   +(c.action==='update'?'<b>'+esc(c.title||c.old.summary)+'</b><small><s>'+esc(evLine({},c.old))+'</s></small><small>→ '+esc(evLine(c,c.old))+'</small>'
+    :c.action==='delete'?'<b>'+esc(c.old.summary)+'</b><small>'+esc(evLine({},c.old))+'</small>'
+    :'<b>'+esc(c.title)+'</b><small>'+esc(evLine(c))+'</small>')+'</span></label>').join('')
+  +'<div class="bs-agf"><button type="button" class="no" id="bsAgNo">Annuler</button><button type="button" class="ok" id="bsAgOk">Confirmer ('+agList.length+')</button></div>'
+ const upd=()=>{const n=agBox.querySelectorAll('.bs-ev input:checked').length;$('bsAgOk').textContent='Confirmer ('+n+')';$('bsAgOk').disabled=!n}
+ agBox.querySelectorAll('.bs-ev input').forEach(x=>x.onchange=upd)
+ $('bsAgNo').onclick=()=>{agBox.hidden=true;agList=[];note.textContent='Rien envoyé à l’agenda · idée gardée'}
+ $('bsAgOk').onclick=agendaConfirm
+}
+async function agendaConfirm(){
+ const pickd=[...agBox.querySelectorAll('.bs-ev input:checked')].map(x=>agList[+x.dataset.i]), ok=$('bsAgOk')
+ ok.disabled=true;ok.textContent='Envoi…'
+ try{
+  const client=await maClient(), at=Date.now()
+  const rows=pickd.map((c,i)=>({app:'household',coll:'agenda_queue',id:at+'-'+i,updated_at:new Date(at).toISOString(),data:{action:c.action,event_id:c.old?.id||null,title:c.title||c.old?.summary||'',date:c.date||'',end_date:c.end_date||'',start:c.start||'',end:c.end||'',all_day:!!c.all_day,status:'pending',at,src:'brainstorm'}}))
+  const r=await client.from('docs').insert(rows);if(r.error)throw r.error
+  agBox.innerHTML='<p class="bs-done">'+pickd.length+' changement'+(pickd.length>1?'s':'')+' en route · dans Google Agenda d’ici 15 min</p>'
+ }catch{ok.disabled=false;ok.textContent='Réessayer';note.textContent='Envoi impossible. Vérifie ta connexion.'}
+}
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
 // Appui court : envoyer. Appui long (0,5 s) : choisir l'IA par défaut, sans envoyer.
 let timer=null, long=false
 const openPick=()=>{long=true;pick.hidden=false;send.classList.remove('press');try{navigator.vibrate&&navigator.vibrate(15)}catch{};const b=pick.querySelector('[aria-checked=true]');b&&b.focus()}
@@ -243,12 +335,12 @@ send.addEventListener('click',e=>{if(long){e.preventDefault();long=false;return}
 send.addEventListener('keydown',e=>{if(e.key==='ArrowUp'){e.preventDefault();openPick()}})
 pick.querySelectorAll('button').forEach(b=>b.onclick=()=>{
  ai=b.dataset.ai;try{localStorage.setItem(DEF,ai)}catch{}
- showAI();pick.hidden=true;note.textContent=ai+' par défaut · appuie sur Envoyer';send.focus()
+ showAI();pick.hidden=true;note.textContent=ai+' par défaut · '+ROLE[ai].toLowerCase();send.focus()
 })
 box.addEventListener('pointerdown',e=>{if(!pick.hidden&&!pick.contains(e.target)&&!send.contains(e.target))pick.hidden=true;if(!attach.hidden&&!attach.contains(e.target)&&!clip.contains(e.target))menu(false)})
 pick.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();pick.hidden=true;send.focus()}})
 document.querySelector('.bs-talk').onclick=e=>{if(e.target===text)return;if(rec)stop();text.focus();const n=text.value.length;try{text.setSelectionRange(n,n)}catch{}}
-$('bsOpen').onclick=e=>{e.preventDefault();note.textContent='';err.textContent='';pick.hidden=true;menu(false);box.showModal();drawFiles();fit();listen()}
+$('bsOpen').onclick=e=>{e.preventDefault();note.textContent='';agBox.hidden=true;err.textContent='';pick.hidden=true;menu(false);box.showModal();drawFiles();fit();listen()}
 $('bsClose').onclick=()=>box.close()
 box.addEventListener('close',()=>{stop();menu(false);freeFiles()})
 })()
