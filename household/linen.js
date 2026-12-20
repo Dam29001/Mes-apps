@@ -1,5 +1,6 @@
 function mountLinen(host,{data,historyStack,part,restore,putL,uid,today,refresh}) {
 host.toggleAttribute('full',host.parentElement.id==='linen-tab')
+{const m=getComputedStyle(document.body).backgroundColor.match(/\d+(\.\d+)?/g)||[];const [r,g,b,a=1]=m.map(Number);host.toggleAttribute('dark',getComputedStyle(document.documentElement).colorScheme.includes('dark')||(a>0&&.2126*r+.7152*g+.0722*b<90))}
 const root=host.attachShadow({mode:'open'})
 root.innerHTML=`<style>
 *{box-sizing:border-box}
@@ -155,6 +156,50 @@ h2 small{background:none;color:#60615f;padding:0;font-weight:500}
 #range button{padding-inline:6px;flex:auto}
 @media(max-width:425px){#views button{font-size:11px;padding-inline:6px}}
 @media(max-width:355px){#trend button{font-size:10px;padding-inline:4px}}
+/* Thème sombre Calm (Dashboard, Household) : activé quand la page autour est sombre. */
+:host([dark]){color:#f2f4f3;--paper:#181a1e;--line:#2e3138}
+:host([dark]) main{border-color:#2e3138;box-shadow:0 9px 20px -14px #000}
+:host([dark]) #language{border-color:#2e3138}
+:host([dark]) #extra{background:#242428}
+:host([dark]) #extra[aria-pressed=true]{background:#98b4a0;color:#0e1013}
+:host([dark]) .copying .item{outline-color:#f2f4f3}
+:host([dark]) #board{border-top-color:#2e3138}
+:host([dark]) section:nth-child(2) .station{background:#3a2a20;color:#f0a77a}
+:host([dark]) section:nth-child(3) .station:has(.spin){color:#6fc4bb}
+:host([dark]) section:nth-child(4) .station{color:#e0a27a}
+:host([dark]) .station small{background:#e08a7a;color:#0e1013}
+:host([dark]) .item{color:#f2f4f3;background:color-mix(in srgb,var(--tint) 26%,#1d2024);box-shadow:inset 0 -2px color-mix(in srgb,var(--tint) 70%,#000),inset 0 0 0 1px #ffffff10}
+:host([dark]) .item.shared{background:linear-gradient(105deg,#2a3d30,#242428 35% 65%,#3d2a33);box-shadow:inset 0 0 0 1px #ffffff14}
+:host([dark]) .item.clean{background:#181a1e;box-shadow:inset 0 0 0 1.5px var(--tint);color:#f2f4f3}
+:host([dark]) .item b,:host([dark]) .auto:before{background:#f2f4f3;color:#0e1013}
+:host([dark]) .empty{border-color:#3a3d44;color:#6b6f77}
+:host([dark]) section:first-child{background:#0e1013}
+:host([dark]) section:first-child .station{color:#f2f4f3}
+:host([dark]) section:first-child small,:host([dark]) #note{color:#9499a1}
+:host([dark]) .fill i{border-color:#ffffff40;background:#ffffff14}
+:host([dark]) .fill .on{background:#98b4a0;border-color:#98b4a0}
+:host([dark]) section.target{background:#1d2a22;box-shadow:inset 0 0 0 2px #98b4a0}
+:host([dark]) section:first-child.accepts{background:#1d2a22;outline-color:#98b4a0}
+:host([dark]) section:first-child.accepts small{color:#98b4a0}
+:host([dark]) section:first-child.accepts.target{background:#98b4a0}
+:host([dark]) section:first-child.accepts.target .station,:host([dark]) section:first-child.accepts.target small,:host([dark]) section:first-child.accepts.target:after{color:#0e1013}
+:host([dark]) #history{background:#181a1e;border-color:#2e3138;box-shadow:0 8px 18px -14px #000}
+:host([dark]) #trend{background:#0e1013}
+:host([dark]) #views [aria-pressed=true],:host([dark]) #range [aria-pressed=true]{background:#f2f4f3;color:#0e1013}
+:host([dark]) #range{background:#242428}
+:host([dark]) h2{color:#f2f4f3}
+:host([dark]) h2 small,:host([dark]) .wash small{color:#9499a1}
+:host([dark]) #dates:before{background:#2e3138}
+:host([dark]) .wash:nth-child(n+3){border-top-color:#2e3138}
+:host([dark]) .wash time{background:#242428;color:#f2f4f3}
+:host([dark]) .wash time:empty{background:transparent;color:#6b6f77}
+:host([dark]) .wash:active time{background:#3a2a28}
+:host([dark]) .volume i{background:#2e3138}
+:host([dark]) .volume em{background:#e08a7a}
+:host([dark]) #care{background:#0e1013;color:#f2f4f3}
+:host([dark]) #care button{background:#242428;color:#f2f4f3}
+:host([dark]) #snack,:host([dark]) output:not(:empty){background:#f2f4f3;color:#0e1013}
+:host([dark]) #snack button{background:#0e1013;color:#f2f4f3}
 </style>
 <main class="laundry">
  <header><h1>Linge</h1><button id="language"></button><button id="extra"></button><button id="undo" aria-label="Annuler"></button></header>
@@ -238,7 +283,8 @@ for(const load of data.loads){
 // Opening balances are not dated unless a date was already recorded.
 data.washLog ||= {}
 data.trackingSince ||= '2026-12-15'
-const counted=(k,st)=>st==='ranger'
+// Date de lavage = jour où la tournée quitte la machine (sèche-linge, étendoir, ou directement rangée).
+const counted=(k,st)=>st==='secher'||st==='etendre'||st==='ranger'
 for(const k of keys){
  if(Array.isArray(data.washLog[k]))continue
  const match=data.loads.find(l=>l.k===k && l.st==='ranger')
@@ -262,6 +308,10 @@ function save(type,cancel=false){
    const entry=slots[i], log=data.washLog[k]
    if(old?.st!==st && counted(k,st) && !log.some(w=>w.id===entry.id)){
     log.push({id:entry.id,day:today()})
+    updateLast(k)
+   }else if(old && counted(k,old.st) && !counted(k,st) && log.some(w=>w.id===entry.id)){
+    // Remise en machine ou à laver : le lavage n'est pas encore fait.
+    data.washLog[k]=log.filter(w=>w.id!==entry.id)
     updateLast(k)
    }
    active.push(entry)
@@ -549,7 +599,7 @@ function renderHistory(){
  title.textContent=graph?total+textFor(total===1?' lavage':' lavages',total===1?' wash':' washes'):textFor('Par catégorie','By category')
  const info=document.createElement('small')
  const bib=data.loads.some(l=>l.k==='bip' && l.st!=='ranger' && !data.washLog.bip.some(w=>w.id===l.id))
- info.textContent=graph?(bib?textFor('Bavoirs · en cours','Bibs · in progress'):textFor('Tournées terminées','Completed loads')):textFor('Draps auto · 3 sem.','Sheets · 3 weeks')
+ info.textContent=graph?(bib?textFor('Bavoirs · en cours','Bibs · in progress'):textFor('Sorties de machine','Out of the washer')):textFor('Draps auto · 3 sem.','Sheets · 3 weeks')
  title.append(info)
  const labels=en?
   ['Sheets · '+AD,'Bibs · '+EN,'Clothes · '+AD,'Sheets · Guests','Towels','Whites','Clothes · '+EN,'Sheets · '+EN,'Pool bag','Underwear · '+AD]:
