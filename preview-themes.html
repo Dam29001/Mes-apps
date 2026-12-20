@@ -1,29 +1,30 @@
 <!doctype html>
-<html lang="fr" data-theme="actuel">
+<html lang="fr" data-skin="actuel">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0e0e10">
 <meta name="robots" content="noindex">
 <title>Preview · thèmes sombres du Dashboard</title>
+<meta name="claude:search" content="Page de test qui compare quatre thèmes sombres sur une maquette mobile d’un tableau de bord de projets. Un sélecteur en haut bascule entre le thème actuel et trois options ; la maquette montre un rail d’onglets, des chiffres clés, une liste de priorités, des tâches à cocher et un bouton Ajouter avec popover.">
 <style>
 /* Page de test seule : compare le thème actuel du Dashboard famille et 3 options sombres.
    Ne touche à aucune app. Maquette statique reprenant index.html (rail, chiffres clés, priorités, tâches, bouton Ajouter + popover).
    Animations : transform et opacity uniquement, coupées en mouvement réduit. */
 
 /* ---------- Thèmes ---------- */
-:root,[data-theme=actuel]{
+:root,[data-skin=actuel]{
  --bg:#0e0e10;--card:#18181b;--tile:#121214;--hover:#1d1d21;--line:#26262a;--ink:#f2f2f3;--mute:#8d8d94;
  --acc:#37d4c4;--on-acc:#06201d;--btn:#37d4c4;--on-btn:#06201d;--pos:#58d26b;--alert:#ff3d71;--on-alert:#0e0e10;--warn:#ff7a2f;
  --hl:transparent}
-[data-theme=calm]{
+[data-skin=calm]{
  --bg:#0e1013;--card:#181a1e;--tile:#242428;--hover:#2b2c31;--line:#2e3138;--ink:#f2f4f3;--mute:#9499a1;
  --acc:#98b4a0;--on-acc:#0e1013;--btn:#98b4a0;--on-btn:#0e1013;--pos:#cce8d4;--alert:#e08a7a;--on-alert:#0e1013;--warn:#e0b07a;
  --hl:transparent}
-[data-theme=graphite]{
+[data-skin=graphite]{
  --bg:#141416;--card:#1c1c1e;--tile:#28282a;--hover:#303032;--line:#36383c;--ink:#f6f4f0;--mute:#9a9a9e;
  --acc:#f6f4f0;--on-acc:#141416;--btn:#f6f4f0;--on-btn:#141416;--pos:#86b89a;--alert:#d98a7c;--on-alert:#141416;--warn:#d9b27c;
  --hl:transparent}
-[data-theme=doux]{
+[data-skin=doux]{
  --bg:#0e0e10;--card:#18181b;--tile:#242428;--hover:#2b2b30;--line:#2b2b30;--ink:#f2f2f3;--mute:#8d8d94;
  --acc:#37d4c4;--on-acc:#06201d;--btn:#37d4c4;--on-btn:#06201d;--pos:#58d26b;--alert:#e55b7a;--on-alert:#0e0e10;--warn:#f0a35e;
  /* polish « Framer » : fin liseré clair en haut des surfaces */
@@ -251,7 +252,7 @@ const SW=[['--bg','Fond'],['--card','Carte'],['--tile','Tuile'],['--line','Trait
 
 function apply(t){
  if(!T[t])t='actuel';
- root.dataset.theme=t;
+ root.dataset.skin=t;
  const i=keys.indexOf(t);
  seg.style.setProperty('--i',i);
  seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
