@@ -191,7 +191,7 @@ details[open]>.body{animation:fxUp .25s cubic-bezier(.2,.7,.2,1)}
 .amt small,.badge{font-family:var(--font)}
 </style>
 <style>#sync,#syncBtn{display:none!important}</style>
-<link rel="stylesheet" href="../shared/stack.css">
+<link rel="stylesheet" href="../shared/stack.css?v=relief1">
 <link rel="stylesheet" href="cockpit.css?v=dash1">
 <style>
 .nav > div{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center}
@@ -200,7 +200,7 @@ details[open]>.body{animation:fxUp .25s cubic-bezier(.2,.7,.2,1)}
 .nav .dashboard-tab span{display:grid;place-items:center;height:32px}
 .nav button .pill{max-width:100%}
 </style>
-<link rel="stylesheet" href="../shared/theme-dashboard.css?v=1">
+<link rel="stylesheet" href="../shared/theme-dashboard.css?v=relief1">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -377,7 +377,7 @@ details[open]>.body{animation:fxUp .25s cubic-bezier(.2,.7,.2,1)}
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../shared/stack.js"></script>
+<script src="../shared/stack.js?v=relief1"></script>
 <script src="../shared/shim.js"></script>
 <script src="pages/cockpit.js?v=p1"></script>
 <script src="pages/pleins.js?v=p1"></script>
@@ -1107,6 +1107,6 @@ let tries = 0;
   if (++tries < 60) return setTimeout(wait, 200);
   $("v-pleins").innerHTML = `<div class="empty">Impossible de joindre la base de données. Vérifie ta connexion et recharge la page.</div>`; $("v-cockpit").innerHTML = $("v-pleins").innerHTML; })();
 </script>
-<script src="../shared/update.js?v=upd3" data-app="Carnet voiture" data-files="carnet/index.html carnet/cockpit.css" data-pages='{"Cockpit": "carnet/pages/cockpit.js", "Pleins": "carnet/pages/pleins.js", "Trajets": "carnet/pages/trajets.js", "Entretien": "carnet/pages/entretien.js", "Stats": "carnet/pages/stats.js"}'></script>
+<script src="../shared/update.js?v=grok1" data-app="Carnet voiture" data-files="carnet/index.html carnet/cockpit.css" data-pages='{"Cockpit": "carnet/pages/cockpit.js", "Pleins": "carnet/pages/pleins.js", "Trajets": "carnet/pages/trajets.js", "Entretien": "carnet/pages/entretien.js", "Stats": "carnet/pages/stats.js"}'></script>
 </body>
 </html>

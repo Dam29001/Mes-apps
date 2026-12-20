@@ -5,13 +5,13 @@
 <title>Mes apps · Perso</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Manrope:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="../shared/dashboard.css?v=rail1">
-<link rel="stylesheet" href="../shared/theme-dashboard.css?v=1">
+<link rel="stylesheet" href="../shared/dashboard.css?v=rail2">
+<link rel="stylesheet" href="../shared/theme-dashboard.css?v=relief1">
+<link rel="stylesheet" href="../shared/space-tabs.css?v=relief1">
 <body>
 <div class="top"><header>
 <a class="brand" href="./"><b>D</b> Perso</a>
 <div class="dashboard-controls">
-<a href="../" class="light" style="display:inline-flex;align-items:center">Espace familial</a>
 <div id="dashboardEdit"></div>
 <button id="enlarge" type="button" class="light" aria-controls="board" aria-pressed="false">Agrandir</button>
 <button id="refresh" type="button" class="light">Actualiser</button>
@@ -28,6 +28,7 @@
  <a href="#brainstorm" id="bsOpen" aria-haspopup="dialog" aria-label="Brainstorm" title="Brainstorm"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 3 -3a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3a3 3 0 0 1 -3 -3l0 -5" /> <path d="M5 10a7 7 0 0 0 14 0" /> <path d="M8 21l8 0" /> <path d="M12 17l0 4" /></svg></a>
 </nav>
 <div class="perso-main">
+<nav class="space-tabs spaces" aria-label="Dashboards" data-slide style="--i:1"><a href="../">Famille</a><a href="./" aria-current="page">Perso</a></nav>
 <div class="flex intro"><div><div id="date"></div><h1>Dashboard perso</h1></div></div>
 <div id="status" role="status">Chargement…</div>
 <div id="board" hidden>
@@ -115,11 +116,12 @@ SOFTWARE.
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../shared/shim.js?v=learn4"></script>
 <script src="pages/ia.js?v=learn4"></script>
-<script src="../shared/task-sheet.js?v=3"></script>
+<script src="../shared/task-sheet.js?v=calm1"></script>
+<script src="../shared/relief.js?v=relief1"></script>
 <script src="pages/dashboard.js?v=tache3"></script>
 <script src="pages/brainstorm.js?v=att1"></script>
-<script src="pages/claude-queue.js?v=rail1"></script>
+<script src="pages/claude-queue.js?v=rail2"></script>
 <script src="../ai-learning.js?v=learn5"></script>
-<script src="../shared/update.js?v=learn4" data-app="Dashboard perso" data-mount="#dashboardEdit" data-files="moi/index.html moi/pages/dashboard.js shared/dashboard.css" data-pages='{"IA":"moi/pages/ia.js","AI Learning":"ai-learning.js","Brainstorm":"moi/pages/brainstorm.js","Tâches Claude":"moi/pages/claude-queue.js"}'></script>
+<script src="../shared/update.js?v=grok1" data-app="Dashboard perso" data-mount="#dashboardEdit" data-files="moi/index.html moi/pages/dashboard.js shared/dashboard.css" data-pages='{"IA":"moi/pages/ia.js","AI Learning":"ai-learning.js","Brainstorm":"moi/pages/brainstorm.js","Tâches Claude":"moi/pages/claude-queue.js"}'></script>
 </body>
 </html>

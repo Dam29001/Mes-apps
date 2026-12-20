@@ -17,23 +17,23 @@ function route(text){
 const CSS=`.tsk{position:fixed;z-index:61;display:flex;align-items:center;gap:6px;padding:6px;background:#202024;border:1px solid #2e2e33;border-radius:999px;box-shadow:0 12px 32px #000c,0 2px 6px #0008;transform-origin:var(--ox,50%) var(--oy,100%);opacity:0;transform:scale(.6);pointer-events:none;transition:opacity .16s,transform .32s cubic-bezier(.3,1.5,.5,1)}
 .tsk.on{opacity:1;transform:none;pointer-events:auto}
 .tsk:after{content:"";position:absolute;left:var(--ax,40px);top:var(--ay,auto);bottom:var(--ab,-6px);width:12px;height:12px;background:#202024;border:solid #2e2e33;border-width:0 1px 1px 0;transform:rotate(var(--ar,45deg))}
-.tsk button{position:relative;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;border:0;background:#121214;color:#f2f2f3;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .18s cubic-bezier(.3,1.6,.5,1),background .2s}
+.tsk button{position:relative;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;border:0;background:#242428;color:#f2f4f3;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .18s cubic-bezier(.3,1.6,.5,1),background .2s}
 .tsk button:active{transform:scale(.88)}
 .tsk button img{width:26px;height:26px}
 .tsk .ai{opacity:0;transform:translateY(8px) scale(.7)}
 .tsk.on .ai{opacity:1;transform:none;transition:opacity .2s calc(var(--i)*60ms + 60ms),transform .38s cubic-bezier(.3,1.6,.5,1) calc(var(--i)*60ms + 60ms)}
-.tsk .ai.best:before{content:"";position:absolute;inset:-4px;border-radius:50%;border:2.5px solid #37d4c4;opacity:0;transform:scale(1.25)}
+.tsk .ai.best:before{content:"";position:absolute;inset:-4px;border-radius:50%;border:2.5px solid #98b4a0;opacity:0;transform:scale(1.25)}
 .tsk.on .ai.best:before{opacity:1;transform:none;transition:opacity .2s .26s,transform .4s cubic-bezier(.3,1.6,.5,1) .26s}
 .tsk .sep{width:1px;height:28px;background:#2e2e33;margin:0 2px}
 .tsk .done{width:42px;height:42px;background:none}
-.tsk .done svg{width:22px;height:22px;stroke:#8d8d94;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.tsk .done:hover svg,.tsk .done:focus-visible svg{stroke:#37d4c4}
-.tsk button:focus-visible{outline:2px solid #37d4c4;outline-offset:2px}
-.tsk-hot{background:#37d4c41f!important;border-radius:10px;transition:background .2s}
+.tsk .done svg{width:22px;height:22px;stroke:#9499a1;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.tsk .done:hover svg,.tsk .done:focus-visible svg{stroke:#98b4a0}
+.tsk button:focus-visible{outline:2px solid #98b4a0;outline-offset:2px}
+.tsk-hot{background:#98b4a01f!important;border-radius:10px;transition:background .2s}
 .tsk-sent{animation:tskSent .7s ease-out}
-@keyframes tskSent{0%{box-shadow:inset 3px 0 #37d4c4;background:#37d4c42e}100%{box-shadow:inset 3px 0 #37d4c400;background:transparent}}
-.tsk-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;background:#2a2a2f;color:#f2f2f3;padding:12px 16px;border-radius:14px;font:14px Figtree,system-ui,sans-serif;transition:.3s cubic-bezier(.3,1.3,.5,1);z-index:62;display:flex;gap:14px;align-items:center;max-width:92vw;pointer-events:none}
-.tsk-toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}.tsk-toast button{font:inherit;background:none;border:0;color:#37d4c4;font-weight:700;cursor:pointer}
+@keyframes tskSent{0%{box-shadow:inset 3px 0 #98b4a0;background:#98b4a02e}100%{box-shadow:inset 3px 0 #98b4a000;background:transparent}}
+.tsk-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;background:#2a2a2f;color:#f2f4f3;padding:12px 16px;border-radius:14px;font:14px Figtree,system-ui,sans-serif;transition:.3s cubic-bezier(.3,1.3,.5,1);z-index:62;display:flex;gap:14px;align-items:center;max-width:92vw;pointer-events:none}
+.tsk-toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}.tsk-toast button{font:inherit;background:none;border:0;color:#98b4a0;font-weight:700;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.tsk,.tsk .ai,.tsk .ai.best:before,.tsk-toast{transition:none!important}.tsk-sent{animation:none}}`
 let pop,toastEl,toastTimer,current,anchor
 const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches

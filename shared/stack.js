@@ -4,7 +4,8 @@ window.pageStack = function (keys, current, select) {
   const app = document.querySelector('.app');
   const nav = document.querySelector('.nav');
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const curves = {duration: 575, easing: 'cubic-bezier(.28,0,.13,1)', fill: 'both'};
+  // 300 ms, courbe douce ; transform et opacity seulement (skill animations-ui).
+  const curves = {duration: 300, easing: 'cubic-bezier(.2,.4,.2,1)', fill: 'both'};
   let finish, drag;
   function marker() {
     nav.style.setProperty('--index', keys.indexOf(current()));
@@ -41,34 +42,42 @@ window.pageStack = function (keys, current, select) {
     document.body.append(frame);
     commit();
     const animations = [];
+    // Voile sombre entre la vue qui recule et celle qui arrive.
+    const veil = document.createElement('div');
+    veil.className = 'stack-veil';
+    document.body.append(veil);
     const clear = () => {
       if (finish !== clear) return;
       finish = null;
       frame.remove();
+      veil.remove();
       animations.forEach(a => a.cancel());
       app.classList.remove('stacking');
     };
     finish = clear;
     try {
       app.classList.add('stacking');
-      frame.style.zIndex = forward ? 1 : 3;
+      // Avant : ancienne vue (0) < voile (1) < nouvelle vue (.app, 2). Arrière : .app (2) < voile (3) < ancienne vue (4).
+      frame.style.zIndex = forward ? 0 : 4;
+      veil.style.zIndex = forward ? 1 : 3;
       const upper = [
-        {transform:'translateY(100dvh)', borderRadius:'28px 28px 0 0'},
-        {transform:'translateY(0)', borderRadius:'0'}
+        {transform:'translateY(100dvh)'},
+        {transform:'translateY(0)'}
       ];
       const lower = [
         {transform:'none', opacity:1},
-        {transform:'translateY(-8dvh) scale(.93)', opacity:.46}
+        {transform:'scale(.97)', opacity:.72}
       ];
+      animations.push(veil.animate([{opacity:0},{opacity:1}], {...curves, direction: forward ? 'normal' : 'reverse'}));
       animations.push(frame.animate(forward ? lower : upper.slice().reverse(), curves));
       animations.push(app.animate(forward ? upper : lower.slice().reverse(), curves));
       const target = document.getElementById('v-' + to);
       const groups = target.querySelectorAll(':scope > .card, :scope > .project, :scope > .proj, :scope > .row, :scope > .seg, :scope > .focus, :scope > .days, :scope > .meters, :scope > .duo, :scope > .period, :scope > .shortcut, :scope > .receipt, :scope > #ag7');
-      [...groups].slice(0, 8).forEach((el, i) => {
+      [...groups].slice(0, 6).forEach((el, i) => {
         animations.push(el.animate([
-          {transform:'translateY(' + (forward ? 32 : -16) + 'px)',opacity:.34},
+          {transform:'translateY(' + (forward ? 16 : -8) + 'px)',opacity:.6},
           {transform:'none',opacity:1}
-        ], {...curves, delay: i*32, duration: 465}));
+        ], {...curves, delay: i*40, duration: 300}));
       });
       animations.push(...[...target.querySelectorAll('.prog > span, .steps, .lvl i')].slice(0,12).map(el =>
         el.animate([{transform:'scaleX(.2)'},{transform:'scaleX(1)'}], {...curves, transformOrigin:'left'})));
