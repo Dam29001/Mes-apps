@@ -16,12 +16,11 @@ const NAMES=['Grok','Gemini','Claude']
 // Comme les tâches de projet : un tap sur Envoyer ouvre une bulle de logos, l'IA conseillée est entourée.
 // Grok trie (en arrière-plan), Gemini s'occupe de l'agenda Family, Claude s'ouvre avec l'idée.
 const ROLE={Grok:'trier dans les projets',Gemini:'agenda Family',Claude:'ouvrir Claude'}
-function route(t){
- t=String(t||'')
- if(/\b(rdv|rendez|agenda|calendrier|anniv|piquet|vacances|dentiste|pédiatre|médecin|docteur|réunion|souper|dîner|déplace|décale|annule)|\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|demain)\b|\b\d{1,2} ?h(\d\d)?\b|\b\d{1,2} (janv|févr|mars|avr|mai|juin|juil|août|sept|oct|nov|déc)/i.test(t))return'Gemini'
- if(/\b(code|bug|corrig|css|html|page|bouton|appli|app\b|écran|onglet|fonction|déboguer|police|cache)/i.test(t))return'Claude'
- return'Grok'
-}
+// Grok par défaut. Si la dictée finit par « envoie à Gemini / Claude / Grok », l'idée part tout de suite à cette IA.
+const SAY={grok:'Grok',groc:'Grok',grock:'Grok',gemini:'Gemini',gémini:'Gemini',jemini:'Gemini',jimini:'Gemini',claude:'Claude',clode:'Claude',clod:'Claude',claud:'Claude'}
+const CMD=/[\s,.;:!?-]*\b(?:envoie|envoies|envoyer|envoyez|envoi|transmets|passe|donne)(?:[- ](?:le|la|les|ça|ca|tout|moi))?\s+(?:à|a|au|avec)\s+([a-zéè]+)\s*[.!]?\s*$/i
+const command=t=>{const m=CMD.exec(String(t||''));const n=m&&SAY[m[1].toLowerCase()];return n?{ai:n,rest:String(t).slice(0,m.index).trim()}:null}
+const route=t=>(command(t)||{ai:'Grok'}).ai
 const CLIP='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5 5 0 0 1-7.1-7.1l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/></svg>'
 const CAM='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'
 const GAL='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>'
@@ -228,7 +227,7 @@ function listen(){
  const start=()=>{
   base=text.value
   rec=new Rec();rec.lang='fr-CH';rec.continuous=true;rec.interimResults=true
-  rec.onresult=e=>{const [said,maybe]=heard(e.results);draw(said,maybe);err.textContent=''}
+  rec.onresult=e=>{const [said,maybe]=heard(e.results);draw(said,maybe);err.textContent='';if(!maybe)voiceSend()}
   rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){want=false;say('Micro refusé · autorise-le ou utilise le micro du clavier')}}
   // Chrome coupe l'écoute après un silence : on relance tout de suite, sans perdre le texte.
   rec.onend=()=>{live.textContent='';if(want&&box.open){start()}else{rec=null;writing(false);idle()}}
@@ -244,26 +243,32 @@ function stop(){want=false;if(rec){rec.onend=null;try{rec.stop()}catch{}rec=null
  if(live.textContent.trim()){text.value=join(text.value,live.textContent);try{localStorage.setItem(DRAFT,text.value)}catch{}}
  writing(false);idle()}
 mic.onclick=()=>rec?stop():listen()
-async function go(){
- const ideas=(text.value+' '+live.textContent).trim()
+async function go(byVoice){
+ const raw=(text.value+' '+live.textContent).trim(), ideas=(command(raw)||{rest:raw}).rest
  if(!ideas&&!files.length){err.textContent='Dis ou écris au moins une idée, ou joins une photo.';return}
  const who=ai, at=Date.now(), list=files.slice()
  const pieces=list.map((f,i)=>({path:pathOf(at,i,f),name:f.name}))
  stop();menu(false)
  // Claude / ChatGPT : l'ouverture doit suivre l'appui tout de suite, sinon le navigateur la bloque.
- if(who==='Claude'||who==='ChatGPT')window.open(AIS[who](encodeURIComponent(prompt(who,ideas,pieces))),'_blank','noopener')
+ // À la voix, le navigateur bloquerait l'ouverture : Claude est lancé en arrière-plan (routine claude-dispatch).
+ const viaRoutine=who==='Claude'&&byVoice?claudeSend(prompt(who,ideas,pieces)):null
+ if(who==='Claude'&&!byVoice)window.open(AIS[who](encodeURIComponent(prompt(who,ideas,pieces))),'_blank','noopener')
  const agenda=who==='Gemini'?agendaAsk(ideas):null
  if(agenda)agendaWait()
  note.textContent=list.length?'Envoi de '+list.length+' pièce'+(list.length>1?'s':'')+'…':''
  save(ideas,who,at,list).then(()=>{
   files=files.filter(f=>!list.includes(f));drawFiles()
   text.value='';fit();try{localStorage.removeItem(DRAFT)}catch{}
-  idle()
+  idle();showAI()
   if(who==='Grok'){note.textContent='Idée gardée · envoi à Grok Bot…';grokSend(ideas,pieces).then(ok=>{note.textContent=ok?'Idée gardée · Grok Bot la trie dans les projets':'Idée gardée « à trier » · Grok Bot injoignable pour le moment'})}
   else if(who==='Gemini')note.textContent='Idée gardée'
+  else if(viaRoutine){note.textContent='Idée gardée · envoi à Claude…';viaRoutine.then(ok=>{note.textContent=ok?'Idée gardée · lancée dans Claude':'Idée gardée « à trier » · Claude n’a pas pu être lancé, touche Envoyer puis Claude'})}
   else note.textContent='Idée gardée · '+who+' s’ouvre'
  }).catch(()=>{note.textContent='Pas gardée dans Supabase. Le texte'+(list.length?' et les pièces restent':' reste')+' ici.'})
  if(agenda)agenda.then(agendaShow,()=>agendaShow({error:true}))
+}
+async function claudeSend(text){
+ try{const client=await maClient(),r=await client.functions.invoke('claude-dispatch',{body:{text}});return !r.error&&r.data?.ok===true}catch{return false}
 }
 // Grok Bot trie en arrière-plan (fonction Supabase grok-dispatch), sur les deux dashboards.
 async function grokSend(ideas,pieces){
@@ -331,6 +336,12 @@ async function agendaConfirm(){
  }catch{ok.disabled=false;ok.textContent='Réessayer';note.textContent='Envoi impossible. Vérifie ta connexion.'}
 }
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
+// Fin du vocal par « envoie à … » : on retire la phrase et on envoie sans toucher l'écran.
+function voiceSend(){
+ const c=command(text.value);if(!c)return
+ stop();text.value=c.rest;live.textContent='';fit();try{localStorage.setItem(DRAFT,text.value)}catch{}
+ ai=c.ai;closePick();go(true)
+}
 // Tap sur Envoyer : la bulle de logos s'ouvre au-dessus (comme les tâches de projet), l'IA conseillée est entourée.
 const tip=document.createElement('p');tip.className='bs-pickt';tip.hidden=true;pick.after(tip)
 const closePick=()=>{pick.hidden=true;tip.hidden=true}
