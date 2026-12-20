@@ -41,7 +41,7 @@ function editTask(t, isNew) {
   <label class="lbl">Qui est concerné ?</label><div class="chips">${[['D', FOYER.adulte1], ['J', FOYER.adulte2]].map(([k, n]) => `<button class="chip" data-fwho="${k}" aria-pressed="${(ED.who || '').includes(k)}">${esc(n)}</button>`).join('')}</div>
   <label class="lbl">Priorité</label><div class="chips"><button class="chip" data-fprio="" aria-pressed="${ED.prio !== 'h'}">Normal</button><button class="chip" data-fprio="h" aria-pressed="${ED.prio === 'h'}">Important</button></div>
   <div class="acts"><button class="btn acc" data-fsave>Enregistrer</button></div>
-  ${isNew ? '' : `<div class="acts"><button class="btn out" data-fmove="1">Reporter à demain</button><button class="btn danger" data-fdel>Supprimer</button></div>`}`);
+  ${isNew ? '' : `<div class="acts"><button class="btn out" data-fmove="1">Reporter à demain</button><button class="btn danger" data-fdel data-hold data-hold-text="Supprimer">Supprimer</button></div>`}`);
   setTimeout(() => { const f = $('ft'); if (f && isNew) f.focus(); }, 50);
 }
 

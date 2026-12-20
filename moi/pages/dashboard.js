@@ -690,6 +690,6 @@ async function load(){
   $('status').textContent='Actualisation impossible. Vérifie ta connexion et réessaie.'
  }finally{busy=false;$('refresh').disabled=false}
 }
-$('refresh').onclick=load
+$('refresh').onclick=()=>window.Micro?Micro.act($('refresh'),()=>load(),{icon:'dots',label:'Actualiser',busy:'Actualisation',done:'Mis à jour',error:'Pas de réseau',min:600}).catch(()=>{}):load()
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('modal').open&&!assist.open)load()})
 load()
