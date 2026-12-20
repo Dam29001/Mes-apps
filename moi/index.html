@@ -5,7 +5,7 @@
 <title>Mes apps · Perso</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Manrope:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="../shared/dashboard.css?v=att1">
+<link rel="stylesheet" href="../shared/dashboard.css?v=cq1">
 <link rel="stylesheet" href="../shared/theme-dashboard.css?v=1">
 <body>
 <div class="top"><header>
@@ -17,7 +17,7 @@
 <button id="refresh" type="button" class="light">Actualiser</button>
 </div></header></div>
 <main>
-<nav class="dashboard-nav" aria-label="Navigation"><button id="iaOpen" type="button" class="light" aria-haspopup="dialog">IA<span id="iaPending" hidden></span></button><a href="../cockpit/#projets">Cockpit des projets</a><a href="#learning" id="learnOpen" aria-haspopup="dialog">AI Learning</a><a href="#brainstorm" id="bsOpen" aria-haspopup="dialog">Brainstorm</a></nav>
+<nav class="dashboard-nav" aria-label="Navigation"><button id="iaOpen" type="button" class="light" aria-haspopup="dialog">IA<span id="iaPending" hidden></span></button><button id="claudeOpen" type="button" class="light" aria-haspopup="dialog" aria-controls="claudePanel">Tâches Claude<span id="claudeCount" hidden></span></button><a href="../cockpit/#projets">Cockpit des projets</a><a href="#learning" id="learnOpen" aria-haspopup="dialog">AI Learning</a><a href="#brainstorm" id="bsOpen" aria-haspopup="dialog">Brainstorm</a></nav>
 <div class="flex intro"><div><div id="date"></div><h1>Dashboard perso</h1></div></div>
 <div id="status" role="status">Chargement…</div>
 <div id="board" hidden>
@@ -46,6 +46,12 @@
 <dialog id="iaPanel" aria-labelledby="iaTitle">
 <div class="ia-heading"><h2 id="iaTitle">Activité IA</h2><button type="button" class="light" id="iaClose">Fermer</button></div>
 <div id="iaSections"></div>
+</dialog>
+<dialog id="claudePanel" aria-labelledby="claudeTitle">
+<div class="ia-heading"><h2 id="claudeTitle">Tâches Claude</h2><button type="button" class="light" id="claudeClose" aria-label="Fermer">×</button></div>
+<div class="cq-filters" role="group" aria-label="Filtrer les fiches"><button type="button" data-filter="pret" aria-pressed="true">Prêts <span></span></button><button type="button" data-filter="a_briefer" aria-pressed="false">À briefer <span></span></button><button type="button" data-filter="fini" aria-pressed="false">Envoyés / Terminés <span></span></button></div>
+<p id="claudeStatus" class="cq-status" role="status"></p>
+<div id="claudeList"></div>
 </dialog>
 <!-- Logo assets: @lobehub/icons-static-svg 1.107.0
 MIT License
@@ -101,7 +107,8 @@ SOFTWARE.
 <script src="../shared/task-sheet.js?v=3"></script>
 <script src="pages/dashboard.js?v=tache3"></script>
 <script src="pages/brainstorm.js?v=att1"></script>
+<script src="pages/claude-queue.js?v=cq1"></script>
 <script src="../ai-learning.js?v=learn5"></script>
-<script src="../shared/update.js?v=learn4" data-app="Dashboard perso" data-mount="#dashboardEdit" data-files="moi/index.html moi/pages/dashboard.js shared/dashboard.css" data-pages='{"IA":"moi/pages/ia.js","AI Learning":"ai-learning.js","Brainstorm":"moi/pages/brainstorm.js"}'></script>
+<script src="../shared/update.js?v=learn4" data-app="Dashboard perso" data-mount="#dashboardEdit" data-files="moi/index.html moi/pages/dashboard.js shared/dashboard.css" data-pages='{"IA":"moi/pages/ia.js","AI Learning":"ai-learning.js","Brainstorm":"moi/pages/brainstorm.js","Tâches Claude":"moi/pages/claude-queue.js"}'></script>
 </body>
 </html>
