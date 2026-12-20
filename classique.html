@@ -4,6 +4,26 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mes apps · Famille</title>
 <link rel="stylesheet" href="shared/dashboard.css?v=bs3">
+<link rel="stylesheet" href="shared/theme-dashboard.css?v=relief1">
+<style>/* Thème sombre Calm, comme le Dashboard famille (20.12.26) */
+#calendar .month button.we{background:#ffffff06!important}
+#calendar .month button[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px #98b4a0;background:#1d2a22!important}
+#calendar .month .today u{background:#e08a7a;color:#0e1013}
+#calendar .month .past u{color:#6b6f77}
+#calendar .k-hol{--tx:#cfe3d3;background:#2b3d30}
+#calendar .k-piq{--tx:#ddd3ec;background:#3a3248}
+#calendar .k-dog{--tx:#f1d3df;background:#4a2f3b}
+#calendar .k-trip{--tx:#f1e1b3;background:#4a3f22}
+#calendar .k-other{--tx:#d6dbe1;background:#30353c}
+#calendar .month .entry,#calendar .month button[aria-pressed=true] .entry{background:#242428;color:#f2f4f3;border-left-color:#7d8ea0}
+#calendar .month .entry time{color:#9fb3c8}
+#calendar .month .entry.task{background:#242428;border-left-color:#6b6f77}
+#calendar .month .entry.project-date{background:#3a2a28;color:#f0b5ac;border-left-color:#e08a7a}
+#selected{background:#242428}
+#reader,#iaPanel{background:#0e1013;color:#f2f4f3}
+#exitReader{background:#f2f4f3;color:#0e1013}
+#previousCard,#nextCard,button.ai{background:#242428;color:#f2f4f3}
+</style>
 <body>
 <div class="top"><header>
 <a class="brand" href="./"><b>D</b> Famille</a>
@@ -41,9 +61,9 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="shared/shim.js?v=dashboards"></script>
 <script src="moi/pages/ia.js"></script>
-<script src="household/linen.js?v=dash25"></script>
+<script src="household/linen.js?v=dash26"></script>
 <script src="shared/dashboard-family.js?v=foyer1"></script>
 <script src="moi/pages/brainstorm.js?v=bs3"></script>
-<script src="shared/update.js?v=learn4" data-app="Dashboard famille" data-mount="#dashboardEdit" data-files="classique.html shared/dashboard-family.js shared/dashboard.css" data-pages='{"IA":"moi/pages/ia.js"}'></script>
+<script src="shared/update.js?v=grok1" data-app="Dashboard famille" data-mount="#dashboardEdit" data-files="classique.html shared/dashboard-family.js shared/dashboard.css" data-pages='{"IA":"moi/pages/ia.js"}'></script>
 </body>
 </html>

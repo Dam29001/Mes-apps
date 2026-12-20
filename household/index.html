@@ -249,7 +249,7 @@ section.on{animation:none}
 .cal .cprog span{display:block;height:100%;background:var(--acc);border-radius:2px}
 </style>
 <style>#sync,#syncBtn{display:none!important}</style>
-<link rel="stylesheet" href="../shared/stack.css">
+<link rel="stylesheet" href="../shared/stack.css?v=relief1">
 <link rel="stylesheet" href="journee.css?v=dash1">
 <style>
 .app:has(>#v-linge.on){padding:6px 6px calc(68px + env(safe-area-inset-bottom))}
@@ -289,7 +289,7 @@ body.wide .app:has(#v-agenda.on){max-width:1440px}
 .nav .dashboard-tab span{display:grid;place-items:center;height:30px}
 .nav button .pill{max-width:100%}
 </style>
-<link rel="stylesheet" href="../shared/theme-dashboard.css?v=1">
+<link rel="stylesheet" href="../shared/theme-dashboard.css?v=relief1">
 </head>
 <body>
 <div class="app">
@@ -320,9 +320,9 @@ body.wide .app:has(#v-agenda.on){max-width:1440px}
 <a class="dashboard-tab" href="../"><span><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>Dashboard</a>
 </div></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../shared/stack.js"></script>
+<script src="../shared/stack.js?v=relief1"></script>
 <script src="../shared/shim.js"></script>
-<script src="./linen.js?v=dash25"></script>
+<script src="./linen.js?v=dash26"></script>
 <script src="pages/jour.js?v=p1"></script>
 <script src="pages/agenda.js?v=p2"></script>
 <script src="pages/taches.js?v=p2"></script>
@@ -769,7 +769,7 @@ render();
 let tries = 0;
 (function wait() { if (window.claude && typeof window.claude.use === 'function') return boot(); if (++tries < 60) return setTimeout(wait, 200); loaded.t = loaded.p = true; TASKS = SEED_T.map((s, i) => ({id: 's' + i, t: s[0], cat: s[1], due: s[2], rec: s[3] || '', prio: s[4] || ''})); PROJ = JSON.parse(JSON.stringify(SEED_P)); setSync('bad', 'Preview only: reload the page and sign in to save.'); render(); })();
 </script>
-<script src="../shared/update.js?v=upd3" data-app="Household" data-files="household/index.html household/journee.css" data-pages='{"Jour": "household/pages/jour.js", "Agenda": "household/pages/agenda.js", "Tâches": "household/pages/taches.js", "Projets": "household/pages/projets.js", "Linge": ["household/linen.js", "household/pages/linge.js"]}'></script>
+<script src="../shared/update.js?v=grok1" data-app="Household" data-files="household/index.html household/journee.css" data-pages='{"Jour": "household/pages/jour.js", "Agenda": "household/pages/agenda.js", "Tâches": "household/pages/taches.js", "Projets": "household/pages/projets.js", "Linge": ["household/linen.js", "household/pages/linge.js"]}'></script>
 </body>
 </html>
 
