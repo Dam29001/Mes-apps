@@ -3,8 +3,11 @@
 html{scroll-behavior:auto;overscroll-behavior-y:contain}
 body{font-size:16px}
 .app{padding:var(--gutter) var(--gutter) calc(100px + env(safe-area-inset-bottom));min-height:100dvh;background:var(--bg)}
-.app.stacking{position:relative;z-index:2;pointer-events:none;transform-origin:top center;overflow:clip;box-shadow:0 -10px 30px #0002}
-.departing{position:fixed;inset:0;overflow:hidden;pointer-events:none;transform-origin:top center;background:var(--bg);max-width:560px;margin:auto;box-shadow:0 -10px 30px #0002}
+/* Transition de page (stack.js) : la vue arrière recule (scale .97, opacité .72, coins arrondis) sous le voile --overlay,
+   la nouvelle glisse par transform seulement. Les coins sont fixes pendant le mouvement (pas d'animation de border-radius). */
+.app.stacking{position:relative;z-index:2;pointer-events:none;transform-origin:50% 30%;overflow:clip;border-radius:22px 22px 0 0;box-shadow:0 -10px 30px #0006}
+.departing{position:fixed;inset:0;overflow:hidden;pointer-events:none;transform-origin:50% 30%;background:var(--bg);max-width:560px;margin:auto;border-radius:22px;box-shadow:0 -10px 30px #0006}
+.stack-veil{position:fixed;inset:0;background:var(--overlay,rgba(0,0,0,.55));pointer-events:none;opacity:0}
 .departing *{animation:none!important;transition:none!important}
 body .top{padding:0 0 19px;align-items:center;gap:12px}
 body .top h1{font:700 clamp(30px,9.6vw,43px)/1.14 var(--display);letter-spacing:-.05em;flex:1}
@@ -13,7 +16,8 @@ body .top .fab{position:static;flex:none;display:grid;place-items:center;margin:
 body .top .fab[hidden], [hidden]{display:none!important}
 .nav{background:var(--navbg);height:calc(68px + env(safe-area-inset-bottom));padding:6px 7px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--line);z-index:7}
 .nav>div,.nav .nav-in{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:relative;width:100%;max-width:546px;align-items:center}
-.nav>div:before{content:"";position:absolute;top:-7px;left:0;width:20%;height:3px;border-radius:4px;background:var(--accent);transform:translateX(calc(var(--index,0) * 100%)) scaleX(.55);transition:transform .54s cubic-bezier(.28,0,.13,1)}
+/* Pastille unique en relief derrière l'icône active : glisse par transform (200 ms). Forme posée par clip-path fixe (non animé). */
+nav.nav>div:before{content:"";position:absolute;top:var(--pill-top,2px);left:0;width:calc(100% / var(--cols,5));height:28px;border-radius:0;background:linear-gradient(180deg,#2e3237,#202327);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -1px 0 rgba(0,0,0,.45),inset 0 0 0 1px color-mix(in srgb,var(--accent,#98b4a0) 22%,transparent);clip-path:inset(0 calc(50% - 28px) round 14px);transform:translateX(calc(var(--index,0) * 100%));transition:transform 200ms cubic-bezier(.2,.4,.2,1)}
 .nav button{position:relative;font:700 12px var(--font);width:100%;min-height:54px;align-items:center;justify-content:center;gap:3px;transition:color .32s}
 .nav button:is([aria-current=true],[aria-current=page]){color:var(--accent)}
 .nav .pill,.nav .px,.nav button[aria-current=true] .pill,.nav button[aria-current=page] .px{width:100%;height:28px;color:inherit;background:none}
@@ -27,7 +31,7 @@ button:focus-visible,[role=button]:focus-visible{outline:3px solid var(--accent)
 .row .d{font-size:13px;margin-top:3px;color:var(--ink2)}
 .card,.proj{border-radius:18px}
 .prog>span,.steps,.lvl i{transform-origin:left}
-body .sheet{transition:transform .38s cubic-bezier(.22,.78,.12,1),visibility 0s linear .38s}
-body .sheet.open{transition:transform .38s cubic-bezier(.22,.78,.12,1)}
+body .sheet{transition:transform .3s cubic-bezier(.2,.4,.2,1),visibility 0s linear .3s}
+body .sheet.open{transition:transform .3s cubic-bezier(.2,.4,.2,1)}
 body .sheet .in{padding-bottom:calc(42px + env(safe-area-inset-bottom))}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}.stack-veil{display:none}}

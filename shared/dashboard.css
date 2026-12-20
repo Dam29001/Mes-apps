@@ -23,10 +23,6 @@ h1{font-size:clamp(30px,3vw,44px);letter-spacing:-1.7px;margin:3px 0 0;line-heig
 .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;align-items:start}
 .stack{display:grid;gap:14px;min-width:0}
 section,dialog{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:17px;min-width:0;box-shadow:0 2px 4px #38291503}
-section{animation:rise .54s ease-out backwards}
-.stack:nth-child(2) section{animation-delay:.09s}
-.stack:nth-child(3) section{animation-delay:.17s}
-.stack section+section{animation-delay:.25s}
 h2{margin:0;font-size:17px;letter-spacing:-.4px}
 section>.flex{min-height:32px;margin-bottom:8px}
 small,.muted,footer{font-size:12px;color:var(--mute)}
@@ -66,7 +62,6 @@ dialog{width:min(420px,94%)}
 dialog::backdrop{background:#25211666}
 #saveForm input{width:100%;display:block;padding:12px;font:inherit;border:1px solid #ccc;border-radius:10px;margin:5px 0 15px}
 #saveForm h2{margin-bottom:18px}
-@keyframes rise{from{opacity:0;transform:translateY(12px)}}
 @keyframes fill{from{transform:scaleX(0)}}
 @media(max-width:1000px){
 .grid{grid-template-columns:1fr 1fr}.stack:last-child{grid-column:1/-1;grid-template-columns:1fr 1fr}

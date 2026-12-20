@@ -1,0 +1,92 @@
+/* Relief 3D tactile (thème sombre) · commun aux Dashboards, Household, Carnet et Recettes.
+   Inspiré des principes CSS de Gelatin UI, 100 % CSS vanilla. Règles : .claude/skills/animations-ui/SKILL.md
+   (transform et opacity seulement, rayons concentriques, mouvement réduit complet).
+   Chargé par index.html et importé par theme-dashboard.css. */
+:root{
+ /* 3 niveaux d'élévation + voile */
+ --bg:#0e1013;--card:#181a1e;--elevated:#24272c;--overlay:rgba(0,0,0,.55);
+ /* Boutons : dégradé vertical, reflet satiné, bord bas */
+ --primary-top:color-mix(in srgb,var(--primary,#98b4a0) 90%,#fff);
+ --primary-edge:color-mix(in srgb,var(--primary,#98b4a0) 55%,#000);
+ --shadow-sheen:inset 0 1px 0 rgba(255,255,255,.14);
+ --shadow-short:0 1px 2px rgba(0,0,0,.45),0 3px 8px -4px rgba(0,0,0,.6);
+ /* Biseau (relief fort, 1 seul par écran) */
+ --bevel-face:linear-gradient(180deg,#1d2024,#16181b);
+ --bevel-edge:linear-gradient(180deg,#43474e,#22252a 38%,#0a0b0d);
+ /* Mouvement */
+ --ease-press:cubic-bezier(0,0,.2,1);
+ --ease-switch:cubic-bezier(.23,1,.32,1);
+ --ease-slide:cubic-bezier(.2,.4,.2,1);
+ --dur-press:110ms;--dur-switch:180ms;--dur-slide:200ms;--dur-layer:280ms
+}
+
+/* ---------- 1. Surfaces ---------- */
+/* Élévation douce des cartes (niveau --card) */
+.elev{box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 1px 2px rgba(0,0,0,.35)}
+/* Biseau : bord clair en haut, sombre en bas, ombre courte. Un seul par écran. */
+.relief{border:1.5px solid transparent!important;background:var(--bevel-face) padding-box,var(--bevel-edge) border-box!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 6px 14px -8px rgba(0,0,0,.85)}
+
+/* ---------- 2. Boutons ---------- */
+/* Bouton principal : socle 3D de 3 px qui s'enfonce au tap. Couleur : --cta (sinon --primary).
+   La face (::after) et le socle (::before) sont des couches ; seul transform bouge. */
+.cta3d{--c:var(--cta,var(--primary,#98b4a0));--c-top:color-mix(in srgb,var(--c) 90%,#fff);--c-edge:color-mix(in srgb,var(--c) 55%,#000);position:relative;isolation:isolate;background:transparent!important;border:0;box-shadow:none;transition:transform var(--dur-press) var(--ease-press);-webkit-tap-highlight-color:transparent}
+.cta3d::before,.cta3d::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none}
+.cta3d::before{background:var(--c-edge);transform:translateY(3px);box-shadow:0 3px 8px -2px rgba(0,0,0,.6);transition:transform var(--dur-press) var(--ease-press)}
+.cta3d::after{background:linear-gradient(180deg,var(--c-top),var(--c));box-shadow:var(--shadow-sheen)}
+.cta3d:active{transform:translateY(2px)}
+.cta3d:active::before{transform:translateY(1px)}
+.cta3d:disabled{opacity:.45}
+.cta3d:disabled:active,.cta3d:disabled:active::before{transform:none}
+.cta3d:disabled:active::before{transform:translateY(3px)}
+/* Boutons secondaires et pilules : appui net */
+.press{transition:transform var(--dur-press) var(--ease-press);-webkit-tap-highlight-color:transparent}
+.press:active{transform:scale(.97)}
+/* Zone tactile 44×44 min sans grossir le visuel */
+.hit-area{position:relative}
+.hit-area::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+
+/* ---------- 3. Interrupteur ---------- */
+/* <input type="checkbox" class="switch" role="switch"> · piste 26 px (rayon 13), marge 3 → curseur 20 px (rayon 10) */
+input.switch{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:44px;height:26px;margin:0;border:0;border-radius:13px;background:#0b0c0f;box-shadow:inset 0 2px 4px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.06);cursor:pointer;-webkit-tap-highlight-color:transparent}
+input.switch::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,var(--primary-edge),var(--primary,#98b4a0));box-shadow:inset 0 2px 4px rgba(0,0,0,.35);opacity:0;transition:opacity var(--dur-switch) var(--ease-switch)}
+input.switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:10px;background:linear-gradient(180deg,#fbfbfa,#d5d8dc);box-shadow:0 1px 2px rgba(0,0,0,.55),inset 0 -1px 0 rgba(0,0,0,.12);transform-origin:left center;transition:transform var(--dur-switch) var(--ease-switch)}
+input.switch:checked::before{opacity:1}
+input.switch:checked::after{transform:translateX(18px);transform-origin:right center}
+input.switch:active::after{transform:scaleX(1.15)}
+input.switch:checked:active::after{transform:translateX(18px) scaleX(1.15)}
+input.switch:focus-visible{outline:2px solid var(--primary,#98b4a0);outline-offset:2px}
+
+/* ---------- 3 bis. Onglets et segments : piste encastrée + pastille unique qui glisse ----------
+   Conteneur [data-slide] (horizontal) ou [data-slide=y] (vertical). --i = index actif, --n = nombre
+   (posés par shared/relief.js, valeurs de départ dans le HTML). Enfants de même taille. */
+[data-slide]{position:relative;isolation:isolate;--pad:4px;--gap:4px}
+[data-slide]::before{content:"";position:absolute;z-index:-1;top:var(--pad);bottom:var(--pad);left:var(--pad);width:calc((100% - 2 * var(--pad) - (var(--n,2) - 1) * var(--gap)) / var(--n,2));border-radius:var(--pill-r,999px);background:linear-gradient(180deg,#2c3035,#212428);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 1px 3px rgba(0,0,0,.55);transform:translateX(calc(var(--i,0) * (100% + var(--gap))));transition:transform var(--dur-slide) var(--ease-slide),opacity var(--dur-slide)}
+[data-slide][data-none]::before{opacity:0}
+[data-slide=y]::before{top:var(--pad);bottom:auto;left:50%;width:var(--item);height:var(--item);margin-left:calc(var(--item) / -2);transform:translateY(calc(var(--i,0) * (var(--item) + var(--gap))))}
+.track3d{background:#0b0c0f!important;box-shadow:inset 0 2px 4px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.04)!important;border-color:transparent!important}
+
+/* ---------- 4. Couches (sous-page, tiroir, modale) ---------- */
+/* La vue arrière recule sous le voile pendant que la nouvelle couche glisse.
+   Couches : <dialog> modal (::backdrop) et tiroir .sheet plein écran (voile body::after). */
+.layer-back,body>.app,body>main{transition:transform var(--dur-layer) var(--ease-slide),opacity var(--dur-layer) var(--ease-slide);transform-origin:50% calc(var(--sy,0px) + 50vh)}
+body>.app.stacking{transition:none}
+body:has(dialog[open]:modal) :is(.layer-back,body>.app,body>main),body:has(> .sheet.open)>:is(.app,main){transform:scale(.97);opacity:.72;border-radius:22px;overflow:clip}
+dialog::backdrop{background:var(--overlay)}
+body::after{content:"";position:fixed;inset:0;z-index:19;background:var(--overlay);opacity:0;pointer-events:none;transition:opacity var(--dur-layer) var(--ease-slide)}
+body:has(> .sheet.open)::after{opacity:1}
+@media (prefers-reduced-motion:no-preference){
+ dialog[open]:modal{animation:layerIn var(--dur-layer) var(--ease-slide)}
+}
+@keyframes layerIn{from{transform:translateY(24px);opacity:0}}
+
+/* ---------- Mouvement réduit : plus aucun déplacement, fondus courts ---------- */
+@media (prefers-reduced-motion:reduce){
+ :root{--dur-press:0ms;--dur-switch:0ms;--dur-slide:0ms}
+ .press:active,.cta3d:active{transform:none}
+ .cta3d:active::before{transform:translateY(3px)}
+ input.switch:active::after{transform:none}
+ input.switch:checked:active::after{transform:translateX(18px)}
+ :is(.layer-back,body>.app,body>main){transition:opacity 150ms linear}
+ body:has(dialog[open]:modal) :is(.layer-back,body>.app,body>main),body:has(> .sheet.open)>:is(.app,main){transform:none}
+ dialog[open]:modal{animation:none}
+}

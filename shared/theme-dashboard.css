@@ -1,3 +1,4 @@
+@import url('relief.css?v=relief1');
 /* Thème du Dashboard famille (Calm : nuit, accents sauge/corail doux) appliqué aux autres apps.
    Chargé en dernier par Perso, Household, Carnet voiture et Recettes. Olympe garde le sien. */
 :root,:root[data-theme]{color-scheme:dark;
@@ -26,7 +27,7 @@ input,textarea,select{background:#242428;color:#f2f4f3;border-color:#2e3138}
 .chip[aria-pressed=true],.tabs [aria-pressed=true],.tabs .on{background:#98b4a0!important;color:#0e1013!important}
 span.time,button.heart{background:#181a1ee6!important;color:#f2f4f3}
 button.heart.liked{color:#e08a7a}
-.herobtn,.primary{background:#98b4a0!important;color:#0e1013!important}
+.herobtn,.primary{--cta:#98b4a0;color:#0e1013!important}
 .secondary{background:#181a1e;color:#f2f4f3;border-color:#2e3138}
 .bottomnav .on,.bottomnav [aria-current]{color:#98b4a0}
 
@@ -41,7 +42,7 @@ nav.nav{background:#181a1e!important;border-color:#2e3138!important}
 .brand b{background:#98b4a0!important;color:#0e1013!important}
 .dark,nav a:first-child{background:#f2f4f3!important;color:#0e1013!important}
 .light{background:#181a1e!important;color:#f2f4f3!important;border-color:#2e3138!important}
-section,dialog{box-shadow:none}
+dialog{box-shadow:var(--shadow-short)}
 /* Carnet : variables de cockpit.css (chargé après ce fichier) */
 :root:root{--accent:#98b4a0;--contrast:#0e1013;--navbg:#181a1e;--pc:#242428;--on-pc:#f2f4f3;--on-sc:#f2f4f3}
 .model span{color:#f2f4f3!important}
@@ -49,3 +50,30 @@ section,dialog{box-shadow:none}
 /* Recettes : icônes et champs */
 .bottomnav [aria-current] svg,.empty svg,.empty .lucide{background:#2e3138!important}
 .field input,.field textarea,.field select,.search input,#link{background:#242428!important;color:#f2f4f3!important;border-color:#2e3138!important}
+
+/* --- Relief 3D tactile (shared/relief.css) appliqué aux apps --- */
+/* Dashboard perso : élévation douce des cartes, biseau sur la première seulement */
+.stack>section{box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 1px 2px rgba(0,0,0,.35)}
+.grid>.stack:first-child>section:first-child{border:1.5px solid transparent!important;background:var(--bevel-face) padding-box,var(--bevel-edge) border-box!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 6px 14px -8px rgba(0,0,0,.85)}
+/* Household, Carnet, Recettes : biseau sur la barre du bas (une seule surface forte par écran) */
+nav.nav,nav.bottomnav{border:0!important;border-top:1.5px solid transparent!important;background:linear-gradient(180deg,#1d2024,#16181b) padding-box,linear-gradient(180deg,#43474e,#22252a) border-box!important;box-shadow:0 -6px 14px -8px rgba(0,0,0,.85)}
+/* Bouton principal : socle 3D (Household « Ask Gemini », Carnet « Enregistrer », Recettes, bouton + en haut) */
+:is(.btn.acc,.btn.fill,.herobtn,button.primary,a.primary,body .top .fab){--c:var(--cta,var(--primary,#98b4a0));--c-top:color-mix(in srgb,var(--c) 90%,#fff);--c-edge:color-mix(in srgb,var(--c) 55%,#000);position:relative;isolation:isolate;background:transparent!important;border:0;box-shadow:none;transition:transform var(--dur-press) var(--ease-press);-webkit-tap-highlight-color:transparent}
+:is(.btn.acc,.btn.fill,.herobtn,button.primary,a.primary,body .top .fab)::before,:is(.btn.acc,.btn.fill,.herobtn,button.primary,a.primary,body .top .fab)::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none}
+:is(.btn.acc,.btn.fill,.herobtn,button.primary,a.primary,body .top .fab)::before{background:var(--c-edge);transform:translateY(3px);box-shadow:0 3px 8px -2px rgba(0,0,0,.6);transition:transform var(--dur-press) var(--ease-press)}
+:is(.btn.acc,.btn.fill,.herobtn,button.primary,a.primary,body .top .fab)::after{background:linear-gradient(180deg,var(--c-top),var(--c));box-shadow:var(--shadow-sheen)}
+:is(.btn.acc,.btn.fill,.herobtn,button.primary,a.primary,body .top .fab):active:not(:disabled){transform:translateY(2px)}
+:is(.btn.acc,.btn.fill,.herobtn,button.primary,a.primary,body .top .fab):active:not(:disabled)::before{transform:translateY(1px)}
+body .top .fab{--cta:var(--accent,#98b4a0)}
+/* Boutons secondaires et pilules : appui net */
+:is(.btn:not(.acc):not(.fill),.chip,.seg button,.secondary,.shortcuts>*){transition:transform var(--dur-press) var(--ease-press)}
+:is(.btn:not(.acc):not(.fill),.chip,.seg button,.secondary,.shortcuts>*):active{transform:scale(.97)}
+/* Petits boutons : zone tactile 44 px sans grossir le visuel */
+:is(.btn.sm:not(.acc):not(.fill),.btn.txt){position:relative}
+:is(.btn.sm:not(.acc):not(.fill),.btn.txt)::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+/* Segments (Household) : piste encastrée, choix actif en relief */
+.seg{background:#0b0c0f!important;box-shadow:inset 0 2px 4px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.05)}
+.seg button[aria-pressed=true]{background:linear-gradient(180deg,#2c3035,#212428)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 1px 3px rgba(0,0,0,.55)!important}
+/* Barre du bas : la pastille en relief remplace le fond de l'onglet actif (elle glisse, voir stack.css) */
+.nav button[aria-current] .px,.nav button[aria-current] .pill{background:none!important}
+@media (prefers-reduced-motion:reduce){:is(.btn,.chip,.seg button,.secondary,.shortcuts>*):active{transform:none}:is(.btn.acc,.btn.fill,.herobtn,button.primary,a.primary,body .top .fab):active:not(:disabled){transform:none}:is(.btn.acc,.btn.fill,.herobtn,button.primary,a.primary,body .top .fab):active::before{transform:translateY(3px)}}
