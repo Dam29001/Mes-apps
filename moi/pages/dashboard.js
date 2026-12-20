@@ -35,7 +35,8 @@ function focusProject(index){
  $('projectAssist').innerHTML='<button type="button" class="row project-assist" data-task="project:'+esc(p.id)+'">'+label(p.nom,assignment('project:'+p.id)||'Choisir une IA')+' ↗</button>'
  const upd=updating(p)
  $('name').innerHTML=esc(p.nom)+' '+bubble(p)
- $('step').textContent=upd?'Mise à jour '+p.maj_version+(p.maj_nom?' · '+p.maj_nom:'')+' · en cours · '+(p.prochaine_etape||''):(p.prochaine_etape||p.statut)
+ const first=String(p.prochaine_etape||'').split(' · ')[0].replace(/^\s*\[(Claude|ChatGPT|Grok)\]\s*/i,'')
+ $('step').textContent=upd?'Mise à jour '+p.maj_version+(p.maj_nom?' · '+p.maj_nom:''):(first?'Prochain : '+first:p.statut)
  $('dial').classList.toggle('maj',upd)
  $('dial').classList.toggle('done',!upd&&released(p))
  Array.from($('list').children).forEach((b,i)=>b.setAttribute('aria-pressed',i===index))
@@ -154,6 +155,7 @@ function showProjects(){
    return '<button class="project'+(upd?' update':over?' finished':'')+'" data-index="'+i+'" title="'+esc(p.nom)+'"><strong>'+(over&&!upd?'✓':shown+' %')+'</strong><span class="colwrap"><span class="column"><i style="--pct:'+shown+'%;height:var(--pct);animation-delay:'+i*45+'ms"></i></span>'+bubble(p)+'</span><span>'+esc(shortNames[p.nom]||p.nom)+'</span></button>'
  }).join('')||empty('Aucun projet')
  if(projects.length)focusProject(Math.max(0,projects.findIndex(p=>p.nom===previous)))
+ if(window.ProjectCards)ProjectCards.render($('pcards'),projects,{onChange:()=>load()})
 }
 $('list').onclick=e=>{const b=e.target.closest('button');if(b)focusProject(+b.dataset.index)}
 function provider(url){

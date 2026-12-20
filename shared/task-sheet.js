@@ -6,12 +6,20 @@ const LOGO={
  Claude:'data:image/svg+xml;base64,PHN2ZyBoZWlnaHQ9IjFlbSIgc3R5bGU9ImZsZXg6bm9uZTtsaW5lLWhlaWdodDoxIiB2aWV3Qm94PSIwIDAgMjQgMjQiIHdpZHRoPSIxZW0iIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHRpdGxlPkNsYXVkZTwvdGl0bGU+PHBhdGggZD0iTTQuNzA5IDE1Ljk1NWw0LjcyLTIuNjQ3LjA4LS4yMy0uMDgtLjEyOEg5LjJsLS43OS0uMDQ4LTIuNjk4LS4wNzMtMi4zMzktLjA5Ny0yLjI2Ni0uMTIyLS41NzEtLjEyMUwwIDExLjc4NGwuMDU1LS4zNTIuNDgtLjMyMS42ODYuMDYgMS41Mi4xMDMgMi4yNzguMTU4IDEuNjUyLjA5NyAyLjQ0OS4yNTVoLjM4OWwuMDU1LS4xNTctLjEzNC0uMDk4LS4xMDMtLjA5Ny0yLjM1OC0xLjU5Ni0yLjU1Mi0xLjY4OC0xLjMzNi0uOTcyLS43MjQtLjQ5MS0uMzY0LS40NjItLjE1OC0xLjAwOC42NTYtLjcyMi44ODEuMDYuMjI1LjA2MS44OTMuNjg2IDEuOTA4IDEuNDc2IDIuNDkxIDEuODMzLjM2NS4zMDQuMTQ1LS4xMDMuMDE5LS4wNzMtLjE2NC0uMjc0LTEuMzU1LTIuNDQ2LTEuNDQ2LTIuNDktLjY0NC0xLjAzMi0uMTctLjYxOWEyLjk3IDIuOTcgMCAwMS0uMTA0LS43MjlMNi4yODMuMTM0IDYuNjk2IDBsLjk5Ni4xMzQuNDIuMzY0LjYyIDEuNDE0IDEuMDAyIDIuMjI5IDEuNTU1IDMuMDMuNDU2Ljg5OC4yNDMuODMyLjA5MS4yNTVoLjE1OFY5LjAxbC4xMjgtMS43MDYuMjM3LTIuMDk1LjIzLTIuNjk1LjA4LS43Ni4zNzYtLjkxLjc0Ny0uNDkyLjU4NC4yOC40OC42ODUtLjA2Ny40NDQtLjI4NiAxLjg1MS0uNTU5IDIuOTAzLS4zNjQgMS45NDJoLjIxMmwuMjQzLS4yNDIuOTg1LTEuMzA2IDEuNjUyLTIuMDY0LjczLS44Mi44NS0uOTA0LjU0Ny0uNDMxaDEuMDMzbC43NiAxLjEyOS0uMzQgMS4xNjYtMS4wNjQgMS4zNDctLjg4MSAxLjE0Mi0xLjI2NCAxLjctLjc5IDEuMzYuMDczLjExLjE4OC0uMDIgMi44NTYtLjYwNiAxLjU0My0uMjggMS44NDEtLjMxNS44MzMuMzg4LjA5MS4zOTUtLjMyOC44MDctMS45NjkuNDg2LTIuMzA5LjQ2Mi0zLjQzOS44MTMtLjA0Mi4wMy4wNDkuMDYxIDEuNTQ5LjE0Ni42NjIuMDM2aDEuNjIybDMuMDIuMjI1Ljc5LjUyMi40NzQuNjM4LS4wNzkuNDg1LTEuMjE1LjYyLTEuNjQtLjM4OS0zLjgyOS0uOTEtMS4zMTItLjMyOWgtLjE4MnYuMTFsMS4wOTMgMS4wNjggMi4wMDYgMS44MSAyLjUwOSAyLjMzLjEyNy41NzgtLjMyMi40NTUtLjM0LS4wNDktMi4yMDUtMS42NTctLjg1MS0uNzQ3LTEuOTI2LTEuNjJoLS4xMjh2LjE3bC40NDQuNjQ5IDIuMzQ1IDMuNTIxLjEyMiAxLjA4LS4xNy4zNTMtLjYwOC4yMTMtLjY2OC0uMTIyLTEuMzc0LTEuOTI1LTEuNDE1LTIuMTY3LTEuMTQzLTEuOTQzLS4xNC4wOC0uNjc0IDcuMjU0LS4zMTYuMzctLjcyOS4yOC0uNjA3LS40NjEtLjMyMi0uNzQ3LjMyMi0xLjQ3Ni4zODktMS45MjQuMzE1LTEuNTMuMjg2LTEuOS4xNy0uNjMyLS4wMTItLjA0Mi0uMTQuMDE4LTEuNDM0IDEuOTY3LTIuMTggMi45NDUtMS43MjYgMS44NDUtLjQxNC4xNjQtLjcxNy0uMzcuMDY3LS42NjIuNDAxLS41ODkgMi4zODgtMy4wMzYgMS40NC0xLjg4Mi45My0xLjA4Ni0uMDA2LS4xNThoLS4wNTVMNC4xMzIgMTguNTZsLTEuMTMuMTQ2LS40ODctLjQ1Ni4wNjEtLjc0Ni4yMzEtLjI0MyAxLjkwOC0xLjMxMi0uMDA2LjAwNnoiIGZpbGw9IiNEOTc3NTciIGZpbGwtcnVsZT0ibm9uemVybyI+PC9wYXRoPjwvc3ZnPg==',
  Grok:'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjZjJmMmYzIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGhlaWdodD0iMWVtIiBzdHlsZT0iZmxleDpub25lO2xpbmUtaGVpZ2h0OjEiIHZpZXdCb3g9IjAgMCAyNCAyNCIgd2lkdGg9IjFlbSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+R3JvazwvdGl0bGU+PHBhdGggZD0iTTkuMjcgMTUuMjlsNy45NzgtNS44OTdjLjM5MS0uMjkuOTUtLjE3NyAxLjEzNy4yNzIuOTggMi4zNjkuNTQyIDUuMjE1LTEuNDEgNy4xNjktMS45NTEgMS45NTQtNC42NjcgMi4zODItNy4xNDkgMS40MDZsLTIuNzExIDEuMjU3YzMuODg5IDIuNjYxIDguNjExIDIuMDAzIDExLjU2Mi0uOTUzIDIuMzQxLTIuMzQ0IDMuMDY2LTUuNTM5IDIuMzg4LTguNDJsLjAwNi4wMDdjLS45ODMtNC4yMzIuMjQyLTUuOTI0IDIuNzUtOS4zODMuMDYtLjA4Mi4xMi0uMTY0LjE3OS0uMjQ4bC0zLjMwMSAzLjMwNXYtLjAxTDkuMjY3IDE1LjI5Mk03LjYyMyAxNi43MjNjLTIuNzkyLTIuNjctMi4zMS02LjgwMS4wNzEtOS4xODQgMS43NjEtMS43NjMgNC42NDctMi40ODMgNy4xNjYtMS40MjVsMi43MDUtMS4yNWE3LjgwOCA3LjgwOCAwIDAwLTEuODI5LTFBOC45NzUgOC45NzUgMCAwMDUuOTg0IDUuODNjLTIuNTMzIDIuNTM2LTMuMzMgNi40MzYtMS45NjIgOS43NjQgMS4wMjIgMi40ODctLjY1MyA0LjI0Ni0yLjM0IDYuMDIyLS41OTkuNjMtMS4xOTkgMS4yNTktMS42ODIgMS45MjVsNy42Mi02LjgxNSI+PC9wYXRoPjwvc3ZnPg=='
 }
-const AIS=['Claude','Grok']
-// Règles de choix (à remplacer par le choix de Grok Bot quand ses routines répondront en direct).
+LOGO.ChatGPT='data:image/svg+xml;base64,PHN2ZyBmaWxsPSJjdXJyZW50Q29sb3IiIGZpbGwtcnVsZT0iZXZlbm9kZCIgaGVpZ2h0PSIxZW0iIHN0eWxlPSJmbGV4Om5vbmU7bGluZS1oZWlnaHQ6MSIgdmlld0JveD0iMCAwIDI0IDI0IiB3aWR0aD0iMWVtIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjx0aXRsZT5PcGVuQUk8L3RpdGxlPjxwYXRoIGQ9Ik05LjIwNSA4LjY1OHYtMi4yNmMwLS4xOS4wNzItLjMzMy4yMzgtLjQyOGw0LjU0My0yLjYxNmMuNjE5LS4zNTcgMS4zNTYtLjUyMyAyLjExNy0uNTIzIDIuODU0IDAgNC42NjIgMi4yMTIgNC42NjIgNC41NjYgMCAuMTY3IDAgLjM1Ny0uMDI0LjU0N2wtNC43MS0yLjc1OWEuNzk3Ljc5NyAwIDAwLS44NTYgMGwtNS45NyAzLjQ3M3ptMTAuNjA5IDguOFYxMi4wNmMwLS4zMzMtLjE0My0uNTctLjQyOS0uNzM3bC01Ljk3LTMuNDczIDEuOTUtMS4xMThhLjQzMy40MzMgMCAwMS40NzYgMGw0LjU0MyAyLjYxN2MxLjMwOS43NiAyLjE4OSAyLjM3OCAyLjE4OSAzLjk0OCAwIDEuODA4LTEuMDcgMy40NzMtMi43NiA0LjE2M3pNNy44MDIgMTIuNzAzbC0xLjk1LTEuMTQyYy0uMTY3LS4wOTUtLjIzOS0uMjM4LS4yMzktLjQyOFY1Ljg5OWMwLTIuNTQ1IDEuOTUtNC40NzIgNC41OTEtNC40NzIgMSAwIDEuOTI3LjMzMyAyLjcxMi45MjhMOC4yMyA1LjA2N2MtLjI4NS4xNjYtLjQyOC40MDQtLjQyOC43Mzd2Ni44OTh6TTEyIDE1LjEyOGwtMi43OTUtMS41N3YtMy4zM0wxMiA4LjY1OGwyLjc5NSAxLjU3djMuMzNMMTIgMTUuMTI4em0xLjc5NiA3LjIzYy0xIDAtMS45MjctLjMzMi0yLjcxMi0uOTI3bDQuNjg2LTIuNzEyYy4yODUtLjE2Ni40MjgtLjQwNC40MjgtLjczN3YtNi44OThsMS45NzQgMS4xNDJjLjE2Ny4wOTUuMjM4LjIzOC4yMzguNDI4djUuMjMzYzAgMi41NDUtMS45NzQgNC40NzItNC42MTQgNC40NzJ6bS01LjYzNy01LjMwM2wtNC41NDQtMi42MTdjLTEuMzA4LS43NjEtMi4xODgtMi4zNzgtMi4xODgtMy45NDhBNC40ODIgNC40ODIgMCAwMTQuMjEgNi4zMjd2NS40MjNjMCAuMzMzLjE0My41NzEuNDI4LjczOGw1Ljk0NyAzLjQ0OS0xLjk1IDEuMTE4YS40MzIuNDMyIDAgMDEtLjQ3NiAwem0tLjI2MiAzLjljLTIuNjg4IDAtNC42NjItMi4wMjEtNC42NjItNC41MTkgMC0uMTkuMDI0LS4zOC4wNDctLjU3bDQuNjg2IDIuNzFjLjI4Ni4xNjcuNTcxLjE2Ny44NTYgMGw1Ljk3LTMuNDQ4djIuMjZjMCAuMTktLjA3LjMzMy0uMjM3LjQyOGwtNC41NDMgMi42MTZjLS42MTkuMzU3LTEuMzU2LjUyMy0yLjExNy41MjN6bTUuODk5IDIuODNhNS45NDcgNS45NDcgMCAwMDUuODI3LTQuNzU2QzIyLjI4NyAxOC4zMzkgMjQgMTUuODQgMjQgMTMuMjk2YzAtMS42NjUtLjcxMy0zLjI4Mi0xLjk5OC00LjQ0OC4xMTktLjUuMTktLjk5OS4xOS0xLjQ5OCAwLTMuNDAxLTIuNzU5LTUuOTQ3LTUuOTQ2LTUuOTQ3LS42NDIgMC0xLjI2LjA5NS0xLjg4LjMxQTUuOTYyIDUuOTYyIDAgMDAxMC4yMDUgMGE1Ljk0NyA1Ljk0NyAwIDAwLTUuODI3IDQuNzU3QzEuNzEzIDUuNDQ3IDAgNy45NDUgMCAxMC40OWMwIDEuNjY2LjcxMyAzLjI4MyAxLjk5OCA0LjQ0OC0uMTE5LjUtLjE5IDEtLjE5IDEuNDk5IDAgMy40MDEgMi43NTkgNS45NDYgNS45NDYgNS45NDYuNjQyIDAgMS4yNi0uMDk1IDEuODgtLjMwOWE1Ljk2IDUuOTYgMCAwMDQuMTYyIDEuNzEzeiI+PC9wYXRoPjwvc3ZnPg=='
+const AIS=['Claude','ChatGPT','Grok']
+// Rôles (20.12.26) : code → Claude, design → ChatGPT, orchestration et vérification → Grok Bot.
+// Une tâche peut commencer par un tag [Claude], [ChatGPT] ou [Grok] : il gagne toujours.
+const TAG=/^\s*\[(Claude|ChatGPT|Grok)\]\s*/i
+const NAME={claude:'Claude',chatgpt:'ChatGPT',grok:'Grok'}
+function tagOf(text){const m=String(text||'').match(TAG);return m?NAME[m[1].toLowerCase()]:null}
+function untag(text){return String(text||'').replace(TAG,'')}
+function retag(text,name){return '['+name+'] '+untag(text)}
 function route(text){
- const t=String(text||'')
- if(/\b(code|bug|corrig|correctif|css|js|html|page|bouton|appli|app\b|404|publier|écran|onglet|fonction|déboguer|police|cache)/i.test(t))return'Claude'
- if(/audit|vérifi|veille|recherche|nouveaut|surveill|inspect/i.test(t))return'Grok'
+ const tag=tagOf(text);if(tag)return tag
+ const t=untag(text)
+ if(/design|visuel|maquette|mockup|couleur|thème|theme|style|icône|logo|typo|police|mise en page|aperçu/i.test(t))return'ChatGPT'
+ if(/audit|vérifi|veille|recherche|nouveaut|surveill|inspect|orchestr|répart|trier/i.test(t))return'Grok'
  return'Claude'
 }
 const CSS=`.tsk{position:fixed;z-index:61;display:flex;align-items:center;gap:6px;padding:6px;background:#202024;border:1px solid #2e2e33;border-radius:999px;box-shadow:0 12px 32px #000c,0 2px 6px #0008;transform-origin:var(--ox,50%) var(--oy,100%);opacity:0;transform:scale(.6);pointer-events:none;transition:opacity .16s,transform var(--sp-pop-d,.32s) var(--sp-pop,cubic-bezier(.3,1.5,.5,1))}
@@ -22,18 +30,18 @@ const CSS=`.tsk{position:fixed;z-index:61;display:flex;align-items:center;gap:6p
 .tsk button img{width:26px;height:26px}
 .tsk .ai{opacity:0;transform:translateY(8px) scale(.7);filter:blur(3px)}
 .tsk.on .ai{opacity:1;transform:none;filter:none;transition:opacity .2s calc(var(--i)*40ms + 50ms),filter .2s calc(var(--i)*40ms + 50ms),transform var(--sp-pop-d,.38s) var(--sp-pop,cubic-bezier(.3,1.6,.5,1)) calc(var(--i)*40ms + 50ms)}
-.tsk .ai.best:before{content:"";position:absolute;inset:-4px;border-radius:50%;border:2.5px solid #98b4a0;opacity:0;transform:scale(1.25)}
+.tsk .ai.best:before{content:"";position:absolute;inset:-4px;border-radius:50%;border:2.5px solid #0a6b47;opacity:0;transform:scale(1.25)}
 .tsk.on .ai.best:before{opacity:1;transform:none;transition:opacity .2s .26s,transform .4s cubic-bezier(.3,1.6,.5,1) .26s}
 .tsk .sep{width:1px;height:28px;background:#2e2e33;margin:0 2px}
 .tsk .done{width:42px;height:42px;background:none}
 .tsk .done svg{width:22px;height:22px;stroke:#9499a1;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.tsk .done:hover svg,.tsk .done:focus-visible svg{stroke:#98b4a0}
-.tsk button:focus-visible{outline:2px solid #98b4a0;outline-offset:2px}
-.tsk-hot{background:#98b4a01f!important;border-radius:10px;transition:background .2s}
+.tsk .done:hover svg,.tsk .done:focus-visible svg{stroke:#0a6b47}
+.tsk button:focus-visible{outline:2px solid #0a6b47;outline-offset:2px}
+.tsk-hot{background:#0a6b471f!important;border-radius:10px;transition:background .2s}
 .tsk-sent{animation:tskSent .7s ease-out}
-@keyframes tskSent{0%{box-shadow:inset 3px 0 #98b4a0;background:#98b4a02e}100%{box-shadow:inset 3px 0 #98b4a000;background:transparent}}
+@keyframes tskSent{0%{box-shadow:inset 3px 0 #0a6b47;background:#0a6b472e}100%{box-shadow:inset 3px 0 #0a6b4700;background:transparent}}
 .tsk-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;background:#2a2a2f;color:#f2f4f3;padding:12px 16px;border-radius:14px;font:14px Figtree,system-ui,sans-serif;transition:.3s cubic-bezier(.3,1.3,.5,1);z-index:62;display:flex;gap:14px;align-items:center;max-width:92vw;pointer-events:none}
-.tsk-toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}.tsk-toast button{font:inherit;background:none;border:0;color:#98b4a0;font-weight:700;cursor:pointer}
+.tsk-toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}.tsk-toast button{font:inherit;background:none;border:0;color:#f2f4f3;font-weight:700;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.tsk,.tsk .ai,.tsk .ai.best:before,.tsk-toast{transition:none!important}.tsk-sent{animation:none}}`
 let pop,toastEl,toastTimer,current,anchor
 const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -138,7 +146,7 @@ async function done(){
 }
 function context(task){
  return [
-  'Tâche : '+task.item,
+  'Tâche : '+untag(task.item),
   'Projet : '+(task.projectName||task.projectId)+(task.status?' · '+task.status:'')+'. Dashboard Mes-apps (Dam29001/Mes-apps, branche main), utilisé sur Android Pixel.',
   task.kind==='toi'?'Mode : cette étape attend ma décision ou mon test. Pose-moi d’abord la question à valider.':'Mode : autonomie. Fais cette étape seul ; si elle demande mon accord ou une clé, arrête-toi et liste ce qu’il te faut.',
   'Lis AGENTS.md avant de commencer. Montre-moi un aperçu avant toute publication.',
@@ -169,11 +177,16 @@ async function defaultSend(task,name){
  if(name==='Grok'){
   try{
    const client=await window.maClient()
-   const r=await client.functions.invoke('grok-dispatch',{body:{action:/audit|vérifi|tester|inspect/i.test(task.item)?'targeted_audit':'custom_task',project:task.projectId,title:task.item.slice(0,200),details:text,source:'cockpit'}})
+   const r=await client.functions.invoke('grok-dispatch',{body:{action:/audit|vérifi|tester|inspect/i.test(task.item)?'targeted_audit':'custom_task',project:task.projectId,title:untag(task.item).slice(0,200),details:text,source:'cockpit'}})
    if(!r.error&&r.data?.ok===true){toast('Envoyé à Grok Bot');return}
   }catch{}
   try{await navigator.clipboard.writeText(text)}catch{}
   launch('https://grok.com/');toast('Grok Bot indisponible · contexte copié pour grok.com');return
+ }
+ if(name==='ChatGPT'){
+  try{await navigator.clipboard.writeText(text)}catch{}
+  launch('https://chatgpt.com/?q='+encodeURIComponent(text),'com.openai.chatgpt')
+  toast('Ouverture de ChatGPT avec le contexte');return
  }
  if(await runClaude(text))return
  try{await navigator.clipboard.writeText(text)}catch{}
@@ -186,5 +199,21 @@ async function send(chosen){
  if(task.send)return task.send(chosen,task)
  return defaultSend(task,chosen)
 }
-window.taskSheet={open,close,toast,route,flash,runClaude}
+// Bouton ⇄ : passe la tâche à l’IA suivante en réécrivant son tag dans la ligne projets.
+async function reassign(task){
+ const order=AIS,now=route(task.item),next=order[(order.indexOf(now)+1)%order.length]
+ const col=task.kind==='toi'?'en_attente':'prochaine_etape',item=retag(task.item,next)
+ try{
+  const client=await window.maClient()
+  const got=await client.from('projets').select(col).eq('id',task.projectId).single()
+  if(got.error)throw got.error
+  const before=got.data[col]||'',parts=before.split(' · ').map(x=>x.trim())
+  const i=parts.indexOf(task.item.trim());if(i<0)throw new Error('absent')
+  parts[i]=item
+  const upd=await client.from('projets').update({[col]:parts.join(' · '),maj:new Date().toISOString()}).eq('id',task.projectId).select('id')
+  if(upd.error||!upd.data?.length)throw upd.error||new Error('denied')
+  toast('Confiée à '+(next==='Grok'?'Grok Bot':next));return {name:next,item}
+ }catch(e){toast(String(e?.message)==='absent'?'Tâche déjà modifiée ailleurs : actualise':'Pas enregistré : seul le compte du Cockpit peut changer une tâche');return null}
+}
+window.taskSheet={open,close,toast,route,flash,runClaude,reassign,tagOf,untag,retag,LOGO,AIS}
 })()

@@ -29,8 +29,8 @@ const css=`
 .mi-toasts{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));z-index:70;width:min(92vw,420px);height:52px;transform:translateX(-50%);pointer-events:none}
 .mi-toast{position:absolute;inset:0;display:flex;align-items:center;gap:10px;padding:0 8px 0 16px;border-radius:14px;background:#2a2d32;color:#f2f4f3;font:14px/1.3 Figtree,system-ui,sans-serif;box-shadow:0 0 0 1px #ffffff12,0 12px 28px -10px #000;overflow:hidden;transform-origin:50% 100%;pointer-events:auto;touch-action:none;transition:transform var(--sp-toast-d,300ms) var(--sp-toast,${EASE}),opacity .2s ${EASE}}
 .mi-toast span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mi-toast button{font:inherit;font-weight:700;color:#98b4a0;background:none;border:0;min-height:44px;padding:0 10px;cursor:pointer}
-.mi-toast i{position:absolute;left:0;right:0;bottom:0;height:3px;background:#98b4a0;transform-origin:left}
+.mi-toast button{font:inherit;font-weight:700;color:#f2f4f3;background:none;border:0;min-height:44px;padding:0 10px;cursor:pointer}
+.mi-toast i{position:absolute;left:0;right:0;bottom:0;height:3px;background:#0a6b47;transform-origin:left}
 .mi-roll{display:inline-flex;height:1em;line-height:1;overflow:hidden;vertical-align:baseline}.mi-roll .mi-d{display:flex;flex-direction:column;transition:transform var(--sp-roll-d,500ms) var(--sp-roll,${EASE})}.mi-roll .mi-d b{height:1em;font:inherit}
 .mi-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.mi-toast,.mi-roll .mi-d{transition:none}.mi-spin,.mi-dots{animation-duration:2s}.mi-draw path{animation:none;stroke-dashoffset:0}}`

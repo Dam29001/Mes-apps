@@ -161,7 +161,7 @@ h2 small{background:none;color:#60615f;padding:0;font-weight:500}
 :host([dark]) main{border-color:#2e3138;box-shadow:0 9px 20px -14px #000}
 :host([dark]) #language{border-color:#2e3138}
 :host([dark]) #extra{background:#242428}
-:host([dark]) #extra[aria-pressed=true]{background:#98b4a0;color:#0e1013}
+:host([dark]) #extra[aria-pressed=true]{background:#06402B;color:#f2f4f3}
 :host([dark]) .copying .item{outline-color:#f2f4f3}
 :host([dark]) #board{border-top-color:#2e3138}
 :host([dark]) section:nth-child(2) .station{background:#3a2a20;color:#f0a77a}
@@ -177,11 +177,11 @@ h2 small{background:none;color:#60615f;padding:0;font-weight:500}
 :host([dark]) section:first-child .station{color:#f2f4f3}
 :host([dark]) section:first-child small,:host([dark]) #note{color:#9499a1}
 :host([dark]) .fill i{border-color:#ffffff40;background:#ffffff14}
-:host([dark]) .fill .on{background:#98b4a0;border-color:#98b4a0}
-:host([dark]) section.target{background:#1d2a22;box-shadow:inset 0 0 0 2px #98b4a0}
-:host([dark]) section:first-child.accepts{background:#1d2a22;outline-color:#98b4a0}
-:host([dark]) section:first-child.accepts small{color:#98b4a0}
-:host([dark]) section:first-child.accepts.target{background:#98b4a0}
+:host([dark]) .fill .on{background:#0a6b47;border-color:#0a6b47}
+:host([dark]) section.target{background:#0f2a1d;box-shadow:inset 0 0 0 2px #0a6b47}
+:host([dark]) section:first-child.accepts{background:#0f2a1d;outline-color:#0a6b47}
+:host([dark]) section:first-child.accepts small{color:#f2f4f3}
+:host([dark]) section:first-child.accepts.target{background:#06402B}
 :host([dark]) section:first-child.accepts.target .station,:host([dark]) section:first-child.accepts.target small,:host([dark]) section:first-child.accepts.target:after{color:#0e1013}
 :host([dark]) #history{background:#181a1e;border-color:#2e3138;box-shadow:0 8px 18px -14px #000}
 :host([dark]) #trend{background:#0e1013}

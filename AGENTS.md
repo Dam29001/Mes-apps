@@ -24,13 +24,13 @@ Colonnes de `projets` : `version` (version publiée, ex. `V1`), `maj_version`, `
 
 ## Tâches de projet et routines de Grok Bot
 
-Sur les deux Dashboards, toucher une tâche de « Priorités par échéance » ouvre un volet (`shared/task-sheet.js`) : « C’est fait » la retire de `en_attente` ou `prochaine_etape` ; sinon elle part à l’IA choisie automatiquement.
-- Code, correction ou publication d’une app → toujours Claude.
-- Audit, vérification, veille, recherche → Grok Bot (`grok-dispatch`).
-- Le reste → Claude. ChatGPT et Gemini sont en suspens tant qu’ils ne sont pas paramétrés.
-- L’envoi est direct : Grok Bot via `grok-dispatch`, Claude via `claude-dispatch`, qui lance la routine Claude Code « Mes-apps · tâche du Dashboard » (secrets `CLAUDE_ROUTINE_URL` et `CLAUDE_ROUTINE_TOKEN`). Sans ces secrets, Claude s’ouvre avec la demande préremplie.
+Sur les deux Dashboards et dans Cockpit › Projets, les cartes Projets (`shared/project-cards.js`) montrent les tâches une ligne chacune, avec le logo de l’IA qui s’en occupe. Toucher une tâche ouvre le volet (`shared/task-sheet.js`) : « C’est fait » la retire de `en_attente` ou `prochaine_etape` ; sinon elle part à l’IA choisie. Le bouton ⇄ confie la tâche à l’IA suivante (réécrit son tag).
+- **Rôles (20.12.26)** : code, correction, publication → **Claude** · design, visuels, couleurs, maquettes → **ChatGPT** · orchestration, tri, audit, vérification, veille → **Grok Bot**.
+- **Tag** : une tâche IA commence par `[Claude]`, `[ChatGPT]` ou `[Grok]`. Sans tag, l’IA est devinée avec les rôles ci-dessus. Mets toujours le tag quand tu écris une tâche.
+- L’envoi : Grok Bot via `grok-dispatch`, Claude via `claude-dispatch` (routine Claude Code « Mes-apps · tâche du Dashboard », secrets `CLAUDE_ROUTINE_URL` et `CLAUDE_ROUTINE_TOKEN` ; sans eux, Claude s’ouvre avec la demande préremplie). ChatGPT s’ouvre avec la demande préremplie et copiée.
+- Le prompt de l’orchestrateur est dans `docs/grok-bot-orchestrateur.md`.
 
-Grok Bot lit la table `projets` pour ses routines. À chaque intervention, garde donc à jour `pct`, `statut`, `fin` et surtout `prochaine_etape` : une tâche future par ligne d’environ 12 mots, séparées par ` · `, avec un verbe d’action (« Vérifier… », « Corriger… »), pour qu’elle soit attribuable sans contexte.
+Grok Bot lit la table `projets` pour ses routines. À chaque intervention, garde donc à jour `pct`, `statut`, `fin` et surtout `prochaine_etape` : une tâche future par ligne d’environ 12 mots, séparées par ` · `, commençant par le tag de l’IA puis un verbe d’action (« [Grok] Vérifier… », « [Claude] Corriger… »), pour qu’elle soit attribuable sans contexte.
 
 ## Brainstorm
 
@@ -54,6 +54,8 @@ Ouvre seulement le fichier de la page concernée. `cockpit/` tient dans un seul 
 | Mes-apps | Onglet IA (famille et perso) | `moi/pages/ia.js` |
 | Mes-apps | Brainstorm (perso) | `moi/pages/brainstorm.js` |
 | Mes-apps | Volet tâche (C’est fait / envoi à l’IA, les deux Dashboards) | `shared/task-sheet.js` |
+| Mes-apps | Cartes Projets (rond, Prochain, tâches avec logo IA et ⇄) | `shared/project-cards.js` |
+| Mes-apps | Thème sombre vert foncé (toutes les apps sauf Olympe) | `shared/theme-dashboard.css` |
 | Mes-apps | AI Learning (fenêtre du Dashboard perso) | `ai-learning.js` |
 | Mes-apps | Cockpit des projets (onglets Cockpit et Projets) | `cockpit/index.html` |
 | Carnet voiture | Cockpit · Pleins · Trajets · Entretien · Stats | `carnet/pages/cockpit.js` · `pleins.js` · `trajets.js` · `entretien.js` · `stats.js` |
