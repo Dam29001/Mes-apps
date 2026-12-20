@@ -5,7 +5,8 @@
 <meta name="theme-color" content="#0e1013">
 <title>Mes apps · Famille</title>
 <link rel="stylesheet" href="shared/fonts/figtree.css?v=b1">
-<link rel="stylesheet" href="shared/space-tabs.css?v=calm1">
+<link rel="stylesheet" href="shared/space-tabs.css?v=relief1">
+<link rel="stylesheet" href="shared/relief.css?v=relief1">
 <style>
 /* Dashboard famille (ex-bêta du 18.12) · toute l'app dans le style de la vidéo de référence du 18.12 (sombre, cartes, grands chiffres, jauges, rail d'icônes).
    Une seule page ; le rail change de vue sans recharger. Données lues en direct (Supabase). Ancienne version : classique.html.
@@ -19,10 +20,12 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .app{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;max-width:1280px;margin:auto;padding:14px 12px 40px}
 /* Rail */
-.rail{position:sticky;top:14px;align-self:start;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0;background:var(--card);border:1px solid var(--line);border-radius:22px}
+.rail{position:sticky;top:14px;align-self:start;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0;--pad:10px;--gap:6px;--item:46px;--pill-r:14px;background:var(--card);border:1px solid var(--line);border-radius:22px}
 .rail a,.rail button{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;color:#d6d6da;transition:background-color .2s,color .2s,box-shadow .2s}
 .rail a:hover,.rail button:hover{background:#ffffff0d}
-.rail [aria-current=page]{background:#98b4a01f;color:var(--teal);box-shadow:inset 0 0 0 1px #98b4a033}
+.rail [aria-current=page]{color:var(--teal)}
+/* Pastille du rail : relief, glisse par transform (relief.js pose --i) */
+.rail[data-slide=y]::before{background:linear-gradient(180deg,#2a3330,#1f2624);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),inset 0 0 0 1px #98b4a033,0 1px 3px rgba(0,0,0,.55)}
 .rail hr{width:28px;border:0;border-top:1px solid var(--line);margin:4px 0}
 .rail svg.i{width:24px;height:24px}
 .rail #bsOpen{color:#fff;background:#e08a7a26;box-shadow:inset 0 0 0 1px #e08a7a40}
@@ -58,6 +61,13 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;align-items:start}
 .home{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px;align-items:start}
 .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;min-width:0}
+/* Relief : élévation douce partout, biseau fort sur une seule surface par vue (calendrier, frise des projets) */
+.card,.kpi,.strip .ev{box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 1px 2px rgba(0,0,0,.35)}
+.calcard,#projets .plan>.card:first-child{border:1.5px solid transparent;background:var(--bevel-face) padding-box,var(--bevel-edge) border-box;box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 6px 14px -8px rgba(0,0,0,.85)}
+/* Boutons secondaires : appui net ; petites cibles agrandies à 44 px sans changer le visuel */
+:is(.cal-tools button,.head .reload,.prmore,.view,.addpop .seg button){transition:transform var(--dur-press) var(--ease-press)}
+:is(.cal-tools button,.head .reload,.prmore,.view):active{transform:scale(.97)}
+.cal-tools button{position:relative}.cal-tools button::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
 .card .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .card .top>span svg.i{width:26px;height:26px}
 .card h2{margin:10px 0 2px;font-size:19px;font-weight:600;letter-spacing:-.01em}
@@ -102,10 +112,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 .cal-tools button{display:grid;place-items:center;min-width:40px;height:40px;padding:0 10px;border-radius:12px;background:var(--tile);color:#d6d6da;font-size:13px}
 /* Mois : semaines complètes, périodes en barres continues, rendez-vous en pastilles (comme le Dashboard famille, en sombre) */
 .cal-opts{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0 2px}
-.cal-opts label{flex:none;display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13px;min-height:32px;cursor:pointer}
-.cal-opts input{appearance:none;width:20px;height:20px;margin:0;border-radius:6px;border:1.5px solid #3a3a40;background:var(--tile);display:grid;place-items:center;transition:background-color .15s,border-color .15s}
-.cal-opts input:checked{background:var(--teal);border-color:var(--teal)}
-.cal-opts input:checked:after{content:'';width:5px;height:9px;border:solid #0e1013;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+.cal-opts label{flex:none;display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px;min-height:44px;cursor:pointer}
 .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:4px 0 0}
 .days>.wd{padding:6px 0 8px;text-align:center;color:var(--mute);font-size:12px;font-weight:600;letter-spacing:.04em}
 .days>.wd.we{color:var(--pink)}
@@ -138,10 +145,9 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 .up .row b{text-align:right;white-space:nowrap;font-size:14px}
 /* Agenda v2 : en-tête avec Brainstorm, bandeau « À venir », deux mois, détail du jour sous son mois */
 .hact{display:flex;align-items:center;gap:8px}
-.head .bsTop{gap:8px;height:44px;padding:0 16px 0 12px;border-radius:22px;border:0;background:var(--pink);color:#0e1013;font-size:15px;font-weight:700;transition:transform .15s cubic-bezier(.2,.8,.2,1)}
+.head .bsTop{--cta:var(--pink);gap:8px;height:44px;padding:0 16px 0 12px;border-radius:22px;border:0;color:#0e1013;font-size:15px;font-weight:700}
 .head .bsTop[hidden]{display:none}
 .head .bsTop svg.i{width:20px;height:20px;stroke-width:2}
-.head .bsTop:active{transform:scale(.95)}
 .head .reload.icon{width:44px;height:44px;padding:0;justify-content:center;border-radius:22px}
 .soon{margin:0 0 14px}
 .soonh{display:flex;align-items:baseline;justify-content:space-between;margin:0 2px 8px}
@@ -167,21 +173,22 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 .dayc .dayh h3{display:block;margin:0}
 .dayc .dayh h3 span{display:block;margin-top:2px}
 .dayl{max-height:34vh;overflow:auto;overscroll-behavior:contain;border-top:1px solid var(--line)}
-.addbtn{flex:none;display:flex;align-items:center;gap:6px;height:38px;padding:0 14px 0 10px;border-radius:999px;background:var(--teal);color:#0e1013;font:600 14px Figtree,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;transition:transform .18s cubic-bezier(.3,1.6,.5,1)}
-.addbtn:active{transform:scale(.94)}.addbtn svg.i{width:18px;height:18px;stroke-width:2.6}
-.addbtn[aria-expanded=true]{background:#232327;color:var(--ink)}.addbtn[aria-expanded=true] svg{transform:rotate(45deg)}.addbtn svg{transition:transform .2s}
+.addbtn{flex:none;display:flex;align-items:center;gap:6px;height:38px;padding:0 14px 0 10px;border-radius:999px;color:#0e1013;font:600 14px Figtree,system-ui,sans-serif;--cta:var(--teal)}
+.addbtn svg.i{width:18px;height:18px;stroke-width:2.6}
+.addbtn[aria-expanded=true]{--cta:#2c3035;color:var(--ink)}.addbtn[aria-expanded=true] svg{transform:rotate(45deg)}.addbtn svg{transition:transform .2s}
 .addpop{position:relative;margin:4px 0 10px;padding:14px;border-radius:16px;background:var(--card);border:1px solid #33333a;box-shadow:0 18px 40px -20px #000;transform-origin:top right}
 .addpop:before{content:'';position:absolute;top:-7px;right:34px;width:12px;height:12px;background:var(--card);border:1px solid #33333a;border-right:0;border-bottom:0;transform:rotate(45deg)}
 .addpop .k{margin:0 0 10px;color:var(--mute);font-size:12.5px;font-weight:600;letter-spacing:.02em;text-transform:uppercase}
 .addpop input{font:inherit;color:var(--ink);background:var(--tile);border:1px solid var(--line);border-radius:12px;padding:10px 12px;outline:none;min-width:0}
 .addpop input:focus{border-color:var(--teal)}
 .addpop #addT{width:100%;font-size:16px}
-.addpop .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:10px 0;padding:3px;border-radius:12px;background:var(--tile);border:1px solid var(--line)}
+.addpop .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:10px 0;padding:3px;border-radius:12px;background:#0b0c0f;box-shadow:inset 0 2px 4px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.05);--pad:3px;--gap:4px;--pill-r:9px}
 .addpop .seg button{height:34px;border-radius:9px;color:var(--mute);font:600 13.5px Figtree,system-ui,sans-serif}
-.addpop .seg button[aria-pressed=true]{background:#2a2a30;color:var(--ink)}
+.addpop .seg button[aria-pressed=true]{color:var(--ink)}
+.addpop .seg button:active{transform:scale(.97)}
 .addpop .tm{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.addpop .tm[hidden]{display:none}
 .addpop .tm label{display:grid;gap:4px;color:var(--mute);font-size:12px}
-.addpop .go{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:44px;border-radius:12px;background:var(--ink);color:#0e1013;font:600 15px Figtree,system-ui,sans-serif}
+.addpop .go{--cta:var(--ink);display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:44px;border-radius:12px;color:#0e1013;font:600 15px Figtree,system-ui,sans-serif}
 .addpop .go svg.i{width:18px;height:18px}
 .addpop .hint{margin:8px 0 0;color:var(--mute);font-size:12px;text-align:center}
 .dayc h3{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 4px;font-size:16px;font-weight:600}
@@ -241,7 +248,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 @media (max-width:860px){.home{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:760px){
  .app{grid-template-columns:52px minmax(0,1fr);gap:8px;padding:10px 8px 30px}
- .rail{border-radius:18px;gap:4px;top:10px}.rail a,.rail button{width:42px;height:42px;border-radius:12px}.rail svg.i{width:22px;height:22px}
+ .rail{border-radius:18px;gap:4px;top:10px;--gap:4px;--item:42px;--pill-r:12px}.rail a,.rail button{width:42px;height:42px;border-radius:12px}.rail svg.i{width:22px;height:22px}
  .kpis{grid-template-columns:1fr 1fr;gap:8px}
  .strip{grid-auto-columns:minmax(150px,46%);margin:0 -8px;padding:0 8px 2px}
  .head .bsTop span{font-size:14px}
@@ -257,7 +264,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 /* Fenêtre Brainstorm (même code que les dashboards) */
 #brainstorm{background:#fff;color:#181917;border:0;border-radius:22px;padding:18px;--line:#ecece9;--paper:#fff;--soft:#f4f4f1;--ink:#181917}
-#brainstorm::backdrop{background:#000000b3}
+#brainstorm::backdrop{background:var(--overlay)}
 #brainstorm .flex{display:flex;align-items:center;justify-content:space-between}
 #brainstorm h2{margin:0;font-size:20px}
 /* Brainstorm (Dashboard perso et famille) : micro + un seul bouton Envoyer, blanc et rouge */
@@ -335,8 +342,8 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 @media (prefers-reduced-motion:reduce){#brainstorm,#brainstorm::backdrop{transition:none}#brainstorm[open]>*{animation:none}.bs-mic.live{animation:none}}
 </style>
 <body>
-<div class="app">
-<nav class="rail" aria-label="Pages">
+<div class="app layer-back">
+<nav class="rail" aria-label="Pages" data-slide="y" data-items="[data-go]">
  <a href="#accueil" data-go="accueil" aria-label="Accueil : agenda et à venir"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /> <path d="M14 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /> <path d="M4 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /> <path d="M14 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /></svg></a>
  <a href="#projets" data-go="projets" aria-label="Projets"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -6" /> <path d="M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -10" /> <path d="M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -14" /> <path d="M4 20h14" /></svg></a>
  <a href="#taches" data-go="taches" aria-label="Tâches"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5.5l1.5 1.5l2.5 -2.5" /> <path d="M3.5 11.5l1.5 1.5l2.5 -2.5" /> <path d="M3.5 17.5l1.5 1.5l2.5 -2.5" /> <path d="M11 6l9 0" /> <path d="M11 12l9 0" /> <path d="M11 18l9 0" /></svg></a>
@@ -349,18 +356,18 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stro
  <a href="core-memory-meals/" aria-label="Recettes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3v12h-5c-.023 -3.681 .184 -7.406 5 -12m0 12v6h-1v-3m-10 -14v17m-3 -17v3a3 3 0 1 0 6 0v-3" /></svg></a>
 </nav>
 <main>
- <nav class="space-tabs spaces" aria-label="Dashboards"><a href="./" aria-current="page">Famille</a><a href="moi/">Perso</a></nav>
+ <nav class="space-tabs spaces" aria-label="Dashboards" data-slide style="--i:0"><a href="./" aria-current="page">Famille</a><a href="moi/">Perso</a></nav>
  <div id="status" role="status">Chargement…</div>
 
  <section class="page" id="accueil" data-page="accueil" aria-labelledby="hAcc">
-  <div class="head"><div><h1 id="hAcc">Agenda</h1><p id="today"></p></div><div class="hact"><button type="button" class="bsTop" id="bsTop" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 3 -3a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3a3 3 0 0 1 -3 -3l0 -5" /> <path d="M5 10a7 7 0 0 0 14 0" /> <path d="M8 21l8 0" /> <path d="M12 17l0 4" /></svg><span>Brainstorm</span></button><button type="button" class="reload icon" aria-label="Actualiser"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3 8l4 -16l3 8h4" /></svg></button></div></div>
+  <div class="head"><div><h1 id="hAcc">Agenda</h1><p id="today"></p></div><div class="hact"><button type="button" class="bsTop cta3d" id="bsTop" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 3 -3a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3a3 3 0 0 1 -3 -3l0 -5" /> <path d="M5 10a7 7 0 0 0 14 0" /> <path d="M8 21l8 0" /> <path d="M12 17l0 4" /></svg><span>Brainstorm</span></button><button type="button" class="reload icon" aria-label="Actualiser"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3 8l4 -16l3 8h4" /></svg></button></div></div>
   <section class="soon" aria-labelledby="hUp">
    <div class="soonh"><h2 id="hUp">À venir</h2><span class="sub" id="sync"></span></div>
    <div class="strip" id="upList" role="list"></div>
   </section>
   <article class="card calcard" aria-labelledby="month">
    <div class="cal-head"><h2 id="month"></h2><div class="cal-tools"><button type="button" id="prev" aria-label="Mois précédents"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6l6 6" /></svg></button><button type="button" id="todayBtn">Aujourd’hui</button><button type="button" id="next" aria-label="Mois suivants"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6l-6 6" /></svg></button></div></div>
-   <div class="cal-opts"><div class="legend" id="legend"></div><label><input type="checkbox" id="fullTitles"> Titres complets</label></div>
+   <div class="cal-opts"><div class="legend" id="legend"></div><label>Titres complets <input type="checkbox" class="switch" role="switch" id="fullTitles"></label></div>
    <div class="dayc" id="dayc" aria-live="polite"></div>
    <div id="cal" class="cal"></div>
   </article>
@@ -498,7 +505,7 @@ function dayDetail(animate){
  const k=day(chosen),here=events.filter(e=>e.start<=k&&e.end>=k)
  const name=k===day(Date.now())?'Aujourd’hui':diff(k)===1?'Demain':chosen.toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long'})
  closeAdd(true)
- $('dayc').innerHTML='<div class="dayh"><h3>'+esc(name.replace(/^./,c=>c.toUpperCase()))+'<span>'+(here.length?here.length+(here.length>1?' événements':' événement'):'Rien de prévu')+'</span></h3><button type="button" class="addbtn" id="addBtn" aria-expanded="false" aria-controls="addPop"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button></div>'+(here.length?'<div class="dayl">'+here.map(evRow).join('')+'</div>':'')
+ $('dayc').innerHTML='<div class="dayh"><h3>'+esc(name.replace(/^./,c=>c.toUpperCase()))+'<span>'+(here.length?here.length+(here.length>1?' événements':' événement'):'Rien de prévu')+'</span></h3><button type="button" class="addbtn cta3d" id="addBtn" aria-expanded="false" aria-controls="addPop"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button></div>'+(here.length?'<div class="dayl">'+here.map(evRow).join('')+'</div>':'')
  if(animate&&!still.matches){
   $('dayc').animate([{opacity:0,transform:'translateY(-6px) scale(.985)'},{opacity:1,transform:'none'}],{duration:280,easing:'cubic-bezier(.2,.8,.2,1)'})
   $('dayc').querySelectorAll('.row').forEach((r,i)=>r.animate([{opacity:0,transform:'translateX(-8px)'},{opacity:1,transform:'none'}],{duration:260,delay:60+i*45,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}))
@@ -512,7 +519,7 @@ function openAdd(){
  if($('addPop'))return closeAdd()
  const k=day(chosen),label=chosen.toLocaleDateString('fr-CH',{weekday:'short',day:'numeric',month:'long'})
  const p=document.createElement('div');p.className='addpop';p.id='addPop';p.setAttribute('role','dialog');p.setAttribute('aria-label','Nouvel événement')
- p.innerHTML='<p class="k">Nouvel événement · '+esc(label)+'</p><input id="addT" type="text" placeholder="Titre (ex. Dentiste)" enterkeyhint="go" autocomplete="off"><div class="seg" role="group"><button type="button" data-ad="0" aria-pressed="'+!addAllDay+'">À une heure</button><button type="button" data-ad="1" aria-pressed="'+addAllDay+'">Journée</button></div><div class="tm"'+(addAllDay?' hidden':'')+'><label>Début <input id="addS" type="time" value="09:00"></label><label>Fin <input id="addE" type="time" value="10:00"></label></div><button type="button" class="go" id="addGo">Continuer dans Google Agenda <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></button><p class="hint">Choisis l’agenda « Family » dans Google, puis Enregistrer.</p>'
+ p.innerHTML='<p class="k">Nouvel événement · '+esc(label)+'</p><input id="addT" type="text" placeholder="Titre (ex. Dentiste)" enterkeyhint="go" autocomplete="off"><div class="seg" role="group" data-slide style="--i:'+(addAllDay?1:0)+'"><button type="button" data-ad="0" aria-pressed="'+!addAllDay+'">À une heure</button><button type="button" data-ad="1" aria-pressed="'+addAllDay+'">Journée</button></div><div class="tm"'+(addAllDay?' hidden':'')+'><label>Début <input id="addS" type="time" value="09:00"></label><label>Fin <input id="addE" type="time" value="10:00"></label></div><button type="button" class="go cta3d" id="addGo">Continuer dans Google Agenda <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></button><p class="hint">Choisis l’agenda « Family » dans Google, puis Enregistrer.</p>'
  $('dayc').querySelector('.dayh').after(p);$('addBtn').setAttribute('aria-expanded','true')
  if(!still.matches)p.animate([{opacity:0,transform:'perspective(900px) rotateX(-16deg) translateY(-6px) scale(.95)'},{opacity:1,transform:'none'}],{duration:300,easing:'cubic-bezier(.2,.9,.25,1.15)'})
  setTimeout(()=>$('addT')?.focus({preventScroll:true}),60)
@@ -687,6 +694,7 @@ load(true)
 })()
 </script>
 <script src="shared/task-sheet.js?v=calm1"></script>
+<script src="shared/relief.js?v=relief1"></script>
 <script src="moi/pages/brainstorm.js?v=att1"></script>
 <script src="shared/update.js?v=grok1" data-app="Dashboard famille" data-files="index.html"></script>
 </body>

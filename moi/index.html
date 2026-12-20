@@ -6,8 +6,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Manrope:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="../shared/dashboard.css?v=att1">
-<link rel="stylesheet" href="../shared/theme-dashboard.css?v=calm1">
-<link rel="stylesheet" href="../shared/space-tabs.css?v=calm1">
+<link rel="stylesheet" href="../shared/theme-dashboard.css?v=relief1">
+<link rel="stylesheet" href="../shared/space-tabs.css?v=relief1">
 <body>
 <div class="top"><header>
 <a class="brand" href="./"><b>D</b> Perso</a>
@@ -17,7 +17,7 @@
 <button id="refresh" type="button" class="light">Actualiser</button>
 </div></header></div>
 <main>
-<nav class="space-tabs spaces" aria-label="Dashboards"><a href="../">Famille</a><a href="./" aria-current="page">Perso</a></nav>
+<nav class="space-tabs spaces" aria-label="Dashboards" data-slide style="--i:1"><a href="../">Famille</a><a href="./" aria-current="page">Perso</a></nav>
 <nav class="dashboard-nav" aria-label="Navigation"><button id="iaOpen" type="button" class="light" aria-haspopup="dialog">IA<span id="iaPending" hidden></span></button><a href="../cockpit/#projets">Cockpit des projets</a><a href="#learning" id="learnOpen" aria-haspopup="dialog">AI Learning</a><a href="#brainstorm" id="bsOpen" aria-haspopup="dialog">Brainstorm</a></nav>
 <div class="flex intro"><div><div id="date"></div><h1>Dashboard perso</h1></div></div>
 <div id="status" role="status">Chargement…</div>
@@ -100,6 +100,7 @@ SOFTWARE.
 <script src="../shared/shim.js?v=learn4"></script>
 <script src="pages/ia.js?v=learn4"></script>
 <script src="../shared/task-sheet.js?v=calm1"></script>
+<script src="../shared/relief.js?v=relief1"></script>
 <script src="pages/dashboard.js?v=tache3"></script>
 <script src="pages/brainstorm.js?v=att1"></script>
 <script src="../ai-learning.js?v=learn5"></script>
