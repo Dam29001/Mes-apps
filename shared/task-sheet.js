@@ -210,7 +210,8 @@ function quick(task,name){build();flash(task.anchor);return task.send?task.send(
 // Les pages posent data-pk="projet¦kind¦tâche" sur chaque ligne cochable et appellent taskSheet.sync(racine) après rendu.
 const picked=new Map()
 const pk=t=>t.projectId+'¦'+t.kind+'¦'+t.item
-const BAR_CSS=`.tsk-on{background:#0a6b4726!important;box-shadow:inset 0 0 0 1.5px #0a6b47!important;border-radius:12px}
+const BAR_CSS=`/* Tâche cochée : seulement entourée en vert, le logo de l’IA reste visible. */
+.tsk-on{box-shadow:inset 0 0 0 2px #0a6b47!important;border-radius:12px}
 .tsk-bar{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:6px;width:min(94vw,420px);padding:6px 6px 6px 14px;border-radius:22px;background:#202024;border:1px solid #2e3138;box-shadow:0 14px 34px #000c;color:#f2f4f3;font:14px Figtree,system-ui,sans-serif;transform:translate(-50%,24px);opacity:0;pointer-events:none;transition:transform .32s cubic-bezier(.3,1.4,.5,1),opacity .2s}
 .tsk-bar.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
 .tsk-bar .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

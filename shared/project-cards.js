@@ -29,9 +29,6 @@ const CSS=`.pc-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,
 .pc-t[hidden]{display:none}
 .pc-logo{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#242428}
 .pc-logo img{width:19px;height:19px}
-.pc-t.tsk-on .pc-logo{background:#0a6b47;position:relative}
-.pc-t.tsk-on .pc-logo>*{opacity:0}
-.pc-t.tsk-on .pc-logo:after{content:"";position:absolute;width:14px;height:8px;border:solid #fff;border-width:0 0 2.5px 2.5px;transform:translateY(-2px) rotate(-45deg)}
 .pc-t:active .pc-logo{transform:scale(.92)}
 .pc-logo{transition:background .2s,transform .15s}
 .pc-logo.me{background:#3a2516;color:#ffb37a}
