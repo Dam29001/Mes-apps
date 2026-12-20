@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr" data-app="cockpit">
+<html lang="fr" data-app="cockpit" data-space="famille">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0e1013">
@@ -7,6 +7,8 @@
 <link rel="stylesheet" href="shared/fonts/figtree.css?v=b1">
 <link rel="stylesheet" href="shared/space-tabs.css?v=relief1">
 <link rel="stylesheet" href="shared/relief.css?v=relief1">
+<link rel="stylesheet" href="shared/space.css?v=space1">
+<script src="shared/space.js?v=space1"></script>
 <style>
 /* Dashboard famille (ex-bêta du 18.12) · toute l'app dans le style de la vidéo de référence du 18.12 (sombre, cartes, grands chiffres, jauges, rail d'icônes).
    Une seule page ; le rail change de vue sans recharger. Données lues en direct (Supabase). Ancienne version : classique.html.
@@ -31,15 +33,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 .rail #bsOpen{color:#fff;background:#e08a7a26;box-shadow:inset 0 0 0 1px #e08a7a40}
 .rail #bsOpen[hidden]{display:none}
 .rail .beta{font-size:10px;font-weight:700;letter-spacing:.02em;color:var(--orange);padding:2px 0 4px}
-/* Barre du haut : onglets Famille | Perso, logos IA, Vue tablette, Actualiser (comme l'ancien Dashboard) */
-.topbar{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.topbar .spaces{margin:0}
-.topbar .tools{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;margin-left:auto}
-.topbar .pill{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14px;font-weight:600;white-space:nowrap}
-.topbar .pill.solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.topbar .pill:active{transform:scale(.97)}
-#dashboardEdit{--paper:var(--card);--soft:#ffffff14}
-#dashboardEdit .upd-inline .ai{width:36px;height:36px}
+/* Barre du haut : commune aux deux Dashboards (shared/space.css) */
 #enlarge{display:none}
 @media (max-width:900px){#enlarge{display:inline-flex}}
 html.tablet body{zoom:.8}
@@ -407,10 +401,6 @@ html:not(.no-liquid) #accueil .dayc{top:calc(var(--hero-h,0px) + 8px)}
 .tag.pj::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c,#98b4a0)}
 .pr .tag.soon,.task .tag.soon{background:#e08a7a1f;color:#eca596}
 .pr .tag.late,.task .tag.late{background:#e08a7a;color:#0e1013;font-weight:600}
-/* Bouton « Fluide » (couper les effets liquides) */
-.topbar .pill.liq{gap:6px;padding:0 14px 0 11px;color:var(--mute)}
-.topbar .pill.liq svg.i{width:18px;height:18px}
-.topbar .pill.liq[aria-pressed=true]{color:var(--teal);box-shadow:inset 0 0 0 1px #98b4a040}
 /* Dock « verre liquide » flottant (téléphone) : flou limité à ces deux petites pièces */
 .dock{display:none}
 .dock>*{pointer-events:auto}
@@ -442,7 +432,7 @@ html:not(.no-liquid) #accueil .dayc{top:calc(var(--hero-h,0px) + 8px)}
 }
 </style>
 <body>
-<div class="app layer-back">
+<div class="topwrap">
 <header class="topbar">
  <nav class="space-tabs spaces" aria-label="Dashboards" data-slide style="--i:0"><a href="./" aria-current="page">Famille</a><a href="moi/">Perso</a></nav>
  <button type="button" class="pill liq" id="liquid" aria-pressed="true" title="Effets fluides (fusion au défilement, glissements)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8c3-2.5 6 2.5 9 0s6-2.5 9 0"/><path d="M3 14c3-2.5 6 2.5 9 0s6-2.5 9 0"/></svg><span>Fluide</span></button>
@@ -452,6 +442,8 @@ html:not(.no-liquid) #accueil .dayc{top:calc(var(--hero-h,0px) + 8px)}
   <button type="button" class="pill reload">Actualiser</button>
  </div>
 </header>
+</div>
+<div class="app layer-back">
 <nav class="rail" aria-label="Pages" data-slide="y" data-items="[data-go]">
  <a href="#accueil" data-go="accueil" aria-label="Accueil : agenda et à venir"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /> <path d="M14 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /> <path d="M4 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /> <path d="M14 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /></svg></a>
  <a href="#taches" data-go="taches" aria-label="Tâches"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5.5l1.5 1.5l2.5 -2.5" /> <path d="M3.5 11.5l1.5 1.5l2.5 -2.5" /> <path d="M3.5 17.5l1.5 1.5l2.5 -2.5" /> <path d="M11 6l9 0" /> <path d="M11 12l9 0" /> <path d="M11 18l9 0" /></svg></a>
@@ -534,9 +526,7 @@ const icon=n=>'<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+(I[n]||''
 const $=id=>document.getElementById(id)
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const still=matchMedia('(prefers-reduced-motion: reduce)')
-// Effets « liquides » : bouton « Fluide » de la barre du haut (mémorisé) ; toujours coupés en mouvement réduit.
-const LKEY='dashboard-liquid'
-try{if(localStorage.getItem(LKEY)==='off')document.documentElement.classList.add('no-liquid')}catch{}
+// Effets « liquides » : bouton « Fluide » (shared/space.js, commun avec Perso) ; toujours coupés en mouvement réduit.
 const liquid=()=>!still.matches&&!document.documentElement.classList.contains('no-liquid')
 // 3D au doigt : inclinaison vers le point touché, moins forte sur les éléments larges
 document.addEventListener('pointerdown',e=>{const el=e.target.closest('.kpi,.strip .ev,.pr');if(!el||still.matches)return
@@ -881,8 +871,7 @@ const melt=(()=>{
  still.addEventListener?.('change',tick)
  return{tick}
 })()
-const liqBtn=$('liquid'),liqSync=()=>liqBtn.setAttribute('aria-pressed',String(!document.documentElement.classList.contains('no-liquid')))
-liqSync();liqBtn.onclick=()=>{const off=document.documentElement.classList.toggle('no-liquid');try{localStorage.setItem(LKEY,off?'off':'on')}catch{}liqSync();melt.tick()}
+addEventListener('liquidchange',()=>melt.tick())
 $('dockAct').onclick=()=>$('bsOpen').click()
 go(location.hash.slice(1),true)
 load(true)
