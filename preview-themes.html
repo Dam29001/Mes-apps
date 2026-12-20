@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr" data-skin="actuel">
+<html lang="fr" data-skin="actuel" data-motion="on">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0e0e10">
@@ -9,7 +9,8 @@
 <style>
 /* Page de test seule : compare le thème actuel du Dashboard famille et 3 options sombres.
    Ne touche à aucune app. Maquette statique reprenant index.html (rail, chiffres clés, priorités, tâches, bouton Ajouter + popover).
-   Animations : transform et opacity uniquement, coupées en mouvement réduit. */
+   Animations : transform et opacity uniquement, coupées en mouvement réduit.
+   Bouton « 3D » : active l'inclinaison au doigt, l'entrée en relief des chiffres et le popover en profondeur. */
 
 /* ---------- Thèmes ---------- */
 :root,[data-skin=actuel]{
@@ -58,10 +59,13 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 .pinfo b{color:var(--ink);font-weight:600}
 .pinfo .reco{padding:1px 7px;border-radius:999px;background:var(--acc);color:var(--on-acc);font-weight:700;font-size:11px}
 .pinfo .reco[hidden]{display:none}
+.pact{display:flex;align-items:center;gap:6px;flex:none}
+.m3d{height:32px;min-width:52px;padding:0 12px;border-radius:999px;font-size:12.5px;font-weight:700;color:var(--mute);background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.m3d[aria-pressed=true]{color:var(--on-btn);background:var(--btn);box-shadow:none}
 
 /* ---------- Maquette du Dashboard ---------- */
-.app{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;max-width:1280px;margin:auto;padding:94px 8px 40px}
-.rail{position:sticky;top:94px;align-self:start;display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:inset 0 1px 0 var(--hl)}
+.app{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;max-width:1280px;margin:auto;padding:110px 8px 40px}
+.rail{position:sticky;top:110px;align-self:start;display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:inset 0 1px 0 var(--hl)}
 /* rayon concentrique : 18 − 5 = 13 */
 .rail button{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;color:var(--mute);position:relative}
 .rail button:before{content:'';position:absolute;inset:0;border-radius:inherit;background:var(--acc);opacity:0;transition:opacity var(--dur-el) var(--ease-out)}
@@ -145,9 +149,21 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 .pop .go{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:44px;margin-top:6px;border-radius:10px;background:var(--btn);color:var(--on-btn);font-weight:700;font-size:15px}
 
 @media (min-width:761px){
- .app{grid-template-columns:64px minmax(0,1fr);gap:12px;padding:100px 12px 40px}
- .rail{top:100px}
+ .app{grid-template-columns:64px minmax(0,1fr);gap:12px;padding:116px 12px 40px}
+ .rail{top:116px}
  .kpis{grid-template-columns:repeat(4,1fr)}
+}
+
+/* ---------- Motion 3D (bouton « 3D ») ---------- */
+@media (prefers-reduced-motion:no-preference){
+ /* inclinaison au doigt : --rx/--ry posés au pointerdown, retour en ressort */
+ [data-motion=on] .tilt{transition:transform 360ms var(--ease-spring)}
+ [data-motion=on] .tilt:active{transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(.97);transition:transform 140ms var(--ease-out)}
+ /* popover qui bascule depuis le bouton, la page recule autour du bouton */
+ [data-motion=on] .pop{transform:perspective(900px) rotateX(-18deg) translateY(-6px) scale(.94)}
+ [data-motion=on] .pop.on{transform:none}
+ [data-motion=on] .app{transition:transform var(--dur-panel) var(--ease-out)}
+ [data-motion=on].popon .app{transform:perspective(1200px) translateZ(-36px)}
 }
 
 @media (prefers-reduced-motion:reduce){
@@ -169,7 +185,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stro
   <button type="button" class="press" data-t="graphite" style="--c:#f6f4f0" aria-pressed="false"><i></i>Graphite</button>
   <button type="button" class="press" data-t="doux" style="--c:#58d26b" aria-pressed="false"><i></i>Doux</button>
  </div>
- <div class="pinfo" aria-live="polite"><span><b id="tName">Actuel</b> · <span id="tSub">thème en ligne aujourd’hui</span></span><span class="reco" id="tReco" hidden>Recommandée</span></div>
+ <div class="pinfo" aria-live="polite"><span><b id="tName">Actuel</b> · <span id="tSub">thème en ligne aujourd’hui</span></span><span class="pact"><span class="reco" id="tReco" hidden>Recommandée</span><button type="button" class="m3d press" id="m3d" aria-pressed="true">3D</button></span></div>
 </div>
 
 <div class="app">
@@ -186,14 +202,14 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stro
  <main>
   <div class="head">
    <div><h1>Mes projets</h1><p>Mis à jour il y a 4 min</p></div>
-   <button type="button" class="add press" id="addBtn" aria-expanded="false" aria-controls="pop"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button>
+   <button type="button" class="add press tilt" id="addBtn" aria-expanded="false" aria-controls="pop"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button>
   </div>
 
   <div class="kpis">
-   <button type="button" class="kpi press"><span class="tileicon"><svg class="i" viewBox="0 0 24 24"><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M7 12a5 5 0 1 0 10 0a5 5 0 1 0-10 0M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0"/></svg></span><div><div class="n"><span class="num">68</span><sup>%</sup></div><div class="l">Avancement moyen</div></div><svg class="ring" viewBox="0 0 46 46" aria-hidden="true"><circle class="bg" cx="23" cy="23" r="19"/><circle class="fg" cx="23" cy="23" r="19" stroke-dasharray="119.4" stroke-dashoffset="38.2"/></svg></button>
-   <button type="button" class="kpi press"><span class="tileicon"><svg class="i" viewBox="0 0 24 24"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0-8 0M6 21v-2a4 4 0 0 1 4-4h4M15 19l2 2l4-4"/></svg></span><div><div class="n alert num">5</div><div class="l">Attendent ta réponse</div></div></button>
-   <button type="button" class="kpi press"><span class="tileicon"><svg class="i" viewBox="0 0 24 24"><path d="M6 6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2zM12 2v2M9 12v9M15 12v9M10 8v.01M14 8v.01"/></svg></span><div><div class="n num">12</div><div class="l">Tâches pour les IA</div></div></button>
-   <button type="button" class="kpi press"><span class="tileicon"><svg class="i" viewBox="0 0 24 24"><path d="M10 7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2zM7 7v10M4 8v8"/></svg></span><div><div class="n"><span class="num">4</span><sup>/ 7</sup></div><div class="l">Projets publiés</div></div></button>
+   <button type="button" class="kpi press tilt"><span class="tileicon"><svg class="i" viewBox="0 0 24 24"><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M7 12a5 5 0 1 0 10 0a5 5 0 1 0-10 0M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0"/></svg></span><div><div class="n"><span class="num">68</span><sup>%</sup></div><div class="l">Avancement moyen</div></div><svg class="ring" viewBox="0 0 46 46" aria-hidden="true"><circle class="bg" cx="23" cy="23" r="19"/><circle class="fg" cx="23" cy="23" r="19" stroke-dasharray="119.4" stroke-dashoffset="38.2"/></svg></button>
+   <button type="button" class="kpi press tilt"><span class="tileicon"><svg class="i" viewBox="0 0 24 24"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0-8 0M6 21v-2a4 4 0 0 1 4-4h4M15 19l2 2l4-4"/></svg></span><div><div class="n alert num">5</div><div class="l">Attendent ta réponse</div></div></button>
+   <button type="button" class="kpi press tilt"><span class="tileicon"><svg class="i" viewBox="0 0 24 24"><path d="M6 6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2zM12 2v2M9 12v9M15 12v9M10 8v.01M14 8v.01"/></svg></span><div><div class="n num">12</div><div class="l">Tâches pour les IA</div></div></button>
+   <button type="button" class="kpi press tilt"><span class="tileicon"><svg class="i" viewBox="0 0 24 24"><path d="M10 7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2zM7 7v10M4 8v8"/></svg></span><div><div class="n"><span class="num">4</span><sup>/ 7</sup></div><div class="l">Projets publiés</div></div></button>
   </div>
 
   <article class="card" aria-labelledby="hPrio">
@@ -201,14 +217,14 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stro
    <p class="sub">Touche une tâche : IA conseillée · ✓ = fait</p>
    <h3 class="cat toi">À toi<span><b>3</b></span></h3>
    <div class="list">
-    <button type="button" class="pr press"><span class="num">01</span><span><b>Pixel : tester le volet Ajouter de l’agenda</b><small>Dashboard famille</small></span><span class="tag late">En retard<br>18.12</span></button>
-    <button type="button" class="pr press"><span class="num">02</span><span><b>Valider le thème sombre retenu</b><small>Mes-apps</small></span><span class="tag soon">Demain</span></button>
-    <button type="button" class="pr press"><span class="num">03</span><span><b>Relire la fiche séance Olympe</b><small>Olympe</small></span><span class="tag">27.12</span></button>
+    <button type="button" class="pr press tilt"><span class="num">01</span><span><b>Pixel : tester le volet Ajouter de l’agenda</b><small>Dashboard famille</small></span><span class="tag late">En retard<br>18.12</span></button>
+    <button type="button" class="pr press tilt"><span class="num">02</span><span><b>Valider le thème sombre retenu</b><small>Mes-apps</small></span><span class="tag soon">Demain</span></button>
+    <button type="button" class="pr press tilt"><span class="num">03</span><span><b>Relire la fiche séance Olympe</b><small>Olympe</small></span><span class="tag">27.12</span></button>
    </div>
    <h3 class="cat ia">IA · en autonomie<span><b>2</b></span></h3>
    <div class="list">
-    <button type="button" class="pr press"><span class="num">01</span><span><b>Corriger le saut du compteur de pleins</b><small>Carnet voiture</small></span><span class="tag ok">Prêt</span></button>
-    <button type="button" class="pr press"><span class="num">02</span><span><b>Vérifier les routines Grok du lundi</b><small>Dashboard</small></span><span class="tag">03.01</span></button>
+    <button type="button" class="pr press tilt"><span class="num">01</span><span><b>Corriger le saut du compteur de pleins</b><small>Carnet voiture</small></span><span class="tag ok">Prêt</span></button>
+    <button type="button" class="pr press tilt"><span class="num">02</span><span><b>Vérifier les routines Grok du lundi</b><small>Dashboard</small></span><span class="tag">03.01</span></button>
    </div>
   </article>
 
@@ -216,9 +232,9 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stro
    <h2 id="hTodo">À faire</h2>
    <p class="sub">Household et Carnet voiture · un 2e appui annule</p>
    <div class="list">
-    <button type="button" class="task press"><span class="chk"><span><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span></span><span class="grow"><b class="now">Sortir les poubelles</b><b class="was">Sortir les poubelles · fait</b><small>Household · ce soir</small></span></button>
-    <button type="button" class="task press done"><span class="chk"><span><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span></span><span class="grow"><b class="now">Pression des pneus</b><b class="was">Pression des pneus · fait</b><small>Carnet voiture · cette semaine</small></span></button>
-    <button type="button" class="task press"><span class="chk"><span><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span></span><span class="grow"><b class="now">Changer les draps</b><b class="was">Changer les draps · fait</b><small>Linge · samedi</small></span></button>
+    <button type="button" class="task press tilt"><span class="chk"><span><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span></span><span class="grow"><b class="now">Sortir les poubelles</b><b class="was">Sortir les poubelles · fait</b><small>Household · ce soir</small></span></button>
+    <button type="button" class="task press tilt done"><span class="chk"><span><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span></span><span class="grow"><b class="now">Pression des pneus</b><b class="was">Pression des pneus · fait</b><small>Carnet voiture · cette semaine</small></span></button>
+    <button type="button" class="task press tilt"><span class="chk"><span><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span></span><span class="grow"><b class="now">Changer les draps</b><b class="was">Changer les draps · fait</b><small>Linge · samedi</small></span></button>
    </div>
   </article>
 
@@ -268,6 +284,25 @@ seg.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b
 const fromHash=()=>apply((location.hash.match(/t=(\w+)/)||[])[1]);
 fromHash();addEventListener('hashchange',fromHash);
 
+// Motion 3D : bouton de comparaison, inclinaison au doigt, entrée en relief
+const reduit=matchMedia('(prefers-reduced-motion: reduce)'),m3d=document.getElementById('m3d');
+const on3d=()=>root.dataset.motion==='on'&&!reduit.matches;
+function entree(){
+ if(!on3d())return;
+ document.querySelectorAll('.kpi').forEach((k,i)=>k.animate(
+  [{transform:'perspective(800px) rotateX(-28deg) translateY(8px)',opacity:0},{transform:'none',opacity:1}],
+  {duration:460,delay:i*50,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}));
+}
+m3d.addEventListener('click',()=>{const v=root.dataset.motion!=='on';root.dataset.motion=v?'on':'off';m3d.setAttribute('aria-pressed',v);if(v)entree()});
+document.addEventListener('pointerdown',e=>{
+ const el=e.target.closest('.tilt');if(!el||!on3d())return;
+ const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+ const max=Math.max(3,Math.min(8,1400/r.width)); // plus large = moins penché
+ el.style.setProperty('--ry',(x*2*max).toFixed(2)+'deg');
+ el.style.setProperty('--rx',(-y*2*max).toFixed(2)+'deg');
+},{passive:true});
+entree();
+
 // Onglets du rail (visuel seulement)
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{
  document.querySelectorAll('[data-tab]').forEach(x=>x.removeAttribute('aria-current'));b.setAttribute('aria-current','page')}));
@@ -277,11 +312,13 @@ document.querySelectorAll('.task').forEach(t=>t.addEventListener('click',()=>t.c
 
 // Popover : interruptible (transitions CSS repartent de la valeur courante)
 const btn=document.getElementById('addBtn'),pop=document.getElementById('pop'),scrim=document.getElementById('scrim');
-function place(){const r=btn.getBoundingClientRect();pop.style.top=(r.bottom+8)+'px';pop.style.right=Math.max(12,innerWidth-r.right)+'px'}
+const app=document.querySelector('.app');
+function place(){const r=btn.getBoundingClientRect(),a=app.getBoundingClientRect();pop.style.top=(r.bottom+8)+'px';pop.style.right=Math.max(12,innerWidth-r.right)+'px';
+ app.style.transformOrigin=(r.left+r.width/2-a.left)+'px '+(r.top+r.height/2-a.top)+'px'}
 function setOpen(o){
  if(o)place();
  btn.setAttribute('aria-expanded',o);pop.setAttribute('aria-hidden',!o);
- pop.classList.toggle('on',o);scrim.classList.toggle('on',o);
+ pop.classList.toggle('on',o);scrim.classList.toggle('on',o);root.classList.toggle('popon',o);
  if(o)pop.querySelector('.opt').focus({preventScroll:true});else if(pop.contains(document.activeElement))btn.focus({preventScroll:true});
 }
 btn.addEventListener('click',()=>setOpen(btn.getAttribute('aria-expanded')!=='true'));

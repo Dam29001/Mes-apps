@@ -1,6 +1,6 @@
 ---
 name: animations-ui
-description: À utiliser pour toute animation, transition ou micro-interaction dans Mes-apps (appui, ouverture de volet, changement d'état, compteur, liste qui apparaît, chargement) - mouvement calme et utile pour un utilisateur TDAH sur Pixel 9a, en HTML/CSS/JS vanilla, accessible en mouvement réduit.
+description: À utiliser pour toute animation, transition ou micro-interaction dans Mes-apps (appui, ouverture de volet, changement d'état, compteur, liste qui apparaît, chargement) - mouvement utile, 3D et motion autorisés, sur Pixel 9a, en HTML/CSS/JS vanilla, accessible en mouvement réduit.
 ---
 
 # Animations UI (Mes-apps)
@@ -46,14 +46,25 @@ Avant d'animer, la forme doit être juste au repos.
 - L'animation JS se calcule depuis le temps écoulé `t` : `valeur = f((now − début) / durée)`.
 - Pas de chaînes de `setTimeout` pour enchaîner des étapes : un seul `requestAnimationFrame` qui lit `t`.
 
-## 6. Calme TDAH
+## 6. Pas de bruit de fond
 
-- Zéro boucle infinie, pulsation, halo néon ou clignotement. Seule exception : un chargement **en cours**, arrêté dès la fin.
-- Supprimer les 4 « signes IA » :
+Le « calme TDAH » vise les textes longs, pas le visuel : il ne sert pas à refuser un effet.
+- Pas de boucle infinie, pulsation ou clignotement (batterie, rien à expliquer). Seule exception : un chargement **en cours**, arrêté dès la fin.
+- Éviter les 4 « signes IA » :
   1. bloc qui monte de `translateY(20px)` en fondu à chaque apparition ;
   2. halo néon qui pulse ;
   3. boucle `@keyframes` décorative qui tourne en fond ;
   4. compteur qui décale la page en changeant de largeur.
+
+## 6 bis. 3D et motion (autorisés)
+
+La 3D est permise quand elle accompagne un geste ou un changement. Garde-fous techniques :
+- `perspective()` dans la fonction `transform` (ou sur le parent) ; seulement `transform` et `opacity`.
+- Inclinaison au doigt : 3 à 8° selon la largeur (plus l'élément est large, moins il penche), retour en ressort.
+- Volet ou popover : arrive en `rotateX` léger depuis son point d'ancrage ; la page peut reculer (`translateZ` négatif, origine sur le bouton touché).
+- Entrée en relief : au chargement ou à l'activation seulement, 6 éléments max, stagger 40–60 ms.
+- Texte lisible : pas de 3D pendant le défilement ni sur un texte long.
+- Tout dans `@media (prefers-reduced-motion: no-preference)` et vérifié en JS.
 
 ## 7. Accessibilité obligatoire : `prefers-reduced-motion: reduce`
 
@@ -93,9 +104,9 @@ Avant d'animer, la forme doit être juste au repos.
 
 ```js
 // Animation dérivée du temps t, interruptible, respectant le mouvement réduit.
-const calme = matchMedia('(prefers-reduced-motion: reduce)');
+const reduit = matchMedia('(prefers-reduced-motion: reduce)');
 function anime(el, de, vers, duree = 280){
-  if (calme.matches){ el.style.opacity = vers; return; }
+  if (reduit.matches){ el.style.opacity = vers; return; }
   cancelAnimationFrame(el._raf);
   const v = parseFloat(el.style.opacity);
   const depart = Number.isNaN(v) ? de : v; // repart de la valeur courante si interrompue
