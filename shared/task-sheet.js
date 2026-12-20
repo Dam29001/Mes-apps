@@ -183,16 +183,27 @@ async function defaultSend(task,name){
   try{await navigator.clipboard.writeText(text)}catch{}
   launch('https://grok.com/');toast('Grok Bot indisponible · contexte copié pour grok.com');return
  }
- if(name==='ChatGPT'){
-  try{await navigator.clipboard.writeText(text)}catch{}
-  launch('https://chatgpt.com/?q='+encodeURIComponent(text),'com.openai.chatgpt')
-  toast('Ouverture de ChatGPT avec le contexte');return
- }
+ if(name==='ChatGPT')return openAI('ChatGPT',text)
  if(await runClaude(text))return
- try{await navigator.clipboard.writeText(text)}catch{}
- launch('https://claude.ai/new?q='+encodeURIComponent(text),'com.anthropic.claude')
- toast('Ouverture de Claude avec le contexte')
+ return openAI('Claude',text)
 }
+// Ouvre ChatGPT ou Claude avec la demande. Au-delà de MAXQ caractères d’URL, ?q= est coupé ou refusé :
+// la demande est alors copiée, un toast le dit, et l’app s’ouvre sans ?q=.
+const APP={ChatGPT:['https://chatgpt.com/','com.openai.chatgpt'],Claude:['https://claude.ai/new','com.anthropic.claude']}
+const MAXQ=1800
+function quickUrl(name,text){
+ const [base]=APP[name],url=base+'?q='+encodeURIComponent(text)
+ return url.length>MAXQ?{url:base,long:true}:{url,long:false}
+}
+async function openAI(name,text){
+ const {url,long}=quickUrl(name,text)
+ try{await navigator.clipboard.writeText(text)}catch{}
+ launch(url,APP[name][1])
+ toast(long?'Demande longue copiée · colle-la dans '+name:'Ouverture de '+name+' avec le contexte')
+ return {url,long}
+}
+// Bouton 1 tap des cartes Projets : envoie la tâche sans ouvrir le volet.
+function quick(task,name){build();flash(task.anchor);return task.send?task.send(name,task):defaultSend(task,name)}
 async function send(chosen){
  const task=current;if(!task)return
  close();flash(task.anchor)
@@ -215,5 +226,5 @@ async function reassign(task){
   toast('Confiée à '+(next==='Grok'?'Grok Bot':next));return {name:next,item}
  }catch(e){toast(String(e?.message)==='absent'?'Tâche déjà modifiée ailleurs : actualise':'Pas enregistré : seul le compte du Cockpit peut changer une tâche');return null}
 }
-window.taskSheet={open,close,toast,route,flash,runClaude,reassign,tagOf,untag,retag,LOGO,AIS}
+window.taskSheet={open,close,toast,route,flash,runClaude,reassign,tagOf,untag,retag,quick,quickUrl,openAI,context,LOGO,AIS,MAXQ}
 })()

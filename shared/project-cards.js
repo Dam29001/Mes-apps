@@ -27,8 +27,11 @@ const CSS=`.pc-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,
 .pc-t{display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid #242428}
 .pc-t:last-child{border-bottom:0}
 .pc-t[hidden]{display:none}
-.pc-logo{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#242428}
-.pc-logo img{width:17px;height:17px}
+.pc-logo{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#242428}
+.pc-logo img{width:19px;height:19px}
+.pc-go{border:1.5px solid #0a6b47;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s}
+.pc-go img{width:20px;height:20px}
+.pc-go:active{transform:scale(.9);background:#06402B}
 .pc-logo.me{background:#3a2516;color:#ffb37a}
 .pc-logo.me svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .pc-txt{flex:1;min-width:0;background:none;border:0;padding:8px 0;color:#f2f4f3;font:14px/1.3 inherit;font-family:inherit;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -55,10 +58,15 @@ function ring(p){
  const v=Math.min(100,Math.max(0,+p.pct||0)),C=2*Math.PI*19
  return '<svg class="pc-ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" stroke="#2e3138"/><circle cx="24" cy="24" r="19" stroke="'+tone(p)+'" stroke-dasharray="'+(C*v/100).toFixed(1)+' '+C.toFixed(1)+'" stroke-linecap="round" transform="rotate(-90 24 24)"/><text x="24" y="28" text-anchor="middle">'+(released(p)&&!updating(p)?'✓':v)+'</text></svg>'
 }
-function logo(name){const L=TS()?.LOGO?.[name];return '<span class="pc-logo" title="'+(name==='Grok'?'Grok Bot':name)+'">'+(L?'<img alt="'+name+'" src="'+L+'">':esc(name[0]))+'</span>'}
+function logo(name,t){
+ const L=TS()?.LOGO?.[name],img=L?'<img alt="" src="'+L+'">':esc(name[0])
+ // Claude et ChatGPT : le logo est un bouton 1 tap qui envoie la tâche sans passer par le volet.
+ if(t!=null&&(name==='Claude'||name==='ChatGPT')&&TS()?.quick)return '<button type="button" class="pc-logo pc-go" data-ai="'+name+'" aria-label="Envoyer à '+name+' en 1 tap : '+esc(untag(t))+'">'+img+'</button>'
+ return '<span class="pc-logo" title="'+(name==='Grok'?'Grok Bot':name)+'">'+(L?'<img alt="'+name+'" src="'+L+'">':esc(name[0]))+'</span>'
+}
 function row(p,t,kind){
  if(kind==='toi')return '<div class="pc-t"><span class="pc-logo me" title="Toi">'+ME+'</span><button type="button" class="pc-txt" data-kind="toi" data-item="'+esc(t)+'">'+esc(untag(t))+'</button></div>'
- return '<div class="pc-t">'+logo(who(t))+'<button type="button" class="pc-txt" data-kind="ia" data-item="'+esc(t)+'">'+esc(untag(t))+'</button><button type="button" class="pc-sw" data-item="'+esc(t)+'" aria-label="Confier à une autre IA : '+esc(untag(t))+'">'+SW+'</button></div>'
+ return '<div class="pc-t">'+logo(who(t),t)+'<button type="button" class="pc-txt" data-kind="ia" data-item="'+esc(t)+'">'+esc(untag(t))+'</button><button type="button" class="pc-sw" data-item="'+esc(t)+'" aria-label="Confier à une autre IA : '+esc(untag(t))+'">'+SW+'</button></div>'
 }
 function sec(title,list,kind){
  if(!list.length)return ''
@@ -95,9 +103,11 @@ function render(el,projects,opts={}){
   const sw=e.target.closest('.pc-sw')
   if(sw&&TS()){
    const old=sw.dataset.item,r=await TS().reassign({projectId:p.id,kind:'ia',item:old});if(r)r.old=old
-   if(r){const line=sw.closest('.pc-t');line.querySelector('.pc-logo').outerHTML=logo(r.name);line.querySelector('.pc-logo').classList.add('pc-swap');sw.dataset.item=r.item;line.querySelector('.pc-txt').dataset.item=r.item;p.prochaine_etape=items(p.prochaine_etape).map(x=>x===r.old?r.item:x).join(' · ')}
+   if(r){const line=sw.closest('.pc-t');line.querySelector('.pc-logo').outerHTML=logo(r.name,r.item);line.querySelector('.pc-logo').classList.add('pc-swap');sw.dataset.item=r.item;line.querySelector('.pc-txt').dataset.item=r.item;p.prochaine_etape=items(p.prochaine_etape).map(x=>x===r.old?r.item:x).join(' · ')}
    return
   }
+  const go=e.target.closest('.pc-go')
+  if(go&&TS()){const line=go.closest('.pc-t'),item=line.querySelector('.pc-txt').dataset.item;TS().quick({anchor:line,projectId:p.id,projectName:p.nom,status:[p.statut,(+p.pct||0)+' %'].filter(Boolean).join(' · '),kind:'ia',item,send:opts.send},go.dataset.ai);return}
   const t=e.target.closest('.pc-txt')
   if(t&&TS())TS().open({anchor:t.closest('.pc-t'),projectId:p.id,projectName:p.nom,status:[p.statut,(+p.pct||0)+' %'].filter(Boolean).join(' · '),kind:t.dataset.kind,item:t.dataset.item,onChange:opts.onChange,send:opts.send})
  }

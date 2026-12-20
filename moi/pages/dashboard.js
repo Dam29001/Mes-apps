@@ -108,8 +108,10 @@ let showAll={toi:false,ia:false}
 function showDeadlines(){
  // Deux catégories par échéance de projet : ce qui attend Damien, et ce qu’une IA peut faire seule.
  const today=dateOf(day(Date.now()))
+ // Échéance effective : maj_fin pour un projet en mise à jour, sinon fin.
+ const due=p=>String((updating(p)&&p.maj_fin)||p.fin||'9999')
  const open=allProjects.filter(p=>(updating(p)||(p.statut!=='Terminé'&&Number(p.pct)<100))&&p.statut!=='En pause')
-  .sort((a,b)=>String(a.fin||'9999').localeCompare(String(b.fin||'9999')))
+  .sort((a,b)=>due(a).localeCompare(due(b)))
  const when=p=>{
   const fin=updating(p)&&p.maj_fin?p.maj_fin:p.fin
   if(!fin)return ['Sans date','']
@@ -501,11 +503,12 @@ async function sendTo(service,url=linked(service)){
  }
  let copied=true
  try{await navigator.clipboard.writeText($('requestText').value)}catch{copied=false}
- const q=encodeURIComponent($('requestText').value)
- const prefill={Claude:'https://claude.ai/new?q='+q,ChatGPT:'https://chatgpt.com/?q='+q}[service.name]
+ // Au-delà de 1800 caractères d’URL (taskSheet.quickUrl), on ouvre sans ?q= : la demande est dans le presse-papiers.
+ const quick=['Claude','ChatGPT'].includes(service.name)&&window.taskSheet?.quickUrl?window.taskSheet.quickUrl(service.name,$('requestText').value):null
+ const prefill=quick&&!quick.long?quick.url:null,long=!!quick?.long
  if(!copied&&!prefill){renderChoices();$('requestDetails').open=true;assist.showModal();return}
- launch(service,prefill||service.url)
- toast(prefill?'Ouverture de '+service.name+' avec le contexte · aussi copié':'Contexte copié · colle-le dans '+service.name)
+ launch(service,prefill||(long?quick.url:service.url))
+ toast(prefill?'Ouverture de '+service.name+' avec le contexte · aussi copié':long?'Demande longue copiée · colle-la dans '+service.name:'Contexte copié · colle-le dans '+service.name)
 }
 function showPop(row){
  prepareTask(row)
