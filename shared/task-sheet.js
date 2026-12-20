@@ -119,10 +119,9 @@ function without(text,item){
  else out=String(text||'').replace(item,'').replace(/( · ){2,}/g,' · ').replace(/^\s*·\s*|\s*·\s*$/g,'').trim()
  return out||null
 }
-async function done(){
- const task=current;if(!task)return
+async function done(){const task=current;if(!task)return;close();return doneTask(task)}
+async function doneTask(task,quiet){
  const col=task.kind==='toi'?'en_attente':'prochaine_etape'
- close()
  const gone=leave(task.anchor)
  try{
   const client=await window.maClient()
@@ -133,6 +132,7 @@ async function done(){
   const upd=await client.from('projets').update({[col]:after,maj:new Date().toISOString()}).eq('id',task.projectId).select('id')
   if(upd.error||!upd.data?.length)throw upd.error||new Error('denied')
   await gone
+  if(quiet)return true
   task.onChange?.()
   toast('Tâche retirée',async()=>{
    const back=await client.from('projets').update({[col]:before,maj:new Date().toISOString()}).eq('id',task.projectId).select('id')
@@ -141,6 +141,7 @@ async function done(){
   })
  }catch(e){
   await gone;task.anchor?.getAnimations?.().forEach(a=>a.cancel())
+  if(quiet)return false
   toast(String(e?.message)==='absent'?'Tâche déjà modifiée ailleurs : actualise':'Pas enregistré : seul le compte du Cockpit peut finir une tâche')
  }
 }
@@ -159,16 +160,16 @@ function launch(url,pkg){
  else window.open(url,'_blank','noopener')
 }
 // Lance la routine Claude Code en arrière-plan (fonction claude-dispatch). Faux si elle n’est pas prête : l’appelant ouvre alors Claude.
-async function runClaude(text){
+async function runClaude(text,quiet){
  try{
   const client=await window.maClient()
   const r=await client.functions.invoke('claude-dispatch',{body:{text}})
   if(!r.error&&r.data?.ok===true){
    const url=r.data.session
-   toast('Lancé dans Claude · notification si une autorisation est nécessaire',url?()=>window.open(url,'_blank','noopener'):null,'Voir')
+   if(!quiet)toast('Lancé dans Claude · notification si une autorisation est nécessaire',url?()=>window.open(url,'_blank','noopener'):null,'Voir')
    return true
   }
-  if(r.response?.status===429){toast('Trop de lancements cette heure · réessaie plus tard');return true}
+  if(r.response?.status===429){if(!quiet)toast('Trop de lancements cette heure · réessaie plus tard');return !quiet}
  }catch{}
  return false
 }
@@ -183,15 +184,139 @@ async function defaultSend(task,name){
   try{await navigator.clipboard.writeText(text)}catch{}
   launch('https://grok.com/');toast('Grok Bot indisponible · contexte copié pour grok.com');return
  }
- if(name==='ChatGPT'){
-  try{await navigator.clipboard.writeText(text)}catch{}
-  launch('https://chatgpt.com/?q='+encodeURIComponent(text),'com.openai.chatgpt')
-  toast('Ouverture de ChatGPT avec le contexte');return
- }
+ if(name==='ChatGPT')return openAI('ChatGPT',text)
  if(await runClaude(text))return
+ return openAI('Claude',text)
+}
+// Ouvre ChatGPT ou Claude avec la demande. Au-delà de MAXQ caractères d’URL, ?q= est coupé ou refusé :
+// la demande est alors copiée, un toast le dit, et l’app s’ouvre sans ?q=.
+const APP={ChatGPT:['https://chatgpt.com/','com.openai.chatgpt'],Claude:['https://claude.ai/new','com.anthropic.claude']}
+const MAXQ=1800
+function quickUrl(name,text){
+ const [base]=APP[name],url=base+'?q='+encodeURIComponent(text)
+ return url.length>MAXQ?{url:base,long:true}:{url,long:false}
+}
+async function openAI(name,text){
+ const {url,long}=quickUrl(name,text)
  try{await navigator.clipboard.writeText(text)}catch{}
- launch('https://claude.ai/new?q='+encodeURIComponent(text),'com.anthropic.claude')
- toast('Ouverture de Claude avec le contexte')
+ launch(url,APP[name][1])
+ toast(long?'Demande longue copiée · colle-la dans '+name:'Ouverture de '+name+' avec le contexte')
+ return {url,long}
+}
+// Bouton 1 tap : envoie une tâche tout de suite, sans volet.
+function quick(task,name){build();flash(task.anchor);return task.send?task.send(name,task):defaultSend(task,name)}
+
+// ---------- Sélection : 1 tap coche (plusieurs possibles), « Valider » envoie chaque tâche à son IA ----------
+// Les pages posent data-pk="projet¦kind¦tâche" sur chaque ligne cochable et appellent taskSheet.sync(racine) après rendu.
+const picked=new Map()
+const pk=t=>t.projectId+'¦'+t.kind+'¦'+t.item
+const BAR_CSS=`/* Tâche cochée : seulement entourée en vert, le logo de l’IA reste visible. */
+.tsk-on{box-shadow:inset 0 0 0 2px #0a6b47!important;border-radius:12px}
+.tsk-bar{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:6px;width:min(94vw,420px);padding:6px 6px 6px 14px;border-radius:22px;background:#202024;border:1px solid #2e3138;box-shadow:0 14px 34px #000c;color:#f2f4f3;font:14px Figtree,system-ui,sans-serif;transform:translate(-50%,24px);opacity:0;pointer-events:none;transition:transform .32s cubic-bezier(.3,1.4,.5,1),opacity .2s}
+.tsk-bar.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+.tsk-bar .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tsk-bar .n b{font-weight:700}
+.tsk-bar .n b{font-size:17px;margin-right:6px}
+.tsk-bar .n img{width:18px;height:18px;vertical-align:-3px;margin-left:5px}
+.tsk-bar button{flex:none;height:44px;border:0;border-radius:16px;font:600 14px Figtree,system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s}
+.tsk-bar button:active{transform:scale(.94)}
+.tsk-bar .x{width:44px;background:#242428;color:#9499a1;font-size:18px}
+.tsk-bar .ok{padding:0 12px;background:#242428;color:#f2f4f3}
+.tsk-bar .go{padding:0 18px;background:#0a6b47;color:#fff}
+.tsk-bar button:focus-visible{outline:2px solid #0a6b47;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.tsk-bar{transition:none}}`
+let bar
+function buildBar(){
+ if(bar)return
+ build();document.head.append(el('style',null,BAR_CSS))
+ bar=el('div','tsk-bar');bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','Tâches cochées')
+ bar.innerHTML='<span class="n" aria-live="polite"></span><button type="button" class="x" aria-label="Tout décocher">✕</button><button type="button" class="ok" aria-label="C’est fait : retirer les tâches cochées">✓ Fait</button><button type="button" class="go">Valider</button>'
+ document.body.append(bar)
+ bar.querySelector('.x').onclick=()=>clearPick()
+ bar.querySelector('.ok').onclick=()=>doneMany()
+ bar.querySelector('.go').onclick=()=>validate()
+}
+function showBar(){
+ buildBar()
+ const list=[...picked.values()],n=list.length
+ const ais=[...new Set(list.map(t=>route(t.item)))]
+ bar.querySelector('.n').setAttribute('aria-label',n+' cochée'+(n>1?'s':''))
+ bar.querySelector('.n').innerHTML='<b>'+n+'</b>'+ais.map(a=>'<img alt="'+(a==='Grok'?'Grok Bot':a)+'" src="'+LOGO[a]+'">').join('')
+ bar.querySelector('.go').textContent='Valider'
+ bar.classList.toggle('on',n>0)
+}
+function mark(t,on){const a=t.anchor;if(!a)return;a.classList.toggle('tsk-on',on);a.setAttribute('aria-pressed',String(on))}
+function pick(task){
+ close();const k=pk(task)
+ if(picked.has(k)){mark(picked.get(k),false);mark(task,false);picked.delete(k)}
+ else{picked.set(k,task);mark(task,true)}
+ showBar()
+}
+function clearPick(){picked.forEach(t=>mark(t,false));picked.clear();showBar()}
+// Après un nouveau rendu : remet les coches sur les nouvelles lignes et oublie les tâches disparues.
+function sync(root){
+ if(!picked.size)return
+ const seen=new Set()
+ ;(root||document).querySelectorAll('[data-pk]').forEach(e=>{const t=picked.get(e.dataset.pk);if(t){t.anchor=e;mark(t,true);seen.add(e.dataset.pk)}})
+ picked.forEach((t,k)=>{if(!t.anchor?.isConnected&&!seen.has(k))picked.delete(k)})
+ showBar()
+}
+function contextMany(list){
+ if(list.length===1)return context(list[0])
+ return [
+  list.length+' tâches à faire, dans l’ordre :',
+  ...list.map((t,i)=>(i+1)+'. '+untag(t.item)+' (projet '+(t.projectName||t.projectId)+(t.kind==='toi'?', attend ma décision ou mon test : pose-moi d’abord la question':'')+')'),
+  'Dashboard Mes-apps (Dam29001/Mes-apps, branche main), utilisé sur Android Pixel. Mode : autonomie ; si une étape demande mon accord ou une clé, arrête-toi et liste ce qu’il te faut.',
+  'Lis AGENTS.md avant de commencer. Montre-moi un aperçu avant toute publication.',
+  'À la fin, mets à jour les lignes des projets dans la table projets (pct, statut, prochaine_etape, en_attente, maj) comme le dit AGENTS.md.',
+  'Ne demande aucune clé secrète dans le chat.'
+ ].join('\n')
+}
+async function grokOne(t){
+ try{
+  const client=await window.maClient()
+  const r=await client.functions.invoke('grok-dispatch',{body:{action:/audit|vérifi|tester|inspect/i.test(t.item)?'targeted_audit':'custom_task',project:t.projectId,title:untag(t.item).slice(0,200),details:context(t),source:'cockpit'}})
+  return !r.error&&r.data?.ok===true
+ }catch{return false}
+}
+// Valider : Grok Bot et la routine Claude en arrière-plan ; ChatGPT et Claude (sans routine) s’ouvrent avec une demande groupée.
+// Android n’ouvre qu’une app par tap : s’il en reste une 2e, ses tâches restent cochées pour un 2e Valider.
+async function validate(){
+ const list=[...picked.values()];if(!list.length)return
+ const by={Claude:[],ChatGPT:[],Grok:[]}
+ list.forEach(t=>by[route(t.item)].push(t))
+ const sent=[],notes=[]
+ // L’ouverture d’app passe en premier pour garder le geste de l’utilisateur (sinon Chrome la bloque).
+ let opened=null
+ if(by.ChatGPT.length){
+  opened='ChatGPT'
+  if(by.ChatGPT.length===1&&by.ChatGPT[0].send)by.ChatGPT[0].send('ChatGPT',by.ChatGPT[0])
+  else await openAI('ChatGPT',contextMany(by.ChatGPT))
+  sent.push(...by.ChatGPT)
+ }
+ const grok=await Promise.all(by.Grok.map(grokOne))
+ by.Grok.forEach((t,i)=>{if(grok[i])sent.push(t)})
+ const grokKo=by.Grok.filter((t,i)=>!grok[i])
+ if(by.Grok.length)notes.push(grokKo.length?(by.Grok.length-grokKo.length)+'/'+by.Grok.length+' à Grok Bot':by.Grok.length+' à Grok Bot')
+ const claudeKo=[]
+ for(const t of by.Claude){if(await runClaude(context(t),true))sent.push(t);else claudeKo.push(t)}
+ if(by.Claude.length>claudeKo.length)notes.push((by.Claude.length-claudeKo.length)+' lancée'+(by.Claude.length-claudeKo.length>1?'s':'')+' dans Claude')
+ if(claudeKo.length){
+  if(!opened){opened='Claude';if(claudeKo.length===1&&claudeKo[0].send)claudeKo[0].send('Claude',claudeKo[0]);else await openAI('Claude',contextMany(claudeKo));sent.push(...claudeKo)}
+  else notes.push('Claude : touche encore Valider')
+ }
+ sent.forEach(t=>{flash(t.anchor);mark(t,false);picked.delete(pk(t))})
+ showBar()
+ if(grokKo.length&&!picked.size)notes.push('Grok Bot indisponible : '+grokKo.length+' restée'+(grokKo.length>1?'s':'')+' cochée'+(grokKo.length>1?'s':''))
+ if(notes.length||!opened)toast((opened?'Ouverture de '+opened+' · ':'')+(notes.join(' · ')||'Envoyé'))
+}
+async function doneMany(){
+ const list=[...picked.values()];if(!list.length)return
+ clearPick()
+ if(list.length===1)return doneTask(list[0])
+ let ok=0;for(const t of list)if(await doneTask(t,true))ok++
+ list[0].onChange?.()
+ toast(ok===list.length?ok+' tâches retirées':ok+'/'+list.length+' retirées · seul le compte du Cockpit peut finir une tâche')
 }
 async function send(chosen){
  const task=current;if(!task)return
@@ -215,5 +340,5 @@ async function reassign(task){
   toast('Confiée à '+(next==='Grok'?'Grok Bot':next));return {name:next,item}
  }catch(e){toast(String(e?.message)==='absent'?'Tâche déjà modifiée ailleurs : actualise':'Pas enregistré : seul le compte du Cockpit peut changer une tâche');return null}
 }
-window.taskSheet={open,close,toast,route,flash,runClaude,reassign,tagOf,untag,retag,LOGO,AIS}
+window.taskSheet={open,close,toast,route,flash,runClaude,reassign,tagOf,untag,retag,quick,quickUrl,openAI,context,contextMany,pick,sync,clearPick,validate,pk,picked,LOGO,AIS,MAXQ}
 })()

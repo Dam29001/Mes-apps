@@ -24,14 +24,16 @@ const CSS=`.pc-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,
 .pc-count span.me{background:#3a2516;color:#ffb37a}
 .pc-tasks{display:none;margin-top:8px;border-top:1px solid #2e3138}
 .pc.open .pc-tasks{display:block}
-.pc-t{display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid #242428}
+.pc-t{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;cursor:pointer;-webkit-tap-highlight-color:transparent;padding:0 4px;display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid #242428}
 .pc-t:last-child{border-bottom:0}
 .pc-t[hidden]{display:none}
-.pc-logo{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#242428}
-.pc-logo img{width:17px;height:17px}
+.pc-logo{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#242428}
+.pc-logo img{width:19px;height:19px}
+.pc-t:active .pc-logo{transform:scale(.92)}
+.pc-logo{transition:background .2s,transform .15s}
 .pc-logo.me{background:#3a2516;color:#ffb37a}
 .pc-logo.me svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.pc-txt{flex:1;min-width:0;background:none;border:0;padding:8px 0;color:#f2f4f3;font:14px/1.3 inherit;font-family:inherit;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-txt{flex:1;min-width:0;padding:8px 0;color:#f2f4f3;font:14px/1.3 inherit;font-family:inherit;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pc-sw{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;border:1px solid #2e3138;background:none;color:#f2f4f3;cursor:pointer}
 .pc-sw svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .pc-sw:active{background:#06402B;transform:scale(.92)}
@@ -56,14 +58,16 @@ function ring(p){
  return '<svg class="pc-ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" stroke="#2e3138"/><circle cx="24" cy="24" r="19" stroke="'+tone(p)+'" stroke-dasharray="'+(C*v/100).toFixed(1)+' '+C.toFixed(1)+'" stroke-linecap="round" transform="rotate(-90 24 24)"/><text x="24" y="28" text-anchor="middle">'+(released(p)&&!updating(p)?'✓':v)+'</text></svg>'
 }
 function logo(name){const L=TS()?.LOGO?.[name];return '<span class="pc-logo" title="'+(name==='Grok'?'Grok Bot':name)+'">'+(L?'<img alt="'+name+'" src="'+L+'">':esc(name[0]))+'</span>'}
+// 1 tap sur la ligne : coche la tâche (taskSheet.pick) ; la barre « Valider » envoie les tâches cochées.
 function row(p,t,kind){
- if(kind==='toi')return '<div class="pc-t"><span class="pc-logo me" title="Toi">'+ME+'</span><button type="button" class="pc-txt" data-kind="toi" data-item="'+esc(t)+'">'+esc(untag(t))+'</button></div>'
- return '<div class="pc-t">'+logo(who(t))+'<button type="button" class="pc-txt" data-kind="ia" data-item="'+esc(t)+'">'+esc(untag(t))+'</button><button type="button" class="pc-sw" data-item="'+esc(t)+'" aria-label="Confier à une autre IA : '+esc(untag(t))+'">'+SW+'</button></div>'
+ const k=' data-pk="'+esc(p.id+'¦'+kind+'¦'+t)+'" data-kind="'+kind+'" data-item="'+esc(t)+'"'
+ if(kind==='toi')return '<div class="pc-t" role="button" tabindex="0" aria-pressed="false"'+k+'><span class="pc-logo me" title="Toi">'+ME+'</span><span class="pc-txt">'+esc(untag(t))+'</span></div>'
+ return '<div class="pc-t" role="button" tabindex="0" aria-pressed="false"'+k+'>'+logo(who(t))+'<span class="pc-txt">'+esc(untag(t))+'</span><button type="button" class="pc-sw" data-item="'+esc(t)+'" aria-label="Confier à une autre IA : '+esc(untag(t))+'">'+SW+'</button></div>'
 }
-function sec(title,list,kind){
+function sec(p,title,list,kind){
  if(!list.length)return ''
  const more=list.length-5
- return '<p class="pc-sec">'+title+'</p><div class="pc-list" data-k="'+kind+'">'+list.map((t,i)=>row(null,t,kind).replace('class="pc-t"','class="pc-t"'+(i>=5?' hidden':''))).join('')+'</div>'
+ return '<p class="pc-sec">'+title+'</p><div class="pc-list" data-k="'+kind+'">'+list.map((t,i)=>row(p,t,kind).replace('class="pc-t"','class="pc-t"'+(i>=5?' hidden':''))).join('')+'</div>'
   +(more>0?'<button type="button" class="pc-more" data-k="'+kind+'">Voir les '+more+' autres</button>':'')
 }
 function card(p){
@@ -75,7 +79,7 @@ function card(p){
   +(ver?'<span class="pc-ver" style="border-color:'+(updating(p)?'#ff7a2f':'#0a6b47')+'">'+esc(ver)+'</span>':'')+'</button>'
   +(updating(p)?'<div class="pc-upd"><div><span>Mise à jour '+esc(p.maj_version)+(p.maj_nom?' · '+esc(p.maj_nom):'')+'</span><b>'+(+p.maj_pct||0)+' %</b></div><i><em style="width:'+Math.min(100,+p.maj_pct||0)+'%"></em></i></div>':'')
   +((toi.length||ia.length)?'<div class="pc-count">'+(toi.length?'<span class="me">À toi '+toi.length+'</span>':'')+(ia.length?'<span>IA '+ia.length+'</span>':'')+'</div>':'')
-  +'<div class="pc-tasks">'+sec('À toi',toi,'toi')+sec('IA',ia,'ia')+'</div>'
+  +'<div class="pc-tasks">'+sec(p,'À toi',toi,'toi')+sec(p,'IA',ia,'ia')+'</div>'
   +'</article>'
 }
 let styled=false
@@ -85,6 +89,8 @@ function render(el,projects,opts={}){
  const open=new Set([...el.querySelectorAll('.pc.open')].map(c=>c.dataset.pid))
  el.innerHTML=projects.map(card).join('')
  el.querySelectorAll('.pc').forEach(c=>{if(open.has(c.dataset.pid)){c.classList.add('open');c.querySelector('.pc-head').setAttribute('aria-expanded','true')}})
+ el.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.pc-t')){e.preventDefault();e.target.click()}}
+ TS()?.sync?.(el)
  el.onclick=async e=>{
   const c=e.target.closest('.pc');if(!c)return
   const p=projects.find(x=>x.id===c.dataset.pid)
@@ -95,11 +101,11 @@ function render(el,projects,opts={}){
   const sw=e.target.closest('.pc-sw')
   if(sw&&TS()){
    const old=sw.dataset.item,r=await TS().reassign({projectId:p.id,kind:'ia',item:old});if(r)r.old=old
-   if(r){const line=sw.closest('.pc-t');line.querySelector('.pc-logo').outerHTML=logo(r.name);line.querySelector('.pc-logo').classList.add('pc-swap');sw.dataset.item=r.item;line.querySelector('.pc-txt').dataset.item=r.item;p.prochaine_etape=items(p.prochaine_etape).map(x=>x===r.old?r.item:x).join(' · ')}
+   if(r){const line=sw.closest('.pc-t');line.querySelector('.pc-logo').outerHTML=logo(r.name);line.querySelector('.pc-logo').classList.add('pc-swap');sw.dataset.item=r.item;line.dataset.item=r.item;const was=line.classList.contains('tsk-on'),base={anchor:line,projectId:p.id,projectName:p.nom,status:[p.statut,(+p.pct||0)+' %'].filter(Boolean).join(' · '),kind:'ia',onChange:opts.onChange,send:opts.send};if(was){TS().pick({...base,item:r.old});TS().pick({...base,item:r.item})}line.dataset.pk=p.id+'¦ia¦'+r.item;p.prochaine_etape=items(p.prochaine_etape).map(x=>x===r.old?r.item:x).join(' · ')}
    return
   }
-  const t=e.target.closest('.pc-txt')
-  if(t&&TS())TS().open({anchor:t.closest('.pc-t'),projectId:p.id,projectName:p.nom,status:[p.statut,(+p.pct||0)+' %'].filter(Boolean).join(' · '),kind:t.dataset.kind,item:t.dataset.item,onChange:opts.onChange,send:opts.send})
+  const line=e.target.closest('.pc-t')
+  if(line&&TS()?.pick)TS().pick({anchor:line,projectId:p.id,projectName:p.nom,status:[p.statut,(+p.pct||0)+' %'].filter(Boolean).join(' · '),kind:line.dataset.kind,item:line.dataset.item,onChange:opts.onChange,send:opts.send})
  }
 }
 window.ProjectCards={render,card}

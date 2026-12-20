@@ -320,7 +320,8 @@ html:has(#reader[open]){overflow:hidden}
 .ask a{display:inline-flex;align-items:center;justify-content:center;gap:5px}
 .ask img{width:17px;height:17px}
 .ask a:hover img{background:white;border-radius:50%}
-#queue .row,#todo .row{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* Appui long : pas de sélection de texte ni de menu Android, sinon Chrome annule l’appui (pointercancel). */
+#queue .row,#todo .row,#mine .row,#projectAssist .row,#deadlines .row{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #queue .row.holding,#todo .row.holding{background:#f0efec;border-radius:9px}
 #assist{width:min(460px,100%);max-width:100%;max-height:94dvh;border:0;padding:18px 18px max(22px,env(safe-area-inset-bottom));border-radius:24px;color:#1e1e1d;background:#f8f8f6;box-shadow:0 16px 80px #151a2030}
 #assist[open]{animation:sheetIn .24s ease-out}
