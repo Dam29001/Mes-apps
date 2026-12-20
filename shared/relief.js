@@ -13,7 +13,8 @@
  // Pastille élastique (ressorts Gelatin) : le bord avant part vite, le bord arrière suit, puis la pastille reprend sa taille.
  // Pose --jx (décalage) et --js (étirement) pendant le trajet ; à l'arrivée, le CSS (--i) reprend la main.
  function jelly(box,from,to){
-  if(reduit.matches||!window.Micro)return
+  // Sur les dashboards, la transition CSS repart de la position courante à chaque tap.
+  if(document.documentElement.dataset.space||reduit.matches||!window.Micro)return
   const cs=getComputedStyle(box),y=box.dataset.slide==='y',n=items(box).length,num=(v,d)=>{const x=parseFloat(v);return isNaN(x)?d:x},pad=num(cs.getPropertyValue('--pad'),4),gap=num(cs.getPropertyValue('--gap'),4)
   const W=y?(parseFloat(cs.getPropertyValue('--item'))||44):(box.clientWidth-2*pad-(n-1)*gap)/n,step=W+gap
   if(!(W>0))return

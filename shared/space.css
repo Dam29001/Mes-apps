@@ -1,7 +1,7 @@
 /* Haut commun des deux Dashboards (Famille et Perso) : même place, même taille, même police, même ordre
    (onglets Famille | Perso · Fluide · logos IA · Vue tablette/Agrandir · Actualiser).
    + Passage « liquide » d'un espace à l'autre : View Transitions entre pages (Chrome Android), shared/space.js.
-   Le haut ne bouge pas ; la page sortante glisse et s'efface, la nouvelle arrive de côté et pivote légèrement.
+   Le haut ne bouge pas ; la page sortante glisse et s'efface, la nouvelle arrive de côté sur une courte distance.
    Bouton « Fluide » éteint (html.no-liquid) ou mouvement réduit : changement de page normal, sans effet. */
 .topwrap{max-width:1280px;margin:0 auto;padding:14px 12px 0}
 header.topbar.topbar{width:auto;max-width:none;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-height:0;margin:0;padding:0;background:none;border:0;font-family:"Figtree",system-ui,sans-serif;view-transition-name:space-top}
@@ -46,8 +46,25 @@ header.topbar.topbar{width:auto;max-width:none;display:flex;align-items:center;j
  ::view-transition-old(space-top){animation:none;opacity:0}
  ::view-transition-new(space-top){animation:none}
  ::view-transition-group(space-top){animation:none}
- ::view-transition-old(root){animation:sp-out 300ms cubic-bezier(.22,1,.36,1) both}
- ::view-transition-new(root){animation:sp-in 360ms cubic-bezier(.22,1,.36,1) both;transform-origin:center}
+ ::view-transition-old(root){animation:sp-out 260ms cubic-bezier(.22,1,.36,1) both}
+ ::view-transition-new(root){animation:sp-in 260ms cubic-bezier(.22,1,.36,1) both;transform-origin:center}
 }
-@keyframes sp-out{to{opacity:0;transform:perspective(1100px) translate3d(calc(var(--sp-d,1) * -10%),0,-36px) rotateY(calc(var(--sp-d,1) * 4deg))}}
-@keyframes sp-in{from{opacity:0;transform:perspective(1100px) translate3d(calc(var(--sp-d,1) * 14%),0,-42px) rotateY(calc(var(--sp-d,1) * -5deg))}to{opacity:1;transform:none}}
+@keyframes sp-out{to{opacity:0;transform:translateX(calc(var(--sp-d,1) * -12px))}}
+@keyframes sp-in{from{opacity:0;transform:translateX(calc(var(--sp-d,1) * 22px))}to{opacity:1;transform:none}}
+
+/* Retour tactile des deux dashboards. Conserver les couleurs des composants. */
+html[data-space] .addbtn{min-height:44px}
+html[data-space] .dock :is(a,.dock-act):active{transform:scale(.97)}
+html[data-space] input.switch::after{transition:transform 180ms cubic-bezier(.23,1,.32,1)}
+html[data-space] input.switch:active::after{transform:scaleX(1.15)}
+html[data-space] input.switch:checked:active::after{transform:translateX(18px) scaleX(1.15)}
+html[data-space] .dock-views[data-slide]:not([data-jelly])::before{transition:transform 200ms cubic-bezier(.2,.4,.2,1),opacity 200ms}
+html.no-liquid [data-slide]::before{transition:none!important}
+@media (prefers-reduced-motion:reduce){
+ html[data-space] [data-slide]::before,html[data-space] input.switch::before,html[data-space] input.switch::after,
+ html[data-space] .topbar .pill,html[data-space] .cta3d::before{transition:none!important}
+ html[data-space] :is(.topbar .pill,.dock a,.dock-act,.cal-tools button,.head .reload,.prmore,.view,.cta3d):active,
+ html[data-space] input.switch:active::after{transform:none}
+ html[data-space] input.switch:checked:active::after{transform:translateX(18px)}
+ html[data-space] .cta3d:active::before{transform:translateY(3px)}
+}
