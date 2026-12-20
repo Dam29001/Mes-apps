@@ -657,8 +657,7 @@ html[data-app=moi] #gantt .g>span .ver{font-size:9px;line-height:12px;padding:0 
 .bs-file button{position:absolute;top:-6px;right:-6px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:2px solid var(--card,#fff);background:#181917;color:#fff;font-size:16px;line-height:1;padding:0}
 @media(prefers-reduced-motion:reduce){.bs-attach{animation:none}}
 /* Tâches Claude (moi/pages/claude-queue.js) : même tiroir que #iaPanel */
-#claudeOpen{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;font-size:12px}
-#claudeCount{min-width:18px;padding:1px 6px;border-radius:10px;background:var(--red);color:#fff;font-size:11px;line-height:16px;text-align:center}
+#claudeCount{position:absolute;top:2px;right:0;min-width:18px;padding:1px 5px;border-radius:10px;background:var(--red);color:#fff;font-size:11px;font-weight:700;line-height:16px;text-align:center}
 #claudeCount[hidden]{display:none}
 #claudePanel{border:1px solid var(--line);border-radius:20px;padding:0;width:min(640px,100%);height:min(820px,94dvh);max-height:100dvh;max-width:100%;background:var(--contrast,#f7f8f5);color:var(--ink);overflow:hidden}
 #claudePanel[open]{display:flex;flex-direction:column;animation:sheetIn .24s ease-out}
@@ -696,4 +695,22 @@ html:has(#claudePanel[open]){overflow:hidden}
 @media(max-width:600px){
  #claudePanel{width:100%;height:100dvh;max-height:none;margin:0;border:0;border-radius:0}
  #claudePanel .ia-heading{padding-top:calc(12px + env(safe-area-inset-top))}
+}
+/* Dashboard perso : barre d'icônes à gauche (IA et projets), même forme que le Dashboard famille */
+html[data-app=moi] main{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:start}
+html[data-app=moi] .perso-main{min-width:0}
+html[data-app=moi] nav.rail{order:0;width:auto;overflow:visible;position:sticky;top:14px;display:flex;flex-direction:column;flex-wrap:nowrap;align-items:center;gap:6px;margin:12px 0 0;padding:10px 0;background:var(--paper);border:1px solid var(--line);border-radius:22px}
+html[data-app=moi] nav.rail>a,html[data-app=moi] nav.rail>button{position:relative;display:grid;place-items:center;width:46px;height:46px;padding:0;border:0;border-radius:14px;background:none!important;color:var(--ink)!important}
+html[data-app=moi] nav.rail>a:hover,html[data-app=moi] nav.rail>button:hover{background:var(--soft)!important}
+html[data-app=moi] nav.rail>[aria-current=page]{background:#37d4c41f!important;color:#37d4c4!important;box-shadow:inset 0 0 0 1px #37d4c433}
+html[data-app=moi] nav.rail [aria-current] svg{background:none!important}
+html[data-app=moi] nav.rail svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+html[data-app=moi] nav.rail hr{width:28px;border:0;border-top:1px solid var(--line);margin:4px 0}
+html[data-app=moi] nav.rail #bsOpen{background:#ff3d7126!important;box-shadow:inset 0 0 0 1px #ff3d7140}
+html[data-app=moi] nav.rail #iaPending{position:absolute;top:8px;right:8px}
+@media(max-width:760px){
+ html[data-app=moi] main{grid-template-columns:52px minmax(0,1fr);gap:8px}
+ html[data-app=moi] nav.rail{border-radius:18px;gap:4px;top:10px}
+ html[data-app=moi] nav.rail>a,html[data-app=moi] nav.rail>button{width:42px;height:42px;border-radius:12px}
+ html[data-app=moi] nav.rail svg.i{width:22px;height:22px}
 }
