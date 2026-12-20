@@ -1,51 +1,51 @@
-/* Thème du Dashboard famille (nuit, accents turquoise/rose) appliqué aux autres apps.
+/* Thème du Dashboard famille (Calm : nuit, accents sauge/corail doux) appliqué aux autres apps.
    Chargé en dernier par Perso, Household, Carnet voiture et Recettes. Olympe garde le sien. */
 :root,:root[data-theme]{color-scheme:dark;
   /* Palette du Dashboard */
-  --d-bg:#0e0e10;--d-card:#18181b;--d-tile:#121214;--d-line:#26262a;--d-ink:#f2f2f3;--d-mute:#8d8d94;--d-teal:#37d4c4;--d-pink:#ff3d71;
+  --d-bg:#0e1013;--d-card:#181a1e;--d-tile:#242428;--d-line:#2e3138;--d-ink:#f2f4f3;--d-mute:#9499a1;--d-teal:#98b4a0;--d-pink:#e08a7a;
   /* Household / Carnet */
-  --bg:#0e0e10;--s1:#18181b;--s2:#18181b;--s3:#121214;--s4:#26262a;--ink:#f2f2f3;--ink2:#8d8d94;--line:#26262a;--outline:#3a3a40;--hair:#ffffff14;
-  --acc:#37d4c4;--on-acc:#0e0e10;--accc:#121214;--primary:#37d4c4;--on-primary:#0e0e10;--pc:#121214;--on-pc:#f2f2f3;--sc:#121214;--on-sc:#f2f2f3;
-  --fam:#1d2a33;--on-fam:#f2f2f3;--work:#202024;--on-work:#f2f2f3;
+  --bg:#0e1013;--s1:#181a1e;--s2:#181a1e;--s3:#242428;--s4:#2e3138;--ink:#f2f4f3;--ink2:#9499a1;--line:#2e3138;--outline:#3a3a40;--hair:#ffffff14;
+  --acc:#98b4a0;--on-acc:#0e1013;--accc:#242428;--primary:#98b4a0;--on-primary:#0e1013;--pc:#242428;--on-pc:#f2f4f3;--sc:#242428;--on-sc:#f2f4f3;
+  --fam:#1d2a33;--on-fam:#f2f4f3;--work:#202024;--on-work:#f2f4f3;
   --font:Figtree,system-ui,-apple-system,sans-serif;
   /* Recettes */
-  --side:#18181b;--action:#37d4c4;--muted:#8d8d94;--tint:#121214;
+  --side:#181a1e;--action:#98b4a0;--muted:#9499a1;--tint:#242428;
   /* Dashboard perso */
-  --paper:#18181b;--soft:#121214;--mute:#8d8d94;--red:#ff3d71}
-html,body{background:#0e0e10!important;color:#f2f2f3;font-family:Figtree,system-ui,sans-serif}
+  --paper:#181a1e;--soft:#242428;--mute:#9499a1;--red:#e08a7a}
+html,body{background:#0e1013!important;color:#f2f4f3;font-family:Figtree,system-ui,sans-serif}
 meta{color-scheme:dark}
 
 /* --- Surfaces encore blanches dans le code des apps --- */
-.toast,#toast{background:#2a2a2f!important;color:#f2f2f3!important}
-input,textarea,select{background:#121214;color:#f2f2f3;border-color:#26262a}
+.toast,#toast{background:#2a2a2f!important;color:#f2f4f3!important}
+input,textarea,select{background:#242428;color:#f2f4f3;border-color:#2e3138}
 ::placeholder{color:#6b6b72}
 
 /* Recettes */
-.quickimport,label.search,.chip,.chip.more,article.card,.panel,.formpanel,.empty,nav.bottomnav,.detailsmeta>div,.alert,.disclosure{background:#18181b!important;color:#f2f2f3;border-color:#26262a!important}
-.tabs,.count,.cardvisual,.placeholder{background-color:#121214}
-.chip[aria-pressed=true],.tabs [aria-pressed=true],.tabs .on{background:#37d4c4!important;color:#0e0e10!important}
-span.time,button.heart{background:#18181be6!important;color:#f2f2f3}
-button.heart.liked{color:#ff3d71}
-.herobtn,.primary{background:#37d4c4!important;color:#0e0e10!important}
-.secondary{background:#18181b;color:#f2f2f3;border-color:#26262a}
-.bottomnav .on,.bottomnav [aria-current]{color:#37d4c4}
+.quickimport,label.search,.chip,.chip.more,article.card,.panel,.formpanel,.empty,nav.bottomnav,.detailsmeta>div,.alert,.disclosure{background:#181a1e!important;color:#f2f4f3;border-color:#2e3138!important}
+.tabs,.count,.cardvisual,.placeholder{background-color:#242428}
+.chip[aria-pressed=true],.tabs [aria-pressed=true],.tabs .on{background:#98b4a0!important;color:#0e1013!important}
+span.time,button.heart{background:#181a1ee6!important;color:#f2f4f3}
+button.heart.liked{color:#e08a7a}
+.herobtn,.primary{background:#98b4a0!important;color:#0e1013!important}
+.secondary{background:#181a1e;color:#f2f4f3;border-color:#2e3138}
+.bottomnav .on,.bottomnav [aria-current]{color:#98b4a0}
 
 /* Carnet voiture */
-nav.nav{background:#18181b!important;border-color:#26262a!important}
+nav.nav{background:#181a1e!important;border-color:#2e3138!important}
 
 /* Household */
-.shortcuts>*{background:#18181b!important;color:#f2f2f3!important;border-color:#26262a!important}
-.shortcuts>* span{color:#f2f2f3!important}
+.shortcuts>*{background:#181a1e!important;color:#f2f4f3!important;border-color:#2e3138!important}
+.shortcuts>* span{color:#f2f4f3!important}
 
 /* Dashboard perso */
-.brand b{background:#37d4c4!important;color:#0e0e10!important}
-.dark,nav a:first-child{background:#f2f2f3!important;color:#0e0e10!important}
-.light{background:#18181b!important;color:#f2f2f3!important;border-color:#26262a!important}
+.brand b{background:#98b4a0!important;color:#0e1013!important}
+.dark,nav a:first-child{background:#f2f4f3!important;color:#0e1013!important}
+.light{background:#181a1e!important;color:#f2f4f3!important;border-color:#2e3138!important}
 section,dialog{box-shadow:none}
 /* Carnet : variables de cockpit.css (chargé après ce fichier) */
-:root:root{--accent:#37d4c4;--contrast:#0e0e10;--navbg:#18181b;--pc:#121214;--on-pc:#f2f2f3;--on-sc:#f2f2f3}
-.model span{color:#f2f2f3!important}
-.period button[aria-pressed=true]{background:#f2f2f3!important;color:#0e0e10!important}
+:root:root{--accent:#98b4a0;--contrast:#0e1013;--navbg:#181a1e;--pc:#242428;--on-pc:#f2f4f3;--on-sc:#f2f4f3}
+.model span{color:#f2f4f3!important}
+.period button[aria-pressed=true]{background:#f2f4f3!important;color:#0e1013!important}
 /* Recettes : icônes et champs */
-.bottomnav [aria-current] svg,.empty svg,.empty .lucide{background:#26262a!important}
-.field input,.field textarea,.field select,.search input,#link{background:#121214!important;color:#f2f2f3!important;border-color:#26262a!important}
+.bottomnav [aria-current] svg,.empty svg,.empty .lucide{background:#2e3138!important}
+.field input,.field textarea,.field select,.search input,#link{background:#242428!important;color:#f2f4f3!important;border-color:#2e3138!important}
