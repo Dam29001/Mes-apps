@@ -1,0 +1,57 @@
+/* Safelight : boutons, onglets et transitions du Dashboard famille bougent comme la barre latérale (21.12.26).
+   Source : Design System « Mes-apps ». Chargé après finitions.css. La barre latérale (flow.css) n'est pas touchée.
+   Lumière menthe = élément actif ou touché ; seuls transform et opacity bougent. */
+html[data-space=famille]{
+ --sl-mint:#4dff8e;--sl-ink:#b6c4bd;
+ --sl-glass:linear-gradient(155deg,#ffffff17,transparent 48%),linear-gradient(#17221e,#0b100e);
+ --sl-edge:inset 0 0 0 1px #ffffff24,inset 0 1px #ffffff38;
+ --sl-light:linear-gradient(105deg,#4dff8e30,#4dff8e0b);
+ --sl-ring:inset 0 0 0 1px #4dff8e50,inset 0 1px #c0ffda55;
+ --sl-slide:.45s cubic-bezier(.22,1,.36,1)
+}
+
+/* ---------- Onglets : Famille | Perso et Aujourd'hui | Semaine | Mois ---------- */
+html[data-space=famille] nav.space-tabs.space-tabs,
+html[data-space=famille] #weekPanel .wk-tabs{background:var(--sl-glass)!important;box-shadow:var(--sl-edge)}
+html[data-space=famille] #weekPanel .wk-tabs{--pad:4px;--gap:4px;--pill-r:14px}
+html[data-space=famille] nav.space-tabs.space-tabs::before,
+html[data-space=famille] #weekPanel .wk-tabs[data-slide]::before{
+ background:linear-gradient(var(--sl-mint),var(--sl-mint)) 50% 100%/26px 3px no-repeat,var(--sl-light);
+ box-shadow:var(--sl-ring);transition:transform var(--sl-slide)
+}
+html[data-space=famille] .space-tabs.space-tabs a,
+html[data-space=famille] #weekPanel .wk-tabs button{color:var(--sl-ink)!important;transition:color .35s}
+html[data-space=famille] #weekPanel .wk-tabs button[aria-pressed=true]{background:none;box-shadow:none}
+html[data-space=famille] .space-tabs.space-tabs a[aria-current=page],
+html[data-space=famille] #weekPanel .wk-tabs button[aria-pressed=true]{color:var(--sl-mint)!important}
+
+/* ---------- Boutons : verre, la lumière entre par la gauche à l'appui ---------- */
+html[data-space=famille] :is(.topbar.topbar .pill.reload,#usageToggle.pill,.head .reload,#weekPanel .wk-footer button,#weekPanel .wk-event button,.ac .ac-mic,.ac .ac-send,.ac-p button,.prmore,.view){
+ position:relative;isolation:isolate;overflow:hidden;background:var(--sl-glass);border-color:transparent;box-shadow:var(--sl-edge);color:#dfe6e2
+}
+html[data-space=famille] :is(.topbar.topbar .pill.reload,#usageToggle.pill,.head .reload,#weekPanel .wk-footer button,#weekPanel .wk-event button,.ac .ac-mic,.ac .ac-send,.ac-p button,.prmore,.view)::before{
+ content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--sl-light);box-shadow:var(--sl-ring);
+ transform:translateX(-102%);transition:transform var(--sl-slide)
+}
+html[data-space=famille] :is(.pill.reload,#usageToggle,.head .reload,.wk-footer button,.wk-event button,.ac-mic,.ac-send,.ac-p button,.prmore,.view):is(:active,.mi-ok,[aria-expanded=true])::before{transform:none!important}
+html[data-space=famille] .reload[aria-busy=true]::before{transform:translateX(-45%)!important}
+html[data-space=famille] :is(.reload.mi-ok,#usageToggle[aria-expanded=true],.wk-footer button[aria-expanded=true]){color:var(--sl-mint)!important}
+html[data-space=famille] :is(.wk-footer button,.ac-mic,.ac-send,.view) svg{transition:transform .35s}
+html[data-space=famille] :is(.ac-mic,.ac-send,.view):active svg{transform:scale(.88)}
+
+/* Action principale : vert plein, une seule par zone */
+html[data-space=famille] :is(.ac .ac-mic,.ac-p button.go){background:linear-gradient(180deg,#237a59,#0a6b47)!important;box-shadow:inset 0 1px 0 #ffffff24!important;color:#f2f4f3!important}
+/* Micro qui écoute : couleur d'origine, sans lumière par-dessus */
+html[data-space=famille] .ac .ac-mic.on{background:var(--clair)!important;color:#0e1013!important;overflow:visible!important}
+html[data-space=famille] .ac .ac-mic.on::before{display:none}
+
+/* Flèches du calendrier : zone tactile large gardée, la lumière apparaît en fondu */
+html[data-space=famille] #weekPanel .wk-nav{background:var(--sl-glass);box-shadow:var(--sl-edge);color:#dfe6e2}
+html[data-space=famille] #weekPanel .wk-nav::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--sl-light);box-shadow:var(--sl-ring);opacity:0;transition:opacity .3s}
+html[data-space=famille] #weekPanel .wk-nav:active::before{opacity:1}
+
+@media (prefers-reduced-motion:reduce){
+ html[data-space=famille] :is(nav.space-tabs,.wk-tabs,.reload,#usageToggle,.wk-footer button,.wk-event button,.ac-mic,.ac-send,.ac-p button,.prmore,.view,.wk-nav)::before,
+ html[data-space=famille] :is(.space-tabs a,.wk-tabs button,.wk-footer button svg,.ac-mic svg,.ac-send svg,.view svg){transition:none!important}
+ html[data-space=famille] :is(.ac-mic,.ac-send,.view):active svg{transform:none}
+}

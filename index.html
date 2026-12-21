@@ -444,6 +444,7 @@ html.tablet .app{zoom:.8}
 <script defer src="shared/modules.js?v=safe5"></script>
 <link rel="stylesheet" href="shared/flow.css?v=safe6">
 <link rel="stylesheet" href="shared/finitions.css?v=3">
+<link rel="stylesheet" href="shared/safelight.css?v=1">
 <body>
 <div class="topwrap">
 <header class="topbar">
@@ -477,7 +478,7 @@ html.tablet .app{zoom:.8}
   <div class="body">
   <article class="card calcard" aria-labelledby="month">
    <section id="weekPanel" class="midnight-widget" aria-labelledby="month">
-    <div class="wk-tabs" role="group" aria-label="Période de l’agenda">
+    <div class="wk-tabs" role="group" aria-label="Période de l’agenda" data-slide style="--i:0;--n:3">
      <button id="todayBtn" aria-pressed="true">Aujourd’hui</button>
      <button id="weekBtn" aria-pressed="false">Semaine</button>
      <button id="monthBtn" aria-pressed="false">Mois</button>
@@ -580,8 +581,16 @@ function go(name,first){
  document.querySelectorAll('[data-go]').forEach(a=>{if(a.dataset.go===name)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})
  if(!first){window.scrollTo({top:0,behavior:'instant'});const pg=document.querySelector('.page[data-page="'+name+'"]'),sw=!!prev&&prev!==name&&liquid();if(sw)swipe(pg,Math.sign(ORDER.indexOf(name)-ORDER.indexOf(prev))||1);play(pg,sw)}
 }
+// Arrivée de page comme la barre latérale : le titre sort du flou, puis les blocs suivent à 45 ms d'écart (6 au plus).
+// Flou sur le titre seulement : sur les grandes cartes il ferait saccader le téléphone.
+let entering=[]
 function swipe(pg,dir){
- window.flowEnter?.(pg.querySelector('.body'),dir)
+ entering.forEach(a=>a.cancel());entering=[]
+ const from={opacity:0,transform:'translate3d('+dir*16+'px,0,0)'},to={opacity:1,transform:'translate3d(0,0,0)'}
+ ;[...pg.querySelectorAll(':scope>:is(.head,.hero-wrap,#agendaChat),:scope>.body>*')].forEach((el,i)=>{
+  const t=el.classList.contains('head')
+  entering.push(el.animate([t?{...from,filter:'blur(5px)'}:from,t?{...to,filter:'blur(0)'}:to],{duration:280,delay:Math.min(i,5)*45,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'}))
+ })
 }
 addEventListener('hashchange',()=>go(location.hash.slice(1)))
 
@@ -980,7 +989,7 @@ document.addEventListener('DOMContentLoaded',()=>load(true),{once:true})
 <script src="shared/project-cards.js?v=blanc1"></script>
 <script src="shared/relief.js?v=liquid1"></script>
 <script src="moi/pages/brainstorm.js?v=atelier1"></script>
-<script src="shared/update.js?v=grok1" data-app="Dashboard famille" data-mount="#dashboardEdit" data-files="shared/finitions.css shared/agenda-chat.js shared/flow.css shared/flow.js shared/modules.css shared/modules.js shared/project-cards.js moi/pages/brainstorm.js index.html"></script>
+<script src="shared/update.js?v=grok1" data-app="Dashboard famille" data-mount="#dashboardEdit" data-files="shared/safelight.css shared/finitions.css shared/agenda-chat.js shared/flow.css shared/flow.js shared/modules.css shared/modules.js shared/project-cards.js moi/pages/brainstorm.js index.html"></script>
 <script src="shared/usage-shortcuts.js?v=2"></script>
 <script src="shared/flow.js?v=safe5"></script>
 </body>
