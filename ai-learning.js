@@ -20,6 +20,7 @@ const skills=[
 ['À explorer','Lighthouse','Mesurer le chargement et l’accessibilité de la page Recettes avant et après optimisation des photos.']
 ]
 const host=document.createElement('div'),root=host.attachShadow({mode:'open'})
+host.id='learningHost'
 document.body.append(host)
 root.innerHTML=`<style>
 *{box-sizing:border-box}dialog{width:min(660px,100%);max-width:100%;max-height:94dvh;padding:0;border:1px solid var(--line);border-radius:18px;background:var(--paper);color:var(--ink);font:15px/1.45 Inter,Arial,sans-serif}dialog::backdrop{background:color-mix(in srgb,var(--ink) 62%,transparent)}
@@ -76,7 +77,9 @@ nav{justify-content:start;gap:5px;overflow:auto}nav button{font-size:13px;white-
 .news-src{display:inline-block;margin-top:8px;font-size:13px;color:var(--red);text-decoration:underline;text-underline-offset:3px}
 .news-list{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:14px;background:var(--paper)}.news-list li{display:flex;gap:10px;justify-content:space-between;padding:10px 13px;border-bottom:1px solid var(--line);font-size:14px}.news-list li:last-child{border:0}.news-list small{color:var(--mute);white-space:nowrap;font-size:11px}
 .news-more{width:100%;margin-top:8px;font-size:13px;background:color-mix(in srgb,var(--red) 16%,var(--paper));color:var(--red);border-radius:12px;padding:11px 12px}
-</style><dialog aria-label="AI Learning"><header><h1>AI Learning</h1><button aria-label="Fermer">×</button></header><nav></nav><div role="status" id="msg"></div><main></main></dialog>`
+:host([data-safe]) dialog[open]{width:min(860px,100%);height:100dvh;max-height:100dvh;padding-left:var(--rail-space);margin:auto;border:0;border-radius:0;overflow-x:hidden}
+:host([data-safe]) main{min-width:0;overflow-wrap:anywhere}
+</style><dialog aria-label="AI Learning"><slot name="navigation"></slot><header><h1>AI Learning</h1><button aria-label="Fermer">×</button></header><nav></nav><div role="status" id="msg"></div><main></main></dialog>`
 const el=s=>root.querySelector(s),d=el('dialog'),m=el('main'),tabs=['Parcours','Skills','Automatismes','Journal','Comparer','Usage']
 let data,k,tab=0
 el('header button').onclick=()=>d.close()
@@ -616,7 +619,7 @@ function live(){
  if(tab===8&&d.open&&!el("#feed details")&&el("[data-filter=\"0\"]")?.getAttribute("aria-pressed")==="true"){overview(true);return}
  if(tab!==2&&tab!==3)return
  const src=document.getElementById(tab===2?'jobs':'activity'),dest=el('#live')
- dest.replaceChildren(...Array.from(src.children,x=>x.cloneNode(true)))
+ dest.replaceChildren(...Array.from(src?.children||[],x=>x.cloneNode(true)))
  if(!dest.children.length)dest.textContent='Aucune donnée disponible pour le moment.'
 }
 const obs=new MutationObserver(live)
@@ -637,6 +640,6 @@ document.getElementById('learnOpen').onclick=e=>{
  try{data=JSON.parse(localStorage.getItem(k)||'[]');if(!Array.isArray(data))throw Error()}catch{alert('Notes locales inaccessibles.');return}
  draw(8);d.showModal()
  loadNews()
- for(const id of ['jobs','activity'])obs.observe(document.getElementById(id),{childList:true,subtree:true,characterData:true})
+ for(const node of document.querySelectorAll('#jobs,#activity'))obs.observe(node,{childList:true,subtree:true,characterData:true})
 }
 })()
