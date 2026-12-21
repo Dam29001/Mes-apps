@@ -343,6 +343,7 @@ html{scroll-behavior:smooth}
 .nav button .pill{max-width:100%}
 .nav button .pill svg{width:22px;height:22px;fill:currentColor}
 </style>
+<link rel="stylesheet" href="../shared/flow.css?v=safe5">
 </head>
 <body>
 <div class="app">
@@ -778,9 +779,9 @@ function animIn(el){ if (!el || matchMedia("(prefers-reduced-motion: reduce)").m
 const RM = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 function vt(f, dir){ if (!document.startViewTransition || RM()) return f(); document.documentElement.dataset.dir = dir || "fade"; try { document.startViewTransition(f); } catch(e) { f(); } }
 const VIEWS = ["accueil","programme","gods","progres"];
-function setView(v){ const from = VIEWS.indexOf(S.view), to = VIEWS.indexOf(v); return vt(() => setView0(v), from < 0 || from === to ? "fade" : to > from ? "left" : "right"); }
+function setView(v){ if(window.flowEnter)return setView0(v); const from = VIEWS.indexOf(S.view), to = VIEWS.indexOf(v); return vt(() => setView0(v), from < 0 || from === to ? "fade" : to > from ? "left" : "right"); }
 function setView0(v){
-  S.view = v; UI.exp = null; UI.day = null; UI.open = null; render(); for (const n of VIEWS) $("v-"+n).hidden = n !== v; animIn($("v-" + v));
+  S.view = v; UI.exp = null; UI.day = null; UI.open = null; render(); for (const n of VIEWS) $("v-"+n).hidden = n !== v; if(!window.flowEnter)animIn($("v-" + v));
   document.querySelectorAll(".nav button").forEach(b => b.setAttribute("aria-current", String(b.dataset.view === v)));
   try { history.replaceState(null, "", "#" + v); } catch(e) {}
   window.scrollTo({ top: 0, behavior: "instant" });
@@ -1117,6 +1118,7 @@ let tries = 0;
   if (++tries < 60) return setTimeout(wait, 200);
   S.loaded = true; render(); $("v-accueil").insertAdjacentHTML("afterbegin", `<div class="warnbox">Connexion indisponible. Recharge la page pour enregistrer tes séances. Le chrono marche quand même.</div>`); })();
 </script>
-<script src="../shared/update.js?v=grok1" data-app="Olympe" data-files="olympe/index.html olympe/olympe.css" data-pages='{"Accueil": ["olympe/pages/accueil.js", "olympe/pages/seance.js"], "Programme": ["olympe/pages/programme.js", "olympe/pages/seance.js"], "Gods": "olympe/pages/gods.js", "Progrès": "olympe/pages/progres.js"}'></script>
+<script src="../shared/update.js?v=grok1" data-app="Olympe" data-files="shared/flow.js shared/flow.css olympe/index.html olympe/olympe.css" data-pages='{"Accueil": ["olympe/pages/accueil.js", "olympe/pages/seance.js"], "Programme": ["olympe/pages/programme.js", "olympe/pages/seance.js"], "Gods": "olympe/pages/gods.js", "Progrès": "olympe/pages/progres.js"}'></script>
+<script src="../shared/flow.js?v=safe5" data-flow-app="olympe"></script>
 </body>
 </html>

@@ -46,18 +46,14 @@ function appNav(){
 
 if(embedded)document.documentElement.classList.add('in-dashboard')
 const reduce=matchMedia('(prefers-reduced-motion:reduce)')
-const ms=540
-const ease=x=>{x=Math.min(1,Math.max(0,x));return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2}
 let entering
-window.flowEnter=(el,dir=1,at=performance.now())=>{
+window.flowEnter=(el,dir=1)=>{
  entering?.cancel()
  if(!el||reduce.matches||!el.animate)return
- const frames=Array.from({length:33},(_,i)=>{
-  const u=ease(i/32)
-  return {opacity:.32+.68*u,transform:'translate3d('+dir*26*(1-u)+'px,0,0)'}
- })
- entering=el.animate(frames,{duration:ms})
- entering.startTime=at
+ entering=el.animate([
+  {opacity:.68,transform:'translate3d('+dir*16+'px,0,0)'},
+  {opacity:1,transform:'translate3d(0,0,0)'}
+ ],{duration:280,easing:'cubic-bezier(.22,1,.36,1)'})
 }
 // Keep original tab controls and their listeners. The common rail mirrors their
 // current state, including tabs added later and recipe shortcuts.
@@ -75,6 +71,17 @@ if(mainBar&&!app&&!personal){
  // go() already ran, so synchronise the new Projects control on deep links.
  if(location.hash==='#projets')project.setAttribute('aria-current','page')
 }
+if(mainBar&&personal&&!app){
+ // Keep the family shortcuts in the same order, using the existing module router.
+ for(const path of ['household','carnet','olympe','core-memory-meals/public']){
+  const [,name,d]=links.find(([key])=>key===path)
+  const a=document.createElement('a')
+  a.href=new URL(path+'/',root)
+  a.setAttribute('aria-label',path==='carnet'?'Carnet voiture':name)
+  a.innerHTML='<svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="'+d+'"/></svg>'
+  mainBar.append(a)
+ }
+}
 if(mainBar)mount(mainBar)
 const localSelector='nav.nav,nav[role=tablist],nav.bottomnav'
 window.flowAttachTabs=(bar,doc)=>{
@@ -83,16 +90,25 @@ window.flowAttachTabs=(bar,doc)=>{
  const group=document.createElement('div')
  group.className='flow-subtabs';group.setAttribute('role','group');group.setAttribute('aria-label','Onglets de l’application')
  bar.append(group)
- let source,observer,buttons=[],proxies=[]
+ let source,observer,buttons=[],proxies=[],previousIndex=-1
  function sync(){
   if(!source)return
   proxies.forEach((p,i)=>{
    const b=buttons[i]
-   p.hidden=source.hidden||b.hidden||b.disabled
+   const hide=source.hidden||b.hidden||b.disabled
+   if(p.hidden!==hide)p.hidden=hide
    p.toggleAttribute('data-proxy-active',b.matches('[aria-current=true],[aria-current=page],[aria-selected=true],.active'))
-   if(p.hasAttribute('data-proxy-active'))p.setAttribute('aria-current','page');else p.removeAttribute('aria-current')
+   if(p.hasAttribute('data-proxy-active')){if(!p.hasAttribute('aria-current'))p.setAttribute('aria-current','page')}else p.removeAttribute('aria-current')
   })
-  bar.dispatchEvent(new Event('flowchange'))
+  // Animate once the real destination has been selected, including swipes.
+  const next=proxies.findIndex(p=>!p.hidden&&p.hasAttribute('data-proxy-active'))
+  if(next>=0&&previousIndex>=0&&next!==previousIndex){
+   const b=buttons[next]
+   const key=b.dataset.view||b.dataset.tab||b.id.replace(/^tb-/,'')
+   const page=key?doc.getElementById('v-'+key):doc.getElementById('content')
+   doc.defaultView?.flowEnter?.(page,next<previousIndex?-1:1)
+  }
+  previousIndex=next
  }
  function attach(){
   const nav=doc.querySelector(localSelector)
@@ -100,7 +116,7 @@ window.flowAttachTabs=(bar,doc)=>{
   if(nav===source)return sync()
   observer?.disconnect()
   if(source)source.removeAttribute('data-flow-proxied')
-  source=nav;group.replaceChildren();buttons=[];proxies=[]
+  source=nav;previousIndex=-1;group.replaceChildren();buttons=[];proxies=[]
   if(!nav)return
   // Hide only the original presentation, never its controls or handlers.
   nav.setAttribute('data-flow-proxied','')
@@ -117,17 +133,13 @@ window.flowAttachTabs=(bar,doc)=>{
    for(const use of icon.querySelectorAll('use')){
     const ref=use.getAttribute('href')||use.getAttribute('xlink:href')
     const symbol=ref?.startsWith('#')?doc.getElementById(ref.slice(1)):null
-    if(symbol)use.replaceWith(...[...symbol.children].map(n=>n.cloneNode(true)))
+    if(symbol){
+     if(!icon.hasAttribute('viewBox'))icon.setAttribute('viewBox',symbol.getAttribute('viewBox')||'0 0 24 24')
+     use.replaceWith(...[...symbol.children].map(n=>n.cloneNode(true)))
+    }
    }
    proxy.append(icon)
-   proxy.onclick=()=>{
-    const old=buttons.findIndex(el=>el.matches('[aria-current=true],[aria-current=page],[aria-selected=true],.active'))
-    const next=buttons.indexOf(b)
-    b.click()
-    const key=b.dataset.view||b.dataset.tab||b.id.replace(/^tb-/,'')
-    const page=doc.querySelector('#content')||doc.getElementById('v-'+key)
-    if(old!==next)doc.defaultView?.flowEnter?.(page,old>next?-1:1)
-   }
+   proxy.onclick=()=>b.click()
    group.append(proxy);proxies.push(proxy)
   }
   observer=new MutationObserver(records=>{
@@ -158,15 +170,14 @@ function mount(nav){
  pill.className='safe-pill'
  nav.prepend(head,pill)
  const names={'Dashboard perso':'Accueil','Cockpit des projets':'Projets','Idées (Cockpit)':'Idées','AI Learning':'AI Learning','Household':'Maison'}
- let current
+ let current,lastGroup
  // Reparenting the rail into a dialog cancels CSS transitions. Keep the
  // displayed position across moves, including a tap during an animation.
  const dashboardRail=!app
  let y,goal,frame,pendingLink
- if(dashboardRail)pill.style.transition='none'
+ pill.style.transition='none'
  function slide(top){
   const paint=value=>{y=value;pill.style.transform='translateY('+y+'px)'}
-  if(!dashboardRail)return paint(top)
   if(goal===top&&!reduce.matches)return
   cancelAnimationFrame(frame)
   goal=top
@@ -242,8 +253,8 @@ function mount(nav){
   },true)
  }
  function refresh(){
-  const header=(!dashboardRail&&document.querySelector('#moduleView[open]>header'))||document.querySelector('.topwrap,.flow-standalone-spaces')
-  nav.style.setProperty('--flow-start',(panel&&!dashboardRail?12:Math.round((header?.offsetHeight||52)+14))+'px')
+  const header=document.querySelector('.topwrap,.flow-standalone-spaces')
+  nav.style.setProperty('--flow-start',Math.round((header?.offsetHeight||52)+14)+'px')
   const rows=[...nav.querySelectorAll('a,button')].filter(a=>a!==toggle&&a.querySelector('svg'))
   rows.forEach((a,i)=>{
    if(a.classList.contains('safe-row'))return
@@ -254,14 +265,21 @@ function mount(nav){
    a.style.setProperty('--delay',i*45+'ms')
   })
   const active=selected||pendingLink||rows.find(a=>a.hasAttribute('data-proxy-active'))||rows.find(a=>a.hasAttribute('data-module-active'))||rows.find(a=>a.matches('[aria-current=page]'))||rows[0]
-  current?.classList.remove('safe-current')
+  if(current!==active)current?.classList.remove('safe-current')
   current=active
-  pill.hidden=!active?.offsetHeight
+  const hidden=!active?.offsetHeight
+  if(pill.hidden!==hidden)pill.hidden=hidden
   if(pill.hidden)return
-  active.classList.add('safe-current')
+  if(!active.classList.contains('safe-current'))active.classList.add('safe-current')
   slide(active.offsetTop)
-  if(active.offsetTop<nav.scrollTop+head.offsetHeight||active.offsetTop+46>nav.scrollTop+nav.clientHeight)
+  // Reveal the whole submenu on entry if it fits below the sticky header.
+  const group=active.closest('.flow-subtabs')
+  const last=group?.querySelector('.safe-row:not([hidden]):last-child')
+  if(group&&group!==lastGroup&&last&&last.offsetTop+last.offsetHeight-active.offsetTop<=nav.clientHeight-head.offsetHeight-12){
+   nav.scrollTo({top:Math.max(0,last.offsetTop+last.offsetHeight+10-nav.clientHeight),behavior:reduce.matches?'instant':'smooth'})
+  }else if(active.offsetTop<nav.scrollTop+head.offsetHeight||active.offsetTop+46>nav.scrollTop+nav.clientHeight)
    nav.scrollTo({top:active.offsetTop-head.offsetHeight-12,behavior:reduce.matches?'instant':'smooth'})
+  lastGroup=group
  }
  function expand(open){
   nav.classList.toggle('expanded',open)
@@ -282,7 +300,7 @@ function mount(nav){
   if(pendingLink&&records.some(r=>r.attributeName==='aria-busy')&&!nav.hasAttribute('aria-busy'))pendingLink=null
   refresh()
  })
- observer.observe(nav,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-current','data-module-active','data-proxy-active','aria-busy']})
+ observer.observe(nav,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-current','data-module-active','data-proxy-active','aria-busy','hidden']})
  let lastHeight
  const resize=new ResizeObserver(()=>{
   if(lastHeight!==nav.clientHeight){lastHeight=nav.clientHeight;refresh()}
