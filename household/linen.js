@@ -133,6 +133,7 @@ main.lst #list{--mint:#4dff8e;display:block;color:#f2f4f3}
 .hub{position:relative;display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;color:color-mix(in srgb,var(--tint) 70%,#fff);transition:transform .16s cubic-bezier(.22,1,.36,1)}
 .hub>svg{width:21px!important;stroke-width:1.7;color:inherit!important}
 .hub>.ring{position:absolute;inset:0;width:44px!important;transform:rotate(-90deg);-webkit-mask:repeating-conic-gradient(from 5deg,#000 0 80deg,#0000 0 90deg);mask:repeating-conic-gradient(from 5deg,#000 0 80deg,#0000 0 90deg)}
+.hub.disc{background:radial-gradient(closest-side,#ffffff0f 88%,#0000 90%)}
 .aura{position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(#0000 25%,var(--air) 82%,#0000 98%);-webkit-mask:radial-gradient(closest-side,#0000 70%,#000 80% 90%,#0000);mask:radial-gradient(closest-side,#0000 70%,#000 80% 90%,#0000);animation:round 2.4s linear infinite;animation-delay:var(--clock);pointer-events:none}
 .aura.wash{--air:#3f9dff}
 .aura.dry{--air:#fff;animation-duration:1.8s}
@@ -707,12 +708,15 @@ const CATS=[[()=>textFor('Vêtements','Clothes'),[2,9,5,6,1]],[()=>textFor('Drap
 const STEPS=[[()=>textFor('À ranger','Put away'),[5]],[()=>textFor('En train de sécher','Drying'),[3,4]],[()=>textFor('En machine','In the washer'),[2]],[()=>textFor('À laver','To wash'),[1]]]
 const verbs=()=>({1:textFor('Lancer','Start'),3:textFor('Sécher','Dry'),4:textFor('Étendre','Hang'),5:textFor('C’est sec','Dry now'),0:textFor('Rangé','Done')})
 const allOf=()=>({2:textFor('Tout lancer','Start all'),3:textFor('Tout sécher','Dry all'),4:textFor('Tout étendre','Hang all'),5:textFor('Tout est sec','All dry'),0:textFor('Tout est rangé','All done')})
-// Hublot : l'icône au centre, un anneau de 4 quarts autour (étape de la tournée ou niveau du panier).
+// Hublot : l'icône au centre. L'anneau de 4 quarts = remplissage du panier : seulement dans « Rangé » et « À laver »,
+// et seulement pour le linge qui a un panier (ni draps, ni serviettes, ni sac piscine). Ailleurs : un simple disque.
+const fillOf=(type,stage)=>!baskets.includes(type)?null:stage===0?levels[type]:stage===1?4:null
 // Pendant l'étape : lumière bleue qui tourne (machine), blanche (sèche-linge), trois vagues qui montent (étendoir).
 function porthole(drawing,quarters,stage){
  const e=el('i','hub'),c=cls=>'<circle class="'+cls+'" cx="22" cy="22" r="20" pathLength="100"/>'
- e.setAttribute('aria-hidden','true');e.style.setProperty('--q',quarters)
- e.innerHTML='<svg class="ring" viewBox="0 0 44 44">'+c('all4')+c('done')+'</svg>'+icon24(drawing)
+ e.setAttribute('aria-hidden','true')
+ if(quarters!=null)e.style.setProperty('--q',quarters);else e.classList.add('disc')
+ e.innerHTML=(quarters!=null?'<svg class="ring" viewBox="0 0 44 44">'+c('all4')+c('done')+'</svg>':'')+icon24(drawing)
  if(stage===2||stage===3)e.insertAdjacentHTML('afterbegin','<i class="aura '+(stage===2?'wash':'dry')+'"></i>')
  if(stage===4){e.classList.add('hang');e.insertAdjacentHTML('beforeend','<svg class="steam" viewBox="0 0 24 14"><path d="M5 13q-3 -3 0 -6t0 -6"/><path d="M12 13q-3 -3 0 -6t0 -6"/><path d="M19 13q-3 -3 0 -6t0 -6"/></svg>')}
  // Même horloge pour tous : l'animation ne repart pas de zéro à chaque appui.
@@ -741,7 +745,7 @@ function listRow(index){
  const type=index%types.length,stage=loads[index],slot=slots[index],row=el('div','ro'),[name,owner]=nameOf(type)
  row.dataset.f='l'+(slot?.id||index)
  row.style.setProperty('--tint',types[type][1])
- const pic=porthole(types[type][2],stage<3?stage:stage===5?4:3,stage)
+ const pic=porthole(types[type][2],fillOf(type,stage),stage)
  const box=el('div'),b=el('b','',name),p=el('p')
  if(owner)b.append(el('small','',owner))
  const twin=loads.some((v,i)=>i!==index && i%types.length===type && v>0)
@@ -799,7 +803,7 @@ function renderList(enter){
   out.forEach((e,i)=>e.animate([{opacity:0,transform:'translateX('+16*enter+'px)'},{opacity:1,transform:'none'}],{duration:280,delay:Math.min(i,5)*45,easing,fill:'backwards'}))
   return
  }
- const slide=(e,prop,old)=>{const now=e.style.getPropertyValue(prop);if(old==null||old===now)return;e.style.setProperty(prop,old);getComputedStyle(e.querySelector('.done')).strokeDashoffset;e.style.setProperty(prop,now)}
+ const slide=(e,prop,old)=>{const now=e.style.getPropertyValue(prop);if(!old||!now||old===now)return;e.style.setProperty(prop,old);getComputedStyle(e.querySelector('.done')).strokeDashoffset;e.style.setProperty(prop,now)}
  box.querySelectorAll('.ro').forEach(e=>slide(e.querySelector('.hub'),'--q',sl[e.dataset.f]))
  box.querySelectorAll('.basket').forEach(e=>slide(e.querySelector('.hub'),'--q',sl[e.id]))
  // Chaque ligne part de son ancienne place et glisse vers la nouvelle.
@@ -892,7 +896,7 @@ function render(enter){
  if(index!==members[0])return
  const tile=item(index%types.length,()=>choose(index),index)
  tile.id='load'+index
- if(lists)hubTile(tile,index%types.length,stage===0?0:stage<3?stage:stage===5?4:3,stage)
+ if(lists)hubTile(tile,index%types.length,fillOf(index%types.length,stage),stage)
  if(stage===0)tile.classList.add('clean')
  if(stage===1 && slots[index]?.auto)tile.classList.add('auto')
  const type=index%types.length
