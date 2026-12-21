@@ -6,13 +6,14 @@
 <title>Mes apps · Famille</title>
 <style>
 @font-face{font-family:Epilogue;src:url(shared/fonts/week/epilogue.woff2) format("woff2");font-weight:100 900;font-display:swap}
-#weekPanel{
- --bgT:#d3d3d7;--bgB:#c6c6cb;--outer:#1c1c1e;--cardT:#2c2c2f;--cardB:#242426;
+.midnight-widget{
+ --outer:#1c1c1e;--cardT:#2c2c2f;--cardB:#242426;
  --hl:rgb(255 255 255/.07);--btn:#333336;--text:#f4f4f5;--muted:rgb(255 255 255/.46);
  --sel:var(--green);--glow:color-mix(in srgb,var(--green) 70%,transparent);
  --b1:var(--green);--b2:#f6a21c;--evT:#2a2a2d;--evB:#252527;
  --sh:rgb(26 26 42/.28);--soft:rgb(26 26 42/.14);
- max-width:469px;margin:12px auto 0;padding:20px clamp(6px,2vw,20px) 12px;border-radius:32px;background:linear-gradient(var(--bgT),var(--bgB));color:var(--text);font:500 16px/1 Epilogue,system-ui,sans-serif;letter-spacing:0}
+}
+#weekPanel{max-width:469px;margin:12px auto 0;padding:0 0 4px;background:transparent;color:var(--text);font:500 16px/1 Epilogue,system-ui,sans-serif;letter-spacing:0}
 #weekPanel button{font:inherit;color:inherit;background:none;border:0;margin:0;padding:0;box-shadow:none;cursor:pointer;position:relative;touch-action:manipulation}
 #weekPanel button:focus-visible{outline:2px solid currentColor;outline-offset:1px}
 #weekPanel button:active{scale:.96}
@@ -38,9 +39,23 @@
 .wk-event div{flex:1;overflow-wrap:anywhere;font-weight:600}
 .wk-event small{display:block;font-size:12px;color:var(--muted);font-weight:500;margin-top:2px}
 .wk-event time{font-size:13px;text-align:right;white-space:nowrap}
-.wk-footer{margin-top:14px;gap:4px;flex-wrap:wrap}
-#weekPanel .wk-footer button{font-size:13px;font-weight:600;min-height:44px;color:#29292e;padding:0 4px}
-@media(max-width:480px){#weekPanel{margin-inline:-10px}}
+.wk-footer{margin-top:4px;justify-content:flex-end}
+#weekPanel .wk-tabs{display:grid;grid-template-columns:1fr 1.25fr;gap:4px;background:var(--outer);padding:4px;border-radius:18px;margin-bottom:8px}
+#weekPanel .wk-tabs button{min-height:44px;font-size:13px;font-weight:600;border-radius:14px;color:var(--text);white-space:nowrap;transition:background .18s ease,transform .18s ease}
+#weekPanel .wk-tabs button[aria-pressed=true]{background:var(--sel);box-shadow:inset 0 1px var(--hl)}
+#weekDays[data-week] #wkMark{visibility:hidden}
+#weekDays[data-week] button span{background:color-mix(in srgb,var(--sel) 24%,transparent);width:28px;border-radius:10px}
+#weekDays[data-week] button[aria-current=date] span{background:var(--sel)}
+#weekPanel .wk-group{font-size:12px;line-height:1.4;font-weight:600;color:var(--text);margin:7px 0 0;padding:4px 12px 1px;text-transform:capitalize}
+.wk-range{font-size:12px;color:var(--muted);text-align:center;margin:10px 0 0;line-height:1.4}
+#weekPanel .wk-footer button{background:var(--btn);border-radius:14px}
+@media(prefers-reduced-motion:reduce){#weekPanel .wk-tabs button{transition:none}}
+
+#weekPanel .wk-footer button{font-size:13px;font-weight:600;min-height:44px;color:var(--text);padding:0 12px}
+
+
+#linen{max-width:469px;margin:14px auto 0;padding:0 0 4px;background:transparent;color:var(--text)}
+
 </style>
 <link rel="stylesheet" href="shared/fonts/figtree.css?v=f1">
 <link rel="stylesheet" href="shared/space-tabs.css?v=foret1">
@@ -509,7 +524,11 @@ html:not(.no-liquid) #accueil .dayc{top:calc(var(--hero-h,0px) + 8px)}
    <div class="soonh"><h2 id="hUp">À venir</h2><span class="sub" id="sync"></span></div>
    <div class="strip" id="upList" role="list"></div>
   </section>
-   <section id="weekPanel" aria-labelledby="month">
+   <section id="weekPanel" class="midnight-widget" aria-labelledby="month">
+    <div class="wk-tabs" role="group" aria-label="Période de l’agenda">
+     <button id="todayBtn" aria-pressed="true">Aujourd’hui</button>
+     <button id="weekBtn" aria-pressed="false">Semaine · 7 jours</button>
+    </div>
     <div class="wk-shell">
      <div class="wk-face">
       <div class="wk-header">
@@ -518,11 +537,11 @@ html:not(.no-liquid) #accueil .dayc{top:calc(var(--hero-h,0px) + 8px)}
        <button class="wk-nav" id="nextMonth" aria-label="Semaine suivante"><svg viewBox="0 0 16 16"><path d="M6 3.5L10.5 8 6 12.5"/></svg></button>
       </div>
       <div id="weekDays"><i id="wkMark"></i></div>
+      <p class="wk-range" id="wkRange" hidden></p>
      </div>
      <div id="wkTray" aria-live="polite"></div>
     </div>
     <div class="wk-footer">
-     <button id="todayBtn">Aujourd’hui</button>
      <button id="addBtn" aria-expanded="false" aria-controls="addPop">+ Ajouter</button>
     </div>
    </section>
@@ -564,7 +583,7 @@ html:not(.no-liquid) #accueil .dayc{top:calc(var(--hero-h,0px) + 8px)}
  <section class="page" id="linge" data-page="linge" aria-labelledby="hLinge" hidden>
   <div class="head"><div><h1 id="hLinge">Linge</h1></div></div>
   <div class="hero-wrap"><div class="hero"><p class="sum" aria-live="polite">Linge : le même tableau que dans Household.</p><i class="cap bl" aria-hidden="true"></i><i class="cap br" aria-hidden="true"></i></div></div>
-  <div class="body"><div class="lingecard"><div id="linen"></div></div></div>
+  <div class="body"><div class="lingecard"><div id="linen" class="midnight-widget"></div></div></div>
  </section>
 </main>
 </div>
@@ -658,16 +677,22 @@ const wkDays=['LUN','MAR','MER','JEU','VEN','SAM','DIM'].map(label=>{
  $('weekDays').append(b)
  return b
 })
-let wkStatus="Chargement…",wkFrame=0,wkPosition=null
+let wkStatus="Chargement…",wkFrame=0,wkPosition=null,wkWeek=false
 function calendar(animate=false){
- const target=(chosen.getDay()+6)%7,k=day(chosen),today=day(Date.now())
+ const target=wkWeek?0:(chosen.getDay()+6)%7,k=day(chosen),today=day(Date.now()),end=day(wkShift(6))
+ $('todayBtn').setAttribute('aria-pressed',!wkWeek&&k===today)
+ $('weekBtn').setAttribute('aria-pressed',wkWeek)
+ $('weekDays').toggleAttribute('data-week',wkWeek)
+ $('wkRange').hidden=!wkWeek
+ $('wkRange').textContent=short(k)+' – '+short(end)
  $('month').textContent=chosen.toLocaleDateString('fr-CH',{month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase())
  wkDays.forEach((b,i)=>{
   const d=wkShift(i-target),key=day(d)
   b.dataset.k=key
+  b.firstChild.textContent=['DIM','LUN','MAR','MER','JEU','VEN','SAM'][d.getDay()]
   b.lastChild.textContent=d.getDate()
   b.setAttribute('aria-label',d.toLocaleDateString('fr-CH',{dateStyle:'full'}))
-  b.setAttribute('aria-pressed',i===target)
+  b.setAttribute('aria-pressed',!wkWeek&&i===target)
   b.setAttribute('aria-current',key===today?'date':'false')
   b.toggleAttribute('data-busy',events.some(e=>e.start<=key&&key<=e.end))
  })
@@ -675,9 +700,14 @@ function calendar(animate=false){
  cancelAnimationFrame(wkFrame)
  const list=document.createElement('div')
  list.className='wk-list'
- list.innerHTML=events.filter(e=>e.start<=k&&k<=e.end).map(e=>{
+ const matches=events.filter(e=>e.start<=(wkWeek?end:k)&&k<=e.end)
+ let previousGroup=''
+ list.innerHTML=matches.map(e=>{
+  const group=e.start<k?k:e.start
+  const heading=wkWeek&&group!==previousGroup?'<h3 class="wk-group">'+esc(dateOf(group).toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long'}))+'</h3>':''
+  previousGroup=group
   const sub=[e.end>e.start?short(e.start)+' → '+short(e.end):'',e.place].filter(Boolean).join(' · ')||KN[kind(e)]
-  return '<div class="wk-event"><i></i><div>'+esc(e.title)+'<small>'+esc(sub)+'</small></div><time>'+esc(e.hour||'Journée')+(e.until?'<br>'+esc(e.until):'')+'</time></div>'
+  return heading+'<div class="wk-event"><i></i><div>'+esc(e.title)+'<small>'+esc(sub)+'</small></div><time>'+esc(e.hour||'Journée')+(e.until?'<br>'+esc(e.until):'')+'</time></div>'
  }).join('')||'<div class="wk-empty">'+(wkStatus||"Rien de prévu")+'</div>'
  tray.replaceChildren(list)
  const to=list.offsetHeight
@@ -728,12 +758,15 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('addPop'))closeAd
 function pickDay(k,scroll){
  closeAdd(true)
  chosen=dateOf(k)
+ wkWeek=false
  calendar(true)
  if(scroll)$('weekPanel').scrollIntoView({behavior:still.matches?'auto':'smooth',block:'center'})
 }
-$('prev').onclick=()=>pickDay(day(wkShift(-7)))
-$('nextMonth').onclick=()=>pickDay(day(wkShift(7)))
+function shiftWeek(n){closeAdd(true);chosen=wkShift(n*7);calendar(true)}
+$('prev').onclick=()=>shiftWeek(-1)
+$('nextMonth').onclick=()=>shiftWeek(1)
 $('todayBtn').onclick=()=>pickDay(day(Date.now()))
+$('weekBtn').onclick=()=>{closeAdd(true);chosen=new Date();wkWeek=true;calendar(true)}
 // Initialiser aussi le calendrier avant le chargement du flux.
 calendar()
 // À venir : bandeau en haut, chaque carte ouvre son jour dans le calendrier
@@ -874,9 +907,54 @@ const linHist=[]
 const linPart=k=>JSON.stringify({washLog:LINGE.washLog?.[k],lv:LINGE.lv[k],last:LINGE.last[k],ready:LINGE.ready[k],loads:LINGE.loads.filter(l=>l.k===k)})
 function linRestore(k,js){const p=JSON.parse(js);LINGE.washLog||={};[['washLog',p.washLog],['lv',p.lv],['last',p.last],['ready',p.ready]].forEach(([f,v])=>{if(v==null)delete LINGE[f][k];else LINGE[f][k]=v});LINGE.loads=LINGE.loads.filter(l=>l.k!==k).concat(p.loads||[])}
 async function linSave(){if(!client)return;if(linBusy){linAgain=true;return}linBusy=true;LINGE._rev=(+LINGE._rev||0)+1;linRev=LINGE._rev;const r=await client.from('docs').upsert({app:'household',coll:'linge',id:'etat',data:JSON.parse(JSON.stringify(LINGE)),updated_at:new Date().toISOString()});if(r?.error)$('status').textContent='Linge : enregistrement impossible. Réessaie.';linBusy=false;if(linAgain){linAgain=false;linSave()}}
-// Thème sombre du Linge, pour la bêta seulement : posé dans le tableau (Shadow DOM) après son montage ; Household garde son thème.
-const LINEN_DARK=':host{color:#f2f4f3;--paper:#181a1e;--line:#2e3138;--font:Figtree,system-ui,sans-serif}\nmain{background:#181a1e;border-color:#2e3138;box-shadow:none;border-radius:22px;padding:10px}\nh1{font:600 22px/1 Figtree,system-ui,sans-serif;letter-spacing:-.01em}\nbutton:focus-visible,.wash:focus-within{outline-color:#0a6b47}\n#language{border-color:#2e3138}\n#extra{background:#242428}\n#extra[aria-pressed=true]{background:#0a6b47;color:#0e1013}\n#board{border-top-color:#2e3138}\nsection:nth-child(2) .station{background:#ff7a2f26;color:#ff9a5a}\nsection:nth-child(3) .station:has(.spin){color:#0a6b47}\nsection:nth-child(4) .station{color:#ffb347}\n.item{color:#f2f4f3;background:color-mix(in srgb,var(--tint) 26%,#181a1e);box-shadow:inset 0 -2px var(--tint),inset 0 0 0 1px #ffffff10}\n.item.shared{background:linear-gradient(105deg,#1d3a29,#202024 35% 65%,#3a1d2b);box-shadow:inset 0 0 0 1px #ffffff14}\n.item.clean{background:#242428;color:#f2f4f3}\n.item b,.auto:before{background:#f2f4f3;color:#0e1013}\n.copying .item{outline-color:#f2f4f3}\n.item.floating{box-shadow:0 8px 20px #000a,inset 0 0 0 1px #ffffff1a}\n.empty{border-color:#3a3a40;color:#6b6b72}\nsection:first-child{background:#242428}\nsection:first-child .station{color:#f2f4f3}\nsection:first-child small,#note{color:#9499a1}\n.fill i{border-color:#ffffff40;background:#ffffff14}\n.fill .on{background:#0a6b47;border-color:#0a6b47}\n.high .on{background:#ff7a2f;border-color:#ff7a2f}\nsection.target{background:#0a6b471f;box-shadow:inset 0 0 0 2px #0a6b47}\nsection:first-child.accepts{background:#0a6b4714;outline-color:#0a6b47}\nsection:first-child.accepts small{color:#f2f4f3}\nsection:first-child.accepts.target{background:#0a6b47;outline-color:#0e1013}\nsection:first-child.accepts.target .station,section:first-child.accepts.target small,section:first-child.accepts.target:after{color:#0e1013}\n#snack{background:#2a2a2f;color:#f2f4f3}\n#snack button{background:#0a6b47;color:#0e1013}\noutput:not(:empty){background:#2a2a2f}\n#history{background:#181a1e;border-color:#2e3138;box-shadow:none}\nh2{color:#f2f4f3}\nh2 small{color:#9499a1;background:none}\n#dates:before{background:#2e3138}\n.wash:nth-child(n+3){border-top-color:#2e3138}\n.wash small{color:#9499a1}\n.wash time{background:#242428;color:#f2f4f3}\n.wash time:empty{color:#9499a1;outline-color:#3a3a40}\n.wash:active time{background:#0a6b471f}\n#trend{background:#242428}\n#range{background:#ffffff10}\n#range [aria-pressed=true]{background:#0a6b47;color:#0e1013}\n.volume i{background:#2e3138}\n.volume em{background:linear-gradient(90deg,#ff2d55,#ff7a2f)}\n#views [aria-pressed=true]{background:#2a2a2f;color:#f2f4f3}\n#care{background:#242428;color:#f2f4f3}\n#care button{background:#0a6b47;color:#0e1013}'
-function mountLin(){const h=document.createElement('div');$('linen').replaceChildren(h);mountLinen(h,{data:LINGE,historyStack:linHist,part:linPart,restore:linRestore,putL:linSave,uid:()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),today:()=>day(Date.now()),refresh:mountLin});if(h.shadowRoot){const st=document.createElement('style');st.textContent=LINEN_DARK;h.shadowRoot.appendChild(st)}}
+// Même palette Midnight que le calendrier. Les gestes et données restent dans mountLinen.
+const LINEN_DARK=`
+:host([midnight]){color:var(--text);--paper:var(--cardB);--line:var(--btn);--font:Epilogue,system-ui,sans-serif;margin:0;display:block}
+:host([midnight]) main,:host([midnight]) #history{background:var(--outer);border:4px solid var(--outer);border-radius:28px;padding:0;box-shadow:0 12px 28px var(--sh),0 3px 6px var(--soft);overflow:visible}
+:host([midnight]) header{background:linear-gradient(var(--cardT),var(--cardB));border-radius:24px 24px 0 0;padding:12px 8px 8px;box-shadow:inset 0 1px var(--hl)}
+:host([midnight]) h1{font:500 18px/1 Epilogue,system-ui,sans-serif;letter-spacing:0}
+:host([midnight]) header button{background:var(--btn);border:0;width:36px;height:36px}
+:host([midnight]) button:focus-visible,:host([midnight]) .wash:focus-within{outline-color:var(--sel)}
+:host([midnight]) #extra[aria-pressed=true]{background:var(--sel);color:var(--text)}
+:host([midnight]) #board{background:linear-gradient(var(--cardT),var(--cardB));border:0;border-radius:0 0 24px 24px;padding:6px 4px 4px}
+:host([midnight]) .station{color:var(--text)}
+:host([midnight]) section:nth-child(2) .station{background:var(--btn);color:var(--b2)}
+:host([midnight]) section:nth-child(3) .station:has(.spin){color:var(--sel)}
+:host([midnight]) section:nth-child(4) .station{color:var(--b2)}
+:host([midnight]) .station small{background:var(--sel);color:var(--text)}
+:host([midnight]) section:not(:first-child)::after{content:attr(aria-label);order:1;font:600 clamp(8px,2.3vw,11px)/16px var(--font);white-space:nowrap;letter-spacing:-.4px;color:var(--text)}
+:host([midnight]) section:not(:first-child) .pile{order:2}
+:host([midnight]) .item,:host([midnight]) .item.shared,:host([midnight]) .item.clean{color:var(--text);background:linear-gradient(var(--evT),var(--evB));box-shadow:inset 0 1px var(--hl),inset 0 -2px var(--sel)}
+:host([midnight]) .item.floating{box-shadow:0 8px 20px var(--sh),inset 0 0 0 1px var(--hl)}
+:host([midnight]) .item b,:host([midnight]) .auto:before{background:var(--sel);color:var(--text)}
+:host([midnight]) .empty{border-color:var(--btn);color:var(--muted)}
+:host([midnight]) section:first-child{background:var(--outer)}
+:host([midnight]) section:first-child .station{color:var(--text)}
+:host([midnight]) section:first-child small,:host([midnight]) #note{color:var(--muted)}
+:host([midnight]) #note{color:var(--muted);margin:8px 0}
+:host([midnight]) .fill i{border-color:var(--btn);background:var(--cardT)}
+:host([midnight]) .fill .on{background:var(--sel);border-color:var(--sel)}
+:host([midnight]) .high .on{background:var(--b2);border-color:var(--b2)}
+:host([midnight]) section.target,:host([midnight]) section:first-child.accepts{background:color-mix(in srgb,var(--sel) 20%,var(--outer));outline-color:var(--sel);box-shadow:inset 0 0 0 2px var(--sel)}
+:host([midnight]) section:first-child.accepts.target{background:var(--sel);outline-color:var(--text)}
+:host([midnight]) section:first-child.accepts.target .station,:host([midnight]) section:first-child.accepts.target:after{color:var(--text)}
+:host([midnight]) #snack,:host([midnight]) output:not(:empty){background:var(--cardT);color:var(--text)}
+:host([midnight]) #snack button{background:var(--sel);color:var(--text)}
+:host([midnight]) #history{margin-top:6px;overflow:hidden}
+:host([midnight]) #history:not([hidden]){background:linear-gradient(var(--cardT),var(--cardB))}
+:host([midnight]) h2{color:var(--text)}
+:host([midnight]) h2 small,:host([midnight]) .wash small{color:var(--muted)}
+:host([midnight]) #dates:before,:host([midnight]) .wash:nth-child(n+3){border-color:var(--btn)}
+:host([midnight]) #dates:before{background:var(--btn)}
+:host([midnight]) .wash time{background:var(--btn);color:var(--text)}
+:host([midnight]) .wash time:empty{background:transparent;color:var(--muted)}
+:host([midnight]) .wash:active time{background:var(--sel)}
+:host([midnight]) #trend,:host([midnight]) #care{background:var(--outer);color:var(--text)}
+:host([midnight]) #range,:host([midnight]) .volume i{background:var(--btn)}
+:host([midnight]) .volume em{background:var(--sel)}
+:host([midnight]) #views [aria-pressed=true],:host([midnight]) #range [aria-pressed=true],:host([midnight]) #care button{background:var(--sel);color:var(--text)}
+`
+function mountLin(){const h=document.createElement('div');$('linen').replaceChildren(h);mountLinen(h,{data:LINGE,historyStack:linHist,part:linPart,restore:linRestore,putL:linSave,uid:()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),today:()=>day(Date.now()),refresh:mountLin});if(h.shadowRoot){h.setAttribute('midnight','');const st=document.createElement('style');st.textContent=LINEN_DARK;h.shadowRoot.appendChild(st)}}
 function showLinen(doc){const d=doc?.data;if(!d||typeof mountLinen!=='function'){$('linen').innerHTML='<p class="empty">Linge indisponible</p>';return}if(linBusy||(+d._rev||0)<=linRev&&LINGE)return;LINGE=d;['lv','last','ready','la','h','auto','washLog'].forEach(x=>LINGE[x]=Object.assign({},LINGE[x]||{}));LINGE.loads=Array.isArray(LINGE.loads)?LINGE.loads:[];linRev=+LINGE._rev||0;mountLin()}
 
 // ---------- Chargement ----------
