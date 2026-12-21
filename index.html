@@ -487,6 +487,7 @@ html:not(.no-liquid) #accueil .dayc{top:calc(var(--hero-h,0px) + 8px)}
 <link rel="stylesheet" href="shared/modules.css?v=1">
 <script defer src="shared/modules.js?v=safe5"></script>
 <link rel="stylesheet" href="shared/flow.css?v=safe6">
+<link rel="stylesheet" href="shared/finitions.css?v=1">
 <body>
 <div class="topwrap">
 <header class="topbar">
@@ -564,7 +565,7 @@ html:not(.no-liquid) #accueil .dayc{top:calc(var(--hero-h,0px) + 8px)}
    <article class="card" aria-labelledby="hFrise"><h2 id="hFrise">Avancement</h2><p class="sub" id="friseWhen"></p>
     <div class="cols" id="cols" role="list"></div>
     <div class="gantt" id="gantt"></div>
-    <div class="legend"><span><i style="background:#e08a7a"></i>En construction</span><span><i style="background:#0a6b47"></i>Publié</span><span><i style="background:#ff7a2f"></i>Mise à jour</span><span><i style="background:#55555c"></i>En pause</span><span><i style="background:#f2f4f3;width:2px;height:12px"></i>Aujourd’hui</span></div>
+    <div class="legend"><span><i style="background:#a94b52"></i>En construction</span><span><i style="background:#1f9d68"></i>Publié</span><span><i style="background:#ff7a2f"></i>Mise à jour</span><span><i style="background:#55555c"></i>En pause</span><span><i style="background:#f2f4f3;width:2px;height:12px"></i>Aujourd’hui</span></div>
    </article>
    <article class="card" aria-labelledby="hPrio"><h2 id="hPrio">Priorités par échéance</h2><p class="sub">Touche pour cocher, puis Valider : chaque tâche part à son IA · ✓ Fait la retire</p><div id="prio"></div></article>
   </div>
@@ -576,13 +577,13 @@ html:not(.no-liquid) #accueil .dayc{top:calc(var(--hero-h,0px) + 8px)}
   <div class="head"><div><h1 id="hTask">Tâches</h1></div></div>
   <div class="hero-wrap"><div class="hero"><p class="sum" id="sumTask" aria-live="polite"></p><i class="cap bl" aria-hidden="true"></i><i class="cap br" aria-hidden="true"></i></div></div>
   <div class="body">
-  <article class="card"><div class="top"><span style="color:var(--teal)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5.5l1.5 1.5l2.5 -2.5" /> <path d="M3.5 11.5l1.5 1.5l2.5 -2.5" /> <path d="M3.5 17.5l1.5 1.5l2.5 -2.5" /> <path d="M11 6l9 0" /> <path d="M11 12l9 0" /> <path d="M11 18l9 0" /></svg></span></div><h2>À faire</h2><p class="sub">Household et Carnet voiture · coche d’un pouce, un 2e appui annule</p><div id="todo"></div></article>
+  <article class="card"><h2>À faire</h2><p class="sub">Household et Carnet voiture · touche pour cocher, touche encore pour annuler</p><div id="todo"></div></article>
   </div>
  </section>
 
  <section class="page" id="linge" data-page="linge" aria-labelledby="hLinge" hidden>
   <div class="head"><div><h1 id="hLinge">Linge</h1></div></div>
-  <div class="hero-wrap"><div class="hero"><p class="sum" aria-live="polite">Linge : le même tableau que dans Household.</p><i class="cap bl" aria-hidden="true"></i><i class="cap br" aria-hidden="true"></i></div></div>
+  <div class="hero-wrap"><div class="hero"><p class="sum" id="sumLin" aria-live="polite">Linge : …</p><i class="cap bl" aria-hidden="true"></i><i class="cap br" aria-hidden="true"></i></div></div>
   <div class="body"><div class="lingecard"><div id="linen" class="midnight-widget"></div></div></div>
  </section>
 </main>
@@ -592,7 +593,7 @@ html:not(.no-liquid) #accueil .dayc{top:calc(var(--hero-h,0px) + 8px)}
  <button type="button" class="dock-act" id="dockAct" aria-label="Brainstorm" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 3 -3a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3a3 3 0 0 1 -3 -3l0 -5" /> <path d="M5 10a7 7 0 0 0 14 0" /> <path d="M8 21l8 0" /> <path d="M12 17l0 4" /></svg></button>
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="shared/shim.js"></script>
+<script src="shared/shim.js?v=sombre1"></script>
 <script src="household/linen.js?v=dash26"></script>
 <script>
 ;(()=>{
@@ -843,7 +844,7 @@ $('projGrid').addEventListener('click',e=>{const b=e.target.closest('[data-toggl
 // ---------- Frise et priorités par échéance (mêmes règles que le Dashboard perso) ----------
 const released=p=>!!p.version||+p.pct>=100,updating=p=>!!p.maj_version
 const PSHORT={'Household · Linge':'Linge','Mes-apps · Supabase':'Supabase','Second cerveau Obsidian':'Obsidian','Core Memory Meals':'Recettes','Household · appli':'Household','Widget Android':'Widget','Nos courses · Lidl':'Lidl','Carnet voiture':'Voiture'}
-const pcolor=p=>updating(p)?'#ff7a2f':p.statut==='En pause'?'#55555c':released(p)?'#0a6b47':'#a94b52'
+const pcolor=p=>updating(p)?'#ff7a2f':p.statut==='En pause'?'#55555c':released(p)?'#1f9d68':'#a94b52'
 let prioAll={toi:false,ia:false}
 function showPlan(){
  const finished=p=>released(p)&&!updating(p)
@@ -900,13 +901,13 @@ let LINGE=null,linRev=-1,linBusy=false,linAgain=false
 const linHist=[]
 const linPart=k=>JSON.stringify({washLog:LINGE.washLog?.[k],lv:LINGE.lv[k],last:LINGE.last[k],ready:LINGE.ready[k],loads:LINGE.loads.filter(l=>l.k===k)})
 function linRestore(k,js){const p=JSON.parse(js);LINGE.washLog||={};[['washLog',p.washLog],['lv',p.lv],['last',p.last],['ready',p.ready]].forEach(([f,v])=>{if(v==null)delete LINGE[f][k];else LINGE[f][k]=v});LINGE.loads=LINGE.loads.filter(l=>l.k!==k).concat(p.loads||[])}
-async function linSave(){if(!client)return;if(linBusy){linAgain=true;return}linBusy=true;LINGE._rev=(+LINGE._rev||0)+1;linRev=LINGE._rev;const r=await client.from('docs').upsert({app:'household',coll:'linge',id:'etat',data:JSON.parse(JSON.stringify(LINGE)),updated_at:new Date().toISOString()});if(r?.error)$('status').textContent='Linge : enregistrement impossible. Réessaie.';linBusy=false;if(linAgain){linAgain=false;linSave()}}
+async function linSave(){sumLinen();if(!client)return;if(linBusy){linAgain=true;return}linBusy=true;LINGE._rev=(+LINGE._rev||0)+1;linRev=LINGE._rev;const r=await client.from('docs').upsert({app:'household',coll:'linge',id:'etat',data:JSON.parse(JSON.stringify(LINGE)),updated_at:new Date().toISOString()});if(r?.error)$('status').textContent='Linge : enregistrement impossible. Réessaie.';linBusy=false;if(linAgain){linAgain=false;linSave()}}
 // Même palette Midnight que le calendrier. Les gestes et données restent dans mountLinen.
 const LINEN_DARK=`
-:host([midnight]){color:var(--text);--paper:var(--cardB);--line:var(--btn);--font:Epilogue,system-ui,sans-serif;margin:0;display:block}
+:host([midnight]){color:var(--text);--paper:var(--cardB);--line:var(--btn);--font:Figtree,system-ui,sans-serif;margin:0;display:block}
 :host([midnight]) main,:host([midnight]) #history{background:var(--outer);border:4px solid var(--outer);border-radius:28px;padding:0;box-shadow:0 12px 28px var(--sh),0 3px 6px var(--soft);overflow:visible}
 :host([midnight]) header{background:linear-gradient(var(--cardT),var(--cardB));border-radius:24px 24px 0 0;padding:12px 8px 8px;box-shadow:inset 0 1px var(--hl)}
-:host([midnight]) h1{font:500 18px/1 Epilogue,system-ui,sans-serif;letter-spacing:0}
+:host([midnight]) h1{font:500 18px/1 Figtree,system-ui,sans-serif;letter-spacing:0}
 :host([midnight]) header button{background:var(--btn);border:0;width:36px;height:36px}
 :host([midnight]) button:focus-visible,:host([midnight]) .wash:focus-within{outline-color:var(--sel)}
 :host([midnight]) #extra[aria-pressed=true]{background:var(--sel);color:var(--text)}
@@ -948,8 +949,14 @@ const LINEN_DARK=`
 :host([midnight]) .volume em{background:var(--sel)}
 :host([midnight]) #views [aria-pressed=true],:host([midnight]) #range [aria-pressed=true],:host([midnight]) #care button{background:var(--sel);color:var(--text)}
 `
+// Résumé du linge : compte les machines du tableau, à chaque affichage et après chaque geste.
+function sumLinen(){
+ const n=(...st)=>(LINGE?.loads||[]).filter(l=>st.includes(l.st)).length
+ const wash=n('laver'),run=n('machine','secher','etendre'),put=n('ranger')
+ $('sumLin').innerHTML=wash+run+put?'Linge : '+pn(wash)+' à laver, '+pn(run)+' en cours et '+pn(put)+' à ranger.':'Tout le linge est rangé.'
+}
 function mountLin(){const h=document.createElement('div');$('linen').replaceChildren(h);mountLinen(h,{data:LINGE,historyStack:linHist,part:linPart,restore:linRestore,putL:linSave,uid:()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),today:()=>day(Date.now()),refresh:mountLin});if(h.shadowRoot){h.setAttribute('midnight','');const st=document.createElement('style');st.textContent=LINEN_DARK;h.shadowRoot.appendChild(st)}}
-function showLinen(doc){const d=doc?.data;if(!d||typeof mountLinen!=='function'){$('linen').innerHTML='<p class="empty">Linge indisponible</p>';return}if(linBusy||(+d._rev||0)<=linRev&&LINGE)return;LINGE=d;['lv','last','ready','la','h','auto','washLog'].forEach(x=>LINGE[x]=Object.assign({},LINGE[x]||{}));LINGE.loads=Array.isArray(LINGE.loads)?LINGE.loads:[];linRev=+LINGE._rev||0;mountLin()}
+function showLinen(doc){const d=doc?.data;if(!d||typeof mountLinen!=='function'){$('linen').innerHTML='<p class="empty">Linge indisponible</p>';$('sumLin').textContent='Linge indisponible pour le moment.';return}if(linBusy||(+d._rev||0)<=linRev&&LINGE)return;LINGE=d;['lv','last','ready','la','h','auto','washLog'].forEach(x=>LINGE[x]=Object.assign({},LINGE[x]||{}));LINGE.loads=Array.isArray(LINGE.loads)?LINGE.loads:[];linRev=+LINGE._rev||0;mountLin();sumLinen()}
 
 // ---------- Chargement ----------
 let busy=false
@@ -1015,7 +1022,7 @@ document.addEventListener('DOMContentLoaded',()=>load(true),{once:true})
 <script src="shared/project-cards.js?v=atelier1"></script>
 <script src="shared/relief.js?v=liquid1"></script>
 <script src="moi/pages/brainstorm.js?v=atelier1"></script>
-<script src="shared/update.js?v=grok1" data-app="Dashboard famille" data-mount="#dashboardEdit" data-files="shared/flow.css shared/flow.js shared/modules.css shared/modules.js shared/project-cards.js moi/pages/brainstorm.js index.html"></script>
+<script src="shared/update.js?v=grok1" data-app="Dashboard famille" data-mount="#dashboardEdit" data-files="shared/finitions.css shared/flow.css shared/flow.js shared/modules.css shared/modules.js shared/project-cards.js moi/pages/brainstorm.js index.html"></script>
 <script src="shared/usage-shortcuts.js?v=2"></script>
 <script src="shared/flow.js?v=safe5"></script>
 </body>

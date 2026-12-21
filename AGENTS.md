@@ -57,6 +57,7 @@ Ouvre seulement le fichier de la page concernée. `cockpit/` tient dans un seul 
 | Mes-apps | Volet tâche (C’est fait / envoi à l’IA, les deux Dashboards) | `shared/task-sheet.js` |
 | Mes-apps | Cartes Projets (rond, Prochain, tâches avec logo IA et ⇄) | `shared/project-cards.js` |
 | Mes-apps | Thème sombre vert foncé (toutes les apps sauf Olympe) | `shared/theme-dashboard.css` |
+| Mes-apps | Finitions communes Famille et Perso (titres, contrastes, police ; chargé en dernier) | `shared/finitions.css` |
 | Mes-apps | AI Learning (fenêtre du Dashboard perso) | `ai-learning.js` |
 | Mes-apps | Cockpit des projets (onglets Cockpit et Projets) | `cockpit/index.html` |
 | Carnet voiture | Cockpit · Pleins · Trajets · Entretien · Stats | `carnet/pages/cockpit.js` · `pleins.js` · `trajets.js` · `entretien.js` · `stats.js` |
