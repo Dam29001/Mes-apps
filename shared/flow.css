@@ -254,3 +254,10 @@ html[data-space] dialog.safe-page[open]{
 html[data-space] dialog.safe-page[open] .safe{animation:none!important}
 html[data-space] dialog.safe-page[open] :is(.ia-heading,.cq-filters){flex-wrap:wrap}
 html[data-space] dialog.safe-page[open] :is(.cq-card,#iaSections,#claudeList){min-width:0;overflow-wrap:anywhere}
+/* Keep the parent app marked while the glass cursor follows its tabs. */
+html body nav.safe.flow-side.flow-bar:has(.flow-subtabs .safe-current) .safe-row[data-module-active],
+html body nav.safe.flow-side.flow-bar.flow-app:has(.flow-subtabs .safe-current) > a.safe-row[aria-current=page]{
+ color:var(--mint)!important;
+ box-shadow:inset 0 0 0 1px #4dff8e99!important;
+ background:linear-gradient(105deg,#4dff8e20,#4dff8e05)!important
+}
