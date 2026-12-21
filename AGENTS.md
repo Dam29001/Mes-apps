@@ -14,6 +14,10 @@ Lis d'abord les données, pas le code.
    À chaque session, même si le travail est reporté, actualise le Dashboard dès qu’une attente apparaît, change ou est levée. Pour chaque projet concerné, ajoute dans `en_attente` les validations, tests ou décisions attendus de Damien, sans doublons. Conserve les autres attentes et retire uniquement celles qui sont résolues. Mets `NULL` quand il ne reste rien. Place le travail restant pour les IA dans `prochaine_etape`. Relis les lignes pour vérifier la mise à jour et signale tout échec de synchronisation.
    **Cases courtes (économie de tokens)** : une attente ou une tâche = une ligne d'environ 12 mots, séparées par ` · `. Pas d'historique (« Publié (commit)… ») ni de règles déjà écrites ici : l'historique est dans git. Regroupe les tests sur le Pixel sous la forme `Pixel : …`.
 
+## Skill design
+
+Pour créer ou revoir un écran, utilise `.claude/skills/ui-ux-pro-max/SKILL.md` (recherche locale, Python 3). Le thème Calm sombre, `animations-ui` et les choix de Damien passent avant ses résultats.
+
 ## Versions des projets
 
 Colonnes de `projets` : `version` (version publiée, ex. `V1`), `maj_version`, `maj_nom`, `maj_pct`, `maj_debut`, `maj_fin` (mise à jour en cours).
@@ -49,6 +53,7 @@ Ouvre seulement le fichier de la page concernée. `cockpit/` tient dans un seul 
 | App | Page | Fichier |
 |---|---|---|
 | Mes-apps | Dashboard famille (ex-bêta : Accueil, Projets, Tâches, Linge) | `index.html` (une seule page ; `beta/` redirige ici) |
+| Mes-apps | Boutons, onglets et transitions Safelight du Dashboard famille | `shared/safelight.css` (mouvement repris de la barre latérale, sans la modifier) |
 | Mes-apps | Ancien Dashboard famille (onglet IA, vue agrandie) | `classique.html` + `shared/dashboard-family.js` |
 | Mes-apps | Dashboard perso | `moi/index.html` + `moi/pages/dashboard.js` |
 | Mes-apps | Onglet À faire du Dashboard perso (tests, décisions, tâches IA) | `moi/pages/a-faire.js` |
