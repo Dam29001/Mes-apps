@@ -107,9 +107,10 @@
     ".ma-card button.ma-alt{background:transparent;color:#2f6b47;font-weight:500;margin-top:6px}" +
     ".ma-msg{min-height:18px;font-size:13px;color:#a33;margin:0 0 6px}";
   if (["carnet", "household", "cockpit", "moi"].includes(APP)) {
-    CSS += ".ma-wrap{background:#f7f8f5;color:#181917}.ma-card{background:white;border-color:#ecece9}" +
-      ".ma-card p{color:#60615f}.ma-card input{border-color:#ccc;color:#181917;background:white}" +
-      ".ma-card button{background:#181917;border-radius:99px}.ma-card button.ma-alt{color:#181917}";
+    CSS += ".ma-wrap{background:#0e1013;color:#f2f4f3;font-family:Figtree,system-ui,sans-serif;--ma-bad:#eca596;--ma-ok:#9499a1}.ma-card{background:#181a1e;border-color:#2e3138;border-radius:22px}" +
+      ".ma-card p{color:#9499a1}.ma-card input{border-color:#3a3f47;color:#f2f4f3;background:#242428;font-family:inherit}.ma-card input::placeholder{color:#9499a1}" +
+      ".ma-card button{background:#0a6b47;color:#f2f4f3;border-radius:12px;font-family:inherit}.ma-card button.ma-alt{color:#f2f4f3}" +
+      ".ma-card :focus-visible{outline:2px solid #98b4a0;outline-offset:2px}.ma-msg.ma-msg{color:var(--ma-bad)}";
   }
   var st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
   var TITLES = { carnet: "Carnet voiture", household: "Household", olympe: "Olympe", cockpit: "Dashboard", moi: "Dashboard perso" };
@@ -131,16 +132,16 @@
       }
       alt.onclick = function () { mode = mode === "in" ? "up" : "in"; paint(); };
       f.onsubmit = async function (ev) {
-        ev.preventDefault(); go.disabled = true; msg.style.color = "#4b6355"; msg.textContent = "Un instant…";
+        ev.preventDefault(); go.disabled = true; msg.style.color = "var(--ma-ok,#4b6355)"; msg.textContent = "Un instant…";
         try {
           var r = mode === "in" ? await sb.auth.signInWithPassword({ email: em.value.trim(), password: pw.value })
                                 : await sb.auth.signUp({ email: em.value.trim(), password: pw.value });
           if (r.error) throw r.error;
-          if (!r.data.session) { msg.style.color = "#a33"; msg.textContent = "Compte créé, mais la confirmation par e-mail est encore activée. Préviens Damien."; go.disabled = false; return; }
+          if (!r.data.session) { msg.style.color = "var(--ma-bad,#a33)"; msg.textContent = "Compte créé, mais la confirmation par e-mail est encore activée. Préviens Damien."; go.disabled = false; return; }
           w.remove(); resolve(r.data.session);
         } catch (e) {
           var t = String(e.message || e);
-          msg.style.color = "#a33";
+          msg.style.color = "var(--ma-bad,#a33)";
           msg.textContent = /Invalid login/i.test(t) ? "E-mail ou mot de passe incorrect." : /already registered/i.test(t) ? "Ce compte existe déjà : connecte-toi." : /weak|short|at least/i.test(t) ? "Mot de passe trop faible (8 caractères minimum)." : "Erreur : " + t;
           go.disabled = false;
         }

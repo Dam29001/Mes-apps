@@ -102,7 +102,7 @@ function showGantt(){
   const state=released(p)?' over':p.statut==='En pause'?' paused':''
   const upd=updating(p)&&p.maj_debut&&p.maj_fin?(()=>{const l=pos(p.maj_debut),w=Math.max(pos(p.maj_fin)-l,2);return '<b class="maj" style="left:'+l+'%;width:'+w+'%"><em style="width:'+Number(p.maj_pct)+'%"></em></b>'})():''
   return '<button type="button" class="g'+state+'" data-project="'+esc(p.id)+'" title="'+esc(p.nom+' · '+p.statut+' · '+pct+' %')+'"><span>'+esc(p.nom)+' '+bubble(p)+'</span><i><b style="left:'+L+'%;width:'+W+'%"><em style="width:'+pct+'%"></em></b>'+upd+'<u style="left:'+((now-t0)/span*100)+'%"></u></i></button>'
- }).join('')+'<small>Trait noir : aujourd’hui · rouge : en construction · vert : terminé · orange : mise à jour · gris : en pause</small>'
+ }).join('')+'<small>Trait vert clair : aujourd’hui · blanc : en construction · vert : terminé · orange : mise à jour · gris : en pause</small>'
 }
 $('gantt').onclick=e=>{
  const b=e.target.closest('[data-project]')
@@ -121,7 +121,7 @@ function showDeadlines(){
   const fin=updating(p)&&p.maj_fin?p.maj_fin:p.fin
   if(!fin)return ['Sans date','']
   const d=Math.round((dateOf(fin)-today)/864e5)
-  return [d<0?'En retard de '+(-d)+' j':d===0?'Aujourd’hui':'J-'+d, d<0?'late':d<=3?'soon':'']
+  return [d<0?'Retard '+(-d)+' j':d===0?'Aujourd’hui':'J-'+d, d<0?'late':d<=3?'soon':'']
  }
  const split=splitTasks
  const mine=open.flatMap(p=>split(p.en_attente).map(t=>({p,t})))
@@ -685,7 +685,7 @@ async function load(){
   checklist()
   conversations()
   await loadAssociations(client)
-  $('date').textContent=new Date().toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long',year:'numeric'})
+  $('date').textContent=new Date().toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase())
   $('board').hidden=false
   $('status').textContent=docs.error||activity.error||gemini.error?'Certaines données IA sont temporairement indisponibles.':''
   $('stamp').textContent='Actualisé à '+time(Date.now())

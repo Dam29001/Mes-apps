@@ -1,0 +1,93 @@
+/* Finitions des Dashboards Famille et Perso (21.12.26). Chargé en dernier par les deux pages.
+   But : mêmes repères d'un espace à l'autre, textes lisibles sur fond sombre, une seule police. */
+html[data-space]{--vert-lu:#5cc995;--vert-fini:#1f9d68;--focus:#98b4a0;--clair:#f2f4f3;--pink:var(--clair)}
+html[data-space] :focus-visible{outline-color:var(--focus)}
+
+/* Titre de page identique dans les deux espaces : le contenu ne saute plus quand on change d'onglet */
+html[data-space=perso] body>main{width:100%;max-width:1280px;padding-top:14px;padding-right:12px}
+html[data-space=perso] .topbar{margin-bottom:0}
+html[data-space=perso] .intro{margin:4px 2px 14px}
+html[data-space=perso] .intro h1,html[data-space=famille] .head h1{margin:0;font-size:24px;line-height:1.2;font-weight:600;letter-spacing:-.01em}
+html[data-space=perso] #date{margin-top:2px;color:var(--mute);font-size:14px;font-weight:400;letter-spacing:0;text-transform:none}
+@media(max-width:760px){
+ html[data-space=perso] body>main{padding-top:10px;padding-right:8px}
+ html[data-space=perso] .intro h1,html[data-space=famille] .head h1{font-size:21px}
+}
+
+/* Famille · Agenda */
+html[data-space=famille] :is(#weekPanel,#weekPanel #month,#weekDays small){font-family:Figtree,system-ui,sans-serif}
+html[data-space=famille] #weekPanel .wk-tabs button[aria-pressed=true]{background:#06402B}
+html[data-space=famille] #wkMark{box-shadow:none}
+html[data-space=famille] #weekDays button[data-busy]::before{background:var(--vert-lu)}
+html[data-space=famille] #weekPanel .wk-footer{margin-top:8px}
+/* Tablette et ordinateur : le calendrier prend toute la carte, les rendez-vous se lisent à côté */
+@media(min-width:900px){
+ html[data-space=famille] #weekPanel{max-width:none}
+ html[data-space=famille] #weekPanel .wk-tabs{max-width:400px;margin-left:0}
+ html[data-space=famille] #weekPanel .wk-shell{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px;align-items:start}
+ html[data-space=famille] #weekPanel .wk-list{padding-top:0}
+ html[data-space=famille] #linen{max-width:640px}
+}
+@media(max-width:760px){html[data-space=famille] #accueil .card.calcard{padding:16px 12px 12px}}
+
+/* Famille · Agenda : mois, événements en attente, date de mise à jour */
+html[data-space=famille] #weekPanel{margin-top:0}
+#weekPanel [hidden]{display:none}
+#monthGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-top:18px}
+#monthGrid small{padding-bottom:6px;text-align:center;font:600 12px/1 Figtree,system-ui,sans-serif;color:var(--muted)}
+#weekPanel #monthGrid button{display:grid;justify-items:center;align-content:center;gap:4px;height:46px;border-radius:12px}
+#monthGrid span{display:grid;place-items:center;width:28px;height:28px;border-radius:10px}
+#monthGrid i{display:flex;gap:3px;height:5px}
+#monthGrid u{width:5px;height:5px;border-radius:50%}
+#monthGrid [aria-current=date] span{box-shadow:inset 0 0 0 1.5px var(--vert-lu)}
+#monthGrid [aria-pressed=true] span{background:#06402B;box-shadow:none}
+#sync{margin-right:auto;padding-left:12px;font-size:13px;color:var(--mute)}
+.wk-event.wait{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--clair) 45%,transparent)}
+.wk-event.wait small{color:var(--clair)}
+#weekPanel .wk-event button{min-height:44px;padding:0 10px;margin-right:-8px;border-radius:12px;background:var(--btn);font-size:13px;font-weight:600}
+
+/* Barre latérale : couleurs d'origine, à ne pas changer sans l'accord de Damien */
+html[data-space=perso] nav.flow-side{--pink:initial;--red:#a94b52}
+
+/* Le blanc remplace le rouge : texte foncé dessus */
+html[data-space] #brainstorm :is(.bs-count,.bs-send,.bs-mic.live){color:#0e1013}
+html[data-space] .bs-pick button[aria-checked=true]{border-color:var(--clair);background:#dfe3e1}
+
+
+/* Famille · Tâches */
+html[data-space=famille] .task{padding:10px 0}
+html[data-space=famille] .task .vb{margin:4px 0}
+html[data-space=famille] .chk svg{border-color:var(--vert-lu)}
+html[data-space=famille] #taches .card h2{margin-top:0}
+
+/* Famille · Projets */
+html[data-space=famille] .page{scroll-margin-top:200px}
+html[data-space=famille] .n sup{line-height:0}
+html[data-space=famille] .ring .fg{stroke:var(--vert-lu)}
+
+/* Perso · frise et priorités : mêmes couleurs d'état que Famille */
+html[data-space=perso]{--prog:var(--vert-fini)}
+html[data-space=perso] #gantt .paused i em{background:#6b6b72}
+html[data-space=perso] #gantt .g{min-height:30px}
+html[data-space=perso] #gantt .g>span{font-size:12.5px;color:#d6d6da}
+html[data-space=perso] .ver{color:var(--vert-lu)}
+html[data-space=perso] .ver.maj{color:#ffb37a}
+html[data-space=perso] .colwrap .ver{background:var(--paper)}
+html[data-space=perso] #deadlines .tag{white-space:nowrap}
+html[data-space=perso] #projects a.muted{display:inline-flex;align-items:center;min-height:44px;margin:-10px 0;padding-left:16px}
+
+/* Trait « aujourd'hui » vert : il reste visible sur les barres blanches */
+html[data-space] #gantt i u{background:var(--vert-lu)}
+/* Famille · demi-cercle du projet choisi, au-dessus de la frise */
+.pdial{display:flex;align-items:center;gap:16px;width:100%;margin:4px 0 14px;padding:14px;border-radius:18px;background:#242428;color:#f2f4f3;text-align:left;transition:transform var(--dur-press) var(--ease-press)}
+.pdial[hidden]{display:none}
+.pdial:active{transform:scale(.985)}
+.pd-arc{position:relative;flex:none;width:124px;height:66px}
+.pd-arc i{position:absolute;left:60.5px;bottom:0;width:3px;height:10px;border-radius:2px;transform-origin:1.5px 0;background:#45474d;transition:background-color .15s}
+.pd-arc i.on{background:var(--c)}
+.pd-arc strong{position:absolute;inset:auto 0 0;text-align:center;font-size:25px;line-height:1;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.pd-txt{min-width:0}
+.pd-txt b{display:block;font-size:16px;font-weight:600;line-height:1.3}
+.pd-txt small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin-top:3px;color:#b1b5bc;font-size:13px;line-height:1.35}
+html[data-space=famille] .cols button[aria-pressed=true]{background:#242428}
+html[data-space] .pn.warn{color:#0e1013}
