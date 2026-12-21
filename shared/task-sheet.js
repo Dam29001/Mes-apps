@@ -118,30 +118,38 @@ function without(text,item){
  else out=String(text||'').replace(item,'').replace(/( · ){2,}/g,' · ').replace(/^\s*·\s*|\s*·\s*$/g,'').trim()
  return out||null
 }
+// Même tâche, sans tenir compte du tag d’IA.
+const sameTask=(a,b)=>untag(a).trim()===untag(b).trim()
 async function done(){const task=current;if(!task)return;close();return doneTask(task)}
 async function doneTask(task,quiet){
  const col=task.kind==='toi'?'en_attente':'prochaine_etape'
+ const cols=task.kind==='toi'?col+',liens':col
  const gone=leave(task.anchor)
  try{
   const client=await window.maClient()
-  const got=await client.from('projets').select(col).eq('id',task.projectId).single()
+  const got=await client.from('projets').select(cols).eq('id',task.projectId).single()
   if(got.error)throw got.error
   const before=got.data[col],after=without(before,task.item)
   if(after===before||(after||'')===(before||''))throw new Error('absent')
-  const upd=await client.from('projets').update({[col]:after,maj:new Date().toISOString()}).eq('id',task.projectId).select('id')
+  // Onglet Flux : la tâche faite reste reliée à celle de l’IA qu’elle débloque.
+  const links=got.data.liens,has=Array.isArray(links)&&links.some(l=>sameTask(l.de,task.item))
+  const patch=has?{liens:links.map(l=>sameTask(l.de,task.item)?{...l,fait:new Date().toISOString()}:l)}:{}
+  const upd=await client.from('projets').update({[col]:after,...patch,maj:new Date().toISOString()}).eq('id',task.projectId).select('id')
   if(upd.error||!upd.data?.length)throw upd.error||new Error('denied')
   await gone
   if(quiet)return true
   task.onChange?.()
   toast('Tâche retirée',async()=>{
-   const back=await client.from('projets').update({[col]:before,maj:new Date().toISOString()}).eq('id',task.projectId).select('id')
+   const back=await client.from('projets').update({[col]:before,...(has?{liens:links}:{}),maj:new Date().toISOString()}).eq('id',task.projectId).select('id')
    toast(back.error||!back.data?.length?'Impossible de remettre la tâche':'Tâche remise')
    task.onChange?.()
   })
+  return true
  }catch(e){
   await gone;task.anchor?.getAnimations?.().forEach(a=>a.cancel())
   if(quiet)return false
   toast(String(e?.message)==='absent'?'Tâche déjà modifiée ailleurs : actualise':'Pas enregistré : seul le compte du Cockpit peut finir une tâche')
+  return false
  }
 }
 function context(task){
@@ -289,6 +297,8 @@ async function grokOne(t){
   return !r.error&&r.data?.ok===true
  }catch{return false}
 }
+// Envoi en arrière-plan, sans ouvrir d’app ni afficher de message. Faux si l’IA n’a pas confirmé.
+const auto=(name,task)=>name==='Grok'?grokOne(task):name==='Claude'?runClaude(context(task),true):Promise.resolve(false)
 // Valider : Grok Bot et la routine Claude en arrière-plan ; ChatGPT et Claude (sans routine) s’ouvrent avec une demande groupée.
 // Android n’ouvre qu’une app par tap : s’il en reste une 2e, ses tâches restent cochées pour un 2e Valider.
 let validating=false
@@ -351,5 +361,5 @@ async function reassign(task){
   toast('Confiée à '+(next==='Grok'?'Grok Bot':next));return {name:next,item}
  }catch(e){toast(String(e?.message)==='absent'?'Tâche déjà modifiée ailleurs : actualise':'Pas enregistré : seul le compte du Cockpit peut changer une tâche');return null}
 }
-window.taskSheet={open,close,toast,route,flash,runClaude,reassign,tagOf,untag,retag,quick,quickUrl,openAI,context,contextMany,pick,sync,clearPick,validate,pk,picked,LOGO,AIS,MAXQ}
+window.taskSheet={auto,doneTask,sameTask,open,close,toast,route,flash,runClaude,reassign,tagOf,untag,retag,quick,quickUrl,openAI,context,contextMany,pick,sync,clearPick,validate,pk,picked,LOGO,AIS,MAXQ}
 })()
