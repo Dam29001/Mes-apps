@@ -43,7 +43,7 @@ Grok Bot lit la table `projets` pour ses routines. À chaque intervention, garde
 - Damien a validé dans le chat : retire sa tâche de `en_attente` et ajoute `"fait": "<date ISO>"` au lien.
 - Tu es bloqué par une erreur : ajoute `"erreur": "<une phrase simple>"` au lien, retire-la une fois corrigée.
 - Tâche IA finie : retire-la de `prochaine_etape`, le lien reste (carte verte) ; supprime les liens finis depuis plus de 14 jours.
-- Couleurs : bleu = à Damien, vert = à l'IA, contour = à faire, carte remplie = fini, rouge = erreur.
+- Couleurs : blanc argenté = à Damien, vert = à l'IA, contour = à faire, carte remplie = fini, rouge = erreur.
 
 ## Brainstorm
 

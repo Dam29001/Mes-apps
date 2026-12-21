@@ -1,9 +1,9 @@
 // Onglet « Flux » du Dashboard perso : ce que Damien fait à gauche débloque la tâche IA à droite.
-// Lit projets.liens (voir AGENTS.md, « Liens entre tâches »). Bleu = à Damien, vert = à l'IA, rouge = erreur ;
+// Lit projets.liens (voir AGENTS.md, « Liens entre tâches »). Blanc argenté = à Damien, vert = à l'IA, rouge = erreur ;
 // contour = à faire, carte remplie = fini ou erreur.
 ;(()=>{
 const CSS=`
-#flux{--moi:#5aa9ff;--moi-plein:#174a86;--ia:#4dff8e;--ia-plein:#075536;--ko:#ff7b72;--ko-plein:#8c1d22;color:#f2f4f3;font-family:Figtree,system-ui,sans-serif}
+#flux{--moi:#e4e9ec;--moi-plein:linear-gradient(145deg,#f4f6f7,#c3cad0 55%,#dde2e5);--ia:#4dff8e;--ia-plein:#075536;--ko:#ff7b72;--ko-plein:#8c1d22;color:#f2f4f3;font-family:Figtree,system-ui,sans-serif}
 #flux{max-width:560px}
 #flux[hidden]{display:none}
 #flux button{font:inherit;color:inherit;border:0;background:none;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -46,10 +46,11 @@ const CSS=`
 #flux .todo em{background:none;color:var(--c);box-shadow:inset 0 0 0 1.5px var(--c)}
 #flux .full em,#flux .ko em{background:#f2f4f3;color:#0e1013}
 #flux .fx-ck{flex:none;display:grid;place-items:center;box-sizing:border-box;width:20px;height:20px;border-radius:50%;border:2px solid var(--moi)}
-#flux .fx-ck svg{width:13px;height:13px;fill:none;stroke:#174a86;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;opacity:0}
-#flux .full .fx-ck{border-color:#f2f4f3;background:#f2f4f3}#flux .full .fx-ck svg{opacity:1}
+#flux .fx-ck svg{width:13px;height:13px;fill:none;stroke:#eef1f3;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+#flux .full .fx-ck{border-color:#1b2024;background:#1b2024}#flux .full .fx-ck svg{opacity:1}
 #flux .fx-t{display:block;margin-top:5px;font-size:15px;line-height:1.34;font-weight:500;overflow-wrap:anywhere}
-#flux .me.full .fx-t{text-decoration:line-through;text-decoration-color:#f2f4f399}
+#flux .me.full,#flux .me.full .fx-k{color:#14181b}
+#flux .me.full .fx-t{text-decoration:line-through;text-decoration-color:#14181b80}
 #flux .fx-e{display:block;margin-top:8px;font-size:14px;line-height:1.35;font-weight:600;overflow-wrap:anywhere}
 #flux .fx-go{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 #flux .fx-go button{flex:1 1 auto;min-height:44px;padding:0 12px;border-radius:12px;background:#06402B;font-size:14.5px;font-weight:600;text-align:center;transition:transform .16s cubic-bezier(.2,.8,.2,1)}
@@ -145,7 +146,7 @@ function render(){
   +'<div class="fx-seg" aria-hidden="true">'+list.map(x=>'<i class="'+(x.state==='erreur'?'ko':x.me?'':'on')+'"></i>').join('')+'</div>'
   +list.map(x=>'<div class="fx-pair'+(x.me?'':' open')+(play===x.key&&!x.me?' play':'')+(news.has(x.key)?' play-ia':'')+'" data-key="'+esc(x.key)+'"><svg class="w" aria-hidden="true"><path class="bus"/><path class="cab"/><path class="lit" pathLength="1"/><path class="pul" pathLength="1"/><circle class="pa" r="4.5"/><circle class="pb" r="4.5"/></svg>'+meCard(x)+iaCard(x)+'</div>').join('')
   +'<div class="fx-end"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-2.5 4.5L18 13H5"/></svg>'+esc(name(p))+'<small>'+[p.fin?short(p.fin):'',(+p.pct||0)+' %'].filter(Boolean).join(' · ')+'</small></div></div></div>'
-  +'<div class="fx-leg"><span><i style="--c:var(--moi)"></i>À toi</span><span><i style="--c:var(--ia)"></i>À l’IA</span><span><i class="p" style="--c:#d5dad7"></i>Rempli : fini</span><span><i class="p" style="--c:var(--ko)"></i>Erreur</span></div>'
+  +'<div class="fx-leg"><span><i style="--c:var(--moi)"></i>À toi</span><span><i style="--c:var(--ia)"></i>À l’IA</span><span><i class="p" style="border:0;background:linear-gradient(90deg,var(--moi) 50%,var(--ia) 50%)"></i>Rempli : fini</span><span><i class="p" style="--c:var(--ko)"></i>Erreur</span></div>'
   +(restMe+restIa?'<button type="button" class="fx-rest" data-rest>Sans lien<span>'+restMe+' à toi · '+restIa+' IA ›</span></button>':'')
  view.querySelector('.fx-apps').scrollLeft=scroll
  list.forEach(x=>seen.set(x.key,x.state))

@@ -6,7 +6,7 @@ Maquette et couleurs validées par Damien le 21.12.26.
 Voir d'un coup d'œil à qui c'est le tour, et ce que chaque tâche de Damien débloque pour une IA.
 
 ## Règles visuelles
-- Bleu = à Damien. Vert = à l'IA. Gris = bloquée, pas encore son tour.
+- Blanc argenté = à Damien (choix du 21.12.26, à la place du bleu). Vert = à l'IA. Gris = bloquée, pas encore son tour.
 - Contour seul = à faire. Carte remplie = fini. Carte remplie en rouge = erreur, avec le message.
 - Le mot (« À toi », « Prête », « Fini », « Erreur ») accompagne toujours la couleur.
 
