@@ -6,10 +6,10 @@ OpenBot (app Android de CopilotKit) tient le rôle d’orchestrateur : il lit la
 
 1. **Compte** : ouvre l’app OpenBot sur le Pixel, connecte-toi à OpenBot Cloud.
 2. **IA du Bot** : branche ton forfait Claude si l’app le propose. Pas de clé API payante sans accord.
-3. **Supabase** (web ou Desktop : Connections › Add custom MCP) :
+3. **Supabase** (sans ordinateur : écris au Bot « ajoute le serveur MCP personnalisé à l’adresse … » et accepte la carte ; sinon Chrome › OpenBot web › Connections › Add custom MCP) :
    `https://mcp.supabase.com/mcp?project_ref=pktyosdnzdxybnsdzhle&features=database`
    Autorise avec ton compte Supabase. Dans le Bot : action `execute_sql` sur « Demander d’abord » la première semaine.
-4. **GitHub** (lecture seule) : Add custom MCP `https://api.githubcopilot.com/mcp/readonly`, compte `Dam29001`.
+4. **GitHub** (lecture seule), même méthode : `https://api.githubcopilot.com/mcp/readonly`, compte `Dam29001`.
 5. **Bot** : crée un Bot « Orchestrateur », colle le prompt de la section 2 dans ses instructions.
 6. **Routine** : Routines › « @Orchestrateur tous les jours à 7 h, fais ton passage sur les projets ».
 7. **Chief of Staff** : Proactivité ON, rapport à 8 h en semaine.
