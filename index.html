@@ -549,7 +549,7 @@ html.tablet .app{zoom:.8}
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="shared/shim.js?v=sombre1"></script>
-<script src="household/linen.js?v=parcours1"></script>
+<script src="household/linen.js?v=hublot1"></script>
 <script src="shared/agenda-chat.js?v=1"></script>
 <script>
 ;(()=>{
@@ -909,7 +909,7 @@ const LINEN_DARK=`
 :host([midnight]) .station small{background:var(--sel);color:var(--text)}
 :host([midnight]) section:not(:first-child)::after{content:attr(aria-label);order:1;font:600 clamp(8px,2.3vw,11px)/16px var(--font);white-space:nowrap;letter-spacing:-.4px;color:var(--text)}
 :host([midnight]) section:not(:first-child) .pile{order:2}
-:host([midnight]) .item,:host([midnight]) .item.shared,:host([midnight]) .item.clean{color:var(--text);background:linear-gradient(var(--evT),var(--evB));box-shadow:inset 0 1px var(--hl),inset 0 -2px var(--sel)}
+:host([midnight]) .item,:host([midnight]) .item.shared,:host([midnight]) .item.clean{color:var(--text);background:#303338;box-shadow:none}
 :host([midnight]) .item.floating{box-shadow:0 8px 20px var(--sh),inset 0 0 0 1px var(--hl)}
 :host([midnight]) .item b,:host([midnight]) .auto:before{background:var(--sel);color:var(--text)}
 :host([midnight]) .empty{border-color:var(--btn);color:var(--muted)}
@@ -918,13 +918,12 @@ const LINEN_DARK=`
 :host([midnight]) section:first-child small,:host([midnight]) #note{color:var(--muted)}
 :host([midnight]) #note{color:var(--muted);margin:8px 0}
 :host([midnight]) .fill i{border-color:var(--btn);background:var(--cardT)}
-:host([midnight]) .fill .on{background:var(--sel);border-color:var(--sel)}
+:host([midnight]) .fill .on{background:#5cc995;border-color:#5cc995}
 :host([midnight]) .high .on{background:var(--text);border-color:var(--text)}
 :host([midnight]) section.target,:host([midnight]) section:first-child.accepts{background:color-mix(in srgb,var(--sel) 20%,var(--outer));outline-color:var(--sel);box-shadow:inset 0 0 0 2px var(--sel)}
 :host([midnight]) section:first-child.accepts.target{background:var(--sel);outline-color:var(--text)}
 :host([midnight]) section:first-child.accepts.target .station,:host([midnight]) section:first-child.accepts.target:after{color:var(--text)}
-:host([midnight]) #snack,:host([midnight]) output:not(:empty){background:var(--cardT);color:var(--text)}
-:host([midnight]) #snack button{background:var(--sel);color:var(--text)}
+:host([midnight]) output:not(:empty){background:var(--cardT);color:var(--text)}
 :host([midnight]) #history{margin-top:6px;overflow:hidden}
 :host([midnight]) #history:not([hidden]){background:linear-gradient(var(--cardT),var(--cardB))}
 :host([midnight]) h2{color:var(--text)}
