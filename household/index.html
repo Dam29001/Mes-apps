@@ -291,7 +291,7 @@ body.wide .app:has(#v-agenda.on){max-width:1440px}
 </style>
 <link rel="stylesheet" href="../shared/theme-dashboard.css?v=foret1">
 </head>
-<link rel="stylesheet" href="../shared/flow.css?v=flow3">
+<link rel="stylesheet" href="../shared/flow.css?v=liquid5">
 <body>
 <div class="app">
 <header class="top"><h1 id="pageTitle">Household</h1><button class="fab" id="fab" aria-label="Nouvelle tâche"><svg class="ic" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg></button><button class="icon-btn" id="syncBtn" aria-label="Update the vault"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46A7.93 7.93 0 0 0 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74A7.93 7.93 0 0 0 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg></button></header>
@@ -322,7 +322,7 @@ body.wide .app:has(#v-agenda.on){max-width:1440px}
 </div></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../shared/micro.js?v=foret1"></script>
-<script src="../shared/stack.js?v=relief1"></script>
+<script src="../shared/stack.js?v=liquid5"></script>
 <script src="../shared/shim.js"></script>
 <script src="./linen.js?v=dash26"></script>
 <script src="pages/jour.js?v=p1"></script>
@@ -771,8 +771,8 @@ render();
 let tries = 0;
 (function wait() { if (window.claude && typeof window.claude.use === 'function') return boot(); if (++tries < 60) return setTimeout(wait, 200); loaded.t = loaded.p = true; TASKS = SEED_T.map((s, i) => ({id: 's' + i, t: s[0], cat: s[1], due: s[2], rec: s[3] || '', prio: s[4] || ''})); PROJ = JSON.parse(JSON.stringify(SEED_P)); setSync('bad', 'Preview only: reload the page and sign in to save.'); render(); })();
 </script>
-<script src="../shared/update.js?v=grok1" data-app="Household" data-files="shared/flow.js shared/flow.css household/index.html household/journee.css" data-pages='{"Jour": "household/pages/jour.js", "Agenda": "household/pages/agenda.js", "Tâches": "household/pages/taches.js", "Projets": "household/pages/projets.js", "Linge": ["household/linen.js", "household/pages/linge.js"]}'></script>
-<script src="../shared/flow.js?v=flow3" data-flow-app="household"></script>
+<script src="../shared/update.js?v=grok1" data-app="Household" data-files="shared/stack.js shared/flow.js shared/flow.css household/index.html household/journee.css" data-pages='{"Jour": "household/pages/jour.js", "Agenda": "household/pages/agenda.js", "Tâches": "household/pages/taches.js", "Projets": "household/pages/projets.js", "Linge": ["household/linen.js", "household/pages/linge.js"]}'></script>
+<script src="../shared/flow.js?v=liquid5" data-flow-app="household"></script>
 </body>
 </html>
 

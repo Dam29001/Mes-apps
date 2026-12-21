@@ -242,6 +242,28 @@ document.addEventListener("keydown", event => {
 });
 
 const brand = `<span class="brandicon">${icon("cooking-pot", 27)}</span><span class="wordmark">Core Memory Meals<span>.</span></span>`;
+// Keep the glass canvas and the original shortcut controls between screens.
+function syncShortcuts(reset = false) {
+  let bar = document.querySelector("nav.bottomnav");
+  if (reset) { bar?.remove(); bar = null; }
+  const fresh = !bar;
+  if (fresh) {
+    document.body.insertAdjacentHTML("beforeend", bottomNav());
+    bar = document.querySelector("nav.bottomnav");
+  }
+  bar.hidden = view === "cook";
+  const active = view === "import" ? (mode === "link" ? "import" : mode) : view;
+  for (const b of bar.querySelectorAll("[data-shortcut]")) {
+    if (b.dataset.shortcut === active) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  }
+  icons();
+  if (fresh) {
+    // Lucide must not replace the elements tracked by Flow on subsequent renders.
+    bar.querySelectorAll("svg[data-lucide]").forEach(svg => svg.removeAttribute("data-lucide"));
+    document.dispatchEvent(new Event("flowrecipes"));
+  }
+}
 function render() {
   document.title = (names[view] || "Mes recettes") + " · Core Memory Meals";
   $("#shell").innerHTML =
@@ -249,9 +271,9 @@ function render() {
  ${drawer ? '<button class="scrim" data-act="menu" aria-label="Fermer le menu"></button>' : ""}
  <aside class="${drawer ? "opened" : ""}"><button data-go="home" class="brand">${brand}</button><div class="navblock"><a class="nav" style="text-decoration:none" href="../../"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg> Dashboard</a><div class="caption navtitle">MON CARNET</div>${nav("home", "book-open", "Mes recettes")}${nav("favorites", "heart", "Mes favoris")}${nav("import", "square-plus", "Importer")}</div><div class="navblock lower"><div class="caption navtitle">PRÉFÉRENCES</div>${nav("backup", "archive", "Sauvegardes")}</div><div class="local"><span class="deviceicon">${icon("smartphone", 20)}</span><div><b>Mon carnet personnel</b><small>Stocké sur cet appareil</small></div></div></aside>
  <main><header class="topbar"><span>${icon("notebook-text", 16)} Mon espace ${icon("chevron-right", 13)} <b>${names[view]}</b></span><span class="private"><i></i>Carnet privé</span></header><div id="content" tabindex="-1">${storageError ? `<div class="alert">${esc(storageError)}</div>` : ""}${screen()}</div></main>
-  ${view === "cook" ? "" : bottomNav()}
+
   <dialog id="tabeditor" aria-labelledby="tabheading"></dialog>`;
-  icons();
+  syncShortcuts();
   if (view === "review") warnings();
 }
 function screen() {
@@ -750,8 +772,7 @@ document.addEventListener("click", (e) => {
         localStorage.setItem(tabKey, JSON.stringify(tabDraft));
         tabs = tabDraft;
         $("#tabeditor").close();
-        $(".bottomnav").outerHTML = bottomNav();
-        icons();
+        syncShortcuts(true);
       } catch {
         $("#tabeditor").close();
         toast("Impossible de conserver les onglets sur cet appareil.");

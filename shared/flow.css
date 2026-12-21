@@ -1,7 +1,8 @@
+@import url('./fonts/figtree.css?v=f1');
 @font-face{font-family:FlowGeist;src:url(fonts/geist-latin-500-normal.woff2) format('woff2');font-weight:500;font-display:swap}
 .flow-name,nav:not(.flow)>canvas[aria-hidden=true]{display:none}
 @media screen{
- html body nav.flow.flow-bar:is(.rail,.dock,.flow-car){
+ html body nav.flow.flow-bar:is(.rail,.dock,.flow-local){
   z-index:40;top:auto!important;flex-direction:row!important;margin:0!important;position:fixed!important;left:50%!important;right:auto!important;bottom:calc(9px + env(safe-area-inset-bottom))!important;
   transform:translateX(-50%)!important;display:flex!important;width:min(328px,calc(100vw - 8px))!important;
   height:46px!important;padding:0 4px!important;box-sizing:border-box;gap:0!important;
@@ -10,7 +11,7 @@
  nav.flow>canvas{position:absolute;left:-12px;bottom:calc(50% - min(29.23px, (100vw - 8px)*.08911));pointer-events:none}
  html:is([data-space],.flow-standalone) nav.flow :is(.dock-pill,.dock-views){display:contents!important}
  html:is([data-space],.flow-standalone) nav.flow :is(hr,.dock-sep),nav.flow .dock-views::before,nav.flow .dock-views::after{display:none!important}
- html body nav.flow.flow-bar:is(.rail,.dock,.flow-car) :is(a,button):not([hidden]){
+ html body nav.flow.flow-bar:is(.rail,.dock,.flow-local) :is(a,button):not([hidden]){
   position:relative;display:grid!important;place-items:center;flex:1 1 0;min-width:0!important;width:auto!important;
   height:100%!important;border:none!important;background:none!important;box-shadow:none!important;backdrop-filter:none!important;
   color:white!important;padding:0!important;pointer-events:auto;overflow:visible!important
@@ -41,15 +42,154 @@
  nav.flow-app:not(.flow) [aria-current]{background:#0a6b47!important;border-radius:50%}
 }
 
-/* Keep the original Carnet buttons and pageStack handlers. */
+/* Local navigation uses the original buttons. */
 @media screen{
- html body nav.flow.flow-bar.flow-car.nav{
+ html body nav.flow.flow-bar.flow-local{
   bottom:calc(var(--flow-gap,0px) + 9px + env(safe-area-inset-bottom))!important;
   z-index:6;justify-content:center;align-items:center
  }
- html body nav.flow-car.flow>div,html body nav.flow-car.flow button .pill{display:contents!important}
- html body nav.flow-car.flow>div::before,html body nav.nav.flow-car.flow.flow-bar a.dashboard-tab{display:none!important}
- html body nav.flow-car.flow button[data-view]{font-size:0!important;min-height:44px!important;gap:0;cursor:pointer}
- html body nav.flow-car.flow svg.ic{grid-area:1/1;pointer-events:none;width:19px;height:19px;fill:currentColor}
- html body nav.flow-car.flow .flow-name{font-size:10px}
+ html body nav.flow-local.flow>div,html body nav.flow-local.flow button :is(.pill,.px){display:contents!important}
+ html body nav.flow-local.flow>div::before,html body nav.flow-local.flow.flow-bar a.dashboard-tab{display:none!important}
+ html body nav.flow-local.flow button{font-size:0!important;min-height:44px!important;gap:0;cursor:pointer}
+ html body nav.flow-local.flow svg.ic{grid-area:1/1;pointer-events:none;width:19px;height:19px;fill:currentColor}
+ html body nav.flow-local.flow .flow-name{font-size:10px}
 }
+
+html[data-flow-app]:not([data-flow-app=olympe]){
+ color-scheme:dark;--font:Figtree,system-ui,sans-serif;--display:var(--font);--disp:var(--font);
+ --bg:#0e1013;--ink:#f2f4f3;--card:#181a1e;--line:#2e3138;--s1:#181a1e;--s2:#181a1e;--s3:#242428
+}
+html[data-flow-app]:not([data-flow-app=olympe]) :is(body,.app,#shell){background:#0e1013!important;color:#f2f4f3}
+html[data-flow-app]:not([data-flow-app=olympe]) :is(body,button,input,select,textarea,h1,h2,h3,.top,.card,.panel,.topbar,.mobilebar){font-family:Figtree,system-ui,sans-serif!important}
+html[data-flow-app]:not([data-flow-app=olympe]) :is(.card,.panel,.formpanel,.empty,.topbar,.mobilebar,.quickimport,label.search){background-color:#181a1e!important;border-color:#2e3138!important;color:#f2f4f3}
+html[data-flow-app] :is(main,.app){scroll-padding-bottom:92px}
+html[data-flow-app=household] .app:has(#v-agenda.on){padding-bottom:100px}
+html[data-flow-app=cockpit] main{padding-bottom:108px}
+html[data-flow-app] body nav.flow-local.flow button::before{display:none!important}
+html[data-flow-app] body nav.flow-local.flow button svg{display:block!important;grid-area:1/1;pointer-events:none;width:19px!important;height:19px!important;padding:0!important;background:none!important}
+html[data-flow-app] body nav.flow-local.flow button :is(.pill,.px){transform:none!important}
+html[data-flow-app] body nav.flow-local.flow{flex-wrap:nowrap;max-width:none;overflow:visible}
+html[data-flow-app] body nav.flow-local.flow button{border-radius:22px}
+html[data-flow-app] nav.flow-local .cnt{position:absolute;top:-6px;right:1px;font-size:10px}
+html[data-flow-app] nav.bottomnav.flow button span:not(.flow-name){display:none}
+html[data-flow-app] nav.bottomnav.flow .flow-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-flow-app] #shell main{padding-bottom:104px}
+html body nav.bottomnav.flow.flow-bar[hidden]{display:none!important}
+#moduleView[open]{animation:none!important;max-width:none;width:100%;background:#0e1013!important}
+#moduleView[open]::backdrop{background:#0e1013}
+#moduleView[open]>header{display:flex;gap:12px;justify-content:space-between;background:#0e1013;border:0;padding:calc(8px + env(safe-area-inset-top)) 14px 4px}
+#moduleView[open]>header>button{display:grid;place-items:center;min-width:44px;border-radius:50%;background:#181a1e!important;color:#f2f4f3!important}
+#moduleView[open]>header strong{font:600 15px Figtree,system-ui;flex:1}
+#moduleView[open]>header .spaces{flex-shrink:0;margin:0}
+#moduleView[open]>iframe{display:block;background:#0e1013}
+#moduleView iframe[data-loading]{position:absolute;inset:0;visibility:hidden;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ @view-transition{navigation:auto}
+ ::view-transition-old(root){animation:flow-out 540ms cubic-bezier(.65,0,.35,1) both}
+ ::view-transition-new(root){animation:flow-in 540ms cubic-bezier(.65,0,.35,1) both}
+}
+@keyframes flow-out{to{opacity:0;transform:translateX(calc(var(--sp-d,1)* -26px))}}
+@keyframes flow-in{from{opacity:.32;transform:translateX(calc(var(--sp-d,1)* 26px))}}
+.in-dashboard .dashboard-tab,.in-dashboard .homebar a[href="../"],.in-dashboard .mobilebar>a[href="../../"]{display:none!important}
+nav.flow-bar[aria-busy=true]{cursor:progress}
+html[data-flow-app=olympe] nav.flow-local.flow svg{fill:none;stroke:currentColor;stroke-width:1.7}
+html[data-flow-app=household] nav.flow-local [hidden]{display:none!important}
+html body nav.flow.flow-bar::after{
+ content:"";position:absolute;z-index:-1;pointer-events:none;left:50%;transform:translateX(-50%);
+ bottom:calc(-13px - env(safe-area-inset-bottom));width:100vw;height:calc(113px + env(safe-area-inset-bottom));
+ background:linear-gradient(transparent,#0e1013ed 32%,#0e1013 64%)
+}
+html[data-flow-app=olympe] nav.flow.flow-bar::after{background:linear-gradient(transparent,#0b0b0bf5 36%,#0b0b0b)}
+html body nav.flow.flow-bar:has(.dock-views)::after{display:block!important}
+html[data-flow-app] nav.flow-local.flow .flow-name{color:white!important}
+html[data-flow-app] .bottomnav.flow button svg{margin:0 auto}
+html[data-space] #moduleView[open]>header .spaces{order:-2!important;margin:0!important}
+html[data-space] #moduleView[open]>header strong{text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;order:0}
+html[data-space] #moduleView[open]>header button{order:1;flex-shrink:0}
+html[data-flow-app] nav.flow-local.flow button .flow-name{max-width:100%;white-space:nowrap}
+html[data-flow-app] body nav.flow-local.flow button{min-height:44px!important}
+html[data-flow-app] nav.flow-local.flow button .pill{color:inherit!important}
+html[data-flow-app] body nav.flow-local.flow .flow-name{font:500 10px FlowGeist,sans-serif!important}
+
+/* Main destinations on the left. Local page controls stay horizontal. */
+@media screen{
+ html:has(nav.flow-side.flow){--rail-space:calc(79px + env(safe-area-inset-left));--flow-gap:0px}
+ html body nav.flow.flow-bar.flow-side:is(.rail,.dock){
+  left:env(safe-area-inset-left)!important;top:var(--flow-start,60px)!important;bottom:auto!important;
+  width:79px!important;height:min(calc(var(--flow-length) + 24px),calc(100dvh - var(--flow-start) - env(safe-area-inset-bottom)))!important;
+  overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;scrollbar-width:none;
+  pointer-events:auto;touch-action:pan-y;
+  flex-direction:column!important;transform:none!important;padding:16px 0 16px 6px!important;justify-content:flex-start!important;
+  align-items:stretch!important
+ }
+ html body nav.flow.flow-bar.flow-side:is(.rail,.dock) :is(a,button):not([hidden]){
+  width:48px!important;min-height:46px!important;height:46px!important;min-width:0!important;flex:0 0 46px!important;
+  grid-template-columns:100%;align-items:center;justify-items:center;gap:0!important
+ }
+ nav.flow.flow-side>canvas{left:30px;top:calc(12px + var(--flow-length)/2);bottom:auto}
+ nav.flow-side::-webkit-scrollbar{display:none}
+ nav.flow-side .flow-name{max-width:46px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ html body nav.flow.flow-bar.flow-side:is(.rail,.dock) :is(a,button)[hidden]{display:none!important}
+ html body nav.flow.flow-bar.flow-side::after{display:none!important;content:none}
+ html body nav.flow.flow-bar.flow-side .flow-name{font-size:9px;letter-spacing:-.25px}
+ html[data-space]:has(nav.flow-side.flow) body>:is(.app,main){box-sizing:border-box;padding-left:var(--rail-space)!important;padding-bottom:24px!important;grid-template-columns:minmax(0,1fr)!important}
+ html[data-space]:has(nav.flow-side.flow) body>.app>nav.rail{display:none}
+ html[data-space] #moduleView:has(nav.flow-side.flow){padding-bottom:0!important}
+ html[data-space] #moduleView:has(nav.flow-side.flow) iframe{margin-left:var(--rail-space);width:calc(100% - var(--rail-space))}
+ html.flow-standalone:has(nav.flow-side.flow) body{box-sizing:border-box;padding-left:var(--rail-space)!important}
+ html.flow-standalone:has(nav.flow-side.flow) body nav.flow-local.flow{
+  left:calc((100% + var(--rail-space))/2)!important;
+  width:min(328px,calc(100vw - var(--rail-space) - 8px))!important
+ }
+ html.flow-standalone:has(nav.flow-side.flow) nav.flow-local.flow::after{width:100%}
+}
+
+/* One scrollable rail for app destinations and all local tabs. */
+.flow-subtabs{display:contents!important}
+nav[data-flow-proxied]{display:none!important}
+html.flow-standalone .flow-standalone-spaces{
+ position:fixed;top:calc(6px + env(safe-area-inset-top));left:env(safe-area-inset-left);z-index:42;
+ display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:78px;padding:2px 6px;
+}
+.flow-standalone-spaces a{font:600 11px Figtree,system-ui,sans-serif;color:#f2f4f3;text-decoration:none;padding:6px 8px;line-height:1.2;border-radius:12px;background:#1c1c1e}
+.flow-standalone-spaces a:first-child{background:#06402b}
+html:has(nav.flow-side:is(.flow,.flow-fallback)){--rail-space:calc(79px + env(safe-area-inset-left));--flow-gap:0px}
+nav.flow-side.flow-fallback{
+ position:fixed!important;z-index:41;left:env(safe-area-inset-left)!important;right:auto!important;
+ top:var(--flow-start,64px)!important;bottom:auto!important;transform:none!important;
+ display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;
+ width:58px!important;height:min(calc(var(--flow-length) + 32px),calc(100dvh - var(--flow-start) - env(safe-area-inset-bottom)))!important;
+ overflow:auto!important;overscroll-behavior:contain;touch-action:pan-y;
+ padding:8px 4px!important;gap:0!important;border-radius:24px;
+ background:linear-gradient(160deg,#20332e,#1c1c1e);border:1px solid #465950;scrollbar-width:none
+}
+nav.flow-side.flow-fallback :is(.dock-pill,.dock-views,.flow-subtabs){display:contents!important}
+nav.flow-side.flow-fallback :is(hr,.dock-sep){display:none!important}
+nav.flow-side.flow-fallback :is(a,button):not([hidden]){display:grid!important;place-items:center;flex:0 0 46px!important;width:48px!important;height:46px!important;color:#f4f4f5!important;background:none!important;border:0!important}
+nav.flow-side.flow-fallback :is(a,button)[hidden]{display:none!important}
+nav.flow-side.flow-fallback svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7}
+nav.flow-side.flow-fallback :is([aria-current=page],[data-module-active]){background:#0a6b47!important;border-radius:16px}
+html[data-space]:has(nav.flow-side:is(.flow,.flow-fallback)) body>:is(.app,main){box-sizing:border-box;padding-left:var(--rail-space)!important;padding-bottom:24px!important;grid-template-columns:minmax(0,1fr)!important}
+html[data-space]:has(nav.flow-side:is(.flow,.flow-fallback)) body>.app>nav.rail{display:none!important}
+html[data-space] #moduleView:has(nav.flow-side:is(.flow,.flow-fallback)){padding-bottom:0!important}
+html[data-space] #moduleView:has(nav.flow-side:is(.flow,.flow-fallback)) iframe{margin-left:var(--rail-space);width:calc(100% - var(--rail-space))}
+html.flow-standalone:has(nav.flow-side:is(.flow,.flow-fallback)) body{box-sizing:border-box;padding-left:var(--rail-space)!important;padding-bottom:24px!important}
+html[data-flow-app] .app,html[data-flow-app] #shell main{padding-bottom:36px!important;min-width:0}
+html[data-flow-app] .flow-standalone-spaces a{min-height:26px}
+html[data-flow-app="core-memory-meals/public"] .mobilebar{padding-left:0!important}
+html[data-flow-app="core-memory-meals/public"] #shell{min-width:0}
+nav.flow-side :is(a,button)[data-flow-proxy] svg{width:20px!important;height:20px!important;stroke:currentColor;fill:none;stroke-width:1.7}
+nav.flow-side .flow-subtabs:empty{display:none!important}
+@media(prefers-reduced-motion:reduce){nav.flow-side{scroll-behavior:auto!important}}
+html.flow-standalone .flow-standalone-spaces a{color:#f2f4f3!important;background:#1c1c1e!important}
+html.flow-standalone .flow-standalone-spaces a:first-child{background:#06402b!important;color:#f2f4f3!important}
+html.flow-standalone .upd{left:calc(var(--rail-space) + 8px)!important}
+html.flow-standalone :is(.fab,.toast){left:auto}
+/* Standalone entry points share the same top switch as the embedded dashboard. */
+html.flow-standalone .flow-standalone-spaces{
+ top:calc(10px + env(safe-area-inset-top));left:8px;width:auto;flex-direction:row;align-items:center;
+ gap:3px;padding:3px;background:#0b0c0e;border:1px solid #25272b;border-radius:999px
+}
+html.flow-standalone .flow-standalone-spaces a{font:600 13px Figtree,system-ui,sans-serif;min-height:44px;display:grid;place-items:center;min-width:78px;padding:0 12px;border-radius:999px;background:transparent!important;color:#9499a1!important}
+html.flow-standalone .flow-standalone-spaces a:first-child{background:#06402b!important;color:#f2f4f3!important}
+html.flow-standalone:has(nav.flow-side:is(.flow,.flow-fallback)) body{padding-top:calc(66px + env(safe-area-inset-top))!important}

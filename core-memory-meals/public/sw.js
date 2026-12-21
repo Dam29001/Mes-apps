@@ -1,10 +1,10 @@
 const scope = self.registration.scope;
 const cachePrefix = "core-memory-meals-" + scope;
-const cacheName = cachePrefix + "v8";
+const cacheName = cachePrefix + "v10";
 const assets = [
   "./",
   "./index.html",
-  "./app.js",
+  "./app.js?v=liquid5",
   "./pages.js",
   "./cloud.js",
   "./recipe.js",
