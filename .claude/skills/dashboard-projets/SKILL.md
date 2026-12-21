@@ -30,7 +30,7 @@ Suis la section « Brainstorm » d'`AGENTS.md`. Pour chaque idée `statut = 'à 
 | Nouveau projet, choix qui ne se défait pas | À toi (Damien) | `en_attente` |
 
 - Rattache au projet existant ; sinon propose un nouveau projet (dans `en_attente`, pas de création seule).
-- Étape de 1re version ou mise à jour ? Applique « Versions » (rouge / vert + bulle / orange `maj_*`) et réévalue `pct` ou `maj_pct`.
+- Étape de 1re version ou mise à jour ? Applique « Versions » (doré / vert + bulle / orange `maj_*`) et réévalue `pct` ou `maj_pct`.
 - Grosse idée floue : skill `superpowers:brainstorming` pour la cadrer, puis `superpowers:writing-plans` pour la découper en tâches avant de les ranger.
 
 ## 3. Coder et déboguer

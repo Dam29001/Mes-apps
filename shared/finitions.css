@@ -1,6 +1,6 @@
 /* Finitions des Dashboards Famille et Perso (21.12.26). Chargé en dernier par les deux pages.
    But : mêmes repères d'un espace à l'autre, textes lisibles sur fond sombre, une seule police. */
-html[data-space]{--vert-lu:#5cc995;--vert-fini:#1f9d68;--focus:#98b4a0}
+html[data-space]{--vert-lu:#5cc995;--vert-fini:#1f9d68;--focus:#98b4a0;--miel:#e0b95a;--pink:var(--miel)}
 html[data-space] :focus-visible{outline-color:var(--focus)}
 
 /* Titre de page identique dans les deux espaces : le contenu ne saute plus quand on change d'onglet */
@@ -19,13 +19,7 @@ html[data-space=famille] :is(#weekPanel,#weekPanel #month,#weekDays small){font-
 html[data-space=famille] #weekPanel .wk-tabs button[aria-pressed=true]{background:#06402B}
 html[data-space=famille] #wkMark{box-shadow:none}
 html[data-space=famille] #weekDays button[data-busy]::before{background:var(--vert-lu)}
-html[data-space=famille] .wk-event i{background:var(--vert-lu)}
-html[data-space=famille] .wk-event:nth-child(even) i{background:var(--b2)}
 html[data-space=famille] #weekPanel .wk-footer{margin-top:8px}
-html[data-space=famille] .strip .when{color:var(--mute)}
-html[data-space=famille] .strip .when.now{color:#f2f4f3;background:#06402B}
-html[data-space=famille] .strip{margin:0;padding:0 0 2px;scroll-padding:0}
-html[data-space=famille] .next .lab{text-transform:none;letter-spacing:0;font-size:13px;font-weight:500}
 /* Tablette et ordinateur : le calendrier prend toute la carte, les rendez-vous se lisent à côté */
 @media(min-width:900px){
  html[data-space=famille] #weekPanel{max-width:none}
@@ -35,6 +29,30 @@ html[data-space=famille] .next .lab{text-transform:none;letter-spacing:0;font-si
  html[data-space=famille] #linen{max-width:640px}
 }
 @media(max-width:760px){html[data-space=famille] #accueil .card.calcard{padding:16px 12px 12px}}
+
+/* Famille · Agenda : mois, événements en attente, date de mise à jour */
+html[data-space=famille] #weekPanel{margin-top:0}
+#weekPanel [hidden]{display:none}
+#monthGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-top:18px}
+#monthGrid small{padding-bottom:6px;text-align:center;font:600 12px/1 Figtree,system-ui,sans-serif;color:var(--muted)}
+#weekPanel #monthGrid button{display:grid;justify-items:center;align-content:center;gap:4px;height:46px;border-radius:12px}
+#monthGrid span{display:grid;place-items:center;width:28px;height:28px;border-radius:10px}
+#monthGrid i{display:flex;gap:3px;height:5px}
+#monthGrid u{width:5px;height:5px;border-radius:50%}
+#monthGrid [aria-current=date] span{box-shadow:inset 0 0 0 1.5px var(--vert-lu)}
+#monthGrid [aria-pressed=true] span{background:#06402B;box-shadow:none}
+#sync{margin-right:auto;padding-left:12px;font-size:13px;color:var(--mute)}
+.wk-event.wait{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--miel) 45%,transparent)}
+.wk-event.wait small{color:var(--miel)}
+#weekPanel .wk-event button{min-height:44px;padding:0 10px;margin-right:-8px;border-radius:12px;background:var(--btn);font-size:13px;font-weight:600}
+
+/* Barre latérale : couleurs d'origine, à ne pas changer sans l'accord de Damien */
+html[data-space=perso] nav.flow-side{--pink:initial;--red:#a94b52}
+
+/* Le doré remplace le rouge : texte foncé dessus */
+html[data-space] #brainstorm :is(.bs-count,.bs-send,.bs-mic.live){color:#0e1013}
+html[data-space] .bs-pick button[aria-checked=true]{border-color:var(--miel);background:#f7ecd2}
+
 
 /* Famille · Tâches */
 html[data-space=famille] .task{padding:10px 0}
@@ -57,5 +75,3 @@ html[data-space=perso] .ver.maj{color:#ffb37a}
 html[data-space=perso] .colwrap .ver{background:var(--paper)}
 html[data-space=perso] #deadlines .tag{white-space:nowrap}
 html[data-space=perso] #projects a.muted{display:inline-flex;align-items:center;min-height:44px;margin:-10px 0;padding-left:16px}
-/* Ordinateur : la barre de gauche démarre à la même hauteur que dans Famille */
-html[data-space=perso] body nav.rail.flow-side{margin-top:0!important}

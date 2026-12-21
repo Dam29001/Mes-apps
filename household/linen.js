@@ -166,8 +166,8 @@ h2 small{background:none;color:#60615f;padding:0;font-weight:500}
 :host([dark]) #board{border-top-color:#2e3138}
 :host([dark]) section:nth-child(2) .station{background:#3a2a20;color:#f0a77a}
 :host([dark]) section:nth-child(3) .station:has(.spin){color:#6fc4bb}
-:host([dark]) section:nth-child(4) .station{color:#e0a27a}
-:host([dark]) .station small{background:#e08a7a;color:#0e1013}
+:host([dark]) section:nth-child(4) .station{color:#f2f4f3}
+:host([dark]) .station small{background:#e0b95a;color:#0e1013}
 :host([dark]) .item{color:#f2f4f3;background:color-mix(in srgb,var(--tint) 26%,#1d2024);box-shadow:inset 0 -2px color-mix(in srgb,var(--tint) 70%,#000),inset 0 0 0 1px #ffffff10}
 :host([dark]) .item.shared{background:linear-gradient(105deg,#2a3d30,#242428 35% 65%,#3d2a33);box-shadow:inset 0 0 0 1px #ffffff14}
 :host([dark]) .item.clean{background:#181a1e;box-shadow:inset 0 0 0 1.5px var(--tint);color:#f2f4f3}
@@ -195,7 +195,7 @@ h2 small{background:none;color:#60615f;padding:0;font-weight:500}
 :host([dark]) .wash time:empty{background:transparent;color:#6b6f77}
 :host([dark]) .wash:active time{background:#3a2a28}
 :host([dark]) .volume i{background:#2e3138}
-:host([dark]) .volume em{background:#e08a7a}
+:host([dark]) .volume em{background:#e0b95a}
 :host([dark]) #care{background:#0e1013;color:#f2f4f3}
 :host([dark]) #care button{background:#242428;color:#f2f4f3}
 :host([dark]) #snack,:host([dark]) output:not(:empty){background:#f2f4f3;color:#0e1013}

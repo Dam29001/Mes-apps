@@ -80,11 +80,11 @@ html[data-space] :focus-visible{outline:2px solid #98b4a0;outline-offset:2px}
 html[data-space] .pc-ring circle:nth-child(2){stroke-linecap:round}
 html[data-space=famille] .dayc{background:#242428;backdrop-filter:none;-webkit-backdrop-filter:none}
 html[data-space=famille] .cal-tools button{min-width:44px;height:44px}
-html[data-space=famille] .pr .tag.late,html[data-space=famille] .task .tag.late{background:#672e34;color:#f5d6d8}
-html[data-space=famille] .pr .tag.soon,html[data-space=famille] .task .tag.soon{background:#32252a;color:#e5b6b9}
+html[data-space=famille] .pr .tag.late,html[data-space=famille] .task .tag.late{background:#e0b95a;color:#0e1013}
+html[data-space=famille] .pr .tag.soon,html[data-space=famille] .task .tag.soon{background:#33291a;color:#efd08c}
 html[data-space=famille] .pr .tag.pj::before,html[data-space=famille] .task .tag.pj::before{display:none}
 html[data-space=famille] .next .lab{text-transform:none;letter-spacing:0;font-size:13px}
-html[data-space=perso]{--paper:#181a1e;--soft:#242428;--red:#a94b52;--ink:#f2f4f3;--line:#2e3138;--mute:#9499a1}
+html[data-space=perso]{--paper:#181a1e;--soft:#242428;--red:#e0b95a;--ink:#f2f4f3;--line:#2e3138;--mute:#9499a1}
 html[data-space=perso] body,html[data-space=perso] :is(h1,h2,h3,h4,.brand,#pct,#name,#position,#date,.tag,small){font-family:Figtree,system-ui,sans-serif;font-optical-sizing:auto;letter-spacing:0}
 html[data-space=perso] #board :is(#projects,#personal,#threads,#orchestration){background:#181a1e;color:#f2f4f3;border:1px solid #2e3138;border-radius:20px;box-shadow:inset 0 1px 0 #ffffff0d;min-width:0}
 html[data-space=perso] #board h2{font-size:19px;font-weight:650}
@@ -102,19 +102,19 @@ html[data-space=perso] #deadlines .cat{font-size:14px;color:#e1e3e1}
 html[data-space=perso] #deadlines .cat span{background:#242428;color:#e1e3e1}
 html[data-space=perso] #deadlines .row{font-size:14px;min-height:44px;gap:9px;align-items:start}
 html[data-space=perso] #deadlines .tag{font-size:11.5px;background:#242428;color:#c7cacf;white-space:normal;max-width:90px}
-html[data-space=perso] #deadlines .tag.soon{background:#32252a;color:#e5b6b9}
-html[data-space=perso] #deadlines .tag.late{background:#672e34;color:#f5d6d8}
+html[data-space=perso] #deadlines .tag.soon{background:#33291a;color:#efd08c}
+html[data-space=perso] #deadlines .tag.late{background:#e0b95a;color:#0e1013}
 html[data-space=perso] .priority-icon{display:grid;place-items:center;flex:none;width:24px;height:24px;color:#9499a1;font-size:19px}
 html[data-space=perso] .priority-icon img{width:20px;height:20px}
 html[data-space=perso] :is(#list .column,#list .project.update .column,#gantt i b){background:#2e3138}
-html[data-space=perso] #list .project:not(.finished):not(.update) .column i,html[data-space=perso] #dial:not(.done):not(.maj) i.on,html[data-space=perso] #gantt .g:not(.over):not(.paused) em{background:#a94b52}
+html[data-space=perso] #list .project:not(.finished):not(.update) .column i,html[data-space=perso] #dial:not(.done):not(.maj) i.on,html[data-space=perso] #gantt .g:not(.over):not(.paused) em{background:#e0b95a}
 html[data-space=perso] #list .project strong{color:#f2f4f3}
 html[data-space=perso] #list .project[aria-pressed=true]{background:#242428;border-radius:12px}
 html[data-space=perso] #gantt h3,html[data-space=perso] #deadlines h3{font-family:Figtree,system-ui,sans-serif;font-size:14px}
 html[data-space=perso] :is(#iaPanel,#claudePanel,#reader,#assist,#modal){background:#181a1e;color:#f2f4f3;border-color:#2e3138}
 html[data-space=perso] .cq-filters [aria-pressed=true]{background:#242428;color:#f2f4f3;border-color:#98b4a0}
 html[data-space=perso] .cq-card{padding:14px;border-radius:16px;background:#181a1e}
-html[data-space=perso] .cq-pret{background:#32252a;color:#e5b6b9}
+html[data-space=perso] .cq-pret{background:#33291a;color:#efd08c}
 html[data-space=perso] .cq-actions :is(.dark,.light){min-height:44px;background:#242428!important;color:#f2f4f3!important;border-color:#2e3138}
 html[data-space=perso] :is(.topbar,.personal-grid,dialog) :is(.light,.dark){color:#f2f4f3!important;background:#242428!important;border-color:#2e3138!important}
 @media(max-width:760px){
@@ -136,7 +136,7 @@ html[data-space=famille] .priority-icon{display:grid;place-items:center;flex:non
 html[data-space=famille] .priority-icon img{width:20px;height:20px}
 html[data-space] .tsk-state{display:block;color:#9499a1;font-size:11.5px;font-weight:500;line-height:1.25;margin-top:4px}
 html[data-space] .tsk-state[data-state=confirmed]{color:#a7cdaf}
-html[data-space] .tsk-state[data-state=retry]{color:#e5b6b9}
+html[data-space] .tsk-state[data-state=retry]{color:#efd08c}
 @media(max-width:440px){
  html[data-space=famille] #accueil .hero{padding:10px 12px}
  html[data-space=famille] #accueil .sum{font-size:14px;line-height:1.4}

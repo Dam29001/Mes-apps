@@ -21,7 +21,7 @@ const CSS=`.pc-owner{display:block;color:#aabeb2;font:600 12px/1.6 Figtree,syste
 .pc-upd i em{display:block;height:100%;background:#ff7a2f}
 .pc-count{display:flex;gap:6px;margin-top:10px}
 .pc-count span{font-size:11.5px;padding:3px 9px;border-radius:999px;background:#242428;color:#c9cdd2}
-.pc-count span.me{background:#242428;color:#e5b6b9}
+.pc-count span.me{background:#242428;color:#efd08c}
 .pc-tasks{display:none;margin-top:8px;border-top:1px solid #2e3138}
 .pc.open .pc-tasks{display:block}
 .pc-t{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;cursor:pointer;-webkit-tap-highlight-color:transparent;padding:0 4px;display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid #242428}
@@ -31,7 +31,7 @@ const CSS=`.pc-owner{display:block;color:#aabeb2;font:600 12px/1.6 Figtree,syste
 .pc-logo img{width:19px;height:19px}
 .pc-t:active .pc-logo{transform:scale(.92)}
 .pc-logo{transition:background .2s,transform .15s}
-.pc-logo.me{background:#242428;color:#e5b6b9}
+.pc-logo.me{background:#242428;color:#efd08c}
 .pc-logo.me svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .pc-txt{flex:1;min-width:0;padding:8px 0;color:#f2f4f3;font-size:14px;line-height:1.4;font-family:inherit;text-align:left;white-space:normal;overflow-wrap:anywhere}
 .pc-sw{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;border:1px solid #2e3138;background:none;color:#f2f4f3;cursor:pointer}
@@ -52,7 +52,7 @@ const ME='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="
 const SW='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg>'
 const updating=p=>!!p.maj_version
 const released=p=>!!p.version||+p.pct>=100
-function tone(p){return updating(p)?'#ff7a2f':p.statut==='En pause'?'#55555c':released(p)?'#0a6b47':'#a94b52'}
+function tone(p){return updating(p)?'#ff7a2f':p.statut==='En pause'?'#55555c':released(p)?'#0a6b47':'#e0b95a'}
 function ring(p){
  const v=Math.min(100,Math.max(0,+p.pct||0)),C=2*Math.PI*19
  return '<svg class="pc-ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" stroke="#2e3138"/><circle cx="24" cy="24" r="19" stroke="'+tone(p)+'" stroke-dasharray="'+(C*v/100).toFixed(1)+' '+C.toFixed(1)+'" stroke-linecap="round" transform="rotate(-90 24 24)"/><text x="24" y="28" text-anchor="middle">'+(released(p)&&!updating(p)?'✓':v)+'</text></svg>'
