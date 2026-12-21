@@ -8,8 +8,33 @@
  panel.innerHTML='<header><button type="button" aria-label="Retour au dashboard">‹ Retour</button><strong id="moduleTitle"></strong></header>'
  document.body.append(panel)
  const back=panel.querySelector('button')
- back.onclick=()=>panel.close()
- panel.onclose=()=>{if(!panel.open)panel.querySelector('iframe')?.remove()}
+ // A modal dialog makes the rest of the page inert. Move the actual
+ // controls into its top layer, then restore them without cloning listeners.
+ const bar=document.querySelector('nav.flow-bar')
+ const anchor=document.createComment('Flow')
+ bar?.before(anchor)
+ function highlight(link){
+  if(!bar)return
+  for(const a of bar.querySelectorAll('a'))a.toggleAttribute('data-module-active',a===link)
+  bar.dispatchEvent(new Event('flowchange'))
+ }
+ function leave(){
+  if(!panel.open)return
+  if(bar)anchor.after(bar)
+  highlight(null)
+  panel.close()
+ }
+ back.onclick=leave
+ panel.onclose=()=>{
+  if(panel.open)return
+  if(bar&&panel.contains(bar)){anchor.after(bar);highlight(null)}
+  panel.querySelector('iframe')?.remove()
+ }
+ bar?.addEventListener('click',e=>{
+  if(!panel.open||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
+  const el=e.target.closest('a,button')
+  if(el&&!pages.has(el.pathname))leave()
+ },true)
  function navigate(e){
   const a=e.target.closest('a[href]')
   if(!a||e.defaultPrevented||e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||a.hasAttribute('download'))return
@@ -40,6 +65,11 @@
   frame.src=url.href
   panel.querySelector('iframe')?.remove()
   panel.append(frame)
+  if(bar){
+   if(!panel.contains(bar))panel.append(bar)
+   const target=[...bar.querySelectorAll('a')].find(link=>link.href===a.href)
+   highlight(target)
+  }
   if(!panel.open)panel.showModal()
   back.focus()
  }

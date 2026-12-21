@@ -69,6 +69,7 @@
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 </head>
+<link rel="stylesheet" href="../shared/flow.css?v=flow3">
 <body>
 <main>
   <h1 id="hello">Bonjour Damien</h1>
@@ -339,6 +340,7 @@
   document.addEventListener("visibilitychange", function(){ if (!document.hidden && !$("dlg").open) all(); });
 })();
 </script>
-<script src="../shared/update.js?v=grok1" data-app="Dashboard" data-files="cockpit/index.html" data-pages='{"Idées":"cockpit/index.html"}'></script>
+<script src="../shared/update.js?v=grok1" data-app="Dashboard" data-files="shared/flow.js shared/flow.css cockpit/index.html" data-pages='{"Idées":"cockpit/index.html"}'></script>
+<script src="../shared/flow.js?v=flow3" data-flow-app="cockpit"></script>
 </body>
 </html>

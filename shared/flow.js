@@ -1,9 +1,35 @@
 // Flow navigation. The original controls own all navigation, permissions and dialogs.
 ;(()=>{
 const personal=document.documentElement.dataset.space==='perso'
-const nav=document.querySelector(personal?'nav.dashboard-nav':'nav.dock')
-if(!nav)return
-const mobile=matchMedia('(max-width:760px)')
+const app=document.currentScript.dataset.flowApp
+// Embedded modules use their parent's navigation, including its access checks.
+const embedded=app && window!==window.top
+const root=new URL('../',document.currentScript.src)
+const links=[
+ ['','Famille','M3 10 12 3l9 7v11h-7v-7h-4v7H3Z'],
+ ['household','Maison','M4 6h2m4 0h10M4 12h2m4 0h10M4 18h2m4 0h10'],
+ ['carnet','Carnet','M3 11l3-6h12l3 6v7H3Zm0 0h18M6 18v2m12-2v2M6 14h2m8 0h2'],
+ ['core-memory-meals/public','Recettes','M4 3v6q3 4 6 0V3M7 3v18M19 21V3q-6 4-5 12h5'],
+ ['cockpit','Projets','M3 20V10h6v10zm6 0V4h6v16zm6 0V8h6v12Z'],
+ ['moi','Perso','M8 8a4 4 0 1 0 8 0 4 4 0 1 0-8 0M4 21a8 7 0 0 1 16 0']
+]
+function appNav(){
+ const bar=document.createElement('nav')
+ bar.className='dock flow-app'
+ bar.setAttribute('aria-label','Mes apps')
+ for(const [path,name,d] of links){
+  const a=document.createElement('a')
+  a.href=new URL(path?path+'/':'./',root)
+  a.setAttribute('aria-label',name)
+  if(app===path)a.setAttribute('aria-current','page')
+  a.innerHTML='<svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="'+d+'"/></svg>'
+  bar.append(a)
+ }
+ document.body.append(bar)
+ document.documentElement.classList.add('flow-standalone')
+ return bar
+}
+
 const reduce=matchMedia('(prefers-reduced-motion:reduce)')
 const VS = `#version 300 es
 in vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`
@@ -79,6 +105,16 @@ void main(){
  o=vec4(col,1.);}`
 
 // Composite only the glass over the dashboard, with a feathered halo.
+if(!embedded)mount(app?appNav():document.querySelector(personal?'nav.dashboard-nav':'nav.dock'))
+if(app==='carnet')mount(document.querySelector('nav.nav'),true)
+
+function mount(nav,local=false){
+if(!nav)return
+nav.classList.add('flow-bar')
+if(local){
+ nav.classList.add('flow-car')
+ nav.setAttribute('aria-label','Carnet voiture')
+}
 const canvas=document.createElement('canvas')
 canvas.setAttribute('aria-hidden','true')
 let gl,U
@@ -101,17 +137,19 @@ function setup(){
  U=Object.fromEntries('uRes uDpr uT uView uB uAcc uTap uSw'.split(' ').map(k=>[k,gl.getUniformLocation(program,k)]))
  return true
 }
-const names=personal?['Accueil','IA','Code','Projets','Idées','Cours','Micro']:['Accueil','Tâches','Linge','Carnet','Olympe','Recettes','Micro']
-const colors=[[.55,.4,1],[.2,.75,1],[1,.62,.2],[1,.32,.6],[.3,1,.7],[.55,.4,1],[1,.32,.6]]
-const items=[...nav.querySelectorAll('a,button')].map((el,i)=>{
+const names=local?[...nav.querySelectorAll('button[data-view]')].map(b=>b.textContent.trim()):app?links.map(link=>link[1]):personal?['Accueil','IA','Code','Projets','Idées','Cours','Micro']:['Accueil','Tâches','Linge','Carnet','Olympe','Recettes','Micro']
+const theme=getComputedStyle(document.documentElement)
+const hex=[theme.getPropertyValue('--d-teal'),theme.getPropertyValue('--green'),'#0a6b47'].map(v=>v.trim()).find(v=>/^#[0-9a-f]{6}$/i.test(v))
+const green=hex.slice(1).match(/../g).map(pair=>parseInt(pair,16)/255)
+const items=[...nav.querySelectorAll(local?'button[data-view]':'a,button')].map((el,i)=>{
  const label=document.createElement('span')
  label.className='flow-name';label.setAttribute('aria-hidden','true');label.textContent=names[i]
  el.append(label)
- return {el,label,svg:el.querySelector('svg'),color:colors[i],paths:[...el.querySelectorAll('svg path')]}
+ return {el,label,svg:el.querySelector('svg'),paths:[...el.querySelectorAll('svg path')]}
 })
 const clamp=x=>Math.max(0,Math.min(1,x))
 const ease=x=>(x=clamp(x),x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2)
-const current=()=>items.find(it=>it.el.matches('[aria-current=page]'))||items[0]
+const current=()=>items.find(it=>it.el.matches("[data-module-active]"))||items.find(it=>it.el.matches('[aria-current=page],[aria-current=true]'))||items[0]
 let list=[],scale,from,to,start,duration,queued,raf,enabled=false
 function paint(t){
  const age=t-start,k=duration?clamp(age/duration):1,u=ease(k),s=age-duration
@@ -121,7 +159,7 @@ function paint(t){
  const draw=!duration?1:k<.5?1-ease((k-.25)/.25):1-Math.pow(1-clamp((age-duration*.5)/.6),5)
  gl.uniform3f(U.uB,x,rise,sx)
  gl.uniform1f(U.uT,t%8)
- gl.uniform3fv(U.uAcc,from.color.map((v,i)=>v+(to.color[i]-v)*u))
+ gl.uniform3fv(U.uAcc,green)
  gl.uniform3f(U.uTap,to.x,duration?age:-1,0)
  gl.uniform1f(U.uSw,duration?clamp((age-duration*.9)/.9):0)
  gl.drawArrays(gl.TRIANGLES,0,3)
@@ -165,7 +203,7 @@ function layout(){
   it.svg.style.removeProperty('opacity')
   for(const path of it.paths)path.style.removeProperty('stroke-dashoffset')
  }
- if(!mobile.matches||!nav.offsetWidth||gl?.isContextLost()||(!U&&!setup()))return
+ if(gl?.isContextLost()||(!U&&!setup()))return
  enabled=true
  if(!canvas.isConnected)nav.prepend(canvas)
  nav.classList.add('flow')
@@ -187,6 +225,7 @@ function layout(){
  queued=null;from=to=current();duration=start=0
  paint(0)
 }
+nav.addEventListener('flowchange',()=>select(current()))
 nav.addEventListener('click',e=>select(items.find(it=>it.el.contains(e.target))))
 nav.addEventListener('keydown',e=>{
  if(enabled&&e.key===' '&&!e.repeat&&e.target.matches('a')){e.preventDefault();e.target.click()}
@@ -202,4 +241,5 @@ addEventListener('resize',layout)
 addEventListener('pageshow',layout)
 reduce.addEventListener('change',layout)
 layout()
+}
 })()
