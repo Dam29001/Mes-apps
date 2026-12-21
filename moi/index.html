@@ -4,21 +4,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0e1013">
 <title>Mes apps · Perso</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Manrope:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="../shared/dashboard.css?v=hold1">
+<link rel="stylesheet" href="../shared/dashboard.css?v=unslop1">
 <link rel="stylesheet" href="../shared/theme-dashboard.css?v=foret1">
 <link rel="stylesheet" href="../shared/space-tabs.css?v=foret1">
 <link rel="stylesheet" href="../shared/fonts/figtree.css?v=f1">
-<link rel="stylesheet" href="../shared/space.css?v=nuit2">
-<script src="../shared/space.js?v=nuit2"></script>
+<link rel="stylesheet" href="../shared/space.css?v=unslop1">
+<script src="../shared/space.js?v=unslop1"></script>
 <body>
 <div class="topwrap"><header class="topbar">
  <nav class="space-tabs spaces" aria-label="Dashboards" data-slide style="--i:1"><a href="../">Famille</a><a href="./" aria-current="page">Perso</a></nav>
- <button type="button" class="pill liq" id="liquid" aria-pressed="true" title="Effets fluides (fusion au défilement, glissements)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8c3-2.5 6 2.5 9 0s6-2.5 9 0"/><path d="M3 14c3-2.5 6 2.5 9 0s6-2.5 9 0"/></svg><span>Fluide</span></button>
+ <button hidden type="button" class="pill liq" id="liquid" aria-pressed="true" title="Effets fluides (fusion au défilement, glissements)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8c3-2.5 6 2.5 9 0s6-2.5 9 0"/><path d="M3 14c3-2.5 6 2.5 9 0s6-2.5 9 0"/></svg><span>Fluide</span></button>
  <div class="tools">
   <div id="dashboardEdit"></div>
-  <button id="enlarge" type="button" class="pill solid" aria-controls="board" aria-pressed="false">Vue tablette</button>
+  <button hidden id="enlarge" type="button" class="pill solid" aria-controls="board" aria-pressed="false">Vue tablette</button>
   <button id="refresh" type="button" class="pill">Actualiser</button>
  </div>
 </header></div>
@@ -36,7 +34,7 @@
 <div class="perso-main">
 <div class="flex intro"><div><div id="date"></div><h1>Dashboard perso</h1></div></div>
 <div id="status" role="status">Chargement…</div>
-<div id="board" hidden>
+<div id="board" class="large" hidden>
 <section id="projects"><div class="flex"><h2>Avancement des projets</h2><a class="muted" href="../cockpit/#projets">Gérer ↗</a></div>
 <div class="visual"><div id="list" aria-label="Projets en cours puis terminés"></div><div id="focus"><div id="dial"><strong id="pct"></strong></div><div class="grow"><b id="name"></b><small id="step"></small></div></div></div>
 <div id="gantt" aria-label="Frise globale des projets"></div>
@@ -45,7 +43,7 @@
 <section id="orchestration"><div class="flex"><h2>Orchestrateur IA</h2><button type="button" class="light" id="openPriorities">Priorités IA ↗</button></div>
 <p class="muted">Choisis une IA pour le projet sélectionné ou retrouve le fil déjà associé.</p>
 <div id="projectAssist"></div><div id="pcards" style="margin-top:12px"></div></section>
-<section id="personal"><div class="flex"><h2>Mes actions</h2><span class="tag" id="mineCount"></span></div><div id="mine"></div></section><section id="threads"><div class="flex"><h2>Conversations à reprendre</h2><button class="light" id="add">+ Lien</button></div>
+<section id="personal"><div class="flex"><h2>Mes actions</h2><span class="tag" id="mineCount"></span></div><div id="mine"></div><button type="button" id="mineMore" class="light" hidden>Voir les autres</button></section><section id="threads"><div class="flex"><h2>Conversations à reprendre</h2><button class="light" id="add">+ Lien</button></div>
 <div id="chats" class="scroll"></div><small>Liens et clôtures sur cet appareil · <button class="red" id="toggle">Terminées</button></small></section></div></div>
 <footer><span id="stamp"></span><button onclick="maSignOut()">Se déconnecter</button></footer>
 </div>
@@ -122,13 +120,14 @@ SOFTWARE.
 <script src="../shared/shim.js?v=learn4"></script>
 <script src="pages/ia.js?v=learn4"></script>
 <script src="../shared/micro.js?v=foret1"></script>
-<script src="../shared/task-sheet.js?v=pick2"></script>
-<script src="../shared/project-cards.js?v=pick2"></script>
+<script src="../shared/task-sheet.js?v=unslop1"></script>
+<script src="../shared/project-cards.js?v=unslop1"></script>
 <script src="../shared/relief.js?v=micro1"></script>
-<script src="pages/dashboard.js?v=pick1"></script>
+<script src="pages/dashboard.js?v=unslop1"></script>
 <script src="pages/brainstorm.js?v=att1"></script>
 <script src="pages/claude-queue.js?v=rail2"></script>
 <script src="../ai-learning.js?v=learn6"></script>
 <script src="../shared/update.js?v=grok1" data-app="Dashboard perso" data-mount="#dashboardEdit" data-files="moi/index.html moi/pages/dashboard.js shared/dashboard.css" data-pages='{"IA":"moi/pages/ia.js","AI Learning":"ai-learning.js","Brainstorm":"moi/pages/brainstorm.js","Tâches Claude":"moi/pages/claude-queue.js"}'></script>
+<script src="../shared/usage-shortcuts.js?v=2"></script>
 </body>
 </html>

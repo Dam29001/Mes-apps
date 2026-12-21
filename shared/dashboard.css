@@ -532,7 +532,7 @@ html[data-app=moi] #gantt .g>span .ver{font-size:9px;line-height:12px;padding:0 
 .bs-state.on{color:#c9221d}.bs-state.on i{background:#e52d27;animation:bsDot 1.2s ease-in-out infinite}
 .bs-talk{border:1px solid #ecece9;border-radius:18px;background:#fff;padding:12px 14px;min-height:170px;max-height:46vh;overflow:auto;box-sizing:border-box;cursor:text}
 #brainstorm textarea{display:block;width:100%;box-sizing:border-box;min-height:1.55em;overflow:hidden;border:0;padding:0;background:none;font:17px/1.55 Manrope,Inter,sans-serif;resize:none;color:#181917}
-#brainstorm textarea:focus{outline:none}
+#brainstorm textarea:focus{outline:2px solid #98b4a0;outline-offset:2px}
 .bs-show{margin:0;min-height:1.55em;font:17px/1.55 Manrope,Inter,sans-serif;color:#181917;white-space:pre-wrap;overflow-wrap:anywhere}
 .bs-show[hidden],#bsText[hidden]{display:none}
 #bsLive{color:#9a9a96;transition:color .2s ease}
@@ -559,7 +559,7 @@ html[data-app=moi] #gantt .g>span .ver{font-size:9px;line-height:12px;padding:0 
 .bs-pick button{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;border:1px solid #ecece9;background:#fff;padding:0}
 .bs-pick button[aria-checked=true]{border:2.5px solid #e52d27;background:#fdeceb}
 @keyframes bsPop{from{opacity:0;transform:translateY(6px) scale(.96)}}
-@keyframes bsWave{0%,100%{height:6px}50%{height:24px}}
+@keyframes bsWave{0%,100%{transform:scaleY(.75)}50%{transform:scaleY(3)}}
 @keyframes bsDot{50%{opacity:.3}}
 @media(prefers-reduced-motion:reduce){.bs-wave b,.bs-state.on i{animation:none;height:14px}.bs-pick{animation:none}.bs-caret{animation:none}.bs-send{transition:none}}
 #bsNote{font-size:13px;color:#181917;margin:10px 0 0;text-align:center}

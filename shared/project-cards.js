@@ -12,7 +12,7 @@ const CSS=`.pc-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,
 .pc-ring text{font:600 12px Figtree,system-ui,sans-serif;fill:#f2f4f3}
 .pc-main{flex:1;min-width:0}
 .pc-name{font-size:15px;font-weight:600;line-height:1.25}
-.pc-next{font-size:12.5px;color:#9499a1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.pc-next{font-size:12.5px;color:#9499a1;white-space:normal;overflow-wrap:anywhere;margin-top:4px}
 .pc-ver{flex:none;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;border:1.5px solid}
 .pc-upd{margin-top:10px}
 .pc-upd div{display:flex;justify-content:space-between;font-size:12px;color:#9499a1}
@@ -21,7 +21,7 @@ const CSS=`.pc-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,
 .pc-upd i em{display:block;height:100%;background:#ff7a2f}
 .pc-count{display:flex;gap:6px;margin-top:10px}
 .pc-count span{font-size:11.5px;padding:3px 9px;border-radius:999px;background:#242428;color:#c9cdd2}
-.pc-count span.me{background:#3a2516;color:#ffb37a}
+.pc-count span.me{background:#242428;color:#e5b6b9}
 .pc-tasks{display:none;margin-top:8px;border-top:1px solid #2e3138}
 .pc.open .pc-tasks{display:block}
 .pc-t{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;cursor:pointer;-webkit-tap-highlight-color:transparent;padding:0 4px;display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid #242428}
@@ -31,17 +31,17 @@ const CSS=`.pc-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,
 .pc-logo img{width:19px;height:19px}
 .pc-t:active .pc-logo{transform:scale(.92)}
 .pc-logo{transition:background .2s,transform .15s}
-.pc-logo.me{background:#3a2516;color:#ffb37a}
+.pc-logo.me{background:#242428;color:#e5b6b9}
 .pc-logo.me svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.pc-txt{flex:1;min-width:0;padding:8px 0;color:#f2f4f3;font:14px/1.3 inherit;font-family:inherit;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pc-sw{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;border:1px solid #2e3138;background:none;color:#f2f4f3;cursor:pointer}
+.pc-txt{flex:1;min-width:0;padding:8px 0;color:#f2f4f3;font-size:14px;line-height:1.4;font-family:inherit;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.pc-sw{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;border:1px solid #2e3138;background:none;color:#f2f4f3;cursor:pointer}
 .pc-sw svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .pc-sw:active{background:#06402B;transform:scale(.92)}
-.pc-more{width:100%;min-height:40px;margin-top:4px;border:0;border-radius:10px;background:#242428;color:#f2f4f3;font:500 13px inherit;font-family:inherit;cursor:pointer}
+.pc-more{width:100%;min-height:44px;margin-top:4px;border:0;border-radius:10px;background:#242428;color:#f2f4f3;font:500 13px inherit;font-family:inherit;cursor:pointer}
 .pc-sec{font-size:11.5px;color:#9499a1;margin:10px 0 0}
 .pc-swap{animation:pcSwap .35s ease-out}
 @keyframes pcSwap{0%{transform:scale(.6) rotate(-90deg);opacity:0}100%{transform:none;opacity:1}}
-.pc button:focus-visible{outline:2px solid #0a6b47;outline-offset:2px}
+.pc :is(button,[role=button]):focus-visible{outline:2px solid #98b4a0;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.pc-swap{animation:none}}`
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const items=v=>String(v||'').split(' · ').map(s=>s.trim()).filter(Boolean)
@@ -52,12 +52,12 @@ const ME='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="
 const SW='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg>'
 const updating=p=>!!p.maj_version
 const released=p=>!!p.version||+p.pct>=100
-function tone(p){return updating(p)?'#ff7a2f':p.statut==='En pause'?'#55555c':released(p)?'#0a6b47':'#e08a7a'}
+function tone(p){return updating(p)?'#ff7a2f':p.statut==='En pause'?'#55555c':released(p)?'#0a6b47':'#a94b52'}
 function ring(p){
  const v=Math.min(100,Math.max(0,+p.pct||0)),C=2*Math.PI*19
  return '<svg class="pc-ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" stroke="#2e3138"/><circle cx="24" cy="24" r="19" stroke="'+tone(p)+'" stroke-dasharray="'+(C*v/100).toFixed(1)+' '+C.toFixed(1)+'" stroke-linecap="round" transform="rotate(-90 24 24)"/><text x="24" y="28" text-anchor="middle">'+(released(p)&&!updating(p)?'✓':v)+'</text></svg>'
 }
-function logo(name){const L=TS()?.LOGO?.[name];return '<span class="pc-logo" title="'+(name==='Grok'?'Grok Bot':name)+'">'+(L?'<img alt="'+name+'" src="'+L+'">':esc(name[0]))+'</span>'}
+function logo(name){const L=TS()?.LOGO?.[name];return '<span class="pc-logo" data-ai="'+esc(name)+'" title="'+(name==='Grok'?'Grok Bot':name)+'">'+(L?'<img alt="'+name+'" src="'+L+'">':esc(name[0]))+'</span>'}
 // 1 tap sur la ligne : coche la tâche (taskSheet.pick) ; la barre « Valider » envoie les tâches cochées.
 function row(p,t,kind){
  const k=' data-pk="'+esc(p.id+'¦'+kind+'¦'+t)+'" data-kind="'+kind+'" data-item="'+esc(t)+'"'

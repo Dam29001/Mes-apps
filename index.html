@@ -7,8 +7,8 @@
 <link rel="stylesheet" href="shared/fonts/figtree.css?v=f1">
 <link rel="stylesheet" href="shared/space-tabs.css?v=foret1">
 <link rel="stylesheet" href="shared/relief.css?v=relief1">
-<link rel="stylesheet" href="shared/space.css?v=nuit2">
-<script src="shared/space.js?v=nuit2"></script>
+<link rel="stylesheet" href="shared/space.css?v=unslop1">
+<script src="shared/space.js?v=unslop1"></script>
 <style>
 /* Dashboard famille (ex-bêta du 18.12) · toute l'app dans le style de la vidéo de référence du 18.12 (sombre, cartes, grands chiffres, jauges, rail d'icônes).
    Une seule page ; le rail change de vue sans recharger. Données lues en direct (Supabase). Ancienne version : classique.html.
@@ -186,7 +186,7 @@ html.tablet .app{zoom:.8}
 .addpop:before{content:'';position:absolute;top:-7px;right:34px;width:12px;height:12px;background:var(--card);border:1px solid #33333a;border-right:0;border-bottom:0;transform:rotate(45deg)}
 .addpop .k{margin:0 0 10px;color:var(--mute);font-size:12.5px;font-weight:600;letter-spacing:.02em;text-transform:uppercase}
 .addpop input{font:inherit;color:var(--ink);background:var(--tile);border:1px solid var(--line);border-radius:12px;padding:10px 12px;outline:none;min-width:0}
-.addpop input:focus{border-color:var(--teal)}
+.addpop input:focus{border-color:#98b4a0;outline:2px solid #98b4a0;outline-offset:2px}
 .addpop #addT{width:100%;font-size:16px}
 .addpop .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:10px 0;padding:3px;border-radius:12px;background:#0b0c0f;box-shadow:inset 0 2px 4px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.05);--pad:3px;--gap:4px;--pill-r:9px}
 .addpop .seg button{height:34px;border-radius:9px;color:var(--mute);font:600 13.5px Figtree,system-ui,sans-serif}
@@ -282,7 +282,7 @@ html.tablet .app{zoom:.8}
 .bs-state.on{color:#c9221d}.bs-state.on i{background:#e52d27;animation:bsDot 1.2s ease-in-out infinite}
 .bs-talk{border:1px solid #ecece9;border-radius:18px;background:#fff;padding:12px 14px;min-height:170px;max-height:46vh;overflow:auto;box-sizing:border-box;cursor:text}
 #brainstorm textarea{display:block;width:100%;box-sizing:border-box;min-height:1.55em;overflow:hidden;border:0;padding:0;background:none;font:17px/1.55 Manrope,Inter,sans-serif;resize:none;color:#181917}
-#brainstorm textarea:focus{outline:none}
+#brainstorm textarea:focus{outline:2px solid #98b4a0;outline-offset:2px}
 .bs-show{margin:0;min-height:1.55em;font:17px/1.55 Manrope,Inter,sans-serif;color:#181917;white-space:pre-wrap;overflow-wrap:anywhere}
 .bs-show[hidden],#bsText[hidden]{display:none}
 #bsLive{color:#9a9a96;transition:color .2s ease}
@@ -309,7 +309,7 @@ html.tablet .app{zoom:.8}
 .bs-pick button{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;border:1px solid #ecece9;background:#fff;padding:0}
 .bs-pick button[aria-checked=true]{border:2.5px solid #e52d27;background:#fdeceb}
 @keyframes bsPop{from{opacity:0;transform:translateY(6px) scale(.96)}}
-@keyframes bsWave{0%,100%{height:6px}50%{height:24px}}
+@keyframes bsWave{0%,100%{transform:scaleY(.75)}50%{transform:scaleY(3)}}
 @keyframes bsDot{50%{opacity:.3}}
 @media(prefers-reduced-motion:reduce){.bs-wave b,.bs-state.on i{animation:none;height:14px}.bs-pick{animation:none}.bs-caret{animation:none}.bs-send{transition:none}}
 #bsNote{font-size:13px;color:#181917;margin:10px 0 0;text-align:center}
@@ -435,10 +435,10 @@ html:not(.no-liquid) #accueil .dayc{top:calc(var(--hero-h,0px) + 8px)}
 <div class="topwrap">
 <header class="topbar">
  <nav class="space-tabs spaces" aria-label="Dashboards" data-slide style="--i:0"><a href="./" aria-current="page">Famille</a><a href="moi/">Perso</a></nav>
- <button type="button" class="pill liq" id="liquid" aria-pressed="true" title="Effets fluides (fusion au défilement, glissements)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8c3-2.5 6 2.5 9 0s6-2.5 9 0"/><path d="M3 14c3-2.5 6 2.5 9 0s6-2.5 9 0"/></svg><span>Fluide</span></button>
+ <button hidden type="button" class="pill liq" id="liquid" aria-pressed="true" title="Effets fluides (fusion au défilement, glissements)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8c3-2.5 6 2.5 9 0s6-2.5 9 0"/><path d="M3 14c3-2.5 6 2.5 9 0s6-2.5 9 0"/></svg><span>Fluide</span></button>
  <div class="tools">
   <div id="dashboardEdit"></div>
-  <button id="enlarge" type="button" class="pill solid" aria-pressed="false">Vue tablette</button>
+  <button hidden id="enlarge" type="button" class="pill solid" aria-pressed="false">Vue tablette</button>
   <button type="button" class="pill reload">Actualiser</button>
  </div>
 </header>
@@ -468,7 +468,7 @@ html:not(.no-liquid) #accueil .dayc{top:calc(var(--hero-h,0px) + 8px)}
    <div class="soonh"><h2 id="hUp">À venir</h2><span class="sub" id="sync"></span></div>
    <div class="strip" id="upList" role="list"></div>
   </section>
-   <div class="cal-head"><h2 id="month"></h2><div class="cal-tools"><button type="button" id="prev" aria-label="Mois précédents"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6l6 6" /></svg></button><button type="button" id="todayBtn">Aujourd’hui</button><button type="button" id="next" aria-label="Mois suivants"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6l-6 6" /></svg></button></div></div>
+   <div class="cal-head"><h2 id="month"></h2><div class="cal-tools"><button type="button" id="prev" aria-label="Mois précédents"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6l6 6" /></svg></button><button type="button" id="todayBtn">Aujourd’hui</button><button type="button" id="nextMonth" aria-label="Mois suivants"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6l-6 6" /></svg></button></div></div>
    <div class="cal-opts"><div class="legend" id="legend"></div><label>Titres complets <input type="checkbox" class="switch" role="switch" id="fullTitles"></label></div>
    <div class="dayc" id="dayc" aria-live="polite"></div>
    <div id="cal" class="cal"></div>
@@ -647,7 +647,7 @@ function openAdd(){
  if($('addPop'))return closeAdd()
  const k=day(chosen),label=chosen.toLocaleDateString('fr-CH',{weekday:'short',day:'numeric',month:'long'})
  const p=document.createElement('div');p.className='addpop';p.id='addPop';p.setAttribute('role','dialog');p.setAttribute('aria-label','Nouvel événement')
- p.innerHTML='<p class="k">Nouvel événement · '+esc(label)+'</p><input id="addT" type="text" placeholder="Titre (ex. Dentiste)" enterkeyhint="go" autocomplete="off"><div class="seg" role="group" data-slide style="--i:'+(addAllDay?1:0)+'"><button type="button" data-ad="0" aria-pressed="'+!addAllDay+'">À une heure</button><button type="button" data-ad="1" aria-pressed="'+addAllDay+'">Journée</button></div><div class="tm"'+(addAllDay?' hidden':'')+'><label>Début <input id="addS" type="time" value="09:00"></label><label>Fin <input id="addE" type="time" value="10:00"></label></div><button type="button" class="go cta3d" id="addGo">Continuer dans Google Agenda <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></button><p class="hint">Choisis l’agenda « Family » dans Google, puis Enregistrer.</p>'
+ p.innerHTML='<p class="k">Nouvel événement · '+esc(label)+'</p><input id="addT" type="text" aria-label="Titre de l’événement" placeholder="Titre (ex. Dentiste)" enterkeyhint="go" autocomplete="off"><div class="seg" role="group" data-slide style="--i:'+(addAllDay?1:0)+'"><button type="button" data-ad="0" aria-pressed="'+!addAllDay+'">À une heure</button><button type="button" data-ad="1" aria-pressed="'+addAllDay+'">Journée</button></div><div class="tm"'+(addAllDay?' hidden':'')+'><label>Début <input id="addS" type="time" value="09:00"></label><label>Fin <input id="addE" type="time" value="10:00"></label></div><button type="button" class="go cta3d" id="addGo">Continuer dans Google Agenda <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></button><p class="hint">Choisis l’agenda « Family » dans Google, puis Enregistrer.</p>'
  $('dayc').querySelector('.dayh').after(p);$('addBtn').setAttribute('aria-expanded','true')
  if(!still.matches)p.animate([{opacity:0,transform:'perspective(900px) rotateX(-16deg) translateY(-6px) scale(.95)'},{opacity:1,transform:'none'}],{duration:300,easing:'cubic-bezier(.2,.9,.25,1.15)'})
  setTimeout(()=>$('addT')?.focus({preventScroll:true}),60)
@@ -671,7 +671,7 @@ function pickDay(k,scroll){
 }
 $('cal').onclick=e=>{const b=e.target.closest('button[data-k]');if(!b||b.classList.contains('out'))return;pickDay(b.dataset.k)}
 $('prev').onclick=()=>{month=new Date(month.getFullYear(),month.getMonth()-1,1);calendar(-1)}
-$('next').onclick=()=>{month=new Date(month.getFullYear(),month.getMonth()+1,1);calendar(1)}
+$('nextMonth').onclick=()=>{month=new Date(month.getFullYear(),month.getMonth()+1,1);calendar(1)}
 $('todayBtn').onclick=()=>{month=new Date(new Date().getFullYear(),new Date().getMonth(),1);pickDay(day(Date.now()))}
 // À venir : bandeau en haut, chaque carte ouvre son jour dans le calendrier
 function upcoming(){
@@ -679,7 +679,7 @@ function upcoming(){
  const list=events.filter(e=>e.end>=t&&e.start<=day(lim))
  $('upList').innerHTML=list.map(e=>{const n=diff(e.start),when=e.start<=t?(e.end>t?'en cours':'aujourd’hui'):n===1?'demain':'dans '+n+' j'
   const k=e.start<t?t:e.start,D=dateOf(k),mon=D.toLocaleDateString('fr-CH',{month:'short'}).replace('.','').toUpperCase().slice(0,4)
-  return '<button type="button" role="listitem" class="ev" data-k="'+k+'" style="--k:'+KC[kind(e)]+'"><span class="dt" style="--dc:'+(n<=1?'#e08a7a':'#06402B')+'" aria-hidden="true"><i>'+mon+'</i><span>'+D.getDate()+'</span></span><span class="tx"><span class="when'+(e.start<=t?' now':'')+'">'+when+'</span><b>'+esc(e.title)+'</b><small>'+esc(e.end>e.start?short(e.start)+' → '+short(e.end):D.toLocaleDateString('fr-CH',{weekday:'short'})+(e.hour?' · '+hh(e.hour)+(e.until?'–'+hh(e.until):''):''))+'</small></span></button>'}).join('')||'<p class="empty">Rien sur 90 jours.</p>'
+  return '<button type="button" role="listitem" class="ev" data-k="'+k+'" style="--k:'+KC[kind(e)]+'"><span class="dt" style="--dc:'+(n<=1?'#793b43':'#06402B')+'" aria-hidden="true"><i>'+mon+'</i><span>'+D.getDate()+'</span></span><span class="tx"><span class="when'+(e.start<=t?' now':'')+'">'+when+'</span><b>'+esc(e.title)+'</b><small>'+esc(e.end>e.start?short(e.start)+' → '+short(e.end):D.toLocaleDateString('fr-CH',{weekday:'short'})+(e.hour?' · '+hh(e.hour)+(e.until?'–'+hh(e.until):''):''))+'</small></span></button>'}).join('')||'<p class="empty">Rien sur 90 jours.</p>'
  if(!still.matches)$('upList').querySelectorAll('.ev').forEach((c,i)=>c.animate([{opacity:0,transform:'translateX(16px)'},{opacity:1,transform:'none'}],{duration:380,delay:Math.min(i,6)*50,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}))
 }
 $('upList').onclick=e=>{const b=e.target.closest('[data-k]');if(b)pickDay(b.dataset.k,true)}
@@ -753,7 +753,7 @@ $('projGrid').addEventListener('click',e=>{const b=e.target.closest('[data-toggl
 // ---------- Frise et priorités par échéance (mêmes règles que le Dashboard perso) ----------
 const released=p=>!!p.version||+p.pct>=100,updating=p=>!!p.maj_version
 const PSHORT={'Household · Linge':'Linge','Mes-apps · Supabase':'Supabase','Second cerveau Obsidian':'Obsidian','Core Memory Meals':'Recettes','Household · appli':'Household','Widget Android':'Widget','Nos courses · Lidl':'Lidl','Carnet voiture':'Voiture'}
-const pcolor=p=>updating(p)?'#ff7a2f':p.statut==='En pause'?'#55555c':released(p)?'#0a6b47':'#e08a7a'
+const pcolor=p=>updating(p)?'#ff7a2f':p.statut==='En pause'?'#55555c':released(p)?'#0a6b47':'#a94b52'
 let prioAll={toi:false,ia:false}
 function showPlan(){
  const finished=p=>released(p)&&!updating(p)
@@ -768,7 +768,7 @@ function showPlan(){
  const today=day(Date.now()),open=projects.filter(p=>(updating(p)||(p.statut!=='Terminé'&&+p.pct<100))&&p.statut!=='En pause').sort((a,b)=>String((updating(a)&&a.maj_fin)||a.fin||'9999').localeCompare(String((updating(b)&&b.maj_fin)||b.fin||'9999')))
  const when=p=>{const f=updating(p)&&p.maj_fin?p.maj_fin:p.fin;if(!f)return['Sans date','',''];const d=diff(f);return[d<0?'Retard '+(-d)+' j':d===0?'Aujourd’hui':'J-'+d,d<0?'late':d<=3?'soon':'',short(f)]}
  const block=(k,title,list)=>{const shown=prioAll[k]?list:list.slice(0,5)
-  return '<h3 class="cat '+k+'">'+title+'<span><b>'+list.length+'</b></span></h3>'+(shown.map(({p,t},i)=>{const[w,c,f]=when(p);return '<button type="button" class="pr" aria-pressed="false" style="--c:'+(PTINT[p.id]||'#0a6b47')+'" data-pid="'+esc(p.id)+'" data-kind="'+k+'" data-item="'+esc(t)+'" data-pk="'+esc(p.id+'¦'+k+'¦'+t)+'"><span class="vb" aria-hidden="true"></span><span><b>'+esc(t)+'</b><span class="tags"><span class="tag '+c+'">'+w+(f?' · '+f:'')+'</span><span class="tag pj">'+esc(PSHORT[p.nom]||p.nom)+'</span></span></span></button>'}).join('')||'<p class="empty">Rien ici.</p>')
+  return '<h3 class="cat '+k+'">'+title+'<span><b>'+list.length+'</b></span></h3>'+(shown.map(({p,t},i)=>{const[w,c,f]=when(p);return '<button type="button" class="pr" aria-pressed="false" style="--c:'+(PTINT[p.id]||'#0a6b47')+'" data-pid="'+esc(p.id)+'" data-kind="'+k+'" data-item="'+esc(t)+'" data-pk="'+esc(p.id+'¦'+k+'¦'+t)+'"><span class="priority-icon" aria-hidden="true">'+(k==='ia'&&window.taskSheet?'<img alt="" data-ai="'+taskSheet.route(t)+'" src="'+taskSheet.LOGO[taskSheet.route(t)]+'">':'○')+'</span><span><b>'+esc(window.taskSheet?.untag(t)||t)+'</b><span class="tags"><span class="tag '+c+'">'+w+(f?' · '+f:'')+'</span><span class="tag pj">'+esc(PSHORT[p.nom]||p.nom)+'</span></span></span></button>'}).join('')||'<p class="empty">Rien ici.</p>')
   +(list.length>5?'<button type="button" class="prmore" data-more="'+k+'">'+(prioAll[k]?'Réduire':'Voir les '+(list.length-5)+' autres')+'</button>':'')}
  $('prio').innerHTML=block('toi','À toi · j’ai besoin de toi',open.flatMap(p=>items(p.en_attente).map(t=>({p,t}))))+block('ia','IA · en autonomie',open.flatMap(p=>items(p.prochaine_etape).map(t=>({p,t}))))
  window.taskSheet?.sync?.($('prio'))
@@ -871,12 +871,12 @@ const melt=(()=>{
 addEventListener('liquidchange',()=>melt.tick())
 $('dockAct').onclick=()=>$('bsOpen').click()
 go(location.hash.slice(1),true)
-load(true)
+document.addEventListener('DOMContentLoaded',()=>load(true),{once:true})
 })()
 </script>
 <script src="shared/micro.js?v=foret1"></script>
-<script src="shared/task-sheet.js?v=pick2"></script>
-<script src="shared/project-cards.js?v=pick2"></script>
+<script src="shared/task-sheet.js?v=unslop1"></script>
+<script src="shared/project-cards.js?v=unslop1"></script>
 <script src="shared/relief.js?v=liquid1"></script>
 <script src="moi/pages/brainstorm.js?v=att1"></script>
 <script src="shared/update.js?v=grok1" data-app="Dashboard famille" data-mount="#dashboardEdit" data-files="index.html"></script>

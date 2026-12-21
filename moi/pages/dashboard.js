@@ -57,6 +57,8 @@ let allProjects=[]
 const updating=p=>Boolean(p.maj_version)&&p.maj_pct!=null&&Number(p.maj_pct)<100
 const released=p=>p.statut==='Terminé'||Number(p.pct)===100
 const bubble=p=>updating(p)?'<em class="ver maj">'+esc(p.maj_version)+'</em>':released(p)?'<em class="ver">'+esc(p.version||'V1')+'</em>':''
+const splitTasks=text=>String(text||'').split(' · ').map(t=>t.trim()).filter(Boolean)
+let mineExpanded=false
 function checklist(){
  const done={...saved.completed,ia0:true}
  const line=(title,id,number='',status='')=>'<label class="row">'+(number?'<span class="num">'+String(number).padStart(2,'0')+'</span>':'')+
@@ -66,11 +68,14 @@ function checklist(){
  const rows=priorities.map((title,i)=>line(title,'ia'+i,i+1,i===9?'En pause':i===4&&!done.user0?'Clé requise':''))
  dashboardIA.rows('queue',rows,'Aucune tâche IA')
  const pending=(items,prefix)=>items.filter((_,i)=>!done[prefix+i]).length
- const waiting=allProjects.filter(project=>project.en_attente)
- $('mine').insertAdjacentHTML('beforeend',waiting.map(project=>'<button type="button" class="row project-assist" data-task="project:'+esc(project.id)+'">'+label(project.en_attente,[project.nom,assignment('project:'+project.id)].filter(Boolean).join(' · '))+' ↗</button>').join(''))
+ const waiting=allProjects.flatMap(project=>splitTasks(project.en_attente).map(t=>({project,t})))
+ const shown=mineExpanded?waiting:waiting.slice(0,5)
+ $('mine').insertAdjacentHTML('beforeend',shown.map(({project,t})=>'<button type="button" class="row project-assist" data-task="project:'+esc(project.id)+'" data-kind="toi" data-item="'+esc(t)+'">'+label(t,project.nom)+'<span aria-hidden="true" class="task-chevron">›</span></button>').join(''))
+ $('mineMore').hidden=waiting.length<=5; $('mineMore').textContent=mineExpanded?'Réduire':'Voir les '+(waiting.length-5)+' autres'
  $('mineCount').textContent=(pending(personal,'user')+waiting.length)+' à faire'
  dashboardIA.pending(pending(priorities,'ia')>0)
 }
+$('mineMore').onclick=()=>{mineExpanded=!mineExpanded;checklist()}
 for(const id of ['queue','mine'])$(id).onchange=e=>{
  const input=e.target
  if(!input.matches('input[data-item]'))return
@@ -118,18 +123,18 @@ function showDeadlines(){
   const d=Math.round((dateOf(fin)-today)/864e5)
   return [d<0?'En retard de '+(-d)+' j':d===0?'Aujourd’hui':'J-'+d, d<0?'late':d<=3?'soon':'']
  }
- const split=text=>String(text||'').split(/ · (?=[A-ZÉ][a-zàâçéèêëîïôûù’]+ )/).map(t=>t.trim()).filter(Boolean)
+ const split=splitTasks
  const mine=open.flatMap(p=>split(p.en_attente).map(t=>({p,t})))
  const auto=open.flatMap(p=>split(p.prochaine_etape).map(t=>({p,t})))
  const block=(kind,title,items)=>{
   const shown=showAll[kind]?items:items.slice(0,5)
   return '<h4 class="cat '+kind+'">'+title+'<span>'+items.length+'</span></h4>'+(shown.map(({p,t},i)=>{
    const [left,cls]=when(p)
-   return '<button type="button" class="row project-assist" aria-pressed="false" data-task="project:'+esc(p.id)+'" data-kind="'+kind+'" data-item="'+esc(t)+'" data-pk="'+esc(p.id+'¦'+kind+'¦'+t)+'"><span class="num">'+String(i+1).padStart(2,'0')+'</span><span class="grow"><b>'+esc(t.length>140?t.slice(0,139)+'…':t)+'</b><small>'+esc(p.nom)+' '+bubble(p)+'</small></span><span class="tag '+cls+'">'+left+((updating(p)&&p.maj_fin||p.fin)?'<br>'+short(updating(p)&&p.maj_fin||p.fin):'')+'</span></button>'
+   return '<button type="button" class="row project-assist" aria-pressed="false" data-task="project:'+esc(p.id)+'" data-kind="'+kind+'" data-item="'+esc(t)+'" data-pk="'+esc(p.id+'¦'+kind+'¦'+t)+'"><span class="priority-icon" aria-hidden="true">'+(kind==='ia'&&window.taskSheet?'<img alt="" data-ai="'+taskSheet.route(t)+'" src="'+taskSheet.LOGO[taskSheet.route(t)]+'">':'○')+'</span><span class="grow"><b>'+esc(window.taskSheet?.untag(t)||t)+'</b><small>'+esc(p.nom)+' '+bubble(p)+'</small></span><span class="tag '+cls+'">'+left+((updating(p)&&p.maj_fin||p.fin)?'<br>'+short(updating(p)&&p.maj_fin||p.fin):'')+'</span></button>'
   }).join('')||empty('Rien à faire ici'))+(items.length>5?'<button type="button" class="more" data-more="'+kind+'">'+(showAll[kind]?'Réduire':(items.length-5>1?'Voir les '+(items.length-5)+' autres':'Voir l’autre'))+'</button>':'')
  }
  $('deadlines').innerHTML='<h3>Priorités par échéance</h3>'+block('toi','À toi · j’ai besoin de toi',mine)+block('ia','IA · en autonomie',auto)+
-  '<small>Touche pour cocher, puis Valider : chaque tâche part à son IA · ✓ Fait la retire</small>'
+  '<small>Coche les tâches, puis Valider. ✓ Fait les retire.</small>'
  window.taskSheet?.sync?.($('deadlines'))
 }
 function showProjects(){
@@ -444,7 +449,7 @@ function prepareTask(row){
  const context=(project?[project.nom,project.statut,project.pct+' %',kind?'':project.prochaine_etape].filter(Boolean).join(' · '):note).replace(/\.$/,'')
  const blocker=kind?'':row.querySelector('.tag.hold')?.textContent.trim()||project?.en_attente||''
  const mode=kind==='ia'?'Mode : autonomie. Fais cette étape seul sans me solliciter. Si elle demande mon accord ou une clé, arrête-toi et liste ce qu’il te faut.':kind==='toi'?'Mode : cette étape attend ma décision ou mon test. Pose-moi d’abord la question à valider, une seule à la fois.':''
- const others=project?String(project.en_attente||'').split(/ · (?=[A-ZÉ][a-zàâçéèêëîïôûù’]+ )/).map(t=>t.trim()).filter(t=>t&&t!==title):[]
+ const others=project?splitTasks(project.en_attente).filter(t=>t!==title):[]
  const due=project?.fin?'Échéance : '+short(project.fin)+(project.debut?' (début '+short(project.debut)+')':'')+'.':''
  const words=title.toLowerCase().split(/[^a-zà-ÿ0-9]+/).filter(w=>w.length>4)
  const trace=dashboardIA.entries.find(a=>words.some(w=>String(a.title).toLowerCase().includes(w)))
@@ -497,19 +502,20 @@ function launch(service,url){
 }
 async function sendTo(service,url=linked(service)){
  assign(selectedTask.id,service.name)
- if(url){launch(service,url);toast('Reprise de la conversation '+service.name+'…');return}
+ if(url){launch(service,url);toast('Reprise de la conversation '+service.name+'…');return true}
  if(service.name==='Grok'&&await dispatchGrok(grokPayload('cockpit'))){
   toast('Envoyé à Grok Bot')
-  return
+  return true
  }
  let copied=true
  try{await navigator.clipboard.writeText($('requestText').value)}catch{copied=false}
  // Au-delà de 1800 caractères d’URL (taskSheet.quickUrl), on ouvre sans ?q= : la demande est dans le presse-papiers.
  const quick=['Claude','ChatGPT'].includes(service.name)&&window.taskSheet?.quickUrl?window.taskSheet.quickUrl(service.name,$('requestText').value):null
  const prefill=quick&&!quick.long?quick.url:null,long=!!quick?.long
- if(!copied&&!prefill){renderChoices();$('requestDetails').open=true;assist.showModal();return}
+ if(!copied&&!prefill){renderChoices();$('requestDetails').open=true;assist.showModal();return false}
  launch(service,prefill||(long?quick.url:service.url))
  toast(prefill?'Ouverture de '+service.name+' avec le contexte · aussi copié':long?'Demande longue copiée · colle-la dans '+service.name:'Contexte copié · colle-le dans '+service.name)
+ return true
 }
 function showPop(row){
  prepareTask(row)
@@ -640,7 +646,7 @@ $('deadlines').onclick=e=>{
  if(!window.taskSheet){continueChat(row);return}
  const id=row.dataset.task.slice(8),p=allProjects.find(x=>x.id===id)
  taskSheet.pick({anchor:row,status:p?[p.statut,(+p.pct||0)+' %'].filter(Boolean).join(' · '):'',projectId:id,projectName:p?.nom,kind:row.dataset.kind,item:row.dataset.item,onChange:()=>load(),
-  send:async (name,t)=>{prepareTask(t?.anchor||row);if(name==='Claude'&&await taskSheet.runClaude($('requestText').value))return;const service=services.find(s=>s.name===name);if(service)sendTo(service)}})
+  send:async (name,t)=>{prepareTask(t?.anchor||row);const service=services.find(s=>s.name===name);return service?sendTo(service):false}})
 }
 $('openPriorities').onclick=()=>dashboardIA.open('queue')
 $('iaPanel').addEventListener('close',closePop)

@@ -2,7 +2,8 @@
 // À charger dans <head> (avant l'affichage) : pose html.no-liquid tout de suite, sans flash.
 ;(()=>{
  const KEY='dashboard-liquid',R=document.documentElement,reduit=matchMedia('(prefers-reduced-motion: reduce)')
- try{if(localStorage.getItem(KEY)==='off')R.classList.add('no-liquid')}catch{}
+ // The two dashboards use system reduced-motion and adaptive layout.
+ R.classList.remove('no-liquid')
  const off=()=>reduit.matches||R.classList.contains('no-liquid')
  // Page qui part : pas d'effet si « Fluide » est éteint.
  addEventListener('pageswap',e=>{if(e.viewTransition&&off())e.viewTransition.skipTransition()})
@@ -19,7 +20,8 @@
  function wire(){
   // Même mode de lecture au changement d’espace et au retour depuis le cache.
   const size=document.getElementById('enlarge'),board=document.getElementById('board')
-  if(size && !size._reading){
+  if(size?.hidden){board?.classList.add('large');R.classList.remove('tablet')}
+  else if(size && !size._reading){
    size._reading=true
    const reading='dashboard-reading:shared'
    function apply(tablet){
@@ -42,7 +44,7 @@
     try{localStorage.setItem(reading,tablet?'tablet':'normal')}catch{}
    })
   }
-  const b=document.getElementById('liquid');if(!b||b._w)return;b._w=1
+  const b=document.getElementById('liquid');if(!b||b.hidden||b._w)return;b._w=1
   const sync=()=>b.setAttribute('aria-pressed',String(!R.classList.contains('no-liquid')))
   sync();b.addEventListener('click',()=>{const o=R.classList.toggle('no-liquid');try{localStorage.setItem(KEY,o?'off':'on')}catch{}sync();dispatchEvent(new Event('liquidchange'))})
  }
