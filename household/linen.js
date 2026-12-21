@@ -122,17 +122,30 @@ main.lst header,main.lst #board{display:none}
 main.lst~#note{display:none}
 main.lst #list{--mint:#4dff8e;display:block;color:#f2f4f3}
 .bks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-#list .item{max-width:none;max-height:none;height:72px;gap:7px;border-radius:14px;color:color-mix(in srgb,var(--tint) 70%,#fff)!important;background:none!important;box-shadow:none!important;touch-action:pan-y}
-#list .item span{font:500 12px/1.1 var(--font,system-ui);letter-spacing:0;color:#c9cdd2;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-#list .fill{display:none}
+.item.round{max-width:none;max-height:none;height:66px;gap:5px;border-radius:14px;color:#c9cdd2!important;background:none!important;box-shadow:none!important}
+.item.round span{font:500 12px/1.1 var(--font,system-ui)!important;letter-spacing:-.1px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.item.round .fill{display:none}
+.item.round b{right:4px;top:0;width:16px;font:700 11px/16px system-ui}
+#list .item{height:72px;gap:7px;touch-action:pan-y}
+:host(:not([full])) section:not(:first-child) .pile{padding-top:9px}
+:host(:not([full])) .pile,:host(:not([full])) section:first-child .pile{grid-auto-rows:66px;row-gap:6px}
+.item.round.floating{width:60px;height:66px;background:#303338!important;box-shadow:0 8px 20px #0009!important}
 .hub{position:relative;display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;color:color-mix(in srgb,var(--tint) 70%,#fff);transition:transform .16s cubic-bezier(.22,1,.36,1)}
-#list .hub svg{width:21px}
-#list .hub .ring{position:absolute;inset:0;width:44px;transform:rotate(-90deg)}
+.hub>svg{width:21px!important;stroke-width:1.7;color:inherit!important}
+.hub>.ring{position:absolute;inset:0;width:44px!important;transform:rotate(-90deg);-webkit-mask:repeating-conic-gradient(from 5deg,#000 0 80deg,#0000 0 90deg);mask:repeating-conic-gradient(from 5deg,#000 0 80deg,#0000 0 90deg)}
+.aura{position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(#0000 25%,var(--air) 82%,#0000 98%);-webkit-mask:radial-gradient(closest-side,#0000 70%,#000 80% 90%,#0000);mask:radial-gradient(closest-side,#0000 70%,#000 80% 90%,#0000);animation:round 2.4s linear infinite;animation-delay:var(--clock);pointer-events:none}
+.aura.wash{--air:#3f9dff}
+.aura.dry{--air:#fff;animation-duration:1.8s}
+@keyframes round{to{transform:rotate(360deg)}}
+.hang>svg:not(.ring,.steam){width:18px!important;transform:translateY(6px)}
+.hub>.steam{position:absolute;top:5px;left:50%;width:20px!important;margin-left:-10px;overflow:visible;fill:none;stroke:#e9f1f7;stroke-width:1.9;stroke-linecap:round}
+.steam path{opacity:.75;animation:rise 2.4s ease-out infinite;animation-delay:calc(var(--clock) + var(--n,0ms))}
+.steam path:nth-child(2){--n:-1.6s}.steam path:nth-child(3){--n:-.8s}
+@keyframes rise{0%{opacity:0;transform:translateY(4px)}35%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
 .ring circle{fill:none;stroke-width:2.5;stroke-linecap:butt}
-.ring .all4{stroke:#363a41}
+.ring .all4{stroke:#444952}
 .ring .done{stroke:#5cc995;stroke-dasharray:100;stroke-dashoffset:calc((4 - var(--q))*25px);transition:stroke-dashoffset .45s cubic-bezier(.22,1,.36,1)}
-.ring .cut{stroke:var(--back,#0e1013);stroke-width:4;stroke-dasharray:3 22;stroke-dashoffset:1.5}
-#list .item:active .hub{transform:scale(.95)}
+.item:active .hub{transform:scale(.95)}
 .gp{margin-top:10px;padding:0 10px 3px;border-radius:18px;background:#181a1e;box-shadow:inset 0 0 0 1px #2e3138,inset 0 1px 0 #ffffff0d}
 .gp>div:first-child{display:flex;align-items:center;justify-content:space-between;min-height:38px;font-size:14px;font-weight:600}
 .gp>div small{margin-left:6px;font-size:13px;font-weight:500;color:#9499a1;font-variant-numeric:tabular-nums}
@@ -399,7 +412,7 @@ function endDrag(){
  const stored=board.firstElementChild
  if(!stored)return
  stored.classList.remove('accepts')
- stored.querySelector('small').textContent=textFor('1 point = 25 %','1 dot = 25%')
+ stored.querySelector('small').textContent=lists?textFor('1 quart = 25 %','1 quarter = 25%'):textFor('1 point = 25 %','1 dot = 25%')
 }
 function item(type,action,index=null,basket=false){
  const button=document.createElement('button')
@@ -695,11 +708,21 @@ const STEPS=[[()=>textFor('À ranger','Put away'),[5]],[()=>textFor('En train de
 const verbs=()=>({1:textFor('Lancer','Start'),3:textFor('Sécher','Dry'),4:textFor('Étendre','Hang'),5:textFor('C’est sec','Dry now'),0:textFor('Rangé','Done')})
 const allOf=()=>({2:textFor('Tout lancer','Start all'),3:textFor('Tout sécher','Dry all'),4:textFor('Tout étendre','Hang all'),5:textFor('Tout est sec','All dry'),0:textFor('Tout est rangé','All done')})
 // Hublot : l'icône au centre, un anneau de 4 quarts autour (étape de la tournée ou niveau du panier).
-function porthole(drawing,quarters){
+// Pendant l'étape : lumière bleue qui tourne (machine), blanche (sèche-linge), trois vagues qui montent (étendoir).
+function porthole(drawing,quarters,stage){
  const e=el('i','hub'),c=cls=>'<circle class="'+cls+'" cx="22" cy="22" r="20" pathLength="100"/>'
  e.setAttribute('aria-hidden','true');e.style.setProperty('--q',quarters)
- e.innerHTML='<svg class="ring" viewBox="0 0 44 44">'+c('all4')+c('done')+c('cut')+'</svg>'+icon24(drawing)
+ e.innerHTML='<svg class="ring" viewBox="0 0 44 44">'+c('all4')+c('done')+'</svg>'+icon24(drawing)
+ if(stage===2||stage===3)e.insertAdjacentHTML('afterbegin','<i class="aura '+(stage===2?'wash':'dry')+'"></i>')
+ if(stage===4){e.classList.add('hang');e.insertAdjacentHTML('beforeend','<svg class="steam" viewBox="0 0 24 14"><path d="M5 13q-3 -3 0 -6t0 -6"/><path d="M12 13q-3 -3 0 -6t0 -6"/><path d="M19 13q-3 -3 0 -6t0 -6"/></svg>')}
+ // Même horloge pour tous : l'animation ne repart pas de zéro à chaque appui.
+ e.style.setProperty('--clock',-Math.round(performance.now()%144e3)+'ms')
  return e
+}
+function hubTile(tile,type,quarters,stage){
+ tile.classList.add('round')
+ tile.querySelector('span').textContent=en?englishShort[type]:{2:'Adultes',9:'Dessous',6:F.enfant,1:'Bavoirs',0:'Draps',7:'Draps '+EN}[type]||shortNames[type]
+ tile.querySelector('svg').replaceWith(porthole(types[type][2],quarters,stage))
 }
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 function nameOf(type){
@@ -718,7 +741,7 @@ function listRow(index){
  const type=index%types.length,stage=loads[index],slot=slots[index],row=el('div','ro'),[name,owner]=nameOf(type)
  row.dataset.f='l'+(slot?.id||index)
  row.style.setProperty('--tint',types[type][1])
- const pic=porthole(types[type][2],stage<3?stage:stage===5?4:3)
+ const pic=porthole(types[type][2],stage<3?stage:stage===5?4:3,stage)
  const box=el('div'),b=el('b','',name),p=el('p')
  if(owner)b.append(el('small','',owner))
  const twin=loads.some((v,i)=>i!==index && i%types.length===type && v>0)
@@ -743,7 +766,7 @@ function renderList(enter){
   box.querySelectorAll('.ro').forEach(e=>sl[e.dataset.f]=e.querySelector('.hub').style.getPropertyValue('--q'))
   box.querySelectorAll('.basket').forEach(e=>sl[e.id]=e.querySelector('.hub').style.getPropertyValue('--q'))
  }
- const bks=el('div','bks');for(const type of baskets){const tile=basketTile(type);tile.querySelector('span').textContent=en?englishShort[type]:{2:'Adultes',9:'Dessous',6:F.enfant,1:'Bavoirs'}[type]||shortNames[type];tile.querySelector('svg').replaceWith(porthole(types[type][2],levels[type]));bks.append(tile)}
+ const bks=el('div','bks');for(const type of baskets){const tile=basketTile(type);hubTile(tile,type,levels[type]);bks.append(tile)}
  const active=Array.from(loads.keys()).filter(i=>loads[i]>0).sort((a,b)=>displayOrder.indexOf(a%types.length)-displayOrder.indexOf(b%types.length)||a-b)
  const out=[bks]
  for(const [title,set] of mode==='cat'?CATS:STEPS){
@@ -860,7 +883,7 @@ function render(enter){
  hint(names[stage])
  }
  pile.className='pile'
- if(stage===0)for(const type of baskets)pile.append(basketTile(type))
+ if(stage===0)for(const type of baskets){const tile=basketTile(type);if(lists)hubTile(tile,type,levels[type]);pile.append(tile)}
  indices.forEach(index=>{
  const position=loads[index]
  if(stage===0 && loads.some((v,i)=>v>0 && i%types.length===index%types.length))return
@@ -869,6 +892,7 @@ function render(enter){
  if(index!==members[0])return
  const tile=item(index%types.length,()=>choose(index),index)
  tile.id='load'+index
+ if(lists)hubTile(tile,index%types.length,stage===0?0:stage<3?stage:stage===5?4:3,stage)
  if(stage===0)tile.classList.add('clean')
  if(stage===1 && slots[index]?.auto)tile.classList.add('auto')
  const type=index%types.length
@@ -896,10 +920,10 @@ function render(enter){
  if(stage===0){
   col.dataset.release=textFor('Relâche pour annuler la tournée','Release to cancel the load')
   const info=document.createElement('small')
-  info.textContent=textFor('1 point = 25 %','1 dot = 25%')
+  info.textContent=lists?textFor('1 quart = 25 %','1 quarter = 25%'):textFor('1 point = 25 %','1 dot = 25%')
   head.after(info)
  }else{
-  const cols=count>=4?2:1
+  const cols=count>=4&&!lists?2:1
   pile.classList.toggle('paired',cols===2)
   pile.style.setProperty('--cols',cols)
   const rows=Math.max(4,Math.ceil(count/cols))
