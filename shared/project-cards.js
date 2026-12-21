@@ -4,7 +4,7 @@
 // Touche une tâche : volet d’envoi (shared/task-sheet.js). ⇄ : la tâche passe à l’IA suivante.
 // Besoin de shared/task-sheet.js chargé avant.
 ;(()=>{
-const CSS=`.pc-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:start}
+const CSS=`.pc-owner{display:block;color:#aabeb2;font:600 12px/1.6 Figtree,system-ui,sans-serif}.pc-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:start}
 .pc{background:#181a1e;border:1px solid #2e3138;border-radius:16px;padding:12px;color:#f2f4f3;font-family:inherit}
 .pc-head{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pc-ring{flex:none;width:48px;height:48px}
@@ -62,7 +62,7 @@ function logo(name){const L=TS()?.LOGO?.[name];return '<span class="pc-logo" dat
 function row(p,t,kind){
  const k=' data-pk="'+esc(p.id+'¦'+kind+'¦'+t)+'" data-kind="'+kind+'" data-item="'+esc(t)+'"'
  if(kind==='toi')return '<div class="pc-t" role="button" tabindex="0" aria-pressed="false"'+k+'><span class="pc-logo me" title="Toi">'+ME+'</span><span class="pc-txt">'+esc(untag(t))+'</span></div>'
- return '<div class="pc-t" role="button" tabindex="0" aria-pressed="false"'+k+'>'+logo(who(t))+'<span class="pc-txt">'+esc(untag(t))+'</span><button type="button" class="pc-sw" data-item="'+esc(t)+'" aria-label="Confier à une autre IA : '+esc(untag(t))+'">'+SW+'</button></div>'
+ return '<div class="pc-t" role="button" tabindex="0" aria-pressed="false"'+k+'>'+logo(who(t))+'<span class="pc-txt"><small class="pc-owner">'+esc(who(t))+'</small>'+esc(untag(t))+'</span><button type="button" class="pc-sw" data-item="'+esc(t)+'" aria-label="Confier à une autre IA : '+esc(untag(t))+'">'+SW+'</button></div>'
 }
 function sec(p,title,list,kind){
  if(!list.length)return ''
@@ -79,7 +79,7 @@ function card(p){
   +(ver?'<span class="pc-ver" style="border-color:'+(updating(p)?'#ff7a2f':'#0a6b47')+'">'+esc(ver)+'</span>':'')+'</button>'
   +(updating(p)?'<div class="pc-upd"><div><span>Mise à jour '+esc(p.maj_version)+(p.maj_nom?' · '+esc(p.maj_nom):'')+'</span><b>'+(+p.maj_pct||0)+' %</b></div><i><em style="width:'+Math.min(100,+p.maj_pct||0)+'%"></em></i></div>':'')
   +((toi.length||ia.length)?'<div class="pc-count">'+(toi.length?'<span class="me">À toi '+toi.length+'</span>':'')+(ia.length?'<span>IA '+ia.length+'</span>':'')+'</div>':'')
-  +'<div class="pc-tasks">'+sec(p,'À toi',toi,'toi')+sec(p,'IA',ia,'ia')+'</div>'
+  +'<div class="pc-tasks">'+sec(p,'À toi',toi,'toi')+sec(p,'À confier à une IA',ia,'ia')+'</div>'
   +'</article>'
 }
 let styled=false
@@ -101,7 +101,7 @@ function render(el,projects,opts={}){
   const sw=e.target.closest('.pc-sw')
   if(sw&&TS()){
    const old=sw.dataset.item,r=await TS().reassign({projectId:p.id,kind:'ia',item:old});if(r)r.old=old
-   if(r){const line=sw.closest('.pc-t');line.querySelector('.pc-logo').outerHTML=logo(r.name);line.querySelector('.pc-logo').classList.add('pc-swap');sw.dataset.item=r.item;line.dataset.item=r.item;const was=line.classList.contains('tsk-on'),base={anchor:line,projectId:p.id,projectName:p.nom,status:[p.statut,(+p.pct||0)+' %'].filter(Boolean).join(' · '),kind:'ia',onChange:opts.onChange,send:opts.send};if(was){TS().pick({...base,item:r.old});TS().pick({...base,item:r.item})}line.dataset.pk=p.id+'¦ia¦'+r.item;p.prochaine_etape=items(p.prochaine_etape).map(x=>x===r.old?r.item:x).join(' · ')}
+   if(r){const line=sw.closest('.pc-t');line.querySelector('.pc-owner').textContent=r.name;line.querySelector('.pc-logo').outerHTML=logo(r.name);line.querySelector('.pc-logo').classList.add('pc-swap');sw.dataset.item=r.item;line.dataset.item=r.item;const was=line.classList.contains('tsk-on'),base={anchor:line,projectId:p.id,projectName:p.nom,status:[p.statut,(+p.pct||0)+' %'].filter(Boolean).join(' · '),kind:'ia',onChange:opts.onChange,send:opts.send};if(was){TS().pick({...base,item:r.old});TS().pick({...base,item:r.item})}line.dataset.pk=p.id+'¦ia¦'+r.item;p.prochaine_etape=items(p.prochaine_etape).map(x=>x===r.old?r.item:x).join(' · ')}
    return
   }
   const line=e.target.closest('.pc-t')

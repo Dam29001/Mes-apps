@@ -23,10 +23,10 @@ if(!$('brainstorm')){
  const d=document.createElement('dialog');d.id='brainstorm';d.setAttribute('aria-labelledby','bsTitle')
  d.innerHTML='<div class="flex"><h2 id="bsTitle">Brainstorm</h2><button type="button" class="close" id="bsClose" aria-label="Fermer">×</button></div>'
  +'<p id="bsState" class="bs-state" role="status"><i></i><span>Appuie sur le micro pour parler</span></p>'
- +'<div class="bs-talk"><textarea id="bsText" rows="1" aria-label="Tes idées" placeholder="Parle, le texte s’écrit ici…"></textarea><div id="bsShow" class="bs-show" hidden><span id="bsFinal"></span><span id="bsLive"></span><i class="bs-caret" aria-hidden="true"></i></div></div>'
+ +'<div class="bs-talk"><textarea id="bsText" rows="1" aria-label="Tes idées" placeholder="Dicte ou écris ton idée…"></textarea><div id="bsShow" class="bs-show" hidden><span id="bsFinal"></span><span id="bsLive"></span><i class="bs-caret" aria-hidden="true"></i></div></div>'
  +'<div id="bsFiles" class="bs-files" aria-label="Pièces jointes" hidden></div>'
  +'<p id="bsError" role="alert"></p>'
- +'<div class="bs-bar"><div class="bs-clipwrap"><button type="button" id="bsClip" class="bs-clip" aria-label="Joindre une photo ou un fichier" aria-haspopup="menu" aria-expanded="false">'+CLIP+'<span id="bsCount" class="bs-count" hidden></span></button>'
+ +'<button type="button" id="bsAgent" aria-haspopup="menu" aria-controls="bsPick"></button><div class="bs-bar"><div class="bs-clipwrap"><button type="button" id="bsClip" class="bs-clip" aria-label="Joindre une photo ou un fichier" aria-haspopup="menu" aria-expanded="false">'+CLIP+'<span id="bsCount" class="bs-count" hidden></span></button>'
  +'<div id="bsAttach" class="bs-attach" role="menu" aria-label="Joindre" hidden><button type="button" role="menuitem" id="bsCamBtn">'+CAM+'<span>Caméra</span></button><button type="button" role="menuitem" id="bsGalBtn">'+GAL+'<span>Galerie / fichier</span></button></div>'
  +'<input type="file" id="bsCam" accept="image/*" capture="environment" hidden><input type="file" id="bsGal" accept="image/*,application/pdf,.txt,.md" multiple hidden></div>'
  +'<button type="button" id="bsMic" class="bs-mic" aria-label="Démarrer la dictée"><span class="bs-wave"><b></b><b></b><b></b><b></b><b></b></span>'+MIC+'</button>'
@@ -60,7 +60,9 @@ const DRAFT='brainstorm-draft', DEF='brainstorm-ia'
 let ai='Claude'
 try{const v=localStorage.getItem(DEF);if(AIS[v])ai=v}catch{}
 function showAI(){
+ $('bsAgent').textContent='Envoyer à '+ai+'  ▾'
  send.querySelector('img').src=logo(ai)
+ send.dataset.ai=ai
  send.setAttribute('aria-label','Envoyer à '+ai+' · appui long pour changer d’IA')
  pick.querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',b.dataset.ai===ai))
 }
@@ -235,6 +237,7 @@ async function go(){
 // Appui court : envoyer. Appui long (0,5 s) : choisir l'IA par défaut, sans envoyer.
 let timer=null, long=false
 const openPick=()=>{long=true;pick.hidden=false;send.classList.remove('press');try{navigator.vibrate&&navigator.vibrate(15)}catch{};const b=pick.querySelector('[aria-checked=true]');b&&b.focus()}
+$('bsAgent').onclick=()=>{menu(false);openPick();long=false}
 send.addEventListener('pointerdown',e=>{if(e.button)return;long=false;send.classList.add('press');clearTimeout(timer);timer=setTimeout(openPick,500)})
 const cancel=()=>{clearTimeout(timer);send.classList.remove('press')}
 send.addEventListener('pointerup',cancel);send.addEventListener('pointerleave',cancel);send.addEventListener('pointercancel',cancel)
@@ -245,7 +248,7 @@ pick.querySelectorAll('button').forEach(b=>b.onclick=()=>{
  ai=b.dataset.ai;try{localStorage.setItem(DEF,ai)}catch{}
  showAI();pick.hidden=true;note.textContent=ai+' par défaut · appuie sur Envoyer';send.focus()
 })
-box.addEventListener('pointerdown',e=>{if(!pick.hidden&&!pick.contains(e.target)&&!send.contains(e.target))pick.hidden=true;if(!attach.hidden&&!attach.contains(e.target)&&!clip.contains(e.target))menu(false)})
+box.addEventListener('pointerdown',e=>{if(!pick.hidden&&!pick.contains(e.target)&&!send.contains(e.target)&&!$('bsAgent').contains(e.target))pick.hidden=true;if(!attach.hidden&&!attach.contains(e.target)&&!clip.contains(e.target))menu(false)})
 pick.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();pick.hidden=true;send.focus()}})
 document.querySelector('.bs-talk').onclick=e=>{if(e.target===text)return;if(rec)stop();text.focus();const n=text.value.length;try{text.setSelectionRange(n,n)}catch{}}
 $('bsOpen').onclick=e=>{e.preventDefault();note.textContent='';err.textContent='';pick.hidden=true;menu(false);box.showModal();drawFiles();fit();listen()}

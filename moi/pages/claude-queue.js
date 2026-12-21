@@ -1,4 +1,4 @@
-// Tâches Claude : fiches de public.docs (app = 'ia', coll = 'claude_briefs'), lues en direct.
+// Tâches de code : fiches de public.docs (app = 'ia', coll = 'claude_briefs'), lues en direct.
 // Rendu uniquement avec createElement/textContent : aucune donnée Supabase ne passe par innerHTML.
 const claudeQueue=(()=>{
  const dialog=document.getElementById('claudePanel')
@@ -7,7 +7,7 @@ const claudeQueue=(()=>{
  const list=document.getElementById('claudeList')
  const note=document.getElementById('claudeStatus')
  const tabs=[...dialog.querySelectorAll('[data-filter]')]
- const groups={pret:['pret'],a_briefer:['a_briefer'],fini:['envoye','termine']}
+ const groups={pret:['pret'],a_briefer:['a_briefer'],fini:['envoye'],termine:['termine']}
  const labels={pret:'Prêt',a_briefer:'À briefer',envoye:'Envoyé à Claude',termine:'Terminé'}
  let briefs=[],filter='pret',loading=null
  const el=(tag,cls,text)=>{
@@ -98,6 +98,26 @@ const claudeQueue=(()=>{
   }
  }
 
+ const sending=new Set()
+ async function sendBrief(brief,item,launch,prompt){
+  if(sending.has(brief.id))return
+  sending.add(brief.id)
+  try{
+   if(await window.taskSheet?.runClaude(prompt,true)){
+    launch.textContent='Envoi confirmé'
+    await setStatus(brief,'envoye',item)
+    if(brief.statut!=='envoye'){
+     launch.disabled=true
+     say('Claude a reçu la tâche. Mets son statut à jour manuellement.',item)
+    }
+   }else{
+    launch.disabled=false
+    launch.textContent='Réessayer'
+    say('Envoi non confirmé. Vérifie Claude avant de réessayer ou de copier.',item)
+    if(!item.isConnected)say('Envoi non confirmé. Vérifie Claude avant de réessayer.')
+   }
+  }finally{sending.delete(brief.id);if(!item.isConnected)paint()}
+ }
  function card(brief){
   const item=el('article','cq-card')
   const head=el('div','cq-head')
@@ -106,42 +126,50 @@ const claudeQueue=(()=>{
   item.append(head)
   const meta=[brief.projet,brief.echeance?'Échéance '+day(brief.echeance):''].filter(Boolean).join(' · ')
   if(meta)item.append(el('small','cq-meta',meta))
+  const steps=Array.isArray(brief.checklist)?brief.checklist.filter(Boolean):[]
+  const details=el('details','cq-check')
+  details.append(el('summary',null,'Brief'+(steps.length?' · '+steps.length+(steps.length===1?' étape':' étapes'):'')))
+  if(brief.resume)details.append(el('p','cq-summary',brief.resume))
+  if(steps.length){
+   const ol=el('ol')
+   for(const step of steps)ol.append(el('li',null,typeof step==='string'?step:step.texte||step.text||JSON.stringify(step)))
+   details.append(ol)
+  }
   if(brief.branche){
    const branch=el('small','cq-branch')
    branch.append('Branche ',el('code',null,brief.branche))
-   item.append(branch)
+   details.append(branch)
   }
-  if(brief.resume)item.append(el('p','cq-summary',brief.resume))
-  const steps=Array.isArray(brief.checklist)?brief.checklist.filter(Boolean):[]
-  if(steps.length){
-   const details=el('details','cq-check')
-   details.append(el('summary',null,'Checklist ('+steps.length+')'))
-   const ul=el('ul')
-   for(const step of steps)ul.append(el('li',null,typeof step==='string'?step:step.texte||step.text||JSON.stringify(step)))
-   details.append(ul)
-   item.append(details)
+  if(brief.prompt){
+   const full=el('details','cq-prompt')
+   full.append(el('summary',null,'Consigne complète'),el('p',null,brief.prompt))
+   details.append(full)
   }
+  if(details.children.length>1)item.append(details)
+  else item.append(el('p','cq-summary','Brief à préparer'))
   const actions=el('div','cq-actions')
   if(ready(brief)){
    const prompt=String(brief.prompt)
-   actions.append(button('Copier le prompt','dark',async()=>{
+   actions.append(button('Copier','light',async()=>{
     if(await copy(prompt))say('Prompt copié.',item)
     else{say('Copie bloquée : sélectionne le texte ci-dessous.',item);manual(item,prompt)}
    }))
-   actions.append(button('Ouvrir dans Claude','light cq-claude',()=>{
-    const short=prompt.length<1500
-    const copying=copy(prompt)
-    window.open(short?'https://claude.ai/new?q='+encodeURIComponent(prompt):'https://claude.ai/new','_blank','noopener,noreferrer')
-    copying.then(ok=>{
-     if(ok)say(short?'Prompt copié et prérempli dans Claude.':'Prompt copié — colle-le dans Claude.',item)
-     else{say('Copie bloquée : copie le texte ci-dessous puis colle-le dans Claude.',item);manual(item,prompt)}
-    })
-   }))
+   const launch=button('Lancer avec Claude','light cq-claude',()=>{
+    if(!confirm('Envoyer cette tâche à Claude Code ?\n\n'+(brief.titre||brief.id)))return
+    launch.disabled=true
+    launch.textContent='Envoi…'
+    sendBrief(brief,item,launch,prompt)
+   })
+   launch.disabled=sending.has(brief.id)
+   actions.prepend(launch)
   }
-  if(brief.statut==='pret')actions.append(button('Envoyé à Claude','cq-quiet',()=>setStatus(brief,'envoye',item)))
-  if(brief.statut==='pret'||brief.statut==='envoye')actions.append(button('Terminé','cq-quiet',()=>setStatus(brief,'termine',item)))
-  if(brief.statut==='envoye'||brief.statut==='termine')actions.append(button('Remettre prêt','cq-quiet',()=>setStatus(brief,'pret',item)))
+  const status=el('details','cq-status-edit')
+  status.append(el('summary',null,'Changer le statut'))
+  if(brief.statut==='pret')status.append(button('Envoyé à Claude','cq-quiet',()=>setStatus(brief,'envoye',item)))
+  if(brief.statut==='pret'||brief.statut==='envoye')status.append(button('Terminé','cq-quiet',()=>setStatus(brief,'termine',item)))
+  if(brief.statut==='envoye'||brief.statut==='termine')status.append(button('Remettre prêt','cq-quiet',()=>setStatus(brief,'pret',item)))
   if(actions.children.length)item.append(actions)
+  if(status.children.length>1)item.append(status)
   item.append(el('p','cq-note'))
   item.lastChild.setAttribute('role','status')
   return item
@@ -152,7 +180,7 @@ const claudeQueue=(()=>{
   const readyCount=briefs.filter(ready).length
   counter.textContent=readyCount||''
   counter.hidden=!readyCount
-  trigger.setAttribute('aria-label','Tâches Claude'+(readyCount?', '+readyCount+' prêtes':''))
+  trigger.setAttribute('aria-label','Tâches de code'+(readyCount?', '+readyCount+' prêtes':''))
   for(const tab of tabs){
    tab.setAttribute('aria-pressed',String(tab.dataset.filter===filter))
    tab.querySelector('span').textContent=count(tab.dataset.filter)
