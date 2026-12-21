@@ -673,7 +673,7 @@ async function load(){
   try{saved=JSON.parse(localStorage.getItem(key)||'null')}catch{saved=null}
   saved=saved||{links:[],closed:{}}
   const [projectsResult,activity,docs,gemini]=await Promise.all([
-   client.from('projets').select('id,nom,pct,statut,debut,fin,maj,prochaine_etape,en_attente,version,maj_version,maj_nom,maj_pct,maj_debut,maj_fin').order('pct',{ascending:false}),
+   client.from('projets').select('id,nom,pct,statut,debut,fin,maj,prochaine_etape,en_attente,liens,version,maj_version,maj_nom,maj_pct,maj_debut,maj_fin').order('pct',{ascending:false}),
    client.from('activite').select('agent,titre,detail,quand').order('quand',{ascending:false}).limit(25),
    dashboardIA.docs(client),
    client.from('docs').select('data').eq('app','household').eq('coll','geminiTurns')

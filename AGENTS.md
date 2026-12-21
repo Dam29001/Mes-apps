@@ -36,6 +36,15 @@ Sur les deux Dashboards et dans Cockpit › Projets, les cartes Projets (`shared
 
 Grok Bot lit la table `projets` pour ses routines. À chaque intervention, garde donc à jour `pct`, `statut`, `fin` et surtout `prochaine_etape` : une tâche future par ligne d’environ 12 mots, séparées par ` · `, commençant par le tag de l’IA puis un verbe d’action (« [Grok] Vérifier… », « [Claude] Corriger… »), pour qu’elle soit attribuable sans contexte.
 
+## Liens entre tâches (onglet Flux)
+
+`projets.liens` dit quelle tâche de Damien débloque quelle tâche IA : `[{"de": "<texte exact dans en_attente>", "vers": "<texte exact dans prochaine_etape, sans tag>"}]`.
+- Une nouvelle tâche IA attend une action de Damien (« après validation ») : ajoute le lien. Si tu reformules une des deux tâches, corrige aussi `de` ou `vers`.
+- Damien a validé dans le chat : retire sa tâche de `en_attente` et ajoute `"fait": "<date ISO>"` au lien.
+- Tu es bloqué par une erreur : ajoute `"erreur": "<une phrase simple>"` au lien, retire-la une fois corrigée.
+- Tâche IA finie : retire-la de `prochaine_etape`, le lien reste (carte verte) ; supprime les liens finis depuis plus de 14 jours.
+- Couleurs : blanc argenté = à Damien, vert = à l'IA, contour = à faire, carte remplie = fini, rouge = erreur.
+
 ## Brainstorm
 
 Le bouton Brainstorm du Dashboard perso ouvre le micro, transcrit en direct et enregistre chaque idée dans `docs` (`app` = `moi`, `coll` = `brainstorm`, `data` = `{texte, at, ia, statut}`) avant d'ouvrir Claude ou ChatGPT. Les idées se gèrent dans Cockpit › Idées (`cockpit/#idees`).
@@ -57,6 +66,7 @@ Ouvre seulement le fichier de la page concernée. `cockpit/` tient dans un seul 
 | Mes-apps | Ancien Dashboard famille (onglet IA, vue agrandie) | `classique.html` + `shared/dashboard-family.js` |
 | Mes-apps | Dashboard perso | `moi/index.html` + `moi/pages/dashboard.js` |
 | Mes-apps | Onglet À faire du Dashboard perso (tests, décisions, tâches IA) | `moi/pages/a-faire.js` |
+| Mes-apps | Onglet Flux du Dashboard perso (câbles entre tâches, colonne `liens`) | `moi/pages/flux.js` |
 | Mes-apps | Onglet IA (famille et perso) | `moi/pages/ia.js` |
 | Mes-apps | Brainstorm (perso) | `moi/pages/brainstorm.js` |
 | Mes-apps | Volet tâche (C’est fait / envoi à l’IA, les deux Dashboards) | `shared/task-sheet.js` |

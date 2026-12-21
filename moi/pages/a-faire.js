@@ -2,13 +2,14 @@
 // La vue d'ensemble (#board) ne change pas. Lit `allProjects` (dashboard.js) ; toucher une tâche la coche (shared/task-sheet.js).
 ;(()=>{
 const CSS=`
-.af-tabs{position:relative;isolation:isolate;display:grid;grid-template-columns:1fr 1fr;padding:4px;margin:10px 0 12px;border-radius:16px;background:#0b0c0f;box-shadow:inset 0 0 0 1px #2e3138}
-.af-tabs:before{content:"";position:absolute;z-index:-1;inset:4px auto 4px 4px;width:calc(50% - 4px);border-radius:12px;background:#06402B;transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+.af-tabs{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(3,1fr);padding:4px;margin:10px 0 12px;border-radius:16px;background:#0b0c0f;box-shadow:inset 0 0 0 1px #2e3138}
+.af-tabs:before{content:"";position:absolute;z-index:-1;inset:4px auto 4px 4px;width:calc((100% - 8px)/3);border-radius:12px;background:#06402B;transition:transform .22s cubic-bezier(.2,.8,.2,1)}
 .af-tabs[data-on="1"]:before{transform:translateX(100%)}
-.af-tabs button{min-height:44px;border:0;background:none;color:#9499a1;font:600 14.5px Figtree,system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.af-tabs[data-on="2"]:before{transform:translateX(200%)}
+.af-tabs button{min-height:44px;padding:0 2px;white-space:nowrap;border:0;background:none;color:#9499a1;font:600 14.5px Figtree,system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .af-tabs [aria-selected=true]{color:#f2f4f3}
 .af-tabs button:focus-visible,#afaire button:focus-visible{outline:2px solid #98b4a0;outline-offset:2px}
-html[data-perso-tab=afaire] #board{display:none!important}
+html[data-perso-tab] #board{display:none!important}
 #afaire{display:grid;gap:12px;color:#f2f4f3;font-family:Figtree,system-ui,sans-serif}
 #afaire[hidden]{display:none}
 #afaire .af{padding:16px;border-radius:20px;background:#181a1e;border:1px solid #2e3138}
@@ -45,7 +46,7 @@ const up=s=>s.charAt(0).toUpperCase()+s.slice(1)
 document.head.append(Object.assign(document.createElement('style'),{textContent:CSS}))
 const tabs=document.createElement('div')
 tabs.className='af-tabs';tabs.dataset.on='0';tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Vues du Dashboard perso')
-tabs.innerHTML='<button type="button" role="tab" id="afTab0" aria-controls="board" aria-selected="true">Vue d’ensemble</button><button type="button" role="tab" id="afTab1" aria-controls="afaire" aria-selected="false" tabindex="-1">À faire</button>'
+tabs.innerHTML='<button type="button" role="tab" id="afTab0" aria-controls="board" aria-selected="true">Ensemble</button><button type="button" role="tab" id="afTab1" aria-controls="afaire" aria-selected="false" tabindex="-1">À faire</button><button type="button" role="tab" id="afTab2" aria-controls="flux" aria-selected="false" tabindex="-1">Flux</button>'
 const view=document.createElement('div')
 view.id='afaire';view.hidden=true;view.setAttribute('role','tabpanel');view.setAttribute('aria-labelledby','afTab1')
 $('status').before(tabs);$('board').before(view)
@@ -55,11 +56,12 @@ function show(i){
  tabs.dataset.on=i
  ;[...tabs.children].forEach((b,n)=>{b.setAttribute('aria-selected',String(n===i));b.tabIndex=n===i?0:-1})
  view.hidden=i!==1
- if(i===1)document.documentElement.dataset.persoTab='afaire'
+ window.fluxTab?.show(i===2)
+ if(i)document.documentElement.dataset.persoTab=i===1?'afaire':'flux'
  else delete document.documentElement.dataset.persoTab
 }
 tabs.onclick=e=>{const i=[...tabs.children].indexOf(e.target.closest('button'));if(i>=0)show(i)}
-tabs.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){const i=tabs.dataset.on==='0'?1:0;show(i);tabs.children[i].focus()}}
+tabs.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){const n=tabs.children.length,i=(+tabs.dataset.on+(e.key==='ArrowRight'?1:n-1))%n;show(i);tabs.children[i].focus()}}
 // Échéance d'un projet ; aucune pour un projet publié ou en pause.
 const due=p=>updating(p)?String(p.maj_fin||'9999'):released(p)||p.statut==='En pause'?'9999':String(p.fin||'9999')
 function when(p){
@@ -95,6 +97,7 @@ function render(){
   +card('','Décider ou installer',decide.length,decideBody||'<p>Rien à décider.</p>')
   +card('','Tâches des IA',ia.length,iaBody||'<p>Aucune tâche IA.</p>')
  taskSheet.sync?.(view)
+ window.fluxTab?.render()
 }
 view.onclick=e=>{
  const g=e.target.closest('[data-group]'),go=e.target.closest('[data-open]'),r=e.target.closest('.row')
@@ -110,6 +113,6 @@ view.onclick=e=>{
  taskSheet.pick({anchor:r,status:p?p.statut+' · '+(+p.pct||0)+' %':'',projectId:id,projectName:p?.nom,kind:r.dataset.kind,item:r.dataset.item,onChange:()=>load(),
   send:async(n,t)=>{prepareTask(t?.anchor||r);const s=services.find(x=>x.name===n);return s?sendTo(s):false}})
 }
-window.aFaire={render}
+window.aFaire={render,show}
 if(allProjects.length)render()
 })()
