@@ -102,7 +102,7 @@ function showGantt(){
   const state=released(p)?' over':p.statut==='En pause'?' paused':''
   const upd=updating(p)&&p.maj_debut&&p.maj_fin?(()=>{const l=pos(p.maj_debut),w=Math.max(pos(p.maj_fin)-l,2);return '<b class="maj" style="left:'+l+'%;width:'+w+'%"><em style="width:'+Number(p.maj_pct)+'%"></em></b>'})():''
   return '<button type="button" class="g'+state+'" data-project="'+esc(p.id)+'" title="'+esc(p.nom+' · '+p.statut+' · '+pct+' %')+'"><span>'+esc(p.nom)+' '+bubble(p)+'</span><i><b style="left:'+L+'%;width:'+W+'%"><em style="width:'+pct+'%"></em></b>'+upd+'<u style="left:'+((now-t0)/span*100)+'%"></u></i></button>'
- }).join('')+'<small>Trait blanc : aujourd’hui · doré : en construction · vert : terminé · orange : mise à jour · gris : en pause</small>'
+ }).join('')+'<small>Trait vert clair : aujourd’hui · blanc : en construction · vert : terminé · orange : mise à jour · gris : en pause</small>'
 }
 $('gantt').onclick=e=>{
  const b=e.target.closest('[data-project]')

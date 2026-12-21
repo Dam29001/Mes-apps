@@ -62,8 +62,8 @@ const CSS=`
 .ac-mic:active,.ac-send:active{transform:scale(.95)}
 .ac-send:disabled{opacity:.45}
 .ac svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.ac-mic.on{background:var(--miel,#e0b95a);color:#0e1013;animation:acOn 1.6s ease-out infinite}
-@keyframes acOn{from{box-shadow:0 0 0 0 #e0b95a73}to{box-shadow:0 0 0 12px #e0b95a00}}
+.ac-mic.on{background:var(--clair,#f2f4f3);color:#0e1013;animation:acOn 1.6s ease-out infinite}
+@keyframes acOn{from{box-shadow:0 0 0 0 #f2f4f373}to{box-shadow:0 0 0 12px #f2f4f300}}
 .ac input{flex:1;min-width:0;height:48px;padding:0 14px;border:1px solid #2e3138;border-radius:18px;background:#0e1013;color:#f2f4f3;font:500 16px Figtree,system-ui,sans-serif}
 .ac input::placeholder{color:#9499a1;opacity:1;font-size:15px}
 .ac-log{display:grid;gap:8px;max-height:min(46vh,380px);overflow:auto;overscroll-behavior:contain;padding:4px 4px 12px}
@@ -72,9 +72,9 @@ const CSS=`
 @keyframes acIn{from{opacity:0;transform:translateY(6px)}}
 .ac-b.u{justify-self:end;background:#06402B;color:#f2f4f3;border-bottom-right-radius:6px}
 .ac-b.a{justify-self:start;background:#2a2d32;color:#f2f4f3;border-bottom-left-radius:6px}
-.ac-p{padding:14px;border-radius:18px;background:#181a1e;border:1.5px dashed var(--miel,#e0b95a);animation:acIn .22s cubic-bezier(.2,.8,.2,1)}
+.ac-p{padding:14px;border-radius:18px;background:#181a1e;border:1.5px dashed var(--clair,#f2f4f3);animation:acIn .22s cubic-bezier(.2,.8,.2,1)}
 .ac-p.ok{border:1.5px solid #1f9d68}
-.ac-p em{display:block;margin-bottom:4px;color:var(--miel,#e0b95a);font-style:normal;font-size:13px;font-weight:600}
+.ac-p em{display:block;margin-bottom:4px;color:var(--clair,#f2f4f3);font-style:normal;font-size:13px;font-weight:600}
 .ac-p.ok em{color:#5cc995}
 .ac-p b{display:block;font-size:17px;font-weight:600}
 .ac-p span{color:#c3c7cc;font-size:14.5px}

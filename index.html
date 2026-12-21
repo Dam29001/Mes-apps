@@ -59,13 +59,13 @@
 <link rel="stylesheet" href="shared/fonts/figtree.css?v=f1">
 <link rel="stylesheet" href="shared/space-tabs.css?v=foret1">
 <link rel="stylesheet" href="shared/relief.css?v=relief1">
-<link rel="stylesheet" href="shared/space.css?v=dore1">
+<link rel="stylesheet" href="shared/space.css?v=blanc1">
 <script src="shared/space.js?v=unslop1"></script>
 <style>
 /* Dashboard famille (ex-bêta du 18.12) · toute l'app dans le style de la vidéo de référence du 18.12 (sombre, cartes, grands chiffres, jauges, rail d'icônes).
    Une seule page ; le rail change de vue sans recharger. Données lues en direct (Supabase). Ancienne version : classique.html.
    Animations : à l'ouverture d'une vue et sur l'objet touché seulement ; coupées si le téléphone réduit les mouvements. */
-:root{--bg:#0e1013;--card:#181a1e;--tile:#242428;--line:#2e3138;--ink:#f2f4f3;--mute:#9499a1;--teal:#0a6b47;--blue:#3b82f6;--pink:#e0b95a;--orange:#ff7a2f;--green:#0a6b47;--yellow:#e8d23a;--violet:#a78bfa}
+:root{--bg:#0e1013;--card:#181a1e;--tile:#242428;--line:#2e3138;--ink:#f2f4f3;--mute:#9499a1;--teal:#0a6b47;--blue:#3b82f6;--pink:#f2f4f3;--orange:#ff7a2f;--green:#0a6b47;--yellow:#f2f4f3;--violet:#a78bfa}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Figtree",system-ui,sans-serif;font-feature-settings:"tnum" 1;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 a{color:inherit;text-decoration:none}
@@ -285,7 +285,7 @@ html.tablet .app{zoom:.8}
 .pr b{display:block;font-size:14px;font-weight:500;line-height:1.35}
 .pr small{display:block;color:var(--mute);font-size:12.5px;margin-top:3px}
 .pr .tag{padding:4px 8px;border-radius:10px;background:var(--tile);color:var(--mute);font-size:11.5px;text-align:center;line-height:1.3;white-space:nowrap}
-.pr .tag.soon{background:#e0b95a1f;color:#efd08c}.pr .tag.late{background:#e0b95a;color:#0e1013}
+.pr .tag.soon{background:#ffffff1f;color:#f2f4f3}.pr .tag.late{background:#f2f4f3;color:#0e1013}
 .prmore{width:100%;min-height:44px;margin-top:6px;border-radius:12px;background:var(--tile);color:#d6d6da;font-size:13.5px}
 @media (max-width:860px){.plan{grid-template-columns:minmax(0,1fr)}}
 /* Linge (composant clair, posé dans une carte) */
@@ -372,11 +372,11 @@ html.tablet .app{zoom:.8}
 .bs-caret{background:var(--pink)}
 .bs-mic{background:var(--tile);color:var(--pink);border-color:var(--pink)}
 .bs-mic.live{background:var(--pink);color:#0e1013;animation:bsPulse 1.6s ease-out infinite}
-@keyframes bsPulse{0%{box-shadow:0 0 0 0 #e0b95a66}100%{box-shadow:0 0 0 16px #e0b95a00}}
-.bs-send{background:var(--pink);color:#0e1013}.bs-send:hover{background:#efd08c;color:#0e1013}
+@keyframes bsPulse{0%{box-shadow:0 0 0 0 #f2f4f366}100%{box-shadow:0 0 0 16px #f2f4f300}}
+.bs-send{background:var(--pink);color:#0e1013}.bs-send:hover{background:#f2f4f3;color:#0e1013}
 .bs-pick{background:#181a1e;border-color:var(--pink)}
 .bs-pick button{background:#fff}
-#bsNote{color:var(--mute)}.bs-manage{color:var(--pink)}#bsError{color:#efd08c}
+#bsNote{color:var(--mute)}.bs-manage{color:var(--pink)}#bsError{color:#f2f4f3}
 @media (max-width:760px){
  #brainstorm{width:100%;max-width:100%;margin:auto 0 0;border-radius:26px 26px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));border-width:1px 0 0;transform:translateY(100%)}
  #brainstorm[open]{transform:none}
@@ -396,7 +396,7 @@ html.tablet .app{zoom:.8}
 .hero{position:relative;padding:14px 18px 15px;border-radius:var(--r-hero) var(--r-hero) 0 0;background:#1d2024;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
 .sum{margin:0;font-size:16.5px;line-height:1.6;font-weight:500;color:#e6e8e7;letter-spacing:-.005em}
 .pn{display:inline-block;min-width:1.75em;padding:2px 8px;margin:0 1px;border-radius:10px;background:#06402B;color:#f2f4f3;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.3;text-align:center}
-.pn.warn{background:#e0b95a}
+.pn.warn{background:#f2f4f3;color:#0e1013}
 /* Coins « liquides » : 4 petits masques qui rétrécissent (transform) au lieu d'animer border-radius sur une grande carte */
 .cap{position:absolute;width:var(--r-hero);height:var(--r-hero);pointer-events:none}
 .hero .cap{bottom:0;background:radial-gradient(circle at var(--cx) 0,transparent calc(var(--r-hero) - .5px),var(--bg) var(--r-hero))}
@@ -410,8 +410,8 @@ html.tablet .app{zoom:.8}
 .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .pr .tag,.task .tag{margin:0;display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;background:#242428;color:#b4b8bf;font-size:11.5px;font-weight:500;line-height:1.5;white-space:nowrap;text-align:left;font-variant-numeric:tabular-nums}
 .tag.pj::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c,#0a6b47)}
-.pr .tag.soon,.task .tag.soon{background:#e0b95a1f;color:#efd08c}
-.pr .tag.late,.task .tag.late{background:#e0b95a;color:#0e1013;font-weight:600}
+.pr .tag.soon,.task .tag.soon{background:#ffffff1f;color:#f2f4f3}
+.pr .tag.late,.task .tag.late{background:#f2f4f3;color:#0e1013;font-weight:600}
 /* Dock « verre liquide » flottant (téléphone) : flou limité à ces deux petites pièces */
 .dock{display:none}
 .dock>*{pointer-events:auto}
@@ -425,7 +425,7 @@ html.tablet .app{zoom:.8}
 .dock-views[data-slide]::before{background:radial-gradient(120% 100% at 50% 0,rgba(204,232,212,.24),rgba(152,180,160,.1));box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(152,180,160,.3)}
 .dock-views[data-slide]:not([data-jelly])::before{transition:transform 320ms var(--liq),opacity .2s}
 .dock-sep{width:1px;height:22px;margin:0 5px;background:rgba(255,255,255,.12)}
-.dock-act{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;color:#e0b95a;transition:transform var(--dur-press) var(--ease-press)}
+.dock-act{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;color:#f2f4f3;transition:transform var(--dur-press) var(--ease-press)}
 .dock-act[hidden]{display:none}
 .dock-act:active{transform:scale(.94)}
 .dock-act svg.i{width:24px;height:24px}
@@ -443,7 +443,7 @@ html.tablet .app{zoom:.8}
 <link rel="stylesheet" href="shared/modules.css?v=1">
 <script defer src="shared/modules.js?v=safe5"></script>
 <link rel="stylesheet" href="shared/flow.css?v=safe6">
-<link rel="stylesheet" href="shared/finitions.css?v=2">
+<link rel="stylesheet" href="shared/finitions.css?v=3">
 <body>
 <div class="topwrap">
 <header class="topbar">
@@ -517,8 +517,9 @@ html.tablet .app{zoom:.8}
   <div class="plan">
    <article class="card" aria-labelledby="hFrise"><h2 id="hFrise">Avancement</h2><p class="sub" id="friseWhen"></p>
     <div class="cols" id="cols" role="list"></div>
+    <button type="button" class="pdial" id="pdial" hidden><span class="pd-arc" aria-hidden="true"><strong></strong></span><span class="pd-txt"><b></b><small></small></span></button>
     <div class="gantt" id="gantt"></div>
-    <div class="legend"><span><i style="background:#e0b95a"></i>En construction</span><span><i style="background:#1f9d68"></i>Publié</span><span><i style="background:#ff7a2f"></i>Mise à jour</span><span><i style="background:#55555c"></i>En pause</span><span><i style="background:#f2f4f3;width:2px;height:12px"></i>Aujourd’hui</span></div>
+    <div class="legend"><span><i style="background:#f2f4f3"></i>En construction</span><span><i style="background:#1f9d68"></i>Publié</span><span><i style="background:#ff7a2f"></i>Mise à jour</span><span><i style="background:#55555c"></i>En pause</span><span><i style="background:#5cc995;width:2px;height:12px"></i>Aujourd’hui</span></div>
    </article>
    <article class="card" aria-labelledby="hPrio"><h2 id="hPrio">Priorités par échéance</h2><p class="sub">Touche pour cocher, puis Valider : chaque tâche part à son IA · ✓ Fait la retire</p><div id="prio"></div></article>
   </div>
@@ -547,7 +548,7 @@ html.tablet .app{zoom:.8}
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="shared/shim.js?v=sombre1"></script>
-<script src="household/linen.js?v=dore1"></script>
+<script src="household/linen.js?v=blanc1"></script>
 <script src="shared/agenda-chat.js?v=1"></script>
 <script>
 ;(()=>{
@@ -591,6 +592,7 @@ function play(scope,swiped){
  if(!scope)return
  scope.querySelectorAll('[data-n]').forEach(el=>count(el,900))
  scope.querySelectorAll('.ring .fg').forEach(r=>ring(r,+r.dataset.frac||0))
+ if(scope.dataset.page==='projets'&&dialId)showDial(dialId,true)
  if(still.matches)return
  if(!swiped)scope.querySelectorAll('.kpi,.card').forEach((c,i)=>c.animate([{opacity:0,transform:c.classList.contains('kpi')?'perspective(800px) rotateX(-26deg) translateY(8px)':'translateY(12px)'},{opacity:1,transform:'none'}],{duration:380,delay:Math.min(i,10)*40,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}))
  scope.querySelectorAll('.bar em').forEach((b,i)=>b.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:900,delay:150+Math.min(i,20)*20,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}))
@@ -601,7 +603,7 @@ const setN=(id,v)=>{$(id).dataset.to=v;$(id).textContent=still.matches?v:0}
 const FR=[[/^on[- ]?call\b:?\s*/i,'Piquet : '],[/^holiday\b:?\s*/i,'Vacances : '],[/^trip\b:?\s*/i,'Voyage : '],[/^dog daycare\b/i,'Pension du chien'],[/^pediatrician\b:?\s*/i,'Pédiatre : '],[/^dentist( appointment)?\b:?\s*/i,'Dentiste : '],[/^doctor( appointment)?\b:?\s*/i,'Médecin : '],[/^pick up\b\s*/i,'Chercher '],[/^christmas dinner\b/i,'Souper de Noël'],[/^birthday\b:?\s*/i,'Anniversaire : '],[/^recycling\b/i,'Recyclage'],[/\bweek\b/gi,'semaine'],[/\bgermany\b/gi,'Allemagne'],[/\bfor\b/gi,'pour'],[/^(\S+) money$/i,'Argent de $1']]
 const fr=t=>FR.reduce((s,[re,to])=>s.replace(re,to),String(t||'')).replace(/\s+:\s*$/,'').trim()
 const kind=e=>e.end===e.start?'one':/piquet|on[- ]?call/i.test(e.title)?'piq':/pension|daycare/i.test(e.title)?'dog':/voyage|trip|allemagne/i.test(e.title)?'trip':/vacances|holiday|vacation|congé/i.test(e.title)?'hol':'other'
-const KC={one:'#5cc995',piq:'#a78bfa',dog:'#e0b95a',trip:'#6cb8e6',hol:'#98b4a0',other:'#5b9bf8'}
+const KC={one:'#5cc995',piq:'#a78bfa',dog:'#f2f4f3',trip:'#6cb8e6',hol:'#98b4a0',other:'#5b9bf8'}
 const KN={one:'Rendez-vous',hol:'Vacances',piq:'Piquet',trip:'Voyage',dog:'Pension',other:'Autre'}
 function parseEvents(doc){
  const out=[]
@@ -762,9 +764,9 @@ $('bsTop').onclick=()=>$('bsOpen').click()
 // ---------- Projets (table « projets ») ----------
 const items=s=>String(s||'').split(' · ').map(x=>x.trim()).filter(Boolean)
 const PICON={widget:'device-mobile',courses:'shopping-cart',household:'list-check',recettes:'tools-kitchen-2',obsidian:'notebook',voxflow:'language',supabase:'database',olympe:'barbell',linge:'wash-machine',cockpit:'dashboard',carnet:'car'}
-const PTINT={widget:'#a78bfa',courses:'#e8d23a',household:'#0a6b47',recettes:'#ff7a2f',obsidian:'#a78bfa',voxflow:'#0a6b47',supabase:'#0a6b47',olympe:'#e0b95a',linge:'#3b82f6',cockpit:'#0a6b47',carnet:'#0a6b47'}
+const PTINT={widget:'#a78bfa',courses:'#f2f4f3',household:'#0a6b47',recettes:'#ff7a2f',obsidian:'#a78bfa',voxflow:'#0a6b47',supabase:'#0a6b47',olympe:'#f2f4f3',linge:'#3b82f6',cockpit:'#0a6b47',carnet:'#0a6b47'}
 // Jauge selon les règles des versions : rouge = 1re version, vert = publié, orange = mise à jour.
-function phase(p){if(p.maj_version)return{name:'Mise à jour '+p.maj_version,grad:'linear-gradient(90deg,#ff7a2f,#ffb347)',c:'#ff7a2f'};if(+p.pct>=100)return{name:(p.version||'V1')+' publiée',grad:'linear-gradient(90deg,#2fbf71,#0a6b47)',c:'#0a6b47'};return{name:'1re version',grad:'linear-gradient(90deg,#ff2d55,#e0b95a)',c:'#e0b95a'}}
+function phase(p){if(p.maj_version)return{name:'Mise à jour '+p.maj_version,grad:'linear-gradient(90deg,#ff7a2f,#ffb347)',c:'#ff7a2f'};if(+p.pct>=100)return{name:(p.version||'V1')+' publiée',grad:'linear-gradient(90deg,#2fbf71,#0a6b47)',c:'#0a6b47'};return{name:'1re version',grad:'linear-gradient(90deg,#ff2d55,#f2f4f3)',c:'#f2f4f3'}}
 function projCard(p){
  const toi=items(p.en_attente),ia=items(p.prochaine_etape),ph=phase(p),pct=p.maj_version?(+p.maj_pct||0):(+p.pct||0)
  const end=p.maj_fin||p.fin,left=end?diff(end):null,since=p.maj?Math.max(0,-diff(String(p.maj).slice(0,10))):null
@@ -782,7 +784,7 @@ function projCard(p){
  +'<div class="t"><div class="n">'+(left==null?'—':'<span data-n data-to="'+Math.abs(left)+'">0</span><sup>j</sup>')+'</div><div class="l">'+(left!=null&&left<0?'De retard':'Avant l’échéance')+'</div><span class="dot" style="color:#a78bfa">'+icon('hourglass')+'</span></div>'
  +'<div class="t"><div class="n">'+(since==null?'—':'<span data-n data-to="'+since+'">0</span><sup>j</sup>')+'</div><div class="l">Depuis la dernière mise à jour</div><span class="dot" style="color:#3b82f6">'+icon('clock-hour-4')+'</span></div></div>'
  +'<div class="bars"><div class="bar"><div class="bl"><span>Avancement</span><b>'+pct+' %</b></div><div class="tr"><em style="width:'+Math.min(100,pct)+'%;background:'+ph.grad+'"></em></div></div>'
- +'<div class="bar"><div class="bl"><span>Part qui attend ta réponse</span><b>'+share+' %</b></div><div class="tr"><em style="width:'+share+'%;background:linear-gradient(90deg,#ff2d55,#ff7a2f,#e8d23a)"></em></div></div></div>'
+ +'<div class="bar"><div class="bl"><span>Part qui attend ta réponse</span><b>'+share+' %</b></div><div class="tr"><em style="width:'+share+'%;background:linear-gradient(90deg,#ff2d55,#ff7a2f,#f2f4f3)"></em></div></div></div>'
  +(ia[0]?'<p class="note">Prochaine étape : '+esc(ia[0])+'</p>':'')
  +'<button type="button" class="view" data-toggle aria-expanded="false"><span>Voir le détail</span>'+icon('arrow-right')+'</button>'
  +'<div class="detail">'+(toi.length?'<h3>À toi</h3><ul>'+toi.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+(ia.length?'<h3>Pour les IA</h3><ul>'+ia.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+(!toi.length&&!ia.length?'<h3>Rien en attente</h3>':'')+'</div></article>'
@@ -802,15 +804,36 @@ $('projGrid').addEventListener('click',e=>{const b=e.target.closest('[data-toggl
 // ---------- Frise et priorités par échéance (mêmes règles que le Dashboard perso) ----------
 const released=p=>!!p.version||+p.pct>=100,updating=p=>!!p.maj_version
 const PSHORT={'Household · Linge':'Linge','Mes-apps · Supabase':'Supabase','Second cerveau Obsidian':'Obsidian','Core Memory Meals':'Recettes','Household · appli':'Household','Widget Android':'Widget','Nos courses · Lidl':'Lidl','Carnet voiture':'Voiture'}
-const pcolor=p=>updating(p)?'#ff7a2f':p.statut==='En pause'?'#55555c':released(p)?'#1f9d68':'#e0b95a'
+const pcolor=p=>updating(p)?'#ff7a2f':p.statut==='En pause'?'#55555c':released(p)?'#1f9d68':'#f2f4f3'
 let prioAll={toi:false,ia:false}
+// Demi-cercle du projet choisi (comme le Dashboard perso) : 31 traits qui se remplissent ; un appui ouvre sa carte.
+let dialId='',dialNow=0,dialRaf=0
+const dialTicks=Array.from({length:31},(_,i)=>{const t=document.createElement('i');t.style.transform='rotate('+(-90+i*6)+'deg) translateY(-60px)';$('pdial').firstChild.append(t);return t})
+function showDial(id,restart){
+ const box=$('pdial'),p=projects.find(x=>x.id===id);box.hidden=!p;if(!p)return
+ dialId=id;box.dataset.pid=id;box.style.setProperty('--c',pcolor(p))
+ const goal=Math.max(0,Math.min(100,+(updating(p)?p.maj_pct:p.pct)||0)),next=items(p.prochaine_etape)[0]
+ box.querySelector('b').textContent=p.nom
+ box.querySelector('small').textContent=next?'Prochain : '+(window.taskSheet?.untag(next)||next):p.statut||''
+ box.setAttribute('aria-label',p.nom+', '+goal+' %. Voir sa carte')
+ $('cols').querySelectorAll('[data-pid]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pid===id))
+ cancelAnimationFrame(dialRaf);if(restart)dialNow=0
+ const from=dialNow,begin=performance.now(),long=from?550:1100
+ const frame=now=>{const k=still.matches?1:Math.min(1,Math.max(0,(now-begin)/long));dialNow=goal+(from-goal)*(1-k)**3
+  dialTicks.forEach((t,i)=>t.classList.toggle('on',i<Math.round(dialNow*.31)))
+  box.querySelector('strong').textContent=Math.round(dialNow)+' %'
+  if(k<1)dialRaf=requestAnimationFrame(frame)}
+ frame(begin)
+}
+$('cols').addEventListener('click',e=>{const b=e.target.closest('[data-pid]');if(b){e.stopPropagation();showDial(b.dataset.pid)}})
 function showPlan(){
  const finished=p=>released(p)&&!updating(p)
  const cols=[...projects.filter(p=>!finished(p)&&p.statut!=='En pause').sort((a,b)=>(+b.pct||0)-(+a.pct||0)),...projects.filter(finished)]
  $('cols').innerHTML=cols.map((p,i)=>{const v=updating(p)?+p.maj_pct||0:Math.min(100,+p.pct||0),c=pcolor(p);return '<button type="button" role="listitem" data-pid="'+esc(p.id)+'" aria-label="'+esc(p.nom)+' · '+v+' %"><strong>'+(finished(p)?'✓':v+' %')+'</strong><span class="cw"><span class="col"><i style="--h:'+Math.max(v,4)+'%;--c:'+c+';--d:'+i*45+'ms"></i></span>'+(p.version||p.maj_version?'<span class="ver" style="--c:'+c+'">'+esc(p.maj_version||p.version)+'</span>':'')+'</span><span>'+esc(PSHORT[p.nom]||p.nom)+'</span></button>'}).join('')
+ showDial(cols.some(p=>p.id===dialId)?dialId:cols[0]?.id)
  const rows=projects.filter(p=>p.debut&&p.fin),now=Date.now(),t0=now-30*864e5,t1=now+45*864e5,span=t1-t0
  const pos=d=>Math.min(Math.max((dateOf(d)-t0)/span*100,0),100)
- $('friseWhen').textContent=short(t0)+' → '+short(t1)+' · touche un projet pour sa carte'
+ $('friseWhen').textContent=short(t0)+' → '+short(t1)+' · touche un projet'
  $('gantt').innerHTML='<h3>Frise globale</h3>'+rows.map((p,i)=>{const L=pos(p.debut),W=Math.max(pos(p.fin)-L,2),v=Math.min(100,+p.pct||0)
   const upd=updating(p)&&p.maj_debut&&p.maj_fin?'<b class="maj" style="left:'+pos(p.maj_debut)+'%;width:'+Math.max(pos(p.maj_fin)-pos(p.maj_debut),2)+'%"><em style="width:'+(+p.maj_pct||0)+'%"></em></b>':''
   return '<button type="button" class="g" data-pid="'+esc(p.id)+'" aria-label="'+esc(p.nom+' · '+(p.statut||'')+' · '+v+' %')+'"><span>'+esc(p.nom)+'</span><i><b style="left:'+L+'%;width:'+W+'%"><em style="width:'+v+'%;--c:'+pcolor(p)+';animation-delay:'+i*40+'ms"></em></b>'+upd+'<u style="left:'+((now-t0)/span*100)+'%"></u></i></button>'}).join('')
@@ -954,7 +977,7 @@ document.addEventListener('DOMContentLoaded',()=>load(true),{once:true})
 </script>
 <script src="shared/micro.js?v=foret1"></script>
 <script src="shared/task-sheet.js?v=unslop1"></script>
-<script src="shared/project-cards.js?v=dore1"></script>
+<script src="shared/project-cards.js?v=blanc1"></script>
 <script src="shared/relief.js?v=liquid1"></script>
 <script src="moi/pages/brainstorm.js?v=atelier1"></script>
 <script src="shared/update.js?v=grok1" data-app="Dashboard famille" data-mount="#dashboardEdit" data-files="shared/finitions.css shared/agenda-chat.js shared/flow.css shared/flow.js shared/modules.css shared/modules.js shared/project-cards.js moi/pages/brainstorm.js index.html"></script>

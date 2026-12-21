@@ -17,7 +17,7 @@ Lis d'abord les données, pas le code.
 ## Versions des projets
 
 Colonnes de `projets` : `version` (version publiée, ex. `V1`), `maj_version`, `maj_nom`, `maj_pct`, `maj_debut`, `maj_fin` (mise à jour en cours).
-- Première version en construction : doré, pas de bulle, `pct` < 100.
+- Première version en construction : blanc, pas de bulle, `pct` < 100.
 - Projet terminé : vert, bulle de `version`. Un projet n'est jamais clos : une nouvelle fonction devient une mise à jour.
 - Mise à jour en cours : orange, avec son propre `maj_pct`. `V1.1`, `V1.2` pour une petite fonction ; `V2` pour un gros chantier. À 100 % : `version = maj_version`, puis vide les colonnes `maj_*`.
 - Réévalue `pct` ou `maj_pct` à chaque nouvelle demande : il peut baisser si le travail grandit.
