@@ -136,6 +136,7 @@ function showDeadlines(){
  $('deadlines').innerHTML='<h3>Priorités par échéance</h3>'+block('toi','À toi · j’ai besoin de toi',mine)+block('ia','IA · en autonomie',auto)+
   '<small>Coche les tâches, puis Valider. ✓ Fait les retire.</small>'
  window.taskSheet?.sync?.($('deadlines'))
+ window.aFaire?.render()
 }
 function showProjects(){
  const previous=$('name').textContent
