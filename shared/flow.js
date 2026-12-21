@@ -159,6 +159,26 @@ function mount(nav){
  nav.prepend(head,pill)
  const names={'Dashboard perso':'Accueil','Cockpit des projets':'Projets','Idées (Cockpit)':'Idées','AI Learning':'AI Learning','Household':'Maison'}
  let current
+ // Reparenting the rail into a dialog cancels CSS transitions. Keep the
+ // displayed position across moves, including a tap during an animation.
+ const dashboardRail=!app
+ let y,goal,frame,pendingLink
+ if(dashboardRail)pill.style.transition='none'
+ function slide(top){
+  const paint=value=>{y=value;pill.style.transform='translateY('+y+'px)'}
+  if(!dashboardRail)return paint(top)
+  if(goal===top&&!reduce.matches)return
+  cancelAnimationFrame(frame)
+  goal=top
+  if(y==null||reduce.matches||y===top)return paint(top)
+  const from=y,start=performance.now()
+  function tick(now){
+   const t=Math.max(0,Math.min(1,(now-start)/340))
+   paint(from+(top-from)*(1-(1-t)**3))
+   if(t<1)frame=requestAnimationFrame(tick)
+  }
+  frame=requestAnimationFrame(tick)
+ }
  // Keep the original controls inside the active modal's focus boundary.
  const home=document.createComment('Safelight')
  nav.before(home)
@@ -204,7 +224,15 @@ function mount(nav){
   bind(byId('brainstorm'),byId(personal?'bsOpen':'dockAct'))
   nav.addEventListener('click',event=>{
    const row=event.target.closest('.safe-row')
-   if(!panel||!row||event.ctrlKey||event.metaKey||event.shiftKey)return
+   if(!row||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return
+   if(dashboardRail){
+    // Family hash navigation updates aria-current after the dialog closes.
+    pendingLink=row.matches('[data-module-link],[data-go]')?row:null
+    if(pendingLink)requestAnimationFrame(()=>requestAnimationFrame(()=>{
+     if(pendingLink===row&&!nav.hasAttribute('aria-busy')){pendingLink=null;refresh()}
+    }))
+   }
+   if(!panel)return
    if(row===selected){
     event.preventDefault();event.stopImmediatePropagation();expand(false)
     return
@@ -214,8 +242,8 @@ function mount(nav){
   },true)
  }
  function refresh(){
-  const header=document.querySelector('#moduleView[open]>header')||document.querySelector('.topwrap,.flow-standalone-spaces')
-  nav.style.setProperty('--flow-start',(panel?12:Math.round((header?.offsetHeight||52)+14))+'px')
+  const header=(!dashboardRail&&document.querySelector('#moduleView[open]>header'))||document.querySelector('.topwrap,.flow-standalone-spaces')
+  nav.style.setProperty('--flow-start',(panel&&!dashboardRail?12:Math.round((header?.offsetHeight||52)+14))+'px')
   const rows=[...nav.querySelectorAll('a,button')].filter(a=>a!==toggle&&a.querySelector('svg'))
   rows.forEach((a,i)=>{
    if(a.classList.contains('safe-row'))return
@@ -225,13 +253,13 @@ function mount(nav){
    a.title=a.dataset.caption
    a.style.setProperty('--delay',i*45+'ms')
   })
-  const active=selected||rows.find(a=>a.hasAttribute('data-proxy-active'))||rows.find(a=>a.hasAttribute('data-module-active'))||rows.find(a=>a.matches('[aria-current=page]'))||rows[0]
+  const active=selected||pendingLink||rows.find(a=>a.hasAttribute('data-proxy-active'))||rows.find(a=>a.hasAttribute('data-module-active'))||rows.find(a=>a.matches('[aria-current=page]'))||rows[0]
   current?.classList.remove('safe-current')
   current=active
   pill.hidden=!active?.offsetHeight
   if(pill.hidden)return
   active.classList.add('safe-current')
-  pill.style.transform='translateY('+active.offsetTop+'px)'
+  slide(active.offsetTop)
   if(active.offsetTop<nav.scrollTop+head.offsetHeight||active.offsetTop+46>nav.scrollTop+nav.clientHeight)
    nav.scrollTo({top:active.offsetTop-head.offsetHeight-12,behavior:reduce.matches?'instant':'smooth'})
  }
@@ -250,8 +278,11 @@ function mount(nav){
    e.preventDefault();expand(false);toggle.focus()
   }
  })
- const observer=new MutationObserver(refresh)
- observer.observe(nav,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-current','data-module-active','data-proxy-active']})
+ const observer=new MutationObserver(records=>{
+  if(pendingLink&&records.some(r=>r.attributeName==='aria-busy')&&!nav.hasAttribute('aria-busy'))pendingLink=null
+  refresh()
+ })
+ observer.observe(nav,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-current','data-module-active','data-proxy-active','aria-busy']})
  let lastHeight
  const resize=new ResizeObserver(()=>{
   if(lastHeight!==nav.clientHeight){lastHeight=nav.clientHeight;refresh()}
