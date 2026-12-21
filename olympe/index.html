@@ -334,7 +334,7 @@ html{scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <style>#sync,#syncBtn{display:none!important}</style>
-<link rel="stylesheet" href="olympe.css?v=fluide1">
+<link rel="stylesheet" href="olympe.css?v=marbre1">
 <style>
 .nav > div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center}
 .nav button,.nav .dashboard-tab{width:100%;min-width:0;padding-inline:0;font-size:clamp(10px,2.92vw,12px)}
@@ -437,13 +437,9 @@ html{scroll-behavior:smooth}
 window.addEventListener("error", event => {
   const img=event.target;
   if(!(img instanceof HTMLImageElement))return;
-  const match=/^(thumbs|portraits|avatars)\/([a-z0-9_-]+)\.webp$/.exec(img.getAttribute("src") || "");
+  const match=/^(mini|avatars)\/([a-z0-9_-]+)\.webp$/.exec(img.getAttribute("src") || "");
   if(!match)return;
-  if(match[1]==="thumbs"){
-    img.src="portraits/"+match[2]+".webp";
-    return;
-  }
-  if(match[1]==="portraits"){
+  if(match[1]==="mini"){
     img.src="avatars/"+match[2]+".webp";
     return;
   }
@@ -453,7 +449,7 @@ window.addEventListener("error", event => {
   img.replaceWith(label);
 },true);
 </script>
-<script src="pages/accueil.js?v=p1"></script>
+<script src="pages/accueil.js?v=marbre1"></script>
 <script src="pages/programme.js?v=p1"></script>
 <script src="pages/gods.js?v=p1"></script>
 <script src="pages/progres.js?v=p1"></script>
@@ -612,12 +608,12 @@ const dayLabel = d => { const w = d.week, i = DAYS.filter(x => x.week === w).ind
 const LIGHT = { 6: "légère", 8: "légère" };
 
 
-// 19 classiques et 71 nouveaux portraits. La variante 3× Metis utilise le même buste.
+// Les 90 avatars en marbre d'origine : avatars/ (grand) et mini/ (224 px, listes). La variante 3× Metis utilise le même buste.
 const AVF = { aph:"aphrodite", hera:"hera", metis:"metis", metis3:"metis", ares:"ares", hades:"hades", zeus:"zeus", poseidon:"poseidon", kentauros:"kentauros", apollon:"apollon",
   dione:"dione", venus:"venus", artemis:"artemis", uranos:"uranos", hyperion:"hyperion", helios:"helios", kronos:"kronos", gaia:"gaia", atlas:"atlas", iris:"iris" };
 for (const k in LIB) if (!AVF[k]) AVF[k] = k;
 const AVT = { b50:"50", b500:"500", max:"MAX" };
-const avImg = (w, sz) => AVF[w] ? `<img src="${sz === "s" ? "thumbs" : "portraits"}/${AVF[w]}.webp" alt="" loading="lazy">` : `<span class="avt">${esc(AVT[w] || (G[w] ? G[w].n.slice(0,2) : "?"))}</span>`;
+const avImg = (w, sz) => AVF[w] ? `<img src="${sz === "s" ? "mini" : "avatars"}/${AVF[w]}.webp" alt="" loading="lazy">` : `<span class="avt">${esc(AVT[w] || (G[w] ? G[w].n.slice(0,2) : "?"))}</span>`;
 const pantheon = Object.keys(AVF).filter(k => k !== "metis3").sort((a,b) => G[a].n.localeCompare(G[b].n, "fr"));
 const av = (w, extra) => matchesRank(w) ? `<span class="av marked ${extra||""}">${stamp(w)}${extra==="done"?'<span class="ok">✓</span>':""}</span>` : `<span class="av ${extra || ""}">${avImg(w, "s")}${extra && extra.includes("done") ? `<span class="ok">${icon("check","ic")}</span>` : ""}</span>`;
 /* ---------- state ---------- */
