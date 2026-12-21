@@ -4,7 +4,7 @@
   ChatGPT:{url:'https://chatgpt.com/settings/usage',label:'ChatGPT · Utilisation'},
   Claude:{url:'https://claude.ai/settings/usage',label:'Claude · Utilisation'},
   Grok:{url:'https://grok.com/dashboard',label:'Grok · Dashboard, onglet Usage (ou Paramètres → Usage)'},
-  Gemini:{url:'https://gemini.google.com/app',label:'Gemini · Paramètres → Limites d’utilisation'}
+  Gemini:{url:'https://gemini.google.com/usage',label:'Gemini · Utilisation'}
  };
  const top=document.querySelector('header.topbar'),tools=top?.querySelector('.tools'),edit=document.querySelector('#dashboardEdit');
  if(!tools||!edit||document.getElementById('usageToggle'))return;
