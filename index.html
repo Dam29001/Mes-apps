@@ -4,6 +4,44 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0e1013">
 <title>Mes apps · Famille</title>
+<style>
+@font-face{font-family:Epilogue;src:url(shared/fonts/week/epilogue.woff2) format("woff2");font-weight:100 900;font-display:swap}
+#weekPanel{
+ --bgT:#d3d3d7;--bgB:#c6c6cb;--outer:#1c1c1e;--cardT:#2c2c2f;--cardB:#242426;
+ --hl:rgb(255 255 255/.07);--btn:#333336;--text:#f4f4f5;--muted:rgb(255 255 255/.46);
+ --sel:var(--green);--glow:color-mix(in srgb,var(--green) 70%,transparent);
+ --b1:var(--green);--b2:#f6a21c;--evT:#2a2a2d;--evB:#252527;
+ --sh:rgb(26 26 42/.28);--soft:rgb(26 26 42/.14);
+ max-width:469px;margin:12px auto 0;padding:20px clamp(6px,2vw,20px) 12px;border-radius:32px;background:linear-gradient(var(--bgT),var(--bgB));color:var(--text);font:500 16px/1 Epilogue,system-ui,sans-serif;letter-spacing:0}
+#weekPanel button{font:inherit;color:inherit;background:none;border:0;margin:0;padding:0;box-shadow:none;cursor:pointer;position:relative;touch-action:manipulation}
+#weekPanel button:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+#weekPanel button:active{scale:.96}
+#weekPanel .wk-shell{background:var(--outer);border-radius:28px;padding:4px;overflow:hidden;box-shadow:0 12px 28px var(--sh),0 3px 6px var(--soft)}
+#weekPanel .wk-face{background:linear-gradient(var(--cardT),var(--cardB));border-radius:24px;padding:24px clamp(5px,3vw,24px);box-shadow:inset 0 1px var(--hl),0 2px 6px var(--soft)}
+.wk-header,.wk-footer,.wk-event{display:flex;align-items:center;justify-content:space-between}
+#weekPanel #month{font:500 18px/1 Epilogue,sans-serif;color:inherit;margin:0;letter-spacing:0}
+#weekPanel .wk-nav{width:32px;height:32px;border-radius:11px;background:var(--btn);display:grid;place-items:center}
+.wk-nav svg{width:16px;height:16px;stroke:currentColor;stroke-width:1.33;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#weekPanel .wk-nav:after{content:"";position:absolute;inset:-6px}
+#weekDays{display:grid;grid-template-columns:repeat(7,1fr);position:relative;margin:24px -1.5% 0}
+#weekDays button{display:grid;justify-items:center;gap:8px;z-index:1}
+#weekDays small{font:600 12px/12px Epilogue,sans-serif;color:var(--muted)}
+#weekDays span{line-height:28px}
+#weekDays button[data-busy]:before{content:"";position:absolute;bottom:-8px;width:4px;height:4px;border-radius:50%;background:var(--sel)}
+#wkMark{position:absolute;top:20px;left:0;width:28px;height:28px;margin-left:-14px;border-radius:10px;background:var(--sel);box-shadow:0 2px 12px var(--glow)}
+#wkTray{position:relative;overflow:hidden}
+.wk-list{display:grid;gap:4px;padding-top:4px}
+.wk-empty{text-align:center;color:var(--muted);padding:20px 0 22px;line-height:20px}
+.wk-event{min-height:56px;padding:8px 16px;gap:10px;border-radius:20px;background:linear-gradient(var(--evT),var(--evB));box-shadow:inset 0 1px var(--hl);font-size:14px;line-height:1.3}
+.wk-event i{width:3px;height:32px;flex:none;border-radius:2px;background:var(--b1)}
+.wk-event:nth-child(even) i{background:var(--b2)}
+.wk-event div{flex:1;overflow-wrap:anywhere;font-weight:600}
+.wk-event small{display:block;font-size:12px;color:var(--muted);font-weight:500;margin-top:2px}
+.wk-event time{font-size:13px;text-align:right;white-space:nowrap}
+.wk-footer{margin-top:14px;gap:4px;flex-wrap:wrap}
+#weekPanel .wk-footer button{font-size:13px;font-weight:600;min-height:44px;color:#29292e;padding:0 4px}
+@media(max-width:480px){#weekPanel{margin-inline:-10px}}
+</style>
 <link rel="stylesheet" href="shared/fonts/figtree.css?v=f1">
 <link rel="stylesheet" href="shared/space-tabs.css?v=foret1">
 <link rel="stylesheet" href="shared/relief.css?v=relief1">
@@ -471,10 +509,24 @@ html:not(.no-liquid) #accueil .dayc{top:calc(var(--hero-h,0px) + 8px)}
    <div class="soonh"><h2 id="hUp">À venir</h2><span class="sub" id="sync"></span></div>
    <div class="strip" id="upList" role="list"></div>
   </section>
-   <div class="cal-head"><h2 id="month"></h2><div class="cal-tools"><button type="button" id="prev" aria-label="Mois précédents"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6l6 6" /></svg></button><button type="button" id="todayBtn">Aujourd’hui</button><button type="button" id="nextMonth" aria-label="Mois suivants"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6l-6 6" /></svg></button></div></div>
-   <div class="cal-opts"><div class="legend" id="legend"></div><label>Titres complets <input type="checkbox" class="switch" role="switch" id="fullTitles"></label></div>
-   <div class="dayc" id="dayc" aria-live="polite"></div>
-   <div id="cal" class="cal"></div>
+   <section id="weekPanel" aria-labelledby="month">
+    <div class="wk-shell">
+     <div class="wk-face">
+      <div class="wk-header">
+       <button class="wk-nav" id="prev" aria-label="Semaine précédente"><svg viewBox="0 0 16 16"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg></button>
+       <h2 id="month"></h2>
+       <button class="wk-nav" id="nextMonth" aria-label="Semaine suivante"><svg viewBox="0 0 16 16"><path d="M6 3.5L10.5 8 6 12.5"/></svg></button>
+      </div>
+      <div id="weekDays"><i id="wkMark"></i></div>
+     </div>
+     <div id="wkTray" aria-live="polite"></div>
+    </div>
+    <div class="wk-footer">
+     <button id="todayBtn">Aujourd’hui</button>
+     <button id="addBtn" aria-expanded="false" aria-controls="addPop">+ Ajouter</button>
+    </div>
+   </section>
+   <div id="dayc"></div>
   </article>
   </div>
  </section>
@@ -541,7 +593,7 @@ const day=v=>dateOf(v).toLocaleDateString('sv-SE')
 const short=v=>dateOf(v).toLocaleDateString('fr-CH',{day:'numeric',month:'short'})
 const time=v=>dateOf(v).toLocaleTimeString('fr-CH',{hour:'2-digit',minute:'2-digit'})
 const diff=k=>Math.round((dateOf(k)-dateOf(day(Date.now())))/864e5)
-let client=null, events=[], chosen=new Date(), month=new Date(), tasks=[], projects=[]
+let client=null, events=[], chosen=new Date(), tasks=[], projects=[]
 
 // ---------- Navigation : le rail change de vue sans recharger ----------
 const PAGES=['accueil','projets','taches','linge'],ORDER=['accueil','taches','linge','projets']
@@ -595,52 +647,61 @@ function parseEvents(doc){
  }
  return out.sort((a,b)=>(a.start+a.hour).localeCompare(b.start+b.hour))
 }
-function grid(base){
- const y=base.getFullYear(),m=base.getMonth(),t=day(Date.now()),pick=day(chosen),mm=String(m+1).padStart(2,'0')
- const first=new Date(y,m,1),off=(first.getDay()+6)%7,last=new Date(y,m+1,0).getDate(),total=Math.ceil((off+last)/7)*7
- const keys=Array.from({length:total},(_,i)=>day(new Date(y,m,1-off+i)))
- const isSpan=e=>e.end>e.start,full=$('cal').classList.contains('full'),max=full?6:3
- let html=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].map((d,i)=>'<span class="wd'+(i>4?' we':'')+'" aria-hidden="true">'+d+'</span>').join('')
- for(let w=0;w<total;w+=7){
-  const week=keys.slice(w,w+7)
-  const spans=events.filter(e=>isSpan(e)&&e.start<=week[6]&&e.end>=week[0]).sort((a,b)=>a.start.localeCompare(b.start)||b.end.localeCompare(a.end))
-  const lanes=[] // périodes qui ne se chevauchent pas partagent une ligne
-  for(const e of spans){const l=lanes.find(l=>l.every(x=>x.end<e.start||x.start>e.end));l?l.push(e):lanes.push([e])}
-  week.forEach((k,i)=>{
-   const d=dateOf(k),out=k.slice(5,7)!==mm,here=events.filter(e=>e.start<=k&&e.end>=k),singles=here.filter(e=>!isSpan(e))
-   const bars=out?'':lanes.map(l=>{const e=l.find(x=>x.start<=k&&x.end>=k);if(!e)return '<i class="slot"></i>';const st=e.start===k,en=e.end===k;return '<i class="slot"><b class="bar'+(st?' st':'')+(en?' en':'')+'" style="--k:'+KC[kind(e)]+'">'+(st||i===0||k.slice(8)==='01'?'<em>'+esc(e.title)+'</em>':'')+'</b></i>'}).join('')
-   const chips=out?'':singles.slice(0,max).map(e=>'<span class="entry">'+(e.hour?'<time>'+esc(e.hour)+'</time>':'')+'<span>'+esc(e.title)+'</span></span>').join('')+(singles.length>max?'<span class="more">+'+(singles.length-max)+'</span>':'')
-   html+='<button type="button" data-k="'+k+'" style="z-index:'+(9-i)+'" aria-pressed="'+(!out&&k===pick)+'" class="'+[out&&'out',k===t&&'today',k<t&&'past',i>4&&'we',i===0&&'mo',i===6&&'su'].filter(Boolean).join(' ')+'" aria-label="'+esc(d.toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long'}))+(here.length?' · '+esc(here.map(e=>[e.hour,e.title].filter(Boolean).join(' ')).join(', ')):'')+'"'+(out?' tabindex="-1"':'')+'><u>'+d.getDate()+'</u>'+bars+chips+'</button>'
-  })
+// Agenda hebdomadaire. Les dates viennent du flux Family, thème Midnight.
+const wkEase=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2
+const wkShift=n=>new Date(chosen.getFullYear(),chosen.getMonth(),chosen.getDate()+n,12)
+const wkDays=['LUN','MAR','MER','JEU','VEN','SAM','DIM'].map(label=>{
+ const b=document.createElement('button')
+ b.type='button'
+ b.innerHTML='<small>'+label+'</small><span></span>'
+ b.onclick=()=>pickDay(b.dataset.k)
+ $('weekDays').append(b)
+ return b
+})
+let wkStatus="Chargement…",wkFrame=0,wkPosition=null
+function calendar(animate=false){
+ const target=(chosen.getDay()+6)%7,k=day(chosen),today=day(Date.now())
+ $('month').textContent=chosen.toLocaleDateString('fr-CH',{month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase())
+ wkDays.forEach((b,i)=>{
+  const d=wkShift(i-target),key=day(d)
+  b.dataset.k=key
+  b.lastChild.textContent=d.getDate()
+  b.setAttribute('aria-label',d.toLocaleDateString('fr-CH',{dateStyle:'full'}))
+  b.setAttribute('aria-pressed',i===target)
+  b.setAttribute('aria-current',key===today?'date':'false')
+  b.toggleAttribute('data-busy',events.some(e=>e.start<=key&&key<=e.end))
+ })
+ const tray=$('wkTray'),old=tray.lastElementChild,h=tray.getBoundingClientRect().height
+ cancelAnimationFrame(wkFrame)
+ const list=document.createElement('div')
+ list.className='wk-list'
+ list.innerHTML=events.filter(e=>e.start<=k&&k<=e.end).map(e=>{
+  const sub=[e.end>e.start?short(e.start)+' → '+short(e.end):'',e.place].filter(Boolean).join(' · ')||KN[kind(e)]
+  return '<div class="wk-event"><i></i><div>'+esc(e.title)+'<small>'+esc(sub)+'</small></div><time>'+esc(e.hour||'Journée')+(e.until?'<br>'+esc(e.until):'')+'</time></div>'
+ }).join('')||'<div class="wk-empty">'+(wkStatus||"Rien de prévu")+'</div>'
+ tray.replaceChildren(list)
+ const to=list.offsetHeight
+ const from=wkPosition??target
+ if(old){old.setAttribute('aria-hidden','true');old.style.cssText='position:absolute;inset:0 0 auto';tray.prepend(old)}
+ const begin=performance.now()
+ function paint(now){
+  const ms=animate&&!still.matches?Math.max(0,now-begin):650
+  const p=Math.min(1,Math.max(0,(ms-100)/550)),u=wkEase(p)
+  wkPosition=from+(target-from)*u
+  const press=1-.08*wkEase(Math.max(0,1-Math.abs(ms/250-1)))
+  $('wkMark').style.left=(wkPosition+.5)*100/7+'%'
+  $('wkMark').style.transform='scale('+press+')'
+  if(p===1){old?.remove();tray.style.height='';list.style.cssText='';return}
+  tray.style.height=h+(to-h)*u+'px'
+  for(const [el,t] of [[old,u],[list,1-u]]){
+   if(!el)continue
+   el.style.opacity=1-t
+   el.style.transform='translateY('+8*t+'px)'
+   el.style.filter='blur('+3*t+'px)'
+  }
+  wkFrame=requestAnimationFrame(paint)
  }
- return html
-}
-const monthName=d=>d.toLocaleDateString('fr-CH',{month:'long'}).replace(/^./,c=>c.toUpperCase())
-// Deux mois l'un sous l'autre ; le détail du jour choisi s'ouvre sous son mois.
-function calendar(dir){
- const m2=new Date(month.getFullYear(),month.getMonth()+1,1)
- $('month').innerHTML=monthName(month)+' <span>'+month.getFullYear()+'</span>'
- $('cal').innerHTML=[month,m2].map((b,i)=>'<section class="mon" data-m="'+b.getFullYear()+'-'+b.getMonth()+'">'+(i?'<h3>'+monthName(b)+' <span>'+b.getFullYear()+'</span></h3>':'')+'<div class="days" role="group" aria-label="'+esc(monthName(b)+' '+b.getFullYear())+'">'+grid(b)+'</div></section>').join('')
- $('legend').innerHTML=['hol','piq','trip','dog','other'].map(c=>'<span><i style="background:'+KC[c]+'"></i>'+KN[c]+'</span>').join('')
- dayDetail()
- if(dir&&!still.matches)$('cal').animate([{opacity:0,transform:'translateX('+dir*28+'px)'},{opacity:1,transform:'none'}],{duration:340,easing:'cubic-bezier(.2,.8,.2,1)'})
-}
-$('fullTitles').onchange=()=>{$('cal').classList.toggle('full',$('fullTitles').checked);try{localStorage.setItem('beta-full-titles',String($('fullTitles').checked))}catch{}calendar()}
-try{$('fullTitles').checked=localStorage.getItem('beta-full-titles')==='true';$('cal').classList.toggle('full',$('fullTitles').checked)}catch{}
-function evRow(e){
- const hours=[e.hour,e.until].filter(Boolean).join(' – ')
- const sub=[e.end>e.start?short(e.start)+' → '+short(e.end):'',e.place].filter(Boolean).join(' · ')||KN[kind(e)]
- return '<div class="row"><i style="border-color:'+KC[kind(e)]+'"></i><span>'+esc(e.title)+'<small>'+esc(sub)+'</small></span><b>'+esc(hours||'journée')+'</b></div>'
-}
-function dayDetail(animate){
- const k=day(chosen),here=events.filter(e=>e.start<=k&&e.end>=k)
- const name=k===day(Date.now())?'Aujourd’hui':diff(k)===1?'Demain':chosen.toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long'})
- closeAdd(true)
- $('dayc').innerHTML='<div class="dayh"><h3>'+esc(name.replace(/^./,c=>c.toUpperCase()))+'<span>'+(here.length?here.length+(here.length>1?' événements':' événement'):'Rien de prévu')+'</span></h3><button type="button" class="addbtn cta3d" id="addBtn" aria-expanded="false" aria-controls="addPop"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button></div>'+(here.length?'<div class="dayl">'+here.map(evRow).join('')+'</div>':'')
- if(animate&&!still.matches){
-  $('dayc').animate([{opacity:0,transform:'translateY(-6px) scale(.985)'},{opacity:1,transform:'none'}],{duration:280,easing:'cubic-bezier(.2,.8,.2,1)'})
-  $('dayc').querySelectorAll('.row').forEach((r,i)=>r.animate([{opacity:0,transform:'translateX(-8px)'},{opacity:1,transform:'none'}],{duration:260,delay:60+i*45,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}))
- }
+ paint(begin)
 }
 // Ajouter un événement : petite bulle sous le bouton, ouvre Google Agenda pré-rempli à la date choisie.
 let addAllDay=false
@@ -651,7 +712,7 @@ function openAdd(){
  const k=day(chosen),label=chosen.toLocaleDateString('fr-CH',{weekday:'short',day:'numeric',month:'long'})
  const p=document.createElement('div');p.className='addpop';p.id='addPop';p.setAttribute('role','dialog');p.setAttribute('aria-label','Nouvel événement')
  p.innerHTML='<p class="k">Nouvel événement · '+esc(label)+'</p><input id="addT" type="text" aria-label="Titre de l’événement" placeholder="Titre (ex. Dentiste)" enterkeyhint="go" autocomplete="off"><div class="seg" role="group" data-slide style="--i:'+(addAllDay?1:0)+'"><button type="button" data-ad="0" aria-pressed="'+!addAllDay+'">À une heure</button><button type="button" data-ad="1" aria-pressed="'+addAllDay+'">Journée</button></div><div class="tm"'+(addAllDay?' hidden':'')+'><label>Début <input id="addS" type="time" value="09:00"></label><label>Fin <input id="addE" type="time" value="10:00"></label></div><button type="button" class="go cta3d" id="addGo">Continuer dans Google Agenda <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></button><p class="hint">Choisis l’agenda « Family » dans Google, puis Enregistrer.</p>'
- $('dayc').querySelector('.dayh').after(p);$('addBtn').setAttribute('aria-expanded','true')
+ $('dayc').append(p);$('addBtn').setAttribute('aria-expanded','true')
  if(!still.matches)p.animate([{opacity:0,transform:'perspective(900px) rotateX(-16deg) translateY(-6px) scale(.95)'},{opacity:1,transform:'none'}],{duration:300,easing:'cubic-bezier(.2,.9,.25,1.15)'})
  setTimeout(()=>$('addT')?.focus({preventScroll:true}),60)
  p.onclick=e=>{const b=e.target.closest('[data-ad]');if(b){addAllDay=b.dataset.ad==='1';p.querySelectorAll('[data-ad]').forEach(x=>x.setAttribute('aria-pressed',x===b));p.querySelector('.tm').hidden=addAllDay}}
@@ -661,21 +722,20 @@ function openAdd(){
   open('https://calendar.google.com/calendar/render?action=TEMPLATE&ctz=Europe/Zurich&dates='+dates+(t?'&text='+encodeURIComponent(t):''),'_blank','noopener');closeAdd()}
  $('addGo').onclick=go;$('addT').onkeydown=e=>{if(e.key==='Enter')go()}
 }
-$('dayc').addEventListener('click',e=>{if(e.target.closest('#addBtn'))openAdd()})
+$('addBtn').onclick=openAdd
 document.addEventListener('click',e=>{if($('addPop')&&!e.target.closest('#addPop,#addBtn'))closeAdd()})
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('addPop'))closeAdd()})
 function pickDay(k,scroll){
+ closeAdd(true)
  chosen=dateOf(k)
- const a=month.getFullYear()*12+month.getMonth(),c=chosen.getFullYear()*12+chosen.getMonth()
- let dir=0;if(c<a){month=new Date(chosen.getFullYear(),chosen.getMonth(),1);dir=-1}else if(c>a+1){month=new Date(chosen.getFullYear(),chosen.getMonth()-1,1);dir=1}
- calendar(dir);dayDetail(true)
- const b=$('cal').querySelector('.mon [data-k="'+k+'"]:not(.out)');b?.focus({preventScroll:true})
- if(scroll)(b||$('dayc')).scrollIntoView({behavior:still.matches?'auto':'smooth',block:'center'})
+ calendar(true)
+ if(scroll)$('weekPanel').scrollIntoView({behavior:still.matches?'auto':'smooth',block:'center'})
 }
-$('cal').onclick=e=>{const b=e.target.closest('button[data-k]');if(!b||b.classList.contains('out'))return;pickDay(b.dataset.k)}
-$('prev').onclick=()=>{month=new Date(month.getFullYear(),month.getMonth()-1,1);calendar(-1)}
-$('nextMonth').onclick=()=>{month=new Date(month.getFullYear(),month.getMonth()+1,1);calendar(1)}
-$('todayBtn').onclick=()=>{month=new Date(new Date().getFullYear(),new Date().getMonth(),1);pickDay(day(Date.now()))}
+$('prev').onclick=()=>pickDay(day(wkShift(-7)))
+$('nextMonth').onclick=()=>pickDay(day(wkShift(7)))
+$('todayBtn').onclick=()=>pickDay(day(Date.now()))
+// Initialiser aussi le calendrier avant le chargement du flux.
+calendar()
 // À venir : bandeau en haut, chaque carte ouvre son jour dans le calendrier
 function upcoming(){
  const t=day(Date.now()),lim=new Date();lim.setDate(lim.getDate()+90)
@@ -835,6 +895,7 @@ async function load(first){
   if(cal.error||tk.error)throw cal.error||tk.error
   const fam=(cal.data||[])[0]
   events=parseEvents(fam)
+  wkStatus=fam?"":"Agenda indisponible"
   $('sync').textContent=fam?'mis à jour '+short(fam.updated_at):'agenda indisponible'
   tasks=[];for(const doc of tk.data||[]){const t=doc.data||{};if(doc.app==='household'&&!t.done)tasks.push({doc,key:'done',title:t.t||t.title,due:t.due,color:'#0a6b47',href:'household/',app:'Household'});if(doc.app==='carnet'&&!t.fait)tasks.push({doc,key:'fait',title:t.texte,color:'#a78bfa',href:'carnet/',app:'Carnet voiture'})}
   projects=pr.error?[]:(pr.data||[])
@@ -844,7 +905,7 @@ async function load(first){
   calendar();upcoming();nextUp();showProjects();showTasks();showLinen(lin.error?null:lin.data);summaries();melt.tick()
   $('status').textContent=pr.error?'Projets indisponibles pour le moment.':''
   play(document.querySelector('.page:not([hidden])'))
- }catch{$('status').textContent='Actualisation impossible. Vérifie ta connexion et réessaie.'}
+  }catch{if(wkStatus){wkStatus="Agenda indisponible";calendar()}$('status').textContent='Actualisation impossible. Vérifie ta connexion et réessaie.'}
  finally{busy=false}
 }
 document.querySelectorAll('.reload').forEach(b=>b.onclick=()=>window.Micro?Micro.act(b,()=>load(),{icon:'dots',label:'Actualiser',busy:'Actualisation',done:'Mis à jour',error:'Pas de réseau',min:600}).catch(()=>{}):load())
