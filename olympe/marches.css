@@ -1,0 +1,119 @@
+/* Olympe · thème « Les marches » : noir, terre cuite et crème (22.12.26).
+   Chargé en dernier. Couleurs = variables ci-dessous ; l'escalier est dessiné par escalier() dans pages/accueil.js. */
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(../shared/fonts/barlow-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(../shared/fonts/barlow-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(../shared/fonts/barlow-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(../shared/fonts/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(../shared/fonts/barlow-condensed-latin-700-normal.woff2) format("woff2")}
+:root{--bg:#000;--s1:#150e0a;--s2:#1c130e;--s3:#2e2019;--ink:#f6e7d6;--ink2:#c9ae96;--line:#3d2b20;
+ --gold:#db7a42;--on-gold:#000;--goldc:#43230f;--terre:#db7a42;
+ --font:Barlow,system-ui,sans-serif;--god:"Barlow Condensed","Arial Narrow",sans-serif}
+/* Les médailles gardent leur vrai métal */
+.badge.med.or{color:#e2b65b;background:#3b2f12}
+
+/* Titres */
+.top h1{font:700 26px var(--god);letter-spacing:0;text-transform:none}
+.screen-title,.picker h2,.portrait-info h2,.rank-stage h3{font-family:var(--god);font-weight:700;letter-spacing:-.5px}
+.screen-title{font-size:46px;line-height:1}
+.headline b,.ladder h4,.gdet h3,.sh-top h2{font:700 28px/1.1 var(--god);letter-spacing:0}
+.gcard .nm{font-weight:700;font-size:clamp(22px,6.4vw,28px);line-height:1}
+.bust span:last-child{font:700 clamp(19px,5.2vw,25px) var(--god)}
+.pwt .nm{font-size:17px}
+.btn.gold{font:700 21px var(--god);border-radius:4px}
+.rank-stage .rank-status{letter-spacing:0;text-transform:none;font-size:14px}
+.tile .v,.kpi .v,.refs .v,.hero .s b{font-family:var(--god);font-weight:600}
+
+/* Marbre teinté en terre cuite : un simple calque, sans filtre lourd */
+.gcard,.bust,.pwt,.av:not(.marked){isolation:isolate}
+.gcard::before,.bust::before,.av:not(.marked)::before,.pwt:not(.done)::before{content:"";position:absolute;inset:0;z-index:1;background:#f0905a;mix-blend-mode:multiply;pointer-events:none;border-radius:inherit}
+.pwt.done::before{background:#7a4527;mix-blend-mode:multiply}
+.gcard>:is(.cap,.tag,.ftag,.stamp),.bust>span,.pwt>:is(.cap,.st,.stamp){z-index:2}
+.gcard::after,.pwt::after{z-index:1}
+.av .ok{z-index:2}.avt{z-index:1;color:var(--terre);background:var(--s2)}.gcard>.avt,.pwt>.avt{z-index:1;place-items:start center;padding-top:14%}.pwt>.avt{font-size:26px}
+
+/* Accueil */
+.stage{container-type:inline-size}
+.hero.live{display:block;min-height:0;overflow:visible;background:none}
+.hero.live::after{content:none}
+.hero.live .in{padding:4px 20px 0;text-shadow:none}
+.hero.live .k{color:var(--ink2);font-weight:400;display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.hero.live .k::first-letter{text-transform:none}.hero.live .spec{gap:6px;white-space:nowrap}
+.hero.live h2,.hero.live h2.long{font:700 min(88px,calc((100cqw - 34px)/(var(--n)*.43)))/.9 var(--god);letter-spacing:-.015em;margin:6px 0 0;white-space:nowrap}
+.perron{position:relative;height:clamp(290px,96cqw,430px);margin-top:-6px;overflow:hidden}
+.perron .marbre{position:absolute;right:-15%;top:22px;width:78cqw;max-width:380px;aspect-ratio:1;isolation:isolate;background:#000}
+.perron .marbre img{width:100%;height:100%;object-fit:cover;filter:contrast(1.3) brightness(1.2)}
+.perron .marbre::after{content:"";position:absolute;inset:0;background:#f0905a;mix-blend-mode:multiply}
+.perron .expand{top:10px!important;right:12px;bottom:auto;width:44px;height:44px;padding:0;background:none;border:0;font-size:0;gap:0}
+.perron>.stamp{inset:auto 8px 8px auto;z-index:2}
+.marches{display:flex;align-items:flex-end;font:700 clamp(17px,min(12cqw,calc(62cqw/var(--c))),46px)/1 var(--god);color:#000}
+.perron .marches{position:absolute;inset:auto 0 0;height:76%}
+.marches i{font-style:normal;flex:1 1 0;min-width:0;height:var(--h);padding:.24em 0 0 .26em;background:var(--m);overflow:hidden}
+.marches i:first-child{padding-left:min(20px,.5em)}
+.todo{padding-top:14px}
+.todo .s{display:flex;gap:26px;font-size:14px;color:var(--ink2);margin-bottom:14px}
+.todo .s b{display:block;font:600 30px/1.1 var(--god);color:var(--ink)}
+.todo .go{min-height:60px;font-size:26px;border-radius:4px}
+.brief{border:0;padding:0}
+.brief p{font-size:17px;margin:0 0 4px}
+.ladder-link{background:var(--s1);border:0;border-radius:4px}
+.meter{background:var(--s3)}
+.ladder .rank-return{border-color:var(--line)}
+.ladder .rank-row[aria-pressed=true]{background:var(--goldc);border-radius:4px}
+.card,.tile,.watch,.pw,details.wk,.gdet,details.wo,.bust,.gcard,.days,.seg,.kpi,.step,.rflash,.coach,.preview{border-radius:4px}
+.pwt,.seg button,.find-god,.srch{border-radius:3px}
+.fl svg:not(.on){fill:#5e4433}
+
+/* Séance */
+.banner::after{background:linear-gradient(0deg,#000,transparent 38%),linear-gradient(90deg,#000 16%,#000b 38%,transparent 78%)}
+.banner{isolation:isolate}
+.banner::before{content:"";position:absolute;inset:0;z-index:1;background:#f0905a;mix-blend-mode:multiply}
+.banner::after{z-index:1}.banner>:is(.cap,.x,.stamp){z-index:2}.banner h2{font-weight:700;font-size:clamp(44px,14vw,64px);line-height:.9;letter-spacing:-.5px}
+.watch{display:flex;flex-direction:column;background:none;padding:6px 0 0}
+.clock{font:600 clamp(88px,27vw,124px)/.95 var(--god);letter-spacing:-1px;text-align:left}
+.rounds:empty{display:none}
+.watch .race{order:1;margin:14px 0 24px}.watch .stepw{order:2}.watch .undo{order:3}.watch .wbtns{order:4;margin-top:10px}.watch .marches{order:5}
+.race .trk,.race .fill{border-radius:0}.race .fill{background:var(--gold)}
+.race .mk.gh,.race .mk.pb{background:var(--ink)}.race .mk span{font-size:13px}.race .mk.gh span{top:28px}.race .mk.gh span{transform:translateX(-82%)}
+.step{min-height:236px;padding:16px 10px;margin:0}
+.step .q{display:block;font:700 clamp(130px,42vw,176px)/.8 var(--god);letter-spacing:-.02em}
+.step .sb{font:700 clamp(38px,12vw,52px)/1 var(--god);margin:14px 0 4px}
+.step .q+.sb{margin-top:16px}
+.step .st{font-size:18px}.step .sn{font-size:16px;font-weight:500;opacity:1}.step .sk,.step .srnd{font-size:15px;font-weight:500;opacity:1;letter-spacing:0;margin:0 0 12px;font-family:var(--font)}
+.step .sdots,.step .srnd+.sdots+.sk{display:none}
+.rflash{inset:0;background:var(--ink);color:#000}.rflash span{color:#000}
+.wbtns .go{border-radius:4px;min-height:56px;flex:1}.wbtns .btn.ton{border-radius:4px;min-height:56px}
+.watch .marches{height:150px;margin:20px -16px 0;font-size:clamp(16px,calc(150px/var(--c)),34px);color:var(--ink)}
+.watch .marches i{background:linear-gradient(0deg,var(--terre) var(--p),#4d3425 var(--p))}
+.watch .marches i.fini{color:#000}
+.sheet:not(.running) .banner{height:176px}
+.sheet:not(.running) .clock{font-size:88px}
+.sheet:not(.running) .step{min-height:0;padding:14px 12px}
+.sheet:not(.running) .step .q{font-size:92px}.sheet:not(.running) .step .q+.sb{font-size:34px;margin:8px 0 2px}.sheet:not(.running) .step .st{display:none}
+/* Pendant la séance : plein écran, rien ne cache le chrono */
+html[data-flow-app=olympe]:has(.sheet.open) body :is(nav.flow-side,.flow-standalone-spaces,.upd){display:none!important}
+.sheet.running .banner{height:62px}
+.sheet.running .banner :is(img,.avt,.stamp,.k){display:none}.sheet.running .banner::after,.sheet.running .banner::before{content:none}
+.sheet.running .banner .cap{left:60px;bottom:16px}.sheet.running .banner h2{font-size:28px;line-height:1;letter-spacing:0}
+.sheet.running .watch{margin-top:0;min-height:calc(100dvh - 62px)}
+.sheet.running .in{padding-bottom:0}
+.sheet.running .watch .marches{margin-top:auto}
+.sheet.running .wbtns{margin-bottom:16px}.sheet.running .wbtns .go{background:var(--s3);color:var(--ink)}
+
+/* Barre latérale : orange Braise, comme sur le Dashboard famille (shared/braise.css), quand Olympe est ouvert par son adresse */
+html[data-flow-app=olympe] body nav.flow-side.safe.flow-bar{--mint:#ffc39d;--glass:linear-gradient(155deg,#ffffff14,transparent 48%),linear-gradient(#1f1712f7,#0e0a08f7);
+ box-shadow:0 16px 38px #0009,0 0 24px #ff7a2f17,inset 0 1px #ffffff12!important;max-height:calc(100dvh - var(--flow-start) - 72px - env(safe-area-inset-bottom))!important}
+html[data-flow-app=olympe] body nav.flow-side.safe.flow-bar.expanded{box-shadow:0 15px 64px #000c,0 0 30px #ff7a2f25!important}
+html[data-flow-app=olympe] .safe-head{background:linear-gradient(#33261e,#1f1712 92%,transparent)}
+html[data-flow-app=olympe] .safe-head strong{background:linear-gradient(140deg,#ff8f4a,#7c2a0c);box-shadow:inset 0 0 0 1px #ffc39d80}
+html[data-flow-app=olympe] .safe-head strong::after{background:#ff9a5c;border-color:#241a14}
+html[data-flow-app=olympe] body nav.safe.flow-side.flow-bar .safe-row:not(.safe-current){color:#cbbdb3!important}
+html[data-flow-app=olympe] .safe-pill{background:linear-gradient(105deg,#ff7a2f5c,#ff7a2f14);box-shadow:inset 0 0 0 1px #ff9a5c80,inset 0 1px #ffd2b066}
+html[data-flow-app=olympe] .safe-pill::before{background:#ff8a4a;box-shadow:0 0 10px #ff8a4a}
+html[data-flow-app=olympe] body nav.safe.flow-side.flow-bar.flow-app:has(.flow-subtabs .safe-current)>a.safe-row[aria-current=page]{color:#ffc39d!important;box-shadow:inset 0 0 0 1px #ff9a5c99!important;background:linear-gradient(105deg,#ff7a2f33,#ff7a2f08)!important}
+html[data-flow-app=olympe].flow-standalone body .flow-standalone-spaces a[aria-current]{background:#5e2a14!important;color:#ffe9dc!important}
+/* Crayon : sous la barre, il ne couvre plus le bouton Démarrer */
+html[data-flow-app=olympe].flow-standalone .upd{left:calc(15px + env(safe-area-inset-left))!important}
+html[data-flow-app=olympe] .upd .pen{background:#5e2a14}
+@media(min-width:960px){.perron{height:460px}}
+@media(prefers-reduced-motion:no-preference){.anim .perron .marches i{animation:marche .5s var(--ease) both;animation-delay:calc(var(--i)*55ms)}}
+@keyframes marche{from{transform:translateY(100%)}}

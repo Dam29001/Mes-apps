@@ -6,20 +6,34 @@ function nextDay(){
   return DAYS.find(d => d.wods.some(w => !logFor(d.date + "|" + w))) || null;
 }
 
+// Une marche par tour : hauteur = travail du tour, ou tours restants quand ils sont tous égaux.
+// fait = étapes finies (séance) ; sans lui, l'escalier est décoratif (accueil).
+function escalier(w, mode, fait){
+  const st = stepsOf(w, mode).filter(s => !s.rest || fait != null), g = G[w], T = new Map();
+  st.forEach((s, i) => { const r = s.rd ?? 0, x = T.get(r) || { n: 0, i0: i, len: 0 }; x.n += s.n || 0; x.len++; T.set(r, x); });
+  let L = [...T.values()];
+  if (w === "max") L = Array.from({ length: 7 }, () => ({ n: 0 }));
+  if (!L.length) L = [{ n: 0 }];
+  const top = Math.max(...L.map(x => x.n)), egal = L.every(x => x.n === top), N = L.length;
+  const ton = ["#db7a42", "#f6e7d6", "#e4cbb2", "#cdae92", "#b39072", "#997558"];
+  return `<div class="marches" style="--c:${N}" role="img" aria-label="${N} tour${N > 1 ? "s" : ""}">${L.map((x, i) => {
+    const h = N === 1 ? .16 : egal ? (N - i) / N : x.n / top, p = fait == null ? 0 : Math.max(0, Math.min(1, (fait - x.i0) / x.len));
+    const nom = g && g.lad ? g.lad[i % g.lad.length] : N === 1 && x.n ? x.n : i + 1;
+    return `<i class="${p === 1 ? "fini" : ""}" style="--i:${i};--h:${Math.round(22 + 78 * h)}%;--m:${ton[Math.min(i, 5)]};--p:${Math.round(p * 100)}%">${nom}</i>`; }).join("")}</div>`;
+}
+
 function briefing(w) {
   const g=G[w];
-  if(!g) return '<div class="brief"><strong>7 tests de 5 minutes</strong><span>Sans matériel · 100 pts de base</span></div>';
+  if(!g) return '<div class="brief"><p>7 tests de 5 minutes</p><div><span>Sans matériel</span><span>100 pts de base</span></div></div>';
   const mode=modeOf(w), moves=stepsOf(w,mode).filter(s=>s.k);
   const kit=[];
   if(moves.some(s=>s.k==="pullups"))kit.push(g.pull?"Haltères et banc incliné":"Barre de traction");
   if(moves.some(s=>s.k==="hspushups"))kit.push("Mur");
   if(moves.some(s=>["run","sprint","burpeefrogs","lungewalk"].includes(s.k)))kit.push("Espace extérieur");
   const n=roundsOf(g,mode)?.rounds.length||g.r||1;
-  const list=g.lad ? g.lad.join(" · ")+" par exercice" : "Par tour";
   const items=moves.filter(m=>m.rd===moves[0]?.rd).map(m=>g.lad?exI(m.k==="pullups"&&g.pull?"tirage":m.k)[0]:m.l);
-  return `<div class="brief"><div><strong>${n} tour${n>1?'s':''}</strong><span>${esc(list)}</span></div>
-    <p>${esc(items.join(" · "))}</p>
-    <div><span>${kit.join(" · ")||"Sans matériel"}</span><strong>${Math.round(g.pts*(mode==="2x2" ? .8 : 1))} pts de base</strong></div></div>`;
+  return `<div class="brief"><p>${esc(items.join(", "))}</p>
+    <div><span>${n>1 ? n+' tours '+esc(g.lad ? ': '+g.lad.join(", ") : 'identiques') : 'Un seul passage'}</span><span>${kit.join(", ")||"Sans matériel"}</span></div></div>`;
 }
 
 function renderAccueil(st){
@@ -33,17 +47,15 @@ function renderAccueil(st){
     const others = todo.filter(w => w !== w0);
     const g = G[w0], day = d.toLocaleDateString("fr-CH",{weekday:"long",day:"numeric",month:"long"});
     const title = wodName(w0);
+    const quand = `${anchor ? (nd.date<t?"Prévue le ":"")+esc(day) : "Jour 1, à ton rythme"}${lab ? ", "+esc(lab) : ""}`;
     hero = `<article class="stage"><div class="hero live">
-      <img src="avatars/${AVF[w0] || 'atlas'}.webp" alt="" fetchpriority="high">${stamp(w0)}
-      ${AVF[w0] ? `<button class="expand" data-portrait="${w0 === 'metis3' ? 'metis' : w0}" aria-label="Avatar de ${esc(title)}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Portrait</button>` : ""}
-      <div class="in">
-        <div class="k">Prochaine séance</div>
-        <h2 class="${title.length > 7 ? "long" : ""}">${esc(title)}</h2>
-        <div class="spec">${g ? flames(g,1) + esc(g.cat) : "7 tests · 5 min chacun"}</div>
-        <div class="s">${g ? `<div>Record 2014<b>${g.pb != null ? esc(fmt(g.pb)) : "—"}</b></div>${g.gh != null ? `<div>Ghost<b>${esc(fmt(g.gh))}</b></div>` : ""}` : ""}</div>
-        <div class="date">${anchor ? (nd.date<t?"Prévue le ":"")+esc(day) : "Jour 1 · À ton rythme"}${lab ? " · "+esc(lab) : ""}</div>
+      <div class="in"><div class="k date"><span>${quand}</span><span class="spec">${g ? flames(g) + esc(g.cat) : "7 tests de 5 min"}</span></div><h2 style="--n:${Math.max(title.length, 5)}">${esc(title)}</h2></div>
+      <div class="perron"><div class="marbre"><img src="avatars/${AVF[w0] || 'atlas'}.webp" alt="" fetchpriority="high"></div>
+      ${escalier(w0, modeOf(w0))}${stamp(w0)}
+      ${AVF[w0] ? `<button class="expand" data-portrait="${w0 === 'metis3' ? 'metis' : w0}" aria-label="Avatar de ${esc(title)}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>` : ""}
       </div></div>
-    <div class="todo">${briefing(w0)}<button class="btn gold go block" data-slot="${esc(nd.date + "|" + w0)}">${icon("play","ic")}Démarrer la séance</button>
+    <div class="todo">${briefing(w0)}
+      <div class="s">${g ? `<div>Record 2014<b>${g.pb != null ? esc(fmt(g.pb)) : "—"}</b></div>${g.gh != null ? `<div>Ghost<b>${esc(fmt(g.gh))}</b></div>` : ""}<div>À gagner<b>${Math.round(g.pts*(modeOf(w0) === "2x2" ? .8 : 1))} pts</b></div>` : ""}</div><button class="btn gold go block" data-slot="${esc(nd.date + "|" + w0)}">${icon("play","ic")}Démarrer la séance</button>
       <button class="dtg" data-hdet aria-expanded="${!!UI.hdet}"><span>${UI.hdet ? "Masquer les exercices" : "Voir les exercices"}</span><span class="chev${UI.hdet ? " up" : ""}">${icon("chev","ic s")}</span></button>
       <div class="hdet${UI.hdet ? " open" : ""}"><div><div class="hdin">${w0 === "max" ? maxList() : modeSwitch(w0) + roundsHtml(G[w0], modeOf(w0)) + godNotes(w0)}</div></div></div></div></article>
     ${others.map(w => { const id = nd.date + "|" + w, l = logFor(id); return `<div class="card" style="padding:2px 16px">${rowX(w, "x:" + id, `${l && !l.skip ? "Fait" : "Puis"} · ${esc(refLine(w))}`, l && !l.skip ? "done" : "", l && l.sec ? esc(fmt(l.sec)) : "", id)}</div>`; }).join("")}`;

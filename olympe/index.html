@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Olympe</title>
-<meta name="theme-color" content="#0B0B0C">
+<meta name="theme-color" content="#000000">
 <style>
 :root{color-scheme:dark;--bg:#0B0B0C;--s1:#141415;--s2:#1B1B1C;--s3:#252527;--ink:#EDE8E0;--ink2:#A9A39B;--line:#303032;
   --gold:#E2B65B;--on-gold:#211700;--goldc:#3B2F12;--silv:#CFD6DB;--silvc:#2A3034;--brz:#E8A066;--brzc:#3B2516;
@@ -344,6 +344,7 @@ html{scroll-behavior:smooth}
 .nav button .pill svg{width:22px;height:22px;fill:currentColor}
 </style>
 <link rel="stylesheet" href="../shared/flow.css?v=fluide2">
+<link rel="stylesheet" href="marches.css?v=marches2">
 </head>
 <body>
 <div class="app">
@@ -449,11 +450,11 @@ window.addEventListener("error", event => {
   img.replaceWith(label);
 },true);
 </script>
-<script src="pages/accueil.js?v=marbre1"></script>
+<script src="pages/accueil.js?v=marches1"></script>
 <script src="pages/programme.js?v=p1"></script>
 <script src="pages/gods.js?v=p1"></script>
 <script src="pages/progres.js?v=p1"></script>
-<script src="pages/seance.js?v=p1"></script>
+<script src="pages/seance.js?v=marches1"></script>
 <script>
 // Script principal (fonctions communes). Les pages sont dans pages/.
 const APP_URL = "";
@@ -630,7 +631,7 @@ function medal(w, sec, star, mode){
   if (g.pb == null) return "or"; if (sec < g.pb) return "or"; if (sec <= g.pb * 1.1) return "argent"; if (g.gh != null && sec < g.gh) return "bronze"; return null;
 }
 const MEDAL = { or: ["Or", "PB battu"], argent: ["Argent", "à 10 % du PB"], bronze: ["Bronze", "Ghost battu"] };
-const medalBadge = (m, w) => m ? `<span class="badge ${m}">${MEDAL[m][0]} ${m === "or" && G[w] && G[w].pb == null ? "PB conquis" : MEDAL[m][1]}</span>` : "";
+const medalBadge = (m, w) => m ? `<span class="badge med ${m}">${MEDAL[m][0]} ${m === "or" && G[w] && G[w].pb == null ? "PB conquis" : MEDAL[m][1]}</span>` : "";
 function maxScore(vals){ let pb = 0, gh = 0; for (const [k,,p,g] of MAXEX) { const v = +((vals||{})[k]) || 0; if (v > p) pb++; if (v > g) gh++; } return { pb, gh }; }
 function points(l){
   if (!l || l.skip) return 0;
@@ -1114,7 +1115,7 @@ let tries = 0;
   if (++tries < 60) return setTimeout(wait, 200);
   S.loaded = true; render(); $("v-accueil").insertAdjacentHTML("afterbegin", `<div class="warnbox">Connexion indisponible. Recharge la page pour enregistrer tes séances. Le chrono marche quand même.</div>`); })();
 </script>
-<script src="../shared/update.js?v=grok1" data-app="Olympe" data-files="shared/flow.js shared/flow.css olympe/index.html olympe/olympe.css" data-pages='{"Accueil": ["olympe/pages/accueil.js", "olympe/pages/seance.js"], "Programme": ["olympe/pages/programme.js", "olympe/pages/seance.js"], "Gods": "olympe/pages/gods.js", "Progrès": "olympe/pages/progres.js"}'></script>
+<script src="../shared/update.js?v=grok1" data-app="Olympe" data-files="shared/flow.js shared/flow.css olympe/index.html olympe/olympe.css olympe/marches.css" data-pages='{"Accueil": ["olympe/pages/accueil.js", "olympe/pages/seance.js"], "Programme": ["olympe/pages/programme.js", "olympe/pages/seance.js"], "Gods": "olympe/pages/gods.js", "Progrès": "olympe/pages/progres.js"}'></script>
 <script src="../shared/flow.js?v=fluide2" data-flow-app="olympe"></script>
 </body>
 </html>

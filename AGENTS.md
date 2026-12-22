@@ -84,6 +84,7 @@ Ouvre seulement le fichier de la page concernée. `cockpit/` tient dans un seul 
 | Household | Linge | `household/linen.js` (le tableau) + `household/pages/linge.js` (lien avec l'app) |
 | Household | Assistant Gemini | `household/pages/assistant.js` |
 | Olympe | Accueil · Programme · Gods · Progrès | `olympe/pages/accueil.js` · `programme.js` · `gods.js` · `progres.js` |
+| Olympe | Thème « Les marches » (noir, terre cuite, crème) | `olympe/marches.css` ; escalier : `escalier()` dans `olympe/pages/accueil.js` |
 | Olympe | Fiche Séance (chrono) | `olympe/pages/seance.js` |
 | Recettes (Core Memory Meals) | Toute l'app | `core-memory-meals/public/` (`app.js`, `recipe.js`, `pages.js`, `style.css` ; voir `core-memory-meals/README.md`) ; import serveur : `supabase/functions/recipe-import/` |
 
