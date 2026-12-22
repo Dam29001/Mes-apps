@@ -304,7 +304,8 @@ function writePref(key,value){try{localStorage.setItem(key,value)}catch{}}
 let copying=false
 // Vue : tableau (board), par catégorie (cat) ou par étape (stage). Household plein écran garde le tableau.
 const lists=!host.hasAttribute('full')
-let mode=lists?(['board','cat','stage'].includes(readPref('linen-mode'))?readPref('linen-mode'):'cat'):'board'
+// Tableau d'abord. Nouvelle clé : l'ancien choix enregistré ne cache pas le Tableau.
+let mode=lists?(['board','cat','stage'].includes(readPref('linen-vue'))?readPref('linen-vue'):'board'):'board'
 let en=readPref('linen-lang')==='en'
 const textFor=(fr,english)=>en?english:fr
 const categoryName=type=>en?englishLabels[type]:types[type][0]
@@ -819,13 +820,13 @@ function renderList(enter){
 const modes=root.getElementById('modes'),undo2=root.getElementById('undo2')
 function renderBar(){
  if(!lists)return
- const all=[['cat',textFor('Catégorie','Type')],['stage',textFor('Étape','Step')],['board',textFor('Tableau','Board')]]
+ const all=[['board',textFor('Tableau','Board')],['cat',textFor('Catégorie','Type')],['stage',textFor('Étape','Step')]]
  if(!modes.children.length)for(const [id] of all){
   const b=el('button');b.dataset.mode=id
   b.onclick=()=>{
    if(mode===id)return
    const from=all.findIndex(m=>m[0]===mode),to=all.findIndex(m=>m[0]===id)
-   mode=id;copying=false;writePref('linen-mode',id);render(to<from?-1:1)
+   mode=id;copying=false;writePref('linen-vue',id);render(to<from?-1:1)
   }
   modes.append(b)
  }
