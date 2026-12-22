@@ -88,7 +88,7 @@ Les fichiers `pages/*.js` sont chargés avant le script principal et utilisent s
 
 ## Bouton « Update » (toutes les pages)
 
-Le bouton commun `shared/update.js` ouvre Claude ou ChatGPT. Sur les deux dashboards, l’en-tête tient sur une ligne et les logos n’existent qu’une fois : crayon = modifier la page, batterie = page d’utilisation de l’IA (`shared/usage-shortcuts.js`).
+Le bouton commun `shared/update.js` ouvre Claude ou ChatGPT. Sur les deux dashboards, l’en-tête tient sur une ligne et les 4 logos, toujours visibles, n’existent qu’une fois à gauche de la batterie : logo = modifier la page, batterie puis logo = page d’utilisation de l’IA (`shared/usage-shortcuts.js`).
 La demande qui t'arrive commence par `Mise à jour · <App> › <Page>`, donne le lien de la page et liste ses fichiers.
 
 - Repars toujours de la dernière version sur GitHub (`main`), jamais d'une ancienne conversation.

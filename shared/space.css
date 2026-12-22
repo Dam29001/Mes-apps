@@ -145,22 +145,25 @@ html[data-space] .tsk-state[data-state=retry]{color:#f2f4f3}
  html[data-space=famille] .dayc{padding:10px 10px 4px;margin:8px 0}
 }
 html[data-space=perso] #date{text-transform:none;font-size:13px;font-weight:500}
-/* En-tête sur une ligne : onglets, puis batterie, crayon, actualiser. Les logos IA n'existent qu'une fois
-   et sortent à gauche de la batterie, à la place des onglets (shared/usage-shortcuts.js). */
-html[data-space] header.topbar.topbar{flex-wrap:nowrap}
-html[data-space] .topbar .tools.tools{position:relative;display:flex;width:auto;margin-left:auto;gap:6px}
-html[data-space] .topbar.topbar .tools .pill:is(#usageToggle,#editToggle,.reload,#refresh){width:44px;min-width:44px;height:44px;padding:0;margin:0;flex:none}
-html[data-space] .topbar .tools :is(#usageToggle,#editToggle,.reload,#refresh)>svg{width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* En-tête sur une ligne : onglets, 4 logos IA (une seule fois), batterie à leur droite, actualiser. */
+html[data-space] header.topbar.topbar{flex-wrap:nowrap;gap:4px}
+html[data-space] .topbar .tools.tools{display:flex;flex:1;min-width:0;width:auto;margin-left:auto;gap:4px;justify-content:flex-end}
+html[data-space] .topbar.topbar .tools .pill:is(#usageToggle,.reload,#refresh){width:44px;min-width:44px;height:44px;padding:0;margin:0;flex:none}
+html[data-space] .topbar .tools :is(#usageToggle,.reload,#refresh)>svg{width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 html[data-space] .topbar .tools #usageToggle>svg{width:27px;height:23px}
 html[data-space] .topbar .tools :is(.reload,#refresh)>span:not([class]){display:none}
-html[data-space] .topbar .tools :is(#usageToggle,#editToggle)[aria-expanded=true]{background:#3b414a;color:#f2f4f3}
-html[data-space] .topbar .tools #dashboardEdit{position:absolute;top:0;right:calc(100% + 6px);height:44px;visibility:hidden;transition:visibility 0s 240ms}
-html[data-space] .topbar .tools #dashboardEdit .upd-inline{height:44px;padding:0;background:none;border:0}
-html[data-space] .topbar .tools #dashboardEdit .ai{opacity:0;transform:translateX(calc((4 - var(--n,0))*20px)) scale(.7);transition:transform 260ms cubic-bezier(.22,1,.36,1),opacity 150ms ease-out}
-html[data-space] .topbar.ia-open .tools #dashboardEdit{visibility:visible;transition-delay:0s}
-html[data-space] .topbar.ia-open .tools #dashboardEdit .ai{opacity:1;transform:none;transition-delay:calc((3 - var(--n,0))*35ms)}
+html[data-space] .topbar.topbar .tools #usageToggle[aria-pressed=true]{background:#3b414a;color:#f2f4f3}
+html[data-space] .topbar .tools #dashboardEdit{flex:0 1 auto;min-width:0}
+html[data-space] .topbar .tools #dashboardEdit .upd-inline{height:44px;padding:0;gap:0;background:none;border:0}
+html[data-space] .topbar .tools #dashboardEdit .upd-inline .ai{position:relative;flex:0 1 44px;width:44px;min-width:0;height:44px;transition:transform 160ms ease-out}
+html[data-space] .topbar .tools #dashboardEdit .ai:active{transform:scale(.94)}
 html[data-space] .topbar .tools #dashboardEdit .ai img{width:23px;height:23px}
-html[data-space] .topbar .space-tabs{transition:opacity 160ms ease-out}
-html[data-space] .topbar.ia-open .space-tabs{opacity:0;pointer-events:none}
-html[data-space].no-liquid .topbar .tools #dashboardEdit .ai{transition:none}
-@media (prefers-reduced-motion:reduce){html[data-space] .topbar .tools #dashboardEdit,html[data-space] .topbar .tools #dashboardEdit .ai,html[data-space] .topbar .space-tabs{transition:none;transform:none}}
+/* Batterie allumée : un trait sous chaque logo montre que l'appui ouvre l'usage */
+html[data-space] .topbar .tools #dashboardEdit .ai::after{content:"";position:absolute;left:50%;bottom:3px;width:14px;height:3px;margin-left:-7px;border-radius:2px;background:#cfd5dc;opacity:0;transform:scaleX(.3);transition:transform 220ms cubic-bezier(.22,1,.36,1),opacity 150ms ease-out}
+html[data-space] .topbar.ia-usage .tools #dashboardEdit .ai::after{opacity:1;transform:none}
+@media (max-width:480px){
+ html[data-space] .topbar.topbar nav.space-tabs.space-tabs{flex:none;gap:0!important;--gap:0px}
+ html[data-space] .topbar.topbar .space-tabs.space-tabs a{padding:0 9px!important;font-size:13.5px!important}
+}
+@media (max-width:389px){html[data-space] .topbar.topbar .tools .pill:is(#usageToggle,.reload,#refresh){width:38px;min-width:38px}}
+@media (prefers-reduced-motion:reduce){html[data-space] .topbar .tools #dashboardEdit .ai,html[data-space] .topbar .tools #dashboardEdit .ai::after{transition:none}}
