@@ -57,7 +57,7 @@ function flashRound(r, n){ const f = $("rndFlash"); if (!f) return; f.innerHTML 
 
 function drawStep(mine, e){
   const st = stepsOf(O.wod, O.mode), b = $("wStep");
-  if (st.length < 2 || (mine && W.sm !== O.mode && W.marks.length)) { b.hidden = true; $("wUndo").hidden = true; $("wRound").hidden = false; return; }
+  if (st.length < 2 || (mine && W.sm !== O.mode && W.marks.length)) { b.hidden = true; $("watch").querySelector(".marches")?.remove(); b.dataset.sig = ""; $("wUndo").hidden = true; $("wRound").hidden = false; return; }
   $("wRound").hidden = true; b.hidden = false;
   const i = mine ? Math.min(W.marks.length, st.length - 1) : 0, cur = st[i], nxt = st[i + 1];
   const since = mine ? e - (W.marks.length ? W.marks[W.marks.length - 1] : 0) : 0;
@@ -75,9 +75,13 @@ function drawStep(mine, e){
   b.dataset.sig = sig; b.dataset.stepId = stepId;
   b.className = "step" + (cur.rest ? " rest" : "") + (changed ? " fresh" : "");
   b.disabled = !(mine && W.run);
-  const rh = nR ? `<span class="srnd">Round ${rd + 1} / ${nR}</span><span class="sdots">${Array.from({ length: nR }, (_, j) => `<i class="${j < rd ? "on" : j === rd ? "cur" : ""}"></i>`).join("")}</span>` : "";
-  b.innerHTML = rh + `<span class="sk">Étape ${i + 1} / ${st.length}${ref != null ? " · meilleur " + esc(fmt(ref)) : ""}</span><span class="sb">${esc(cur.l)}</span><span class="st">${esc(timeTxt)}</span>`
-    + `<span class="sn">${!(mine && W.run) ? (mine && e > 0 ? "En pause" : "Démarre le chrono, puis touche ici à chaque exercice fini") : cur.rest && cur.dur ? "Repos : passe tout seul à la fin, ou touche pour sauter" : nxt ? "Touche quand c'est fini · puis " + esc(nxt.l) : "Dernière étape : touche pour finir le workout"}</span>`;
+  const rh = nR ? `<span class="srnd">Tour ${rd + 1} sur ${nR}, étape ${i + 1} sur ${st.length}</span><span class="sdots">${Array.from({ length: nR }, (_, j) => `<i class="${j < rd ? "on" : j === rd ? "cur" : ""}"></i>`).join("")}</span>` : "";
+  const m = cur.n && !cur.rest && cur.l.startsWith(cur.n + " ") ? cur.l.slice(String(cur.n).length + 1) : "";
+  const gros = m ? `<span class="q">${cur.n}</span><span class="sb">${esc(m)}</span>` : `<span class="sb">${esc(cur.l)}</span>`;
+  const mar = $("watch").querySelector(".marches"); if (mar) mar.remove();
+  if (nR > 1) $("watch").insertAdjacentHTML("beforeend", escalier(O.wod, O.mode, mine ? W.marks.length : 0));
+  b.innerHTML = rh + `<span class="sk">Étape ${i + 1} / ${st.length}${ref != null ? " · meilleur " + esc(fmt(ref)) : ""}</span>${gros}<span class="st">${esc(timeTxt)}</span>`
+    + `<span class="sn">${!(mine && W.run) ? (mine && e > 0 ? "En pause" : "Démarre le chrono, puis touche ici à chaque exercice fini") : cur.rest && cur.dur ? "Repos : passe tout seul à la fin, ou touche pour sauter" : nxt ? "Touche quand c'est fini, puis " + esc(nxt.l) : "Dernière étape : touche pour finir le workout"}</span>`;
   b.setAttribute("aria-label", `${nR ? "Round " + (rd + 1) + " sur " + nR + ", " : ""}étape ${i + 1} sur ${st.length} : ${cur.l}. Touche quand c'est fini.`);
   $("wUndo").hidden = !(mine && W.marks.length);
 }
