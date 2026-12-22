@@ -44,6 +44,9 @@ html[data-space=famille] #weekPanel{margin-top:0}
 #sync{margin-right:auto;padding-left:12px;font-size:13px;color:var(--mute)}
 .wk-event.wait{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--clair) 45%,transparent)}
 .wk-event.wait small{color:var(--clair)}
+.wk-event.wait{flex-wrap:wrap}
+.wk-event.wait div{flex:1 1 60%}
+#weekPanel .wk-event.wait button{flex:1 1 40%;margin-right:0}
 #weekPanel .wk-event button{min-height:44px;padding:0 10px;margin-right:-8px;border-radius:12px;background:var(--btn);font-size:13px;font-weight:600}
 
 /* Barre latérale : couleurs d'origine, à ne pas changer sans l'accord de Damien */
