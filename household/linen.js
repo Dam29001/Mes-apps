@@ -109,18 +109,18 @@ section:first-child.accepts.target:after{content:attr(data-release);position:abs
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* ---------- Vues « Catégorie » et « Étape » (Dashboard famille) : une ligne fine par tournée ---------- */
 #bar{display:none}
-:host(:not([full])) #bar{--mint:#4dff8e;position:sticky;top:8px;z-index:5;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:center;margin-bottom:10px;color:#f2f4f3}
+:host(:not([full])) #bar{--mint:#eef1f5;position:sticky;top:8px;z-index:5;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:center;margin-bottom:10px;color:#f2f4f3}
 #bar:before{content:'';position:absolute;z-index:-1;inset:-9px -4px -5px;background:linear-gradient(#0e1013 88%,transparent)}
-#modes{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px;border-radius:18px;background:linear-gradient(155deg,#ffffff17,transparent 48%),linear-gradient(#17221e,#0b100e);box-shadow:inset 0 0 0 1px #ffffff24,inset 0 1px #ffffff38}
-#modes:before{content:'';position:absolute;z-index:-1;inset:4px auto 4px 4px;width:calc((100% - 8px)/3);border-radius:14px;background:linear-gradient(var(--mint),var(--mint)) 50% 100%/24px 3px no-repeat,linear-gradient(105deg,#4dff8e30,#4dff8e0b);box-shadow:inset 0 0 0 1px #4dff8e50,inset 0 1px #c0ffda55;transform:translateX(calc(var(--i,0)*100%));transition:transform .45s cubic-bezier(.22,1,.36,1)}
-#modes button{height:44px;font-size:13.5px;font-weight:600;color:#b6c4bd;transition:color .35s}
+#modes{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px;border-radius:18px;background:linear-gradient(155deg,#ffffff17,transparent 48%),linear-gradient(#1d2025,#0c0e11);box-shadow:inset 0 0 0 1px #ffffff24,inset 0 1px #ffffff38}
+#modes:before{content:'';position:absolute;z-index:-1;inset:4px auto 4px 4px;width:calc((100% - 8px)/3);border-radius:14px;background:linear-gradient(var(--mint),var(--mint)) 50% 100%/24px 3px no-repeat,linear-gradient(105deg,#eef1f530,#eef1f50b);box-shadow:inset 0 0 0 1px #eef1f550,inset 0 1px #ffffff55;transform:translateX(calc(var(--i,0)*100%));transition:transform .45s cubic-bezier(.22,1,.36,1)}
+#modes button{height:44px;font-size:13.5px;font-weight:600;color:#b4bac3;transition:color .35s}
 #modes [aria-pressed=true]{color:var(--mint)}
 #undo2{display:grid;place-items:center;background:#181a1e;width:44px;height:44px;border-radius:16px;box-shadow:inset 0 0 0 1px #ffffff24}
 #list{display:none}
 main.lst{background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
 main.lst header,main.lst #board{display:none}
 main.lst~#note{display:none}
-main.lst #list{--mint:#4dff8e;display:block;color:#f2f4f3}
+main.lst #list{--mint:#eef1f5;display:block;color:#f2f4f3}
 .bks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .item.round{max-width:none;max-height:none;height:66px;gap:5px;border-radius:14px;color:#c9cdd2!important;background:none!important;box-shadow:none!important}
 .item.round span{font:500 12px/1.1 var(--font,system-ui)!important;letter-spacing:-.1px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
@@ -145,7 +145,7 @@ main.lst #list{--mint:#4dff8e;display:block;color:#f2f4f3}
 @keyframes rise{0%{opacity:0;transform:translateY(4px)}35%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
 .ring circle{fill:none;stroke-width:2.5;stroke-linecap:butt}
 .ring .all4{stroke:#444952}
-.ring .done{stroke:#5cc995;stroke-dasharray:100;stroke-dashoffset:calc((4 - var(--q))*25px);transition:stroke-dashoffset .45s cubic-bezier(.22,1,.36,1)}
+.ring .done{stroke:#dfe4ea;stroke-dasharray:100;stroke-dashoffset:calc((4 - var(--q))*25px);transition:stroke-dashoffset .45s cubic-bezier(.22,1,.36,1)}
 .item:active .hub{transform:scale(.95)}
 .gp{margin-top:10px;padding:0 10px 3px;border-radius:18px;background:#181a1e;box-shadow:inset 0 0 0 1px #2e3138,inset 0 1px 0 #ffffff0d}
 .gp>div:first-child{display:flex;align-items:center;justify-content:space-between;min-height:38px;font-size:14px;font-weight:600}
@@ -156,16 +156,16 @@ main.lst #list{--mint:#4dff8e;display:block;color:#f2f4f3}
 .ro b small{margin-left:6px;font-size:13px;font-weight:500;color:#b4b8bf}
 .ro p{margin:4px 0 0;font-size:12.5px;line-height:1;color:#9499a1;white-space:nowrap}
 .ro p.warn{color:#eca596}
-.go{position:relative;isolation:isolate;overflow:hidden;min-width:76px;height:44px;padding:0 12px;border-radius:14px;font-size:14px;font-weight:600;color:#dfe6e2;background:linear-gradient(155deg,#ffffff17,transparent 48%),linear-gradient(#17221e,#0b100e);box-shadow:inset 0 0 0 1px #ffffff24,inset 0 1px #ffffff38}
-.go:before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(105deg,#4dff8e30,#4dff8e0b);box-shadow:inset 0 0 0 1px #4dff8e50;transform:translateX(-102%);transition:transform .45s cubic-bezier(.22,1,.36,1)}
+.go{position:relative;isolation:isolate;overflow:hidden;min-width:76px;height:44px;padding:0 12px;border-radius:14px;font-size:14px;font-weight:600;color:#e3e6ea;background:linear-gradient(155deg,#ffffff17,transparent 48%),linear-gradient(#1d2025,#0c0e11);box-shadow:inset 0 0 0 1px #ffffff24,inset 0 1px #ffffff38}
+.go:before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(105deg,#eef1f530,#eef1f50b);box-shadow:inset 0 0 0 1px #eef1f550;transform:translateX(-102%);transition:transform .45s cubic-bezier(.22,1,.36,1)}
 .go:active:before{transform:none}
-.go.end{color:#f2f4f3;background:linear-gradient(180deg,#237a59,#0a6b47)}
+.go.end{color:#0e1013;background:linear-gradient(180deg,#f6f8fa,#c6ccd4)}
 .add{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .add button{display:flex;align-items:center;gap:7px;height:44px;padding:0 13px 0 10px;border-radius:14px;font-size:13px;font-weight:600;color:#c9cdd2;background:#181a1e;box-shadow:inset 0 0 0 1px #2e3138}
 .add button:active{background:#242428}
 .add svg{width:19px;color:color-mix(in srgb,var(--tint) 78%,#fff)}
 .nil{margin:10px 0 0;padding:22px 12px;border-radius:18px;text-align:center;font-size:14px;color:#9499a1;box-shadow:inset 0 0 0 1px #2e3138}
-:is(#bar,#list) button:focus-visible{outline:2px solid #98b4a0;outline-offset:2px}
+:is(#bar,#list) button:focus-visible{outline:2px solid #cfd5dc;outline-offset:2px}
 #trend{display:flex;align-items:center;gap:10px;padding:5px 12px;background:#181917;color:#ffffff;font-size:13px;height:clamp(69px,12dvh,104px);flex:none}
 #trend b{font:italic 32px/1 Georgia}
 #range{display:flex;margin-top:5px;background:#30312f99;border-radius:16px;padding:2px}
@@ -304,7 +304,8 @@ function writePref(key,value){try{localStorage.setItem(key,value)}catch{}}
 let copying=false
 // Vue : tableau (board), par catégorie (cat) ou par étape (stage). Household plein écran garde le tableau.
 const lists=!host.hasAttribute('full')
-let mode=lists?(['board','cat','stage'].includes(readPref('linen-mode'))?readPref('linen-mode'):'cat'):'board'
+// Tableau d'abord. Nouvelle clé : l'ancien choix enregistré ne cache pas le Tableau.
+let mode=lists?(['board','cat','stage'].includes(readPref('linen-vue'))?readPref('linen-vue'):'board'):'board'
 let en=readPref('linen-lang')==='en'
 const textFor=(fr,english)=>en?english:fr
 const categoryName=type=>en?englishLabels[type]:types[type][0]
@@ -819,13 +820,13 @@ function renderList(enter){
 const modes=root.getElementById('modes'),undo2=root.getElementById('undo2')
 function renderBar(){
  if(!lists)return
- const all=[['cat',textFor('Catégorie','Type')],['stage',textFor('Étape','Step')],['board',textFor('Tableau','Board')]]
+ const all=[['board',textFor('Tableau','Board')],['cat',textFor('Catégorie','Type')],['stage',textFor('Étape','Step')]]
  if(!modes.children.length)for(const [id] of all){
   const b=el('button');b.dataset.mode=id
   b.onclick=()=>{
    if(mode===id)return
    const from=all.findIndex(m=>m[0]===mode),to=all.findIndex(m=>m[0]===id)
-   mode=id;copying=false;writePref('linen-mode',id);render(to<from?-1:1)
+   mode=id;copying=false;writePref('linen-vue',id);render(to<from?-1:1)
   }
   modes.append(b)
  }

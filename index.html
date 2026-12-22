@@ -65,7 +65,7 @@
 /* Dashboard famille (ex-bêta du 18.12) · toute l'app dans le style de la vidéo de référence du 18.12 (sombre, cartes, grands chiffres, jauges, rail d'icônes).
    Une seule page ; le rail change de vue sans recharger. Données lues en direct (Supabase). Ancienne version : classique.html.
    Animations : à l'ouverture d'une vue et sur l'objet touché seulement ; coupées si le téléphone réduit les mouvements. */
-:root{--bg:#0e1013;--card:#181a1e;--tile:#242428;--line:#2e3138;--ink:#f2f4f3;--mute:#9499a1;--teal:#0a6b47;--blue:#3b82f6;--pink:#f2f4f3;--orange:#ff7a2f;--green:#0a6b47;--yellow:#f2f4f3;--violet:#a78bfa}
+:root{--bg:#0e1013;--card:#181a1e;--tile:#242428;--line:#2e3138;--ink:#f2f4f3;--mute:#9499a1;--teal:#cfd5dc;--blue:#3b82f6;--pink:#f2f4f3;--orange:#ff7a2f;--green:#626a75;--yellow:#f2f4f3;--violet:#a78bfa}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Figtree",system-ui,sans-serif;font-feature-settings:"tnum" 1;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 a{color:inherit;text-decoration:none}
@@ -79,7 +79,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 .rail a:hover,.rail button:hover{background:#ffffff0d}
 .rail [aria-current=page]{color:#f2f4f3}
 /* Pastille du rail : relief, glisse par transform (relief.js pose --i) */
-.rail[data-slide=y]::before{background:linear-gradient(180deg,#2a3330,#1f2624);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),inset 0 0 0 1px #0a6b4733,0 1px 3px rgba(0,0,0,.55)}
+.rail[data-slide=y]::before{background:linear-gradient(180deg,#30343a,#23262b);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),inset 0 0 0 1px #eef1f533,0 1px 3px rgba(0,0,0,.55)}
 .rail hr{width:28px;border:0;border-top:1px solid var(--line);margin:4px 0}
 .rail svg.i{width:24px;height:24px}
 .rail #bsOpen{color:#fff;background:#e08a7a26;box-shadow:inset 0 0 0 1px #e08a7a40}
@@ -151,7 +151,7 @@ html.tablet .app{zoom:.8}
 .bar .tr{height:5px;border-radius:5px;background:#26262b;margin-top:7px;overflow:hidden}
 .bar .tr em{display:block;height:100%;border-radius:5px;transform-origin:left}
 .note{color:var(--mute);font-size:13px;line-height:1.4;margin:0 0 12px}
-.view{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:0 14px;border-radius:12px;background:#06402B;color:#f2f4f3;font-size:14.5px;font-weight:500;box-shadow:inset 0 0 0 1px #0a6b471f}
+.view{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:0 14px;border-radius:12px;background:#3b414a;color:#f2f4f3;font-size:14.5px;font-weight:500;box-shadow:inset 0 0 0 1px #eef1f51f}
 .view svg.i{width:18px;height:18px;transition:transform .2s}
 .open>.view svg.i,.card.open .view svg.i{transform:rotate(90deg)}
 .detail{display:none;margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
@@ -180,8 +180,8 @@ html.tablet .app{zoom:.8}
 .days u{text-decoration:none;font-weight:700;font-size:14px;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;margin:0 auto 2px;flex:none}
 .days .past u{color:#6b6b72}
 .days .past .entry{opacity:.5}
-.days .today u{background:#06402B;color:#f2f4f3}
-.days [aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--teal);border-radius:10px;background:#0a6b4712}
+.days .today u{background:#dfe4ea;color:#0e1013}
+.days [aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--teal);border-radius:10px;background:#eef1f512}
 .days .slot{display:block;height:18px;flex:none;font-style:normal}
 .days .bar{display:block;position:relative;height:18px;margin:0 -4px;background:color-mix(in srgb,var(--k) 26%,#181a1e);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--k) 30%,transparent)}
 .days .bar.st{margin-left:0;border-radius:6px 0 0 6px}.days .bar.en{margin-right:0;border-radius:0 6px 6px 0}.days .bar.st.en{border-radius:6px}
@@ -218,14 +218,14 @@ html.tablet .app{zoom:.8}
 .dayc .dayh h3{display:block;margin:0}
 .dayc .dayh h3 span{display:block;margin-top:2px}
 .dayl{max-height:34vh;overflow:auto;overscroll-behavior:contain;border-top:1px solid var(--line)}
-.addbtn{flex:none;display:flex;align-items:center;gap:6px;height:38px;padding:0 14px 0 10px;border-radius:999px;color:#f2f4f3;font:600 14px Figtree,system-ui,sans-serif;--cta:#06402B}
+.addbtn{flex:none;display:flex;align-items:center;gap:6px;height:38px;padding:0 14px 0 10px;border-radius:999px;color:#0e1013;font:600 14px Figtree,system-ui,sans-serif;--cta:#dfe4ea}
 .addbtn svg.i{width:18px;height:18px;stroke-width:2.6}
 .addbtn[aria-expanded=true]{--cta:#2c3035;color:var(--ink)}.addbtn[aria-expanded=true] svg{transform:rotate(45deg)}.addbtn svg{transition:transform .2s}
 .addpop{position:relative;margin:4px 0 10px;padding:14px;border-radius:16px;background:var(--card);border:1px solid #33333a;box-shadow:0 18px 40px -20px #000;transform-origin:top right}
 .addpop:before{content:'';position:absolute;top:-7px;right:34px;width:12px;height:12px;background:var(--card);border:1px solid #33333a;border-right:0;border-bottom:0;transform:rotate(45deg)}
 .addpop .k{margin:0 0 10px;color:var(--mute);font-size:12.5px;font-weight:600;letter-spacing:.02em;text-transform:uppercase}
 .addpop input{font:inherit;color:var(--ink);background:var(--tile);border:1px solid var(--line);border-radius:12px;padding:10px 12px;outline:none;min-width:0}
-.addpop input:focus{border-color:#98b4a0;outline:2px solid #98b4a0;outline-offset:2px}
+.addpop input:focus{border-color:#cfd5dc;outline:2px solid #cfd5dc;outline-offset:2px}
 .addpop #addT{width:100%;font-size:16px}
 .addpop .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:10px 0;padding:3px;border-radius:12px;background:#0b0c0f;box-shadow:inset 0 2px 4px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.05);--pad:3px;--gap:4px;--pill-r:9px}
 .addpop .seg button{height:34px;border-radius:9px;color:var(--mute);font:600 13.5px Figtree,system-ui,sans-serif}
@@ -245,7 +245,7 @@ html.tablet .app{zoom:.8}
 .chk{flex:none;display:grid;place-items:center;width:44px;height:44px;margin-left:-8px}
 .chk svg{width:24px;height:24px;border-radius:50%;border:2px solid var(--teal);box-sizing:border-box;padding:3px;fill:none;stroke:#f2f4f3;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24;transition:background-color .18s,stroke-dashoffset .22s ease .05s,transform .15s}
 .chk:active svg{transform:scale(.9)}
-.task.done .chk svg{background:#06402B;stroke-dashoffset:0}
+.task.done .chk svg{background:#3b414a;stroke-dashoffset:0}
 .task .grow{flex:1;min-width:0}
 .task b{font-size:16px;font-weight:600;background:linear-gradient(var(--mute),var(--mute)) left 58%/0 1.5px no-repeat;transition:background-size .25s,color .2s}
 .task.done b{background-size:100% 1.5px;color:var(--mute)}
@@ -320,7 +320,7 @@ html.tablet .app{zoom:.8}
 .bs-state.on{color:#c9221d}.bs-state.on i{background:#e52d27;animation:bsDot 1.2s ease-in-out infinite}
 .bs-talk{border:1px solid #ecece9;border-radius:18px;background:#fff;padding:12px 14px;min-height:170px;max-height:46vh;overflow:auto;box-sizing:border-box;cursor:text}
 #brainstorm textarea{display:block;width:100%;box-sizing:border-box;min-height:1.55em;overflow:hidden;border:0;padding:0;background:none;font:17px/1.55 Manrope,Inter,sans-serif;resize:none;color:#181917}
-#brainstorm textarea:focus{outline:2px solid #98b4a0;outline-offset:2px}
+#brainstorm textarea:focus{outline:2px solid #cfd5dc;outline-offset:2px}
 .bs-show{margin:0;min-height:1.55em;font:17px/1.55 Manrope,Inter,sans-serif;color:#181917;white-space:pre-wrap;overflow-wrap:anywhere}
 .bs-show[hidden],#bsText[hidden]{display:none}
 #bsLive{color:#9a9a96;transition:color .2s ease}
@@ -395,7 +395,7 @@ html.tablet .app{zoom:.8}
 .hero-wrap{position:relative;z-index:14;margin:0 0 12px}
 .hero{position:relative;padding:14px 18px 15px;border-radius:var(--r-hero) var(--r-hero) 0 0;background:#1d2024;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
 .sum{margin:0;font-size:16.5px;line-height:1.6;font-weight:500;color:#e6e8e7;letter-spacing:-.005em}
-.pn{display:inline-block;min-width:1.75em;padding:2px 8px;margin:0 1px;border-radius:10px;background:#06402B;color:#f2f4f3;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.3;text-align:center}
+.pn{display:inline-block;min-width:1.75em;padding:2px 8px;margin:0 1px;border-radius:10px;background:#3b414a;color:#f2f4f3;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.3;text-align:center}
 .pn.warn{background:#f2f4f3;color:#0e1013}
 /* Coins « liquides » : 4 petits masques qui rétrécissent (transform) au lieu d'animer border-radius sur une grande carte */
 .cap{position:absolute;width:var(--r-hero);height:var(--r-hero);pointer-events:none}
@@ -404,12 +404,12 @@ html.tablet .app{zoom:.8}
 .hero .br{right:0;--cx:0;transform-origin:100% 100%}
 .body{transform-origin:50% 0}
 /* Listes : barre verticale de couleur + étiquettes harmonisées */
-.vb{flex:none;align-self:stretch;width:3px;border-radius:999px;background:var(--c,#0a6b47)}
+.vb{flex:none;align-self:stretch;width:3px;border-radius:999px;background:var(--c,#b8c0ca)}
 .pr{grid-template-columns:3px minmax(0,1fr);gap:12px;padding:12px 0}
 .task{gap:10px}.task .vb{margin:12px 0}
 .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .pr .tag,.task .tag{margin:0;display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;background:#242428;color:#b4b8bf;font-size:11.5px;font-weight:500;line-height:1.5;white-space:nowrap;text-align:left;font-variant-numeric:tabular-nums}
-.tag.pj::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c,#0a6b47)}
+.tag.pj::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c,#b8c0ca)}
 .pr .tag.soon,.task .tag.soon{background:#ffffff1f;color:#f2f4f3}
 .pr .tag.late,.task .tag.late{background:#f2f4f3;color:#0e1013;font-weight:600}
 /* Dock « verre liquide » flottant (téléphone) : flou limité à ces deux petites pièces */
@@ -422,7 +422,7 @@ html.tablet .app{zoom:.8}
 .dock a svg.i{width:22px;height:22px}
 .dock-views{display:flex;gap:2px;--pad:0px;--gap:2px;--pill-r:9999px}
 .dock-views a[aria-current=page]{color:#f2f4f3}
-.dock-views[data-slide]::before{background:radial-gradient(120% 100% at 50% 0,rgba(204,232,212,.24),rgba(152,180,160,.1));box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(152,180,160,.3)}
+.dock-views[data-slide]::before{background:radial-gradient(120% 100% at 50% 0,rgba(228,233,239,.24),rgba(170,177,186,.1));box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(190,197,206,.3)}
 .dock-views[data-slide]:not([data-jelly])::before{transition:transform 320ms var(--liq),opacity .2s}
 .dock-sep{width:1px;height:22px;margin:0 5px;background:rgba(255,255,255,.12)}
 .dock-act{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;color:#f2f4f3;transition:transform var(--dur-press) var(--ease-press)}
@@ -444,7 +444,8 @@ html.tablet .app{zoom:.8}
 <script defer src="shared/modules.js?v=safe5"></script>
 <link rel="stylesheet" href="shared/flow.css?v=safe6">
 <link rel="stylesheet" href="shared/finitions.css?v=3">
-<link rel="stylesheet" href="shared/safelight.css?v=1">
+<link rel="stylesheet" href="shared/safelight.css?v=argent1">
+<link rel="stylesheet" href="shared/argent.css?v=1">
 <body>
 <div class="topwrap">
 <header class="topbar">
@@ -520,7 +521,7 @@ html.tablet .app{zoom:.8}
     <div class="cols" id="cols" role="list"></div>
     <button type="button" class="pdial" id="pdial" hidden><span class="pd-arc" aria-hidden="true"><strong></strong></span><span class="pd-txt"><b></b><small></small></span></button>
     <div class="gantt" id="gantt"></div>
-    <div class="legend"><span><i style="background:#f2f4f3"></i>En construction</span><span><i style="background:#1f9d68"></i>Publié</span><span><i style="background:#ff7a2f"></i>Mise à jour</span><span><i style="background:#55555c"></i>En pause</span><span><i style="background:#5cc995;width:2px;height:12px"></i>Aujourd’hui</span></div>
+    <div class="legend"><span><i style="background:#f2f4f3"></i>En construction</span><span><i style="background:#1f9d68"></i>Publié</span><span><i style="background:#ff7a2f"></i>Mise à jour</span><span><i style="background:#55555c"></i>En pause</span><span><i style="background:#dfe4ea;width:2px;height:12px"></i>Aujourd’hui</span></div>
    </article>
    <article class="card" aria-labelledby="hPrio"><h2 id="hPrio">Priorités par échéance</h2><p class="sub">Touche pour cocher, puis Valider : chaque tâche part à son IA · ✓ Fait la retire</p><div id="prio"></div></article>
   </div>
@@ -549,7 +550,7 @@ html.tablet .app{zoom:.8}
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="shared/shim.js?v=sombre1"></script>
-<script src="household/linen.js?v=hublot3"></script>
+<script src="household/linen.js?v=argent1"></script>
 <script src="shared/agenda-chat.js?v=1"></script>
 <script>
 ;(()=>{
@@ -773,7 +774,7 @@ $('bsTop').onclick=()=>$('bsOpen').click()
 // ---------- Projets (table « projets ») ----------
 const items=s=>String(s||'').split(' · ').map(x=>x.trim()).filter(Boolean)
 const PICON={widget:'device-mobile',courses:'shopping-cart',household:'list-check',recettes:'tools-kitchen-2',obsidian:'notebook',voxflow:'language',supabase:'database',olympe:'barbell',linge:'wash-machine',cockpit:'dashboard',carnet:'car'}
-const PTINT={widget:'#a78bfa',courses:'#f2f4f3',household:'#0a6b47',recettes:'#ff7a2f',obsidian:'#a78bfa',voxflow:'#0a6b47',supabase:'#0a6b47',olympe:'#f2f4f3',linge:'#3b82f6',cockpit:'#0a6b47',carnet:'#0a6b47'}
+const PTINT={widget:'#a78bfa',courses:'#f2f4f3',household:'#b8c0ca',recettes:'#ff7a2f',obsidian:'#a78bfa',voxflow:'#b8c0ca',supabase:'#b8c0ca',olympe:'#f2f4f3',linge:'#3b82f6',cockpit:'#b8c0ca',carnet:'#b8c0ca'}
 // Jauge selon les règles des versions : rouge = 1re version, vert = publié, orange = mise à jour.
 function phase(p){if(p.maj_version)return{name:'Mise à jour '+p.maj_version,grad:'linear-gradient(90deg,#ff7a2f,#ffb347)',c:'#ff7a2f'};if(+p.pct>=100)return{name:(p.version||'V1')+' publiée',grad:'linear-gradient(90deg,#2fbf71,#0a6b47)',c:'#0a6b47'};return{name:'1re version',grad:'linear-gradient(90deg,#ff2d55,#f2f4f3)',c:'#f2f4f3'}}
 function projCard(p){
@@ -782,14 +783,14 @@ function projCard(p){
  const due=left==null?'—':left<0?'en retard':left===0?'aujourd’hui':short(end)
  const share=toi.length+ia.length?Math.round(100*toi.length/(toi.length+ia.length)):0
  return '<article class="card" data-pid="'+esc(p.id)+'">'
- +'<div class="top"><span style="color:'+(PTINT[p.id]||'#0a6b47')+'">'+icon(PICON[p.id]||'apps')+'</span><button type="button" class="more" data-toggle aria-label="Détail de '+esc(p.nom)+'">'+icon('dots')+'</button></div>'
+ +'<div class="top"><span style="color:'+(PTINT[p.id]||'#b8c0ca')+'">'+icon(PICON[p.id]||'apps')+'</span><button type="button" class="more" data-toggle aria-label="Détail de '+esc(p.nom)+'">'+icon('dots')+'</button></div>'
  +'<h2>'+esc(p.nom)+'</h2><p class="sub">'+esc(p.statut||'')+' · '+esc(ph.name)+'</p>'
  +'<div class="rows"><div class="row"><i style="border-color:'+ph.c+'"></i><span>Avancement</span><b><span data-n data-to="'+pct+'">0</span><sup>%</sup></b></div>'
  +'<div class="row"><i style="border-color:#ff7a2f"></i><span>Échéance</span><b>'+esc(due)+'</b></div>'
  +'<div class="row"><i style="border-color:#3b82f6"></i><span>Version</span><b>'+esc(p.version||'—')+'</b></div></div>'
  +'<div class="tiles">'
  +'<div class="t"><div class="n"><span data-n data-to="'+toi.length+'">0</span></div><div class="l">À toi</div><span class="dot" style="color:#ff7a2f">'+icon('user-check')+'</span></div>'
- +'<div class="t"><div class="n"><span data-n data-to="'+ia.length+'">0</span></div><div class="l">Tâches IA</div><span class="dot" style="color:#0a6b47">'+icon('robot')+'</span></div>'
+ +'<div class="t"><div class="n"><span data-n data-to="'+ia.length+'">0</span></div><div class="l">Tâches IA</div><span class="dot" style="color:#cfd5dc">'+icon('robot')+'</span></div>'
  +'<div class="t"><div class="n">'+(left==null?'—':'<span data-n data-to="'+Math.abs(left)+'">0</span><sup>j</sup>')+'</div><div class="l">'+(left!=null&&left<0?'De retard':'Avant l’échéance')+'</div><span class="dot" style="color:#a78bfa">'+icon('hourglass')+'</span></div>'
  +'<div class="t"><div class="n">'+(since==null?'—':'<span data-n data-to="'+since+'">0</span><sup>j</sup>')+'</div><div class="l">Depuis la dernière mise à jour</div><span class="dot" style="color:#3b82f6">'+icon('clock-hour-4')+'</span></div></div>'
  +'<div class="bars"><div class="bar"><div class="bl"><span>Avancement</span><b>'+pct+' %</b></div><div class="tr"><em style="width:'+Math.min(100,pct)+'%;background:'+ph.grad+'"></em></div></div>'
@@ -849,7 +850,7 @@ function showPlan(){
  const today=day(Date.now()),open=projects.filter(p=>(updating(p)||(p.statut!=='Terminé'&&+p.pct<100))&&p.statut!=='En pause').sort((a,b)=>String((updating(a)&&a.maj_fin)||a.fin||'9999').localeCompare(String((updating(b)&&b.maj_fin)||b.fin||'9999')))
  const when=p=>{const f=updating(p)&&p.maj_fin?p.maj_fin:p.fin;if(!f)return['Sans date','',''];const d=diff(f);return[d<0?'Retard '+(-d)+' j':d===0?'Aujourd’hui':'J-'+d,d<0?'late':d<=3?'soon':'',short(f)]}
  const block=(k,title,list)=>{const shown=prioAll[k]?list:list.slice(0,5)
-  return '<h3 class="cat '+k+'">'+title+'<span><b>'+list.length+'</b></span></h3>'+(shown.map(({p,t},i)=>{const[w,c,f]=when(p);return '<button type="button" class="pr" aria-pressed="false" style="--c:'+(PTINT[p.id]||'#0a6b47')+'" data-pid="'+esc(p.id)+'" data-kind="'+k+'" data-item="'+esc(t)+'" data-pk="'+esc(p.id+'¦'+k+'¦'+t)+'"><span class="priority-icon" aria-hidden="true">'+(k==='ia'&&window.taskSheet?'<img alt="" data-ai="'+taskSheet.route(t)+'" src="'+taskSheet.LOGO[taskSheet.route(t)]+'">':'○')+'</span><span><b>'+esc(window.taskSheet?.untag(t)||t)+'</b><span class="tags"><span class="tag '+c+'">'+w+(f?' · '+f:'')+'</span><span class="tag pj">'+esc(PSHORT[p.nom]||p.nom)+'</span></span></span></button>'}).join('')||'<p class="empty">Rien ici.</p>')
+  return '<h3 class="cat '+k+'">'+title+'<span><b>'+list.length+'</b></span></h3>'+(shown.map(({p,t},i)=>{const[w,c,f]=when(p);return '<button type="button" class="pr" aria-pressed="false" style="--c:'+(PTINT[p.id]||'#b8c0ca')+'" data-pid="'+esc(p.id)+'" data-kind="'+k+'" data-item="'+esc(t)+'" data-pk="'+esc(p.id+'¦'+k+'¦'+t)+'"><span class="priority-icon" aria-hidden="true">'+(k==='ia'&&window.taskSheet?'<img alt="" data-ai="'+taskSheet.route(t)+'" src="'+taskSheet.LOGO[taskSheet.route(t)]+'">':'○')+'</span><span><b>'+esc(window.taskSheet?.untag(t)||t)+'</b><span class="tags"><span class="tag '+c+'">'+w+(f?' · '+f:'')+'</span><span class="tag pj">'+esc(PSHORT[p.nom]||p.nom)+'</span></span></span></button>'}).join('')||'<p class="empty">Rien ici.</p>')
   +(list.length>5?'<button type="button" class="prmore" data-more="'+k+'">'+(prioAll[k]?'Réduire':'Voir les '+(list.length-5)+' autres')+'</button>':'')}
  $('prio').innerHTML=block('toi','À toi · j’ai besoin de toi',open.flatMap(p=>items(p.en_attente).map(t=>({p,t}))))+block('ia','IA · en autonomie',open.flatMap(p=>items(p.prochaine_etape).map(t=>({p,t}))))
  window.taskSheet?.sync?.($('prio'))
@@ -861,12 +862,12 @@ document.querySelector('.kpis').addEventListener('click',e=>{const b=e.target.cl
  if(!target)return
  target.scrollIntoView({behavior:still.matches?'auto':'smooth',block:'start'})
  if(target.classList.contains('cat')){target.classList.remove('pulse');void target.offsetWidth;target.classList.add('pulse')}
- else if(!still.matches)target.animate([{boxShadow:'0 0 0 2px #0a6b47'},{boxShadow:'0 0 0 2px #0a6b4700'}],{duration:1400,delay:350,easing:'ease-out'})})
+ else if(!still.matches)target.animate([{boxShadow:'0 0 0 2px #cfd5dc'},{boxShadow:'0 0 0 2px #cfd5dc00'}],{duration:1400,delay:350,easing:'ease-out'})})
 $('prio').addEventListener('click',e=>{const m=e.target.closest('[data-more]');if(m){prioAll[m.dataset.more]=!prioAll[m.dataset.more];showPlan()}})
 document.querySelector('.plan').addEventListener('click',e=>{const b=e.target.closest('[data-pid]');if(!b)return
  // Tâche de Priorités : 1 tap coche (plusieurs possibles) ; la barre « Valider » envoie chacune à son IA.
  if(b.classList.contains('pr')&&window.taskSheet){const p=projects.find(x=>x.id===b.dataset.pid);taskSheet.pick({anchor:b,projectId:b.dataset.pid,projectName:p?.nom,status:p?[p.statut,(+p.pct||0)+' %'].filter(Boolean).join(' · '):'',kind:b.dataset.kind,item:b.dataset.item,onChange:()=>load()});return}
-const card=[...$('projGrid').children].find(c=>c.dataset.pid===b.dataset.pid);if(!card)return;card.scrollIntoView({behavior:still.matches?'auto':'smooth',block:'start'});if(!still.matches)card.animate([{boxShadow:'0 0 0 2px #0a6b47'},{boxShadow:'0 0 0 2px #0a6b4700'}],{duration:1400,delay:350,easing:'ease-out'})})
+const card=[...$('projGrid').children].find(c=>c.dataset.pid===b.dataset.pid);if(!card)return;card.scrollIntoView({behavior:still.matches?'auto':'smooth',block:'start'});if(!still.matches)card.animate([{boxShadow:'0 0 0 2px #cfd5dc'},{boxShadow:'0 0 0 2px #cfd5dc00'}],{duration:1400,delay:350,easing:'ease-out'})})
 
 // ---------- Tâches : cocher d'un pouce, enregistré tout de suite ; un 2e appui annule ; en cas d'échec la case revient ----------
 function showTasks(){
@@ -904,7 +905,7 @@ const LINEN_DARK=`
 :host([midnight]) #board{background:linear-gradient(var(--cardT),var(--cardB));border:0;border-radius:0 0 24px 24px;padding:6px 4px 4px}
 :host([midnight]) .station{color:var(--text)}
 :host([midnight]) section:nth-child(2) .station{background:var(--btn);color:var(--b2)}
-:host([midnight]) section:nth-child(3) .station:has(.spin){color:var(--sel)}
+:host([midnight]) section:nth-child(3) .station:has(.spin){color:#dfe4ea}
 :host([midnight]) section:nth-child(4) .station{color:var(--text)}
 :host([midnight]) .station small{background:var(--sel);color:var(--text)}
 :host([midnight]) section:not(:first-child)::after{content:attr(aria-label);order:1;font:600 clamp(8px,2.3vw,11px)/16px var(--font);white-space:nowrap;letter-spacing:-.4px;color:var(--text)}
@@ -918,7 +919,7 @@ const LINEN_DARK=`
 :host([midnight]) section:first-child small,:host([midnight]) #note{color:var(--muted)}
 :host([midnight]) #note{color:var(--muted);margin:8px 0}
 :host([midnight]) .fill i{border-color:var(--btn);background:var(--cardT)}
-:host([midnight]) .fill .on{background:#5cc995;border-color:#5cc995}
+:host([midnight]) .fill .on{background:#dfe4ea;border-color:#dfe4ea}
 :host([midnight]) .high .on{background:var(--text);border-color:var(--text)}
 :host([midnight]) section.target,:host([midnight]) section:first-child.accepts{background:color-mix(in srgb,var(--sel) 20%,var(--outer));outline-color:var(--sel);box-shadow:inset 0 0 0 2px var(--sel)}
 :host([midnight]) section:first-child.accepts.target{background:var(--sel);outline-color:var(--text)}
@@ -966,7 +967,7 @@ async function load(first){
   famEvents=parseEvents(fam);if(!qu.error)queued=qu.data||[];mergeEvents()
   wkStatus=fam?"":"Agenda indisponible"
   $('sync').textContent=fam?'mis à jour '+short(fam.updated_at):'agenda indisponible'
-  tasks=[];for(const doc of tk.data||[]){const t=doc.data||{};if(doc.app==='household'&&!t.done)tasks.push({doc,key:'done',title:t.t||t.title,due:t.due,color:'#0a6b47',href:'household/',app:'Household'});if(doc.app==='carnet'&&!t.fait)tasks.push({doc,key:'fait',title:t.texte,color:'#a78bfa',href:'carnet/',app:'Carnet voiture'})}
+  tasks=[];for(const doc of tk.data||[]){const t=doc.data||{};if(doc.app==='household'&&!t.done)tasks.push({doc,key:'done',title:t.t||t.title,due:t.due,color:'#b8c0ca',href:'household/',app:'Household'});if(doc.app==='carnet'&&!t.fait)tasks.push({doc,key:'fait',title:t.texte,color:'#a78bfa',href:'carnet/',app:'Carnet voiture'})}
   projects=pr.error?[]:(pr.data||[])
   $('bsOpen').hidden=$('bsTop').hidden=$('dockAct').hidden=moi.data!==true
   $('today').textContent=new Date().toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase())
@@ -988,7 +989,7 @@ document.addEventListener('DOMContentLoaded',()=>load(true),{once:true})
 <script src="shared/project-cards.js?v=blanc1"></script>
 <script src="shared/relief.js?v=liquid1"></script>
 <script src="moi/pages/brainstorm.js?v=atelier1"></script>
-<script src="shared/update.js?v=grok1" data-app="Dashboard famille" data-mount="#dashboardEdit" data-files="shared/safelight.css shared/finitions.css shared/agenda-chat.js shared/flow.css shared/flow.js shared/modules.css shared/modules.js shared/project-cards.js moi/pages/brainstorm.js index.html"></script>
+<script src="shared/update.js?v=grok1" data-app="Dashboard famille" data-mount="#dashboardEdit" data-files="shared/argent.css shared/safelight.css shared/finitions.css shared/agenda-chat.js shared/flow.css shared/flow.js shared/modules.css shared/modules.js shared/project-cards.js moi/pages/brainstorm.js index.html"></script>
 <script src="shared/usage-shortcuts.js?v=2"></script>
 <script src="shared/flow.js?v=safe5"></script>
 </body>
