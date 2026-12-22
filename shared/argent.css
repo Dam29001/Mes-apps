@@ -1,0 +1,49 @@
+/* Thème blanc argenté du Dashboard famille (22.12.26) : remplace le vert dans les fichiers partagés, sans toucher
+   au Dashboard perso ni à Household. Chargé en dernier.
+   Vert gardé quand il a un sens : projet publié, catégories du calendrier. */
+html[data-space=famille]{
+ --ag:#eef1f5;--ag-mark:#cfd5dc;--ag-steel:#3b414a;--ag-fill:linear-gradient(180deg,#f6f8fa,#c6ccd4);--ag-on:#0e1013;
+ --vert-lu:#dfe4ea;--focus:#cfd5dc;--primary:#cfd5dc
+}
+/* Barre latérale */
+html[data-space=famille] body nav.flow-side.safe.flow-bar{
+ --mint:var(--ag);--glass:linear-gradient(155deg,#ffffff1c,transparent 48%),linear-gradient(#1d2025f7,#0c0e11f7);
+ box-shadow:0 16px 38px #0009,0 0 24px #dfe6ee12,inset 0 1px #ffffff12!important
+}
+html[data-space=famille] body nav.flow-side.safe.flow-bar.expanded{box-shadow:0 15px 64px #000c,0 0 30px #dfe6ee1c!important}
+html[data-space=famille] .safe-head{background:linear-gradient(#33373e,#1d2025 92%,transparent)}
+html[data-space=famille] .safe-head strong{background:linear-gradient(140deg,#8d949e,#23272d);box-shadow:inset 0 0 0 1px #eef1f566}
+html[data-space=famille] .safe-head strong::after{border-color:#1f2227}
+html[data-space=famille] .safe-head span{color:#b4bac3}
+html[data-space=famille] .safe.expanded .safe-head::before{color:#a9afb8}
+html[data-space=famille] body nav.safe.flow-side.flow-bar :is(.safe-row,#bsOpen.safe-row):not([hidden],.safe-current,[data-module-active]){color:#b4bac3!important}
+html[data-space=famille] .safe-pill{background:linear-gradient(105deg,#eef1f530,#eef1f50b);box-shadow:inset 0 0 0 1px #eef1f550,inset 0 1px #ffffff55}
+html[data-space=famille] body nav.safe.flow-side.flow-bar:has(.flow-subtabs .safe-current) .safe-row[data-module-active]{box-shadow:inset 0 0 0 1px #eef1f599!important;background:linear-gradient(105deg,#eef1f520,#eef1f505)!important}
+/* Agenda */
+html[data-space=famille] #weekPanel #monthGrid [aria-pressed=true] span{background:#dfe4ea;color:var(--ag-on)}
+html[data-space=famille] .ac-b.u{background:var(--ag-steel)}
+html[data-space=famille] .ac-p.ok{border-color:var(--ag-mark)}
+html[data-space=famille] .ac-p.ok em{color:var(--ag)}
+/* Barre du haut et envoi Brainstorm */
+html[data-space=famille] #bsPick button[aria-checked=true]{background:var(--ag-steel);border-color:#8d949e}
+html[data-space=famille] .topbar .pill.liq[aria-pressed=true]{background:var(--ag-steel);box-shadow:inset 0 0 0 1px #eef1f540}
+html[data-space=famille] .space-tabs.space-tabs a:focus-visible,
+html[data-space=famille] :is(#usageLinks a,.tsk button,.tsk-bar button,.pc :is(button,[role=button])):focus-visible{outline-color:var(--ag-mark)}
+/* Tâches et projets */
+html[data-space=famille] .tsk .ai.best:before{border-color:var(--ag-mark)}
+html[data-space=famille] .tsk .done:is(:hover,:focus-visible) svg{stroke:var(--ag)}
+html[data-space=famille] .tsk-hot{background:#eef1f51c!important}
+html[data-space=famille] .tsk-sent{animation-name:tskSentAg}
+@keyframes tskSentAg{0%{box-shadow:inset 3px 0 #cfd5dc;background:#eef1f52e}100%{box-shadow:inset 3px 0 #cfd5dc00;background:transparent}}
+html[data-space=famille] .tsk-on.tsk-on{box-shadow:inset 0 0 0 2px var(--ag-mark)!important}
+html[data-space=famille] .tsk-bar .go{background:var(--ag-fill);color:var(--ag-on)}
+html[data-space=famille] .pc-sw:active{background:var(--ag-steel)}
+html[data-space=famille] .pc-owner{color:#b4bac3}
+html[data-space=famille] .mi-toast i{background:var(--ag-mark)}
+html[data-space=famille] #claudePanel .cq-filters [aria-pressed=true]{background:var(--ag-steel);color:var(--ag);box-shadow:inset 0 0 0 1px #8d949e}
+html[data-space=famille] #claudePanel li::marker{color:var(--ag-mark)}
+html[data-space=famille] #brainstorm .bs-pick [aria-checked=true]{outline-color:var(--ag-mark)}
+/* Restes : bouton Modifier, liens des fenêtres */
+html[data-space=famille] .upd .pen{background:var(--ag-steel)}
+html[data-space=famille] :is(#moduleView button,#bsAgent){color:#c6ccd4!important}
+html[data-space=famille] :is(#claudePanel,#iaPanel) summary{color:#c6ccd4}
