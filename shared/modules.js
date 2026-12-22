@@ -89,6 +89,12 @@
     if(event.key==='Escape'&&!event.defaultPrevented&&!doc.querySelector('dialog[open],.sheet.open'))leave()
    })
    if(frame===shown){detachTabs?.();detachTabs=window.flowAttachTabs?.(bar,doc);return}
+   // Laisser l'app finir son premier affichage avant de la montrer (sinon l'entrée saccade).
+   const w=doc.defaultView
+   if(w.requestIdleCallback)w.requestIdleCallback(()=>reveal(doc),{timeout:240});else setTimeout(()=>reveal(doc),60)
+  }
+  function reveal(doc){
+   if(frame!==pending)return
    pending=null
    detachTabs?.();detachTabs=null
    shown?.remove()

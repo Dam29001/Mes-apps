@@ -74,6 +74,7 @@ Ouvre seulement le fichier de la page concernée. `cockpit/` tient dans un seul 
 | Mes-apps | Thème sombre vert foncé (toutes les apps sauf Olympe) | `shared/theme-dashboard.css` |
 | Mes-apps | Finitions communes Famille et Perso (titres, contrastes, police ; chargé en dernier) | `shared/finitions.css` |
 | Mes-apps | Agenda Famille : chat et micro, file `household/agenda_queue` écrite dans Google par `apps-script/agenda-sync.gs` | `shared/agenda-chat.js` |
+| Mes-apps | Barre latérale (Dashboards et apps) : liste des icônes ; Household n’y est plus (22.12.26), sauf quand on est dedans | `shared/flow.js` |
 | Mes-apps | AI Learning (fenêtre du Dashboard perso) | `ai-learning.js` |
 | Mes-apps | Cockpit des projets (onglets Cockpit et Projets) | `cockpit/index.html` |
 | Carnet voiture | Cockpit · Pleins · Trajets · Entretien · Stats | `carnet/pages/cockpit.js` · `pleins.js` · `trajets.js` · `entretien.js` · `stats.js` |

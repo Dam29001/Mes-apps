@@ -44,6 +44,7 @@
  new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>n.nodeType===1&&scan(n)))).observe(document.documentElement,{childList:true,subtree:true})
  // Retour arrière (bfcache) : la pastille revient sur l'onglet de la page.
  addEventListener('pageshow',()=>document.querySelectorAll('[data-slide]').forEach(b=>place(b)))
- let f=0;const sy=()=>{f=0;document.documentElement.style.setProperty('--sy',scrollY+'px')}
- addEventListener('scroll',()=>{if(!f)f=requestAnimationFrame(sy)},{passive:true});sy()
+ // Posé au toucher, pas à chaque image du défilement : sinon toute la page est recalculée pendant qu'elle défile.
+ const sy=()=>document.documentElement.style.setProperty('--sy',scrollY+'px')
+ for(const e of ['pointerdown','keydown'])addEventListener(e,sy,{passive:true,capture:true});sy()
 })()
