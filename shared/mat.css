@@ -2,9 +2,10 @@
    Trois niveaux de gris suffisent à séparer page, carte et contrôle. L'actif = gris plus clair + repère argenté.
    Chargé en dernier par index.html et moi/index.html. Les couleurs qui ont un sens (publié, en retard, IA…) ne changent pas. */
 html[data-space]{
- --m-bg:#0e1013;--m-card:#17191d;--m-ctl:#212429;--m-on:#343940;--m-line:#2c3036;
+ --m-bg:#131517;--m-card:#222529;--m-ctl:#2f3338;--m-on:#4a5058;--m-line:#2a2e33;
  --m-ink:#f2f4f3;--m-soft:#b4bac3;--m-ag:#e4e8ed;--m-fill:#d9dee4;--focus:#cfd5dc
 }
+html[data-space][data-space],html[data-space][data-space] body{background:var(--m-bg)!important}
 /* Barre latérale */
 html[data-space][data-space] body nav.flow-side.safe.flow-bar{
  --mint:var(--m-ag);--glass:var(--m-card);background:var(--m-card)!important;border-color:var(--m-line)!important;box-shadow:none!important;backdrop-filter:none!important
@@ -42,11 +43,17 @@ html[data-space] .tsk-bar .go{background:var(--m-fill)!important;color:#0e1013!i
 html[data-space][data-space] :is(article.card,.kpi,.hero,#agendaChat,#projects,#orchestration,#personal,#threads,.pc){background-image:none!important;background-color:var(--m-card)!important;box-shadow:none!important;border-color:var(--m-line)!important}
 html[data-space][data-space] .pc{background-color:var(--m-ctl)!important}
 html[data-space][data-space] .tileicon{background:var(--m-ctl);box-shadow:none}
-html[data-space][data-space] :is(.topbar .ai,#usageLinks a){box-shadow:none!important}
-html[data-space][data-space] #usageLinks{box-shadow:0 8px 22px #0009}
+html[data-space][data-space] .topbar .ai{box-shadow:none!important}
+html[data-space][data-space] .topbar #dashboardEdit .upd-inline{background:var(--m-card);border-color:var(--m-line)}
+/* Tuiles et étiquettes neutres : un cran au-dessus de la carte */
+html[data-space][data-space] :is(#cols button:is([aria-pressed=true],[aria-current=true],[aria-selected=true],.on),#pdial,#list .project[aria-pressed=true],#focus,.tag:not(.late,.soon),.pc-count span){background-color:var(--m-ctl)}
+html[data-space=perso][data-space] :is(#personal .tag,#deadlines .cat span,#orchestration .tag){background:var(--m-ctl)}
+html[data-space][data-space] .pc :is(.tag:not(.late,.soon),.pc-count span){background-color:#3b4046}
+html[data-space][data-space] :is(.hero-wrap,.hero-wrap::before,.hero-wrap::after){background:none!important}
+html[data-space=perso] #gantt .g i{background-color:var(--m-on)}
 /* Agenda et Linge */
-html[data-space] .midnight-widget{--outer:var(--m-card);--cardT:var(--m-ctl);--cardB:var(--m-ctl);--evT:var(--m-ctl);--evB:var(--m-ctl);--btn:#2f343a;--hl:transparent;--sh:transparent;--soft:transparent;--glow:transparent}
-html[data-space=famille][data-space] #weekPanel :is(.wk-nav,.wk-event button){background:#2f343a!important}
-html[data-space=famille][data-space] #weekPanel .wk-event button::before{background:#434951!important}
+html[data-space] .midnight-widget{--outer:var(--m-card);--cardT:var(--m-ctl);--cardB:var(--m-ctl);--evT:var(--m-ctl);--evB:var(--m-ctl);--btn:#3b4046;--hl:transparent;--sh:transparent;--soft:transparent;--glow:transparent}
+html[data-space=famille][data-space] #weekPanel :is(.wk-nav,.wk-event button){background:#3b4046!important}
+html[data-space=famille][data-space] #weekPanel .wk-event button::before{background:#555c65!important}
 html[data-space=famille] .calcard #weekPanel .wk-shell{padding:0;background:none}
 @media (forced-colors:active){html[data-space] .safe-pill{outline:1px solid}}
