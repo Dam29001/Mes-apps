@@ -433,7 +433,7 @@ html.tablet .app{zoom:.8}
 <!-- L’autre espace est préparé au toucher : le passage Famille | Perso n’attend plus. -->
 <script type="speculationrules">{"prerender":[{"source":"list","urls":["moi/"],"eagerness":"moderate"}]}</script>
 <link rel="stylesheet" href="shared/flow.css?v=fluide2">
-<link rel="stylesheet" href="shared/finitions.css?v=3">
+<link rel="stylesheet" href="shared/finitions.css?v=4">
 <link rel="stylesheet" href="shared/safelight.css?v=argent1">
 <link rel="stylesheet" href="shared/argent.css?v=1">
 <link rel="stylesheet" href="shared/coulee.css?v=1">
@@ -542,7 +542,7 @@ html.tablet .app{zoom:.8}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="shared/shim.js?v=sombre1"></script>
 <script src="household/linen.js?v=braise1"></script>
-<script src="shared/agenda-chat.js?v=1"></script>
+<script src="shared/agenda-chat.js?v=2"></script>
 <script src="shared/coulee.js?v=1"></script>
 <script>
 ;(()=>{
@@ -673,7 +673,7 @@ function calendar(animate=false){
   const heading=(wkWeek||wkMonth)&&group!==previousGroup?titled(group):''
   previousGroup=group
   const sub=[e.end>e.start?short(e.start)+' → '+short(e.end):'',e.place].filter(Boolean).join(' · ')||KN[kind(e)]
-  if(e.queue)return heading+'<div class="wk-event wait" style="--k:'+KC[kind(e)]+'"><i></i><div>'+esc(e.title)+'<small>'+(e.failed?'Refusé par Google. Retire-le et réessaie.':'En route vers Google')+'</small></div><time>'+esc(e.hour||'Journée')+'</time><button type="button" data-drop="'+esc(e.queue)+'" aria-label="Retirer '+esc(e.title).replace(/"/g,'&quot;')+'">Retirer</button></div>'
+  if(e.queue)return heading+'<div class="wk-event wait" style="--k:'+KC[kind(e)]+'"><i></i><div>'+esc(e.title)+'<small>'+(e.failed?'Refusé par Google. Modifie-le ou retire-le.':'En route vers Google')+'</small></div><time>'+esc(e.hour||'Journée')+'</time><button type="button" data-edit="'+esc(e.queue)+'" aria-label="Modifier '+esc(e.title).replace(/"/g,'&quot;')+'">Modifier</button><button type="button" data-drop="'+esc(e.queue)+'" aria-label="Retirer '+esc(e.title).replace(/"/g,'&quot;')+'">Retirer</button></div>'
   return heading+'<div class="wk-event" style="--k:'+KC[kind(e)]+'"><i></i><div>'+esc(e.title)+'<small>'+esc(sub)+'</small></div><time>'+esc(e.hour||'Journée')+(e.until?'<br>'+esc(e.until):'')+'</time></div>'
  }).join('')||(wkMonth?titled(k):'')+'<div class="wk-empty">'+(wkStatus||"Rien de prévu")+'</div>'
  tray.replaceChildren(list)
@@ -740,13 +740,14 @@ function mergeEvents(){
  events=famEvents.concat(queued.filter(r=>r.data?.action==='add'&&r.data.date&&['pending','error'].includes(r.data.status)).map(r=>({title:r.data.title,start:r.data.date,end:r.data.end_date||r.data.date,hour:r.data.start||'',until:r.data.end||'',queue:r.id,failed:r.data.status==='error'}))).sort((a,b)=>(a.start+a.hour).localeCompare(b.start+b.hour))
 }
 $('wkTray').onclick=async e=>{
+ const ed=e.target.closest('[data-edit]');if(ed){const row=queued.find(x=>x.id===ed.dataset.edit);if(row)agendaChat.edit(row);return}
  const b=e.target.closest('[data-drop]');if(!b)return
  b.disabled=true;b.textContent='…'
  const r=await client.from('docs').delete().eq('app','household').eq('coll','agenda_queue').eq('id',b.dataset.drop)
  if(r.error){b.disabled=false;b.textContent='Réessayer';return}
- queued=queued.filter(x=>x.id!==b.dataset.drop);mergeEvents();calendar(true)
+ agendaChat.drop(b.dataset.drop);queued=queued.filter(x=>x.id!==b.dataset.drop);mergeEvents();calendar(true)
 }
-AgendaChat.mount($('agendaChat'),{client:()=>maClient(),onSaved:row=>{queued.push(row);mergeEvents();calendar(true)},onSee:k=>pickDay(k,true)})
+const agendaChat=AgendaChat.mount($('agendaChat'),{client:()=>maClient(),onSaved:row=>{queued=queued.filter(x=>x.id!==row.id).concat(row);mergeEvents();calendar(true)},onSee:k=>pickDay(k,true)})
 // Initialiser aussi le calendrier avant le chargement du flux.
 calendar()
 // Phrases-résumés des vues : chiffres en pastilles (sauge = normal, corail = demande attention)
