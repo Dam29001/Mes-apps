@@ -145,3 +145,23 @@ html[data-space] .tsk-state[data-state=retry]{color:#f2f4f3}
  html[data-space=famille] .dayc{padding:10px 10px 4px;margin:8px 0}
 }
 html[data-space=perso] #date{text-transform:none;font-size:13px;font-weight:500}
+/* En-tête sur une ligne : onglets, 4 logos IA (une seule fois), actualiser. */
+html[data-space] header.topbar.topbar{flex-wrap:nowrap;gap:4px}
+html[data-space] .topbar .tools.tools{display:flex;flex:1;min-width:0;width:auto;margin-left:auto;gap:4px;justify-content:flex-end}
+html[data-space] .topbar.topbar .tools .pill:is(.reload,#refresh){width:44px;min-width:44px;height:44px;padding:0;margin:0;flex:none}
+html[data-space] .topbar .tools :is(.reload,#refresh)>svg{width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+html[data-space] .topbar .tools :is(.reload,#refresh)>span:not([class]){display:none}
+html[data-space] .topbar .tools #dashboardEdit{display:flex;align-items:center;flex:0 1 auto;min-width:0;height:44px;padding:0 4px;box-sizing:border-box;border-radius:22px;background:#181a1e;box-shadow:inset 0 0 0 1px #2e3138}
+html[data-space] .topbar .tools #dashboardEdit .upd-inline{flex:0 1 auto;min-width:0;height:44px;padding:0;gap:0;background:none;border:0}
+html[data-space] .topbar .tools #dashboardEdit .upd-inline .ai{position:relative;flex:0 1 44px;width:44px;min-width:0;height:44px;transition:transform 160ms ease-out}
+html[data-space] .topbar .tools #dashboardEdit .ai{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+html[data-space] .topbar .tools #dashboardEdit .ai img{pointer-events:none}
+html[data-space] .topbar .tools #dashboardEdit .ai:active{transform:scale(.94)}
+html[data-space] .topbar .tools #dashboardEdit .ai.hold{transform:scale(1.08);background:#3b414a}
+html[data-space] .topbar .tools #dashboardEdit .ai img{width:23px;height:23px}
+@media (max-width:480px){
+ html[data-space] .topbar.topbar nav.space-tabs.space-tabs{flex:none;gap:0!important;--gap:0px}
+ html[data-space] .topbar.topbar .space-tabs.space-tabs a{padding:0 9px!important;font-size:13.5px!important}
+}
+@media (max-width:389px){html[data-space] .topbar.topbar .tools .pill:is(.reload,#refresh){width:38px;min-width:38px}}
+@media (prefers-reduced-motion:reduce){html[data-space] .topbar .tools #dashboardEdit .ai{transition:none}}
