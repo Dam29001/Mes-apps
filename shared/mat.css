@@ -49,7 +49,7 @@ html[data-space][data-space] .topbar #dashboardEdit .upd-inline{background:var(-
 html[data-space][data-space] :is(#cols button:is([aria-pressed=true],[aria-current=true],[aria-selected=true],.on),#pdial,#list .project[aria-pressed=true],#focus,.tag:not(.late,.soon),.pc-count span){background-color:var(--m-ctl)}
 html[data-space=perso][data-space] :is(#personal .tag,#deadlines .cat span,#orchestration .tag){background:var(--m-ctl)}
 html[data-space][data-space] .pc :is(.tag:not(.late,.soon),.pc-count span){background-color:#3b4046}
-html[data-space][data-space] :is(.hero-wrap,.hero-wrap::before,.hero-wrap::after){background:none!important}
+html[data-space][data-space] .hero-wrap{--bg:var(--m-bg)}
 html[data-space=perso] #gantt .g i{background-color:var(--m-on)}
 /* Agenda et Linge */
 html[data-space] .midnight-widget{--outer:var(--m-card);--cardT:var(--m-ctl);--cardB:var(--m-ctl);--evT:var(--m-ctl);--evB:var(--m-ctl);--btn:#3b4046;--hl:transparent;--sh:transparent;--soft:transparent;--glow:transparent}
