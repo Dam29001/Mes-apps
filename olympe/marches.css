@@ -1,6 +1,5 @@
 /* Olympe · thème « Les marches » : noir, terre cuite et crème (22.12.26).
-   Chargé en dernier. Couleurs = variables ci-dessous ; l'escalier est dessiné par escalier() dans pages/accueil.js.
-   Menu : <html data-menu="bas"> remplace la barre latérale par le menu du bas, seulement dans Olympe. */
+   Chargé en dernier. Couleurs = variables ci-dessous ; l'escalier est dessiné par escalier() dans pages/accueil.js. */
 @font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(../shared/fonts/barlow-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(../shared/fonts/barlow-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(../shared/fonts/barlow-latin-600-normal.woff2) format("woff2")}
@@ -100,14 +99,21 @@ html[data-flow-app=olympe]:has(.sheet.open) body :is(nav.flow-side,.flow-standal
 .sheet.running .watch .marches{margin-top:auto}
 .sheet.running .wbtns{margin-bottom:16px}.sheet.running .wbtns .go{background:var(--s3);color:var(--ink)}
 
-/* Menu du bas (option) */
-html[data-menu=bas].flow-standalone{--rail-space:0px!important;--flow-gap:0px}
-html[data-menu=bas].flow-standalone:has(nav.flow-side:is(.flow,.flow-fallback)) body{padding:0!important}
-html[data-menu=bas] body :is(nav.flow-side,.flow-standalone-spaces){display:none!important}
-html[data-menu=bas] nav.nav[data-flow-proxied]{display:flex!important;background:#000;border:0}
-html[data-menu=bas] .nav button[aria-current=true]::before{content:none}
-html[data-menu=bas].flow-standalone .upd{bottom:auto;top:16px;left:calc(50% - 22px)!important}
-html[data-menu=bas] .app{padding-bottom:96px!important}
+/* Barre latérale : orange Braise, comme sur le Dashboard famille (shared/braise.css), quand Olympe est ouvert par son adresse */
+html[data-flow-app=olympe] body nav.flow-side.safe.flow-bar{--mint:#ffc39d;--glass:linear-gradient(155deg,#ffffff14,transparent 48%),linear-gradient(#1f1712f7,#0e0a08f7);
+ box-shadow:0 16px 38px #0009,0 0 24px #ff7a2f17,inset 0 1px #ffffff12!important;max-height:calc(100dvh - var(--flow-start) - 72px - env(safe-area-inset-bottom))!important}
+html[data-flow-app=olympe] body nav.flow-side.safe.flow-bar.expanded{box-shadow:0 15px 64px #000c,0 0 30px #ff7a2f25!important}
+html[data-flow-app=olympe] .safe-head{background:linear-gradient(#33261e,#1f1712 92%,transparent)}
+html[data-flow-app=olympe] .safe-head strong{background:linear-gradient(140deg,#ff8f4a,#7c2a0c);box-shadow:inset 0 0 0 1px #ffc39d80}
+html[data-flow-app=olympe] .safe-head strong::after{background:#ff9a5c;border-color:#241a14}
+html[data-flow-app=olympe] body nav.safe.flow-side.flow-bar .safe-row:not(.safe-current){color:#cbbdb3!important}
+html[data-flow-app=olympe] .safe-pill{background:linear-gradient(105deg,#ff7a2f5c,#ff7a2f14);box-shadow:inset 0 0 0 1px #ff9a5c80,inset 0 1px #ffd2b066}
+html[data-flow-app=olympe] .safe-pill::before{background:#ff8a4a;box-shadow:0 0 10px #ff8a4a}
+html[data-flow-app=olympe] body nav.safe.flow-side.flow-bar.flow-app:has(.flow-subtabs .safe-current)>a.safe-row[aria-current=page]{color:#ffc39d!important;box-shadow:inset 0 0 0 1px #ff9a5c99!important;background:linear-gradient(105deg,#ff7a2f33,#ff7a2f08)!important}
+html[data-flow-app=olympe].flow-standalone body .flow-standalone-spaces a[aria-current]{background:#5e2a14!important;color:#ffe9dc!important}
+/* Crayon : sous la barre, il ne couvre plus le bouton Démarrer */
+html[data-flow-app=olympe].flow-standalone .upd{left:calc(15px + env(safe-area-inset-left))!important}
+html[data-flow-app=olympe] .upd .pen{background:#5e2a14}
 @media(min-width:960px){.perron{height:460px}}
 @media(prefers-reduced-motion:no-preference){.anim .perron .marches i{animation:marche .5s var(--ease) both;animation-delay:calc(var(--i)*55ms)}}
 @keyframes marche{from{transform:translateY(100%)}}
