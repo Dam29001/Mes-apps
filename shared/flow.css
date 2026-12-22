@@ -85,8 +85,8 @@ html body nav.bottomnav.flow.flow-bar[hidden]{display:none!important}
 #moduleView iframe[data-loading]{position:absolute;inset:0;visibility:hidden;pointer-events:none}
 @media(prefers-reduced-motion:no-preference){
  @view-transition{navigation:auto}
- ::view-transition-old(root){animation:flow-out 540ms cubic-bezier(.65,0,.35,1) both}
- ::view-transition-new(root){animation:flow-in 540ms cubic-bezier(.65,0,.35,1) both}
+ ::view-transition-old(root){animation:flow-out 260ms cubic-bezier(.22,1,.36,1) both}
+ ::view-transition-new(root){animation:flow-in 260ms cubic-bezier(.22,1,.36,1) both}
 }
 @keyframes flow-out{to{opacity:0;transform:translateX(calc(var(--sp-d,1)* -26px))}}
 @keyframes flow-in{from{opacity:.32;transform:translateX(calc(var(--sp-d,1)* 26px))}}
@@ -203,7 +203,7 @@ html body nav.flow-side.safe.flow-bar{
  align-items:stretch!important;z-index:45!important;background:var(--glass)!important;
  border-radius:27px!important;border:1px solid #ffffff24!important;border-top-color:#ffffff60!important;
  box-shadow:0 16px 38px #0009,0 0 24px #2fd16b17,inset 0 1px #ffffff12!important;
- backdrop-filter:blur(20px);transition:width .7s cubic-bezier(.65,0,.35,1)!important;
+ contain:layout style;transition:width .7s cubic-bezier(.65,0,.35,1)!important;
  font:500 15px FlowGeist,system-ui,sans-serif;pointer-events:auto!important;scroll-padding-top:114px
 }
 html body nav.flow-side.safe.flow-bar.expanded{width:min(282px,calc(100vw - 28px))!important;box-shadow:0 15px 64px #000c,0 0 30px #2fd16b25!important}
@@ -261,3 +261,6 @@ html body nav.safe.flow-side.flow-bar.flow-app:has(.flow-subtabs .safe-current) 
  box-shadow:inset 0 0 0 1px #4dff8e99!important;
  background:linear-gradient(105deg,#4dff8e20,#4dff8e05)!important
 }
+
+/* Pages plein écran : la page cachée derrière ne recule pas (inutile et coûteux pour le téléphone). */
+html[data-space] body:has(#moduleView[open],dialog.safe-page[open])>:is(.app,main){transform:none!important;transition:none!important}

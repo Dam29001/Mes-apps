@@ -22,7 +22,7 @@ function appNav(){
  const bar=document.createElement('nav')
  bar.className='dock flow-app'
  bar.setAttribute('aria-label','Mes apps')
- for(const [path,name,d] of links.filter(([p])=>app==='cockpit'?p==='moi':p!=='moi'&&p!=='cockpit').sort((a,b)=>{const order=['','#projets','#taches','#linge','household','carnet','olympe','core-memory-meals/public'];return order.indexOf(a[0])-order.indexOf(b[0])})){
+ for(const [path,name,d] of links.filter(([p])=>app==='cockpit'?p==='moi':p!=='moi'&&p!=='cockpit'&&(p!=='household'||app==='household')).sort((a,b)=>{const order=['','#projets','#taches','#linge','household','carnet','olympe','core-memory-meals/public'];return order.indexOf(a[0])-order.indexOf(b[0])})){
   const a=document.createElement('a')
   a.href=new URL(path.startsWith('#')?'./'+path:path==='cockpit'?'cockpit/#idees':path?path+'/':'./',root)
   a.setAttribute('aria-label',name)
@@ -65,15 +65,12 @@ if(mainBar&&!app&&!personal){
  project.href='#projets';project.dataset.go='projets';project.setAttribute('aria-label','Projets')
  project.innerHTML='<svg class="i" viewBox="0 0 24 24"><path d="M3 20V10h6v10zm6 0V4h6v16zm6 0V8h6v12Z"/></svg>'
  views?.children[0]?.after(project)
- const household=document.querySelector('nav.rail a[href="household/"]')
- const car=mainBar.querySelector('a[href="carnet/"]')
- if(household&&car){const link=household.cloneNode(true);link.setAttribute("aria-label","Maison");car.before(link)}
  // go() already ran, so synchronise the new Projects control on deep links.
  if(location.hash==='#projets')project.setAttribute('aria-current','page')
 }
 if(mainBar&&personal&&!app){
  // Keep the family shortcuts in the same order, using the existing module router.
- for(const path of ['household','carnet','olympe','core-memory-meals/public']){
+ for(const path of ['carnet','olympe','core-memory-meals/public']){
   const [,name,d]=links.find(([key])=>key===path)
   const a=document.createElement('a')
   a.href=new URL(path+'/',root)
@@ -174,21 +171,17 @@ function mount(nav){
  // Reparenting the rail into a dialog cancels CSS transitions. Keep the
  // displayed position across moves, including a tap during an animation.
  const dashboardRail=!app
- let y,goal,frame,pendingLink
+ let goal,glide,pendingLink
  pill.style.transition='none'
+ // Animation confiée au compositeur : elle reste fluide pendant que la page se construit.
  function slide(top){
-  const paint=value=>{y=value;pill.style.transform='translateY('+y+'px)'}
-  if(goal===top&&!reduce.matches)return
-  cancelAnimationFrame(frame)
+  if(goal===top)return
+  const m=getComputedStyle(pill).transform
+  const from=goal==null?top:m&&m!=='none'?new DOMMatrix(m).m42:goal
+  glide?.cancel()
   goal=top
-  if(y==null||reduce.matches||y===top)return paint(top)
-  const from=y,start=performance.now()
-  function tick(now){
-   const t=Math.max(0,Math.min(1,(now-start)/340))
-   paint(from+(top-from)*(1-(1-t)**3))
-   if(t<1)frame=requestAnimationFrame(tick)
-  }
-  frame=requestAnimationFrame(tick)
+  pill.style.transform='translateY('+top+'px)'
+  if(!reduce.matches&&from!==top)glide=pill.animate([{transform:'translateY('+from+'px)'},{transform:'translateY('+top+'px)'}],{duration:340,easing:'cubic-bezier(.22,1,.36,1)'})
  }
  // Keep the original controls inside the active modal's focus boundary.
  const home=document.createComment('Safelight')
