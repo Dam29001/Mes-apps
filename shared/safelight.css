@@ -33,9 +33,9 @@ html[data-space=famille] :is(.topbar.topbar .pill.reload,#usageToggle.pill,.head
  content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--sl-light);box-shadow:var(--sl-ring);
  transform:translateX(-102%);transition:transform var(--sl-slide)
 }
-html[data-space=famille] :is(.pill.reload,#usageToggle,.head .reload,.wk-footer button,.wk-event button,.ac-mic,.ac-send,.ac-p button,.prmore,.view):is(:active,.mi-ok,[aria-expanded=true],#usageToggle[aria-pressed=true])::before{transform:none!important}
+html[data-space=famille] :is(.pill.reload,#usageToggle,.head .reload,.wk-footer button,.wk-event button,.ac-mic,.ac-send,.ac-p button,.prmore,.view):is(:active,.mi-ok,[aria-expanded=true])::before{transform:none!important}
 html[data-space=famille] .reload[aria-busy=true]::before{transform:translateX(-45%)!important}
-html[data-space=famille] :is(.reload.mi-ok,#usageToggle[aria-pressed=true],.wk-footer button[aria-expanded=true]){color:var(--sl-mint)!important}
+html[data-space=famille] :is(.reload.mi-ok,#usageToggle[aria-expanded=true],.wk-footer button[aria-expanded=true]){color:var(--sl-mint)!important}
 html[data-space=famille] :is(.wk-footer button,.ac-mic,.ac-send,.view) svg{transition:transform .35s}
 html[data-space=famille] :is(.ac-mic,.ac-send,.view):active svg{transform:scale(.88)}
 
