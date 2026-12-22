@@ -1,0 +1,52 @@
+/* Style mat des deux Dashboards (22.12.26) : surfaces unies, aucun reflet, dégradé, halo ni flou.
+   Trois niveaux de gris suffisent à séparer page, carte et contrôle. L'actif = gris plus clair + repère argenté.
+   Chargé en dernier par index.html et moi/index.html. Les couleurs qui ont un sens (publié, en retard, IA…) ne changent pas. */
+html[data-space]{
+ --m-bg:#0e1013;--m-card:#17191d;--m-ctl:#212429;--m-on:#343940;--m-line:#2c3036;
+ --m-ink:#f2f4f3;--m-soft:#b4bac3;--m-ag:#e4e8ed;--m-fill:#d9dee4;--focus:#cfd5dc
+}
+/* Barre latérale */
+html[data-space][data-space] body nav.flow-side.safe.flow-bar{
+ --mint:var(--m-ag);--glass:var(--m-card);background:var(--m-card)!important;border-color:var(--m-line)!important;box-shadow:none!important;backdrop-filter:none!important
+}
+html[data-space][data-space] body nav.flow-side.safe.flow-bar.expanded{box-shadow:0 12px 32px #000a!important}
+html[data-space][data-space] .safe-head{background:var(--m-card)}
+html[data-space][data-space] .safe-head strong{background:var(--m-on);box-shadow:none}
+html[data-space][data-space] .safe-head strong::after{border-color:var(--m-card)}
+html[data-space][data-space] .safe-head span,html[data-space][data-space] .safe.expanded .safe-head::before{color:var(--m-soft)}
+html[data-space][data-space] body nav.safe.flow-bar .safe-head button[data-flow-proxy]{background:var(--m-ctl)!important;box-shadow:none!important}
+html[data-space][data-space] body nav.safe.flow-side.flow-bar :is(.safe-row,#bsOpen.safe-row):not([hidden],.safe-current,[data-module-active]){color:var(--m-soft)!important}
+html[data-space][data-space] .safe-pill{background:var(--m-on);box-shadow:none}
+html[data-space][data-space] .safe-pill::before{box-shadow:none}
+html[data-space][data-space] body nav.safe.flow-side.flow-bar .safe-row.dock-act{backdrop-filter:none!important}
+html[data-space][data-space] body nav.safe.flow-side.flow-bar:has(.flow-subtabs .safe-current) .safe-row[data-module-active]{box-shadow:none!important;background:var(--m-ctl)!important}
+/* Onglets */
+html[data-space][data-space] nav.space-tabs.space-tabs,
+html[data-space][data-space] #weekPanel .wk-tabs,
+html[data-space][data-space] .af-tabs{background:var(--m-card)!important;box-shadow:inset 0 0 0 1px var(--m-line)!important;border-color:transparent!important}
+html[data-space][data-space] nav.space-tabs.space-tabs::before,
+html[data-space][data-space] #weekPanel .wk-tabs[data-slide]::before,
+html[data-space][data-space] .af-tabs::before{background:linear-gradient(var(--m-ag),var(--m-ag)) 50% 100%/26px 3px no-repeat,var(--m-on)!important;box-shadow:none!important}
+html[data-space][data-space] :is(.space-tabs.space-tabs a[aria-current=page],#weekPanel .wk-tabs button[aria-pressed=true],.af-tabs [aria-selected=true]){color:var(--m-ink)!important}
+/* Boutons */
+html[data-space][data-space] :is(.topbar.topbar .pill,#usageToggle.pill,.head .reload,#weekPanel :is(.wk-footer button,.wk-event button,.wk-nav),.ac .ac-send,.ac-p button:not(.go),.prmore,.view,button.light){
+ background:var(--m-ctl)!important;box-shadow:none!important;border-color:transparent!important;color:var(--m-ink)
+}
+html[data-space=famille][data-space] :is(.topbar.topbar .pill,#usageToggle,.head .reload,#weekPanel :is(.wk-footer button,.wk-event button,.wk-nav),.ac .ac-mic,.ac .ac-send,.ac-p button,.prmore,.view)::before{background:var(--m-on)!important;box-shadow:none!important}
+html[data-space=famille][data-space] :is(.ac .ac-mic:not(.on),.ac-p button.go){background:var(--m-fill)!important;box-shadow:none!important;color:#0e1013!important}
+html[data-space=famille][data-space] :is(.ac .ac-mic,.ac-p button.go)::before{background:#ffffff66!important}
+html[data-space] .cta3d::before{box-shadow:none}
+html[data-space] .cta3d::after{background:var(--c)!important;box-shadow:none!important}
+html[data-space] .tsk-bar .go{background:var(--m-fill)!important;color:#0e1013!important}
+/* Cartes */
+html[data-space][data-space] :is(article.card,.kpi,.hero,#agendaChat,#projects,#orchestration,#personal,#threads,.pc){background-image:none!important;background-color:var(--m-card)!important;box-shadow:none!important;border-color:var(--m-line)!important}
+html[data-space][data-space] .pc{background-color:var(--m-ctl)!important}
+html[data-space][data-space] .tileicon{background:var(--m-ctl);box-shadow:none}
+html[data-space][data-space] :is(.topbar .ai,#usageLinks a){box-shadow:none!important}
+html[data-space][data-space] #usageLinks{box-shadow:0 8px 22px #0009}
+/* Agenda et Linge */
+html[data-space] .midnight-widget{--outer:var(--m-card);--cardT:var(--m-ctl);--cardB:var(--m-ctl);--evT:var(--m-ctl);--evB:var(--m-ctl);--btn:#2f343a;--hl:transparent;--sh:transparent;--soft:transparent;--glow:transparent}
+html[data-space=famille][data-space] #weekPanel :is(.wk-nav,.wk-event button){background:#2f343a!important}
+html[data-space=famille][data-space] #weekPanel .wk-event button::before{background:#434951!important}
+html[data-space=famille] .calcard #weekPanel .wk-shell{padding:0;background:none}
+@media (forced-colors:active){html[data-space] .safe-pill{outline:1px solid}}
