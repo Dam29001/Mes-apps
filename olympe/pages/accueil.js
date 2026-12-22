@@ -27,14 +27,14 @@ function renderAccueil(st){
   if (!S.loaded) { el.innerHTML = `<div class="empty" id="loadMsg">Chargement de tes séances…</div>`; return; }
   const nd = nextDay();
   let hero = "";
-  if (!nd) hero = `<div class="hero"><img src="portraits/zeus.webp" alt=""><div class="in"><div class="k">Programme terminé</div><h2>Bravo</h2><div class="s">Garde 2 Gods par semaine pour ne pas reperdre le niveau.</div></div></div>`;
+  if (!nd) hero = `<div class="hero"><img src="avatars/zeus.webp" alt=""><div class="in"><div class="k">Programme terminé</div><h2>Bravo</h2><div class="s">Garde 2 Gods par semaine pour ne pas reperdre le niveau.</div></div></div>`;
   else {
     const todo = nd.wods.filter(w => !logFor(nd.date + "|" + w)), w0 = todo[0], d = dObj(nd.date), lab = dayLabel(nd);
     const others = todo.filter(w => w !== w0);
     const g = G[w0], day = d.toLocaleDateString("fr-CH",{weekday:"long",day:"numeric",month:"long"});
     const title = wodName(w0);
     hero = `<article class="stage"><div class="hero live">
-      <img src="portraits/${AVF[w0] || 'atlas'}.webp" alt="" fetchpriority="high">${stamp(w0)}
+      <img src="avatars/${AVF[w0] || 'atlas'}.webp" alt="" fetchpriority="high">${stamp(w0)}
       ${AVF[w0] ? `<button class="expand" data-portrait="${w0 === 'metis3' ? 'metis' : w0}" aria-label="Avatar de ${esc(title)}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Portrait</button>` : ""}
       <div class="in">
         <div class="k">Prochaine séance</div>

@@ -103,7 +103,7 @@ button.day{color:var(--ink);cursor:pointer}
 html .ma-wrap{background:var(--bg);color:var(--ink)}
 html .ma-card{background:var(--s1);border-color:var(--line)}
 html .ma-card h2{font:normal 32px var(--god)}
-html .ma-card h2:before{content:"";display:block;height:168px;background:center top/contain no-repeat url(portraits/zeus.webp);mix-blend-mode:screen;mask:linear-gradient(#000 60%,transparent)}
+html .ma-card h2:before{content:"";display:block;height:168px;background:center top/contain no-repeat url(avatars/zeus.webp);mix-blend-mode:screen;mask:linear-gradient(#000 60%,transparent)}
 html .ma-card p{color:var(--ink2)}
 html .ma-card input{background:var(--s2);border-color:var(--line);color:var(--ink)}
 html .ma-card button,.picker button.gold{background:var(--gold);color:var(--on-gold)}
