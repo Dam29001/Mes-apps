@@ -78,7 +78,7 @@ Ouvre seulement le fichier de la page concernée. `cockpit/` tient dans un seul 
 | Mes-apps | Tâches dans les cartes Projets (logo IA et ⇄) | `shared/project-cards.js` |
 | Mes-apps | Thème sombre, accent orange partout (23.12.26 ; vert réservé à « terminé, publié, OK » ; Olympe garde le sien) | `shared/theme-dashboard.css` |
 | Mes-apps | Finitions communes Famille et Perso (titres, contrastes, police ; chargé en dernier) | `shared/finitions.css` |
-| Mes-apps | Agenda Famille : chat et micro, file `household/agenda_queue` écrite dans Google par `apps-script/agenda-sync.gs` | `shared/agenda-chat.js` ; Claude Haiku 5.5 : `supabase/functions/agenda-ask/` (secret `ANTHROPIC_API_KEY`, sinon lecture simple) |
+| Mes-apps | Agenda Famille : chat et micro, file `household/agenda_queue` écrite dans Google par `apps-script/agenda-sync.gs` | `shared/agenda-chat.js` ; Gemini : `supabase/functions/agenda-ask/` (secret `GEMINI_API_KEY`, modèles gratuits essayés l’un après l’autre, sinon lecture simple) |
 | Mes-apps | Barre latérale (Dashboards et apps) : liste des icônes | `shared/flow.js` |
 | Mes-apps | AI Learning (fenêtre du Dashboard perso) | `ai-learning.js` |
 | Mes-apps | Cockpit des projets (onglets Cockpit et Projets) | `cockpit/index.html` |

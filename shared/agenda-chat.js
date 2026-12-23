@@ -1,5 +1,5 @@
 // Agenda Family · chat et micro (repris de l'assistant de Household).
-// On dicte ou on écrit ; Claude Haiku comprend (fonction agenda-ask), sinon la lecture simple ci-dessous prend le relais.
+// On dicte ou on écrit ; Gemini comprend (fonction agenda-ask), sinon la lecture simple ci-dessous prend le relais.
 // Une carte se corrige avec « Modifier » ou en parlant (« non, à 8 h ») : la même carte change, jamais un deuxième événement.
 // Rien n'est enregistré sans « Confirmer ». Confirmé = une ligne dans docs (household / agenda_queue),
 // que le script Google (apps-script/agenda-sync.gs) écrit ensuite dans l'agenda Family.
@@ -185,7 +185,7 @@ function mount(box,{client,onSaved,onSee}){
  function change(k,n){const c=merge(k.c,n);if(!c)return false;k.c=c;view(k);show(k);return true}
  const CHECK='Vérifie, puis touche Confirmer.',CHANGED='C’est changé. Vérifie, puis touche Confirmer.'
 
- // Sans Claude : la lecture simple, avec une question s'il manque la date ou le titre.
+ // Sans Gemini : la lecture simple, avec une question s'il manque la date ou le titre.
  function local(q){
   const n=read(q),k=live().at(-1),fix=FIX.test(plain(q)),some=n.date||n.start||n.all_day
   if(k&&!half&&(fix||(k.base!==k.c&&some&&!n.title)))return some&&change(k,{...n,title:''})?CHANGED:'Que faut-il changer ? Dis l’heure ou le jour, ou touche Modifier.'

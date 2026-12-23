@@ -1,9 +1,9 @@
-// Fonction Supabase "agenda-ask" : comprend le chat Agenda avec Claude Haiku 5.5.
-// La clé reste secrète (variable ANTHROPIC_API_KEY). Rien n'est enregistré ici : la page affiche une carte à confirmer.
+// Fonction Supabase "agenda-ask" : comprend le chat Agenda avec Gemini (modèles gratuits).
+// La clé reste secrète (variable GEMINI_API_KEY). Rien n'est enregistré ici : la page affiche une carte à confirmer.
 // Reçoit {message, today, history: [{who, text}], cards: [{ref, title, date, …}]} ; renvoie {text, actions: [{name, input}]}.
-import Anthropic from "npm:@anthropic-ai/sdk@1.25.0";
 
 const PUBLISHABLE = "sb_publishable_VSal70syHDNt3GMsVMKPxw_oe31qY58";
+const MODELS = [Deno.env.get("GEMINI_MODEL"), "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"].filter(Boolean) as string[];
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -12,28 +12,25 @@ const CORS = {
 const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
 
 const FIELDS = {
-  title: { type: "string", description: "Titre court, sans la date ni l'heure" },
-  date: { type: "string", description: "Premier jour, AAAA-MM-JJ" },
-  end_date: { type: "string", description: "Dernier jour inclus, AAAA-MM-JJ, seulement si plusieurs jours" },
-  start: { type: "string", description: "Heure de début HH:MM (24 h). Absent pour une journée entière" },
-  end: { type: "string", description: "Heure de fin HH:MM, seulement si elle est donnée" },
+  title: { type: "STRING", description: "Titre court, sans la date ni l'heure" },
+  date: { type: "STRING", description: "Premier jour, AAAA-MM-JJ" },
+  end_date: { type: "STRING", description: "Dernier jour inclus, AAAA-MM-JJ, seulement si plusieurs jours" },
+  start: { type: "STRING", description: "Heure de début HH:MM (24 h). Absent pour une journée entière" },
+  end: { type: "STRING", description: "Heure de fin HH:MM, seulement si elle est donnée" },
 };
-const TOOLS: Anthropic.Tool[] = [
+const TOOLS = [
   {
     name: "add_event",
     description: "Propose un nouvel événement. Un appel par événement.",
-    strict: true,
-    input_schema: { type: "object", properties: FIELDS, required: ["title", "date"], additionalProperties: false },
+    parameters: { type: "OBJECT", properties: FIELDS, required: ["title", "date"] },
   },
   {
     name: "update_event",
     description: "Corrige une carte déjà affichée. Ne donner que ce qui change.",
-    strict: true,
-    input_schema: {
-      type: "object",
-      properties: { ref: { type: "integer", description: "Numéro de la carte" }, ...FIELDS, all_day: { type: "boolean", description: "true pour passer en journée entière" } },
+    parameters: {
+      type: "OBJECT",
+      properties: { ref: { type: "INTEGER", description: "Numéro de la carte" }, ...FIELDS, all_day: { type: "BOOLEAN", description: "true pour passer en journée entière" } },
       required: ["ref"],
-      additionalProperties: false,
     },
   },
 ];
@@ -49,8 +46,9 @@ const str = (x: unknown, n: number) => String(x ?? "").slice(0, n);
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "method" }, 405);
+  const end = Date.now() + 13_000; // la page abandonne après 15 s
   try {
-    // Seuls les membres de Household peuvent appeler Claude
+    // Seuls les membres de Household peuvent appeler Gemini
     const m = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/rpc/is_member`, {
       method: "POST",
       headers: { apikey: PUBLISHABLE, Authorization: req.headers.get("Authorization") || "", "Content-Type": "application/json" },
@@ -58,8 +56,8 @@ Deno.serve(async (req: Request) => {
     });
     if (!m.ok || (await m.json()) !== true) return json({ error: "forbidden" }, 403);
 
-    const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
-    if (!apiKey) return json({ error: "no_key" }, 503);
+    const key = Deno.env.get("GEMINI_API_KEY");
+    if (!key) return json({ error: "no_key" }, 503);
 
     const body = await req.json();
     const message = str(body.message, 1000).trim();
@@ -80,27 +78,48 @@ Deno.serve(async (req: Request) => {
       `Nouveau message :\n${message}`,
     ].join("\n\n");
 
-    const client = new Anthropic({ apiKey, timeout: 12_000, maxRetries: 0 }); // la page abandonne après 15 s
-    const res = await client.messages.create({
-      model: "claude-haiku-5-5",
-      max_tokens: 4000,
-      system: SYSTEM,
-      output_config: { effort: "low" },
-      tools: TOOLS,
-      messages: [{ role: "user", content: prompt }],
+    const payload = JSON.stringify({
+      systemInstruction: { parts: [{ text: SYSTEM }] },
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      tools: [{ functionDeclarations: TOOLS }],
+      generationConfig: { temperature: 0.1 },
     });
-    if (res.stop_reason !== "tool_use" && res.stop_reason !== "end_turn") return json({ error: "stop", detail: res.stop_reason }, 502);
-    const actions = [], texts = [];
-    for (const b of res.content) {
-      if (b.type === "tool_use") actions.push({ name: b.name, input: b.input });
-      else if (b.type === "text") texts.push(b.text);
+    let last = 0; // dernier statut Gemini ; 0 = pas de réponse à temps
+    for (const model of MODELS) {
+      const left = end - Date.now();
+      if (left < 1000) break;
+      let r: Response, j: any;
+      try {
+        r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: "POST",
+          headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
+          body: payload,
+          signal: AbortSignal.timeout(Math.min(10_000, left)),
+        });
+        j = await r.json();
+      } catch (e) {
+        last = 0;
+        console.error("gemini", model, String(e));
+        continue;
+      }
+      if (!r.ok) {
+        last = r.status;
+        console.error("gemini", model, r.status, str(j?.error?.status, 40)); // jamais le message : il peut citer la clé
+        if (r.status === 401 || r.status === 403) break; // clé refusée : inutile d'essayer un autre modèle
+        continue; // modèle inconnu, limite atteinte ou panne : essayer le suivant
+      }
+      const c = j.candidates?.[0];
+      if (c?.finishReason !== "STOP") return json({ error: "stop", detail: c?.finishReason || j.promptFeedback?.blockReason }, 502);
+      const actions = [], texts = [];
+      for (const p of c.content?.parts || []) {
+        if (p.functionCall) {
+          if (TOOLS.some((t) => t.name === p.functionCall.name)) actions.push({ name: p.functionCall.name, input: p.functionCall.args || {} });
+        } else if (p.text && !p.thought) texts.push(p.text);
+      }
+      return json({ text: texts.join(" ").trim(), actions });
     }
-    return json({ text: texts.join(" ").trim(), actions });
+    return last === 429 ? json({ error: "rate_limited" }, 429) : json({ error: "gemini", detail: last }, 502);
   } catch (e) {
-    if (e instanceof Anthropic.APIError) {
-      console.error("claude", e.status, e.message);
-      return json({ error: e instanceof Anthropic.RateLimitError ? "rate_limited" : "claude" }, 502);
-    }
     console.error(e);
     return json({ error: "server" }, 500);
   }
