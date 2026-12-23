@@ -24,7 +24,7 @@ select finir_tache(
   p_projet   => 'recettes',                       -- id du projet
   p_tache    => 'texte de la tâche',              -- copié depuis prochaine_etape ou en_attente (tag et priorité facultatifs)
   p_par      => 'Claude',                         -- Claude, ChatGPT, Grok Bot, Gemini ou Damien : qui a fait le travail
-  p_resume   => 'L’import lit maintenant les captures d’écran. Tu colles un lien et la recette est prête.',
+  p_resume   => 'L’import lit maintenant les captures d’écran de recettes.',
   p_modifs   => array['Import : lecture des captures ajoutée', 'Message clair si la photo est floue'],
   p_debloque => array['Pixel : tester l’import d’une capture'],
   p_pct      => 70,                               -- nouveau % (celui de la mise à jour si `maj_version` est remplie)
@@ -32,8 +32,8 @@ select finir_tache(
 );
 ```
 
-- **`p_resume`** : 1 ou 2 phrases pour Damien, sans jargon : ce qu’il a maintenant, pas ce que tu as codé. Refusé sous 40 caractères.
-- **`p_modifs`** : ce qui a changé, une phrase simple par ligne (écran, bouton, réglage). Pas de nom de fichier ni de numéro de commit. Au moins une ligne.
+- **`p_resume`** : 1 phrase courte pour Damien, sans jargon : ce qu’il a maintenant, pas ce que tu as codé. Refusé sous 40 caractères.
+- **`p_modifs`** : ce qui a changé, 3 lignes courtes au plus (écran, bouton, réglage). Pas de nom de fichier ni de numéro de commit. Au moins une ligne.
 - **`p_debloque`** : les tâches qui peuvent commencer maintenant, pour une IA ou pour Damien. Elles doivent déjà être dans `prochaine_etape` ou `en_attente` : ajoute-les d’abord. `'{}'` si rien.
 - **`p_pct`** : réévalue-le à chaque fois ; redonne le même s’il ne bouge pas.
 - **`p_preuve`** : lien `https` de la PR ou de la page, si tu en as un.

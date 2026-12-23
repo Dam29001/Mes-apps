@@ -49,10 +49,10 @@ function logo(name){const L=TS()?.LOGO?.[name];return '<span class="pc-logo" dat
 const same=(a,b)=>plain(a).trim()===plain(b).trim()
 function link(p,t,kind){
  const L=Array.isArray(p.liens)?p.liens:[]
- if(kind==='toi'){const n=L.filter(l=>same(l.de,t)&&items(p.prochaine_etape).some(x=>same(x,l.vers)));return {html:n.length?'<small class="pc-ln"><b>Débloque</b> '+n.map(l=>esc(plain(l.vers))).join(' · ')+'</small>':''}}
+ if(kind==='toi'){const n=L.filter(l=>same(l.de,t)&&items(p.prochaine_etape).some(x=>same(x,l.vers)));return {html:n.length?'<small class="pc-ln"><b>Débloque '+[...new Set(n.map(l=>who(items(p.prochaine_etape).find(x=>same(x,l.vers)))))].join(', ')+'</b></small>':''}}
  const mine=L.filter(l=>same(l.vers,t)),wait=mine.filter(l=>items(p.en_attente).some(x=>same(x,l.de)))
- if(wait.length)return {wait:true,html:'<small class="pc-ln"><b>Attend</b> '+wait.map(l=>esc(plain(l.de))).join(' · ')+'</small>'}
- return mine.some(l=>l.fait&&!l.erreur)?{ready:true,html:'<small class="pc-ln"><b>Débloquée</b>, prête à lancer</small>'}:{html:''}
+ if(wait.length)return {wait:true,html:'<small class="pc-ln">T’attend</small>'}
+ return mine.some(l=>l.fait&&!l.erreur)?{ready:true,html:'<small class="pc-ln"><b>Débloquée</b></small>'}:{html:''}
 }
 function finished(p){
  const l=window.Historique?.of(p.id)||[];if(!l.length)return ''

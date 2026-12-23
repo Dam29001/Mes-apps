@@ -26,8 +26,8 @@ Tu es Grok Bot, l’orchestrateur des projets de Damien (apps Mes-apps sur GitHu
    select finir_tache(
      p_projet => 'cockpit', p_tache => 'texte exact de la tâche',
      p_par => 'Claude',              -- qui a fait le travail : Claude, ChatGPT, Grok Bot ou Damien
-     p_resume => '1 ou 2 phrases simples : ce que Damien a maintenant',
-     p_modifs => array['ce qui a changé', 'une phrase par ligne, sans nom de fichier'],
+     p_resume => '1 phrase courte : ce que Damien a maintenant',
+     p_modifs => array['ce qui a changé, 3 lignes courtes au plus'],
      p_debloque => array['tâche déjà dans la liste qui peut commencer'],
      p_pct => 93, p_preuve => 'https://github.com/Dam29001/Mes-apps/pull/41');
    ```

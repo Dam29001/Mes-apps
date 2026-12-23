@@ -43,7 +43,8 @@ const CSS=`
 #histo .hi-k{display:flex;align-items:center;gap:7px;color:#a9afb6;font-size:13px;font-weight:600}
 #histo .hi-k time{margin-left:auto;font-weight:500;font-variant-numeric:tabular-nums}
 #histo .hi-t{display:block;margin-top:6px;font-size:16px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
-#histo .hi-r{display:-webkit-box;margin-top:4px;color:#c3c8cd;font-size:14.5px;line-height:1.4;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+#histo :is(.hi-one,.hi-h[aria-expanded=false] .hi-t){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#histo .hi-one{-webkit-line-clamp:1}
 #histo .hi-f{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;font-size:13px;font-weight:600}
 #histo .hi-f span{padding:3px 9px;border-radius:99px;background:#242428;color:#c3c8cd;font-variant-numeric:tabular-nums}
 #histo .hi-f .hi-un{background:#8a3a14;color:#f2f4f3}
@@ -78,9 +79,8 @@ const who=r=>{const n=r.par||r.agent||'';return /damien/i.test(n)?'Damien':/clau
 const label=w=>w==='Damien'?'Toi':w==='Grok'?'Grok Bot':w
 const icon=w=>taskSheet.LOGO[w]?'<img class="hi-ic" alt="" data-ai="'+w+'" src="'+taskSheet.LOGO[w]+'">':w==='Damien'?ME:''
 const title=r=>up(String(r.titre||'').replace(/^PR #\d+ (fusionnée|fermée)\s*[:·]\s*/i,(m,s)=>/fermée/i.test(s)?m:''))
-// Écrite par quelqu'un d'autre que l'auteur du travail : le détail est une note technique, on montre d'abord ce qui a changé.
+// Écrite par quelqu'un d'autre que l'auteur du travail : le détail est une note technique, on montre seulement ce qui a changé.
 const noted=r=>!!(r.modifs||[]).length&&r.agent!==r.par
-const lead=r=>noted(r)?r.modifs.join('. '):r.detail
 const nowPct=p=>+((p.maj_version?p.maj_pct:p.pct)??0)
 document.head.append(Object.assign(document.createElement('style'),{textContent:CSS}))
 const view=document.createElement('div')
@@ -100,9 +100,9 @@ function next(id,t){
 // Tâches prêtes : débloquées par l'historique ou par un lien « fait », et encore à faire.
 function ready(){
  const list=[],seen=new Set()
- const add=(id,t,from)=>{const n=next(id,t);if(!n||(n.kind!=='ia'&&n.kind!=='toi')||seen.has(id+n.t))return;seen.add(id+n.t);list.push({...n,from})}
- rows.forEach(r=>(r.debloque||[]).forEach(t=>add(r.projet,t,title(r))))
- allProjects.forEach(p=>(p.liens||[]).forEach(l=>{if(l.fait&&!l.erreur&&!splitTasks(p.en_attente).some(x=>taskSheet.sameTask(x,l.de)))add(p.id,l.vers,clean(l.de))}))
+ const add=(id,t)=>{const n=next(id,t);if(!n||(n.kind!=='ia'&&n.kind!=='toi')||seen.has(id+n.t))return;seen.add(id+n.t);list.push(n)}
+ rows.forEach(r=>(r.debloque||[]).forEach(t=>add(r.projet,t)))
+ allProjects.forEach(p=>(p.liens||[]).forEach(l=>{if(l.fait&&!l.erreur&&!splitTasks(p.en_attente).some(x=>taskSheet.sameTask(x,l.de)))add(p.id,l.vers)}))
  return list.filter(x=>!app||x.p.id===app).sort((a,b)=>taskSheet.level(a.t)-taskSheet.level(b.t))
 }
 function inPeriod(r){
@@ -124,7 +124,7 @@ function nextItem(id,t){
  return '<li>'+icon(w)+'<span class="grow">'+esc(clean(n?.t||t))+'</span><em class="'+({ia:'go',toi:'go',fini:'ok'}[kind]||'')+'">'+word+'</em></li>'
 }
 function entry(r){
- const w=who(r),on=open.has(r.id),un=(r.debloque||[]).length,p=project(r.projet),text=lead(r)
+ const w=who(r),on=open.has(r.id),un=(r.debloque||[]).length,p=project(r.projet)
  const pct=r.pct_apres==null?'':r.pct_avant!=null&&r.pct_avant!==r.pct_apres?r.pct_avant+' → '+r.pct_apres+' %':r.pct_apres+' %'
  let more=''
  if(on){
@@ -132,12 +132,10 @@ function entry(r){
    +(r.detail&&!noted(r)?'<h3>Résultat</h3><p>'+esc(r.detail)+'</p>':'')
    +((r.modifs||[]).length?'<h3>Ce qui a changé</h3><ul class="hi-ch">'+r.modifs.map(m=>'<li>'+esc(m)+'</li>').join('')+'</ul>':'')
    +(un?'<h3>Ce que ça débloque</h3><ul class="hi-nx">'+r.debloque.map(t=>nextItem(r.projet,t)).join('')+'</ul>':'')
-   +(r.detail&&noted(r)?'<h3>Note de '+esc(r.agent)+'</h3><p>'+esc(r.detail)+'</p>':'')
    +(/^https:\/\//.test(r.preuve||'')?'<a href="'+esc(r.preuve)+'"'+external+'>'+(/\/pull\/(\d+)/.test(r.preuve)?'Voir la PR '+r.preuve.match(/\/pull\/(\d+)/)[1]:'Voir la preuve')+'</a>':'')
    +'</div>'
  }
  return '<article class="hi-e" data-id="'+esc(r.id)+'"><button type="button" class="hi-h" aria-expanded="'+on+'"><span class="hi-k">'+icon(w)+label(w)+' · '+esc(name(p))+'<time datetime="'+esc(r.quand)+'">'+time(r.quand)+'</time></span><span class="hi-t">'+esc(title(r))+'</span>'
-  +(text&&!on?'<span class="hi-r">'+esc(text)+'</span>':'')
   +(un||pct?'<span class="hi-f">'+(un?'<span class="hi-un">Débloque '+plural(un,'tâche{s}')+'</span>':'')+(pct?'<span>'+esc(name(p))+' '+pct+'</span>':'')+'</span>':'')
   +'</button>'+more+'</article>'
 }
@@ -157,7 +155,7 @@ function render(){
   +'<section class="hi-card"><div class="hi-top"><strong>'+list.length+'</strong><span>'+(list.length>1?'choses terminées':'chose terminée')+'</span></div>'
   +(people.length?'<div class="hi-who" role="group" aria-label="Fait par">'+people.map(([w,n])=>'<button type="button" data-by="'+w+'" aria-pressed="'+(w===by)+'" aria-label="'+label(w)+', '+n+'">'+icon(w)+n+'</button>').join('')+'</div>':'')
   +(list.length?'<div class="hi-pc">'+progress(list)+'</div>':'')+'</section>'
-  +(todo.length?'<section class="hi-card hi-ready"><h2>Débloqué, prêt à faire</h2>'+some.map(x=>'<button type="button" class="row" aria-pressed="false" data-pid="'+esc(x.p.id)+'" data-kind="'+x.kind+'" data-item="'+esc(x.t)+'" data-pk="'+esc(x.p.id+'¦'+x.kind+'¦'+x.t)+'">'+icon(x.kind==='toi'?'Damien':taskSheet.route(x.t))+'<span class="grow">'+esc(clean(x.t))+'<small>'+esc(name(x.p))+' · grâce à : '+esc(x.from)+'</small></span></button>').join('')
+  +(todo.length?'<section class="hi-card hi-ready"><h2>Débloqué, prêt à faire</h2>'+some.map(x=>'<button type="button" class="row" aria-pressed="false" data-pid="'+esc(x.p.id)+'" data-kind="'+x.kind+'" data-item="'+esc(x.t)+'" data-pk="'+esc(x.p.id+'¦'+x.kind+'¦'+x.t)+'">'+icon(x.kind==='toi'?'Damien':taskSheet.route(x.t))+'<span class="grow"><span class="hi-one">'+esc(clean(x.t))+'</span><small>'+esc(name(x.p))+'</small></span></button>').join('')
    +(todo.length>2?'<button type="button" class="hi-more" data-ready>'+(allReady?'Réduire':todo.length>3?'Voir les '+(todo.length-2)+' autres':'Voir l’autre')+'</button>':'')+'</section>':'')
   +(list.slice(0,shown).map(r=>{
     const d=day(r.quand),head=d===last?'':'<div class="hi-day">'+dayName(d)+'<span>'+list.filter(x=>day(x.quand)===d).length+'</span></div>'
