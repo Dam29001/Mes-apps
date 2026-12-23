@@ -107,3 +107,5 @@ html[data-flow-app=olympe] .upd .pen{background:#5e2a14}
 @media(min-width:960px){.perron{height:460px}}
 @media(prefers-reduced-motion:no-preference){.anim .perron .marches i{animation:marche .5s var(--ease) both;animation-delay:calc(var(--i)*55ms)}}
 @keyframes marche{from{transform:translateY(100%)}}
+/* Le message reste entier à l'écran (flow.css remet left:auto, il sortait à gauche). */
+html[data-flow-app=olympe].flow-standalone .toast{left:50%;width:max-content;max-width:calc(100vw - 24px)}
