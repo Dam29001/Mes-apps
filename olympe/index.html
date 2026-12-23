@@ -403,7 +403,7 @@ html{scroll-behavior:smooth}
   <div class="msg" id="lMsg"></div>
   <div class="actions">
     <button class="btn txt danger" id="lDel" hidden>Supprimer</button>
-    <button class="btn out" id="lSkip" hidden>Passer la séance</button>
+    <button class="btn txt danger" id="lCancel" hidden>Annuler la séance</button>
     <button class="btn gold" id="lSave">Enregistrer</button>
   </div>
   </div></div>
@@ -454,7 +454,7 @@ window.addEventListener("error", event => {
 <script src="pages/programme.js?v=p1"></script>
 <script src="pages/gods.js?v=p1"></script>
 <script src="pages/progres.js?v=p1"></script>
-<script src="pages/seance.js?v=marches1"></script>
+<script src="pages/seance.js?v=annuler1"></script>
 <script>
 // Script principal (fonctions communes). Les pages sont dans pages/.
 const APP_URL = "";
@@ -864,7 +864,7 @@ document.addEventListener("input", e => { if (e.target.id !== "recQ") return; UI
 document.addEventListener("toggle", e => { const d = e.target; if (d && d.dataset && d.dataset.wk) UI.wk[d.dataset.wk] = d.open; }, true);
 document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("[role=button]")) { e.preventDefault(); e.target.click(); } });
 let toastT; function toast(t){ const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), 2800); }
-function confirmDel(t, p, yes){ return new Promise(res => { $("dlgT").textContent = t; $("dlgP").textContent = p || ""; $("dlgYes").textContent = yes || "Supprimer"; const d = $("dlg"); d.classList.add("on"); $("dlgYes").focus();
+function confirmDel(t, p, yes, no){ return new Promise(res => { $("dlgNo").textContent = no || "Annuler"; $("dlgT").textContent = t; $("dlgP").textContent = p || ""; $("dlgYes").textContent = yes || "Supprimer"; const d = $("dlg"); d.classList.add("on"); $("dlgYes").focus();
   const done = v => { d.classList.remove("on"); $("dlgYes").onclick = $("dlgNo").onclick = null; res(v); }; $("dlgYes").onclick = () => done(true); $("dlgNo").onclick = () => done(false); }); }
 
 /* ---------- step-by-step chrono ---------- */
@@ -930,11 +930,10 @@ $("lSave").addEventListener("click", async () => {
   closeSheet(); toast(`${wodName(O.wod)} ${fmt(sec)} · ${points(doc)} pts${m ? " · " + MEDAL[m][0] : ""}${rec ? (O.mode === "2x2" ? " · record 2x2" : " · record de saison") : ""}`);
   syncVault();
 });
-$("lSkip").addEventListener("click", async () => {
-  if (!db || !O.slot) return; if (!(await confirmDel("Passer cette séance ?", "Elle sera marquée comme passée, sans gagner de points.", "Pas faite"))) return;
-  const [date, wod] = O.slot.split("|");
-  try { await db.collection(JOURNAL).doc("x" + date.replace(/-/g,"") + "-" + wod).set({ date, wod, skip: true, anchor: O.slot ? DAYS[0].date : null, plan: O.slot, at: new Date().toISOString() }); closeSheet(); toast("Noté : pas faite"); syncVault(); }
-  catch(e) { $("lMsg").className = "msg bad"; $("lMsg").textContent = "Pas enregistré. Réessaie."; }
+$("lCancel").addEventListener("click", async () => {
+  if (!(await confirmDel("Annuler cette séance ?", "Le chrono et ta saisie seront effacés. Rien n'est enregistré : la séance reste à faire.", "Oui, annuler", "Continuer"))) return;
+  if (W.wod === O.wod) { Object.assign(W, { wod: null, start: null, acc: 0, run: false, rounds: 0, marks: [], sm: "std" }); saveW(); wake(false); }
+  closeSheet(); toast("Séance annulée"); queueRender();
 });
 $("lDel").addEventListener("click", async () => {
   if (!db || !O.logId) return; if (!(await confirmDel("Supprimer cette séance ?", "Elle disparaît du journal, des records et des points."))) return;

@@ -123,7 +123,7 @@ function openWod(wod, o){
   $("lNote").value = l ? l.note || "" : "";
   O.easy = l ? (Array.isArray(l.easy) ? l.easy.filter(k => typeof k === "string") : []) : (g.pull ? ["pullups"] : []);
   setVer(l ? !!l.star : !g.pull); drawEasy();
-  $("lDel").hidden = !l; $("lSkip").hidden = !(O.slot && !l);
+  $("lDel").hidden = !l; $("lCancel").hidden = !!l;
   $("lSave").textContent = l ? "Enregistrer les changements" : "Enregistrer";
   $("lMsg").textContent = ""; $("lMsg").className = "msg";
   renderWodHist();
