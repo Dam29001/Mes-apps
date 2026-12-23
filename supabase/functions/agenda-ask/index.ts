@@ -52,18 +52,56 @@ const SYSTEM = `Tu aides une famille à remplir son agenda (Europe/Zurich). Les 
 const DAY = /^\d{4}-\d\d-\d\d$/;
 const str = (x: unknown, n: number) => String(x ?? "").slice(0, n);
 
+// --- Limite de débit par utilisateur : 10 messages par minute et 60 par heure. ---
+// Stockée en mémoire de l'instance : si une instance neuve démarre, le compteur repart à zéro
+// (limite « au mieux », sans table ni service payant, comme recipe-import).
+const LIMITS = [{ ms: 60_000, max: 10 }, { ms: 3_600_000, max: 60 }];
+const hits = new Map<string, number[]>();
+function limited(id: string, now = Date.now()) {
+  const list = (hits.get(id) || []).filter((t) => now - t < LIMITS[LIMITS.length - 1].ms);
+  const over = LIMITS.find((l) => list.filter((t) => now - t < l.ms).length >= l.max);
+  if (!over) list.push(now);
+  hits.set(id, list);
+  if (hits.size > 500) for (const [k, v] of hits) if (!v.length || now - v[v.length - 1] > 3_600_000) hits.delete(k);
+  return over ? Math.ceil(over.ms / 60_000) : 0;
+}
+function userIdFromAuth(auth: string): string {
+  try {
+    const p = auth.replace(/^Bearer\s+/i, "").split(".")[1];
+    if (!p) return "";
+    const b64 = p.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (p.length % 4)) % 4);
+    return String(JSON.parse(atob(b64)).sub || "");
+  } catch {
+    return "";
+  }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "method" }, 405);
   const end = Date.now() + 13_000; // la page abandonne après 15 s
   try {
+    const auth = req.headers.get("Authorization") || "";
     // Seuls les membres de Household peuvent appeler Gemini
     const m = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/rpc/is_member`, {
       method: "POST",
-      headers: { apikey: PUBLISHABLE, Authorization: req.headers.get("Authorization") || "", "Content-Type": "application/json" },
+      headers: { apikey: PUBLISHABLE, Authorization: auth, "Content-Type": "application/json" },
       body: JSON.stringify({ a: "household" }),
     });
     if (!m.ok || (await m.json()) !== true) return json({ error: "forbidden" }, 403);
+
+    const wait = limited(userIdFromAuth(auth) || "member");
+    if (wait) {
+      return json(
+        {
+          error: "rate_limited",
+          message: wait === 1
+            ? "Trop de messages en peu de temps. Réessayez dans une minute."
+            : "Limite de messages atteinte pour l'heure. Réessayez plus tard.",
+        },
+        429,
+      );
+    }
 
     const key = Deno.env.get("GEMINI_API_KEY");
     if (!key) return json({ error: "no_key" }, 503);
