@@ -8,34 +8,35 @@ const empty=s=>'<p class="muted">'+esc(s)+'</p>'
 const label=(name,note)=>'<div class="grow"><b>'+esc(name)+'</b><small>'+esc(note)+'</small></div>'
 const external=' target="_blank" rel="noreferrer"'
 let projects=[], turns=[], saved, key, archived=false
-let gauge=0, animation, busy=false
-const ticks=Array.from({length:31},(_,i)=>{
- const tick=document.createElement('i')
- tick.style.transform='rotate('+(-90+i*6)+'deg) translateY(-84px)'
- $('dial').append(tick)
- return tick
-})
+let busy=false, focused=''
+// Projet choisi : la capsule touchée mène la barre en fusion (shared/coulee.js), et l’inverse.
+const coulee=Coulee.mount($('coulee'),{chips:false,onPick:id=>focusProject(projects.findIndex(p=>p.id===id)),onOpen:openProject})
 function focusProject(index){
  const p=projects[index]
+ if(!p||p.id===focused&&$('list').querySelector('[aria-pressed=true]'))return
+ focused=p.id
  $('projectAssist').innerHTML='<button type="button" class="row project-assist" data-task="project:'+esc(p.id)+'">'+label(p.nom,assignment('project:'+p.id)||'Choisir une IA')+' ↗</button>'
- const upd=updating(p)
- $('name').innerHTML=esc(p.nom)+' '+bubble(p)
- const first=String(p.prochaine_etape||'').split(' · ')[0].replace(/^\s*\[(Claude|ChatGPT|Grok)\]\s*/i,'').replace(/\s*\(priorité \w+\)$/i,'')
- $('step').textContent=upd?'Mise à jour '+p.maj_version+(p.maj_nom?' · '+p.maj_nom:''):(first?'Prochain : '+first:p.statut)
- $('dial').classList.toggle('maj',upd)
- $('dial').classList.toggle('done',!upd&&released(p))
  Array.from($('list').children).forEach((b,i)=>b.setAttribute('aria-pressed',i===index))
- cancelAnimationFrame(animation)
- const start=performance.now(), from=gauge, goal=Math.max(0,Math.min(100,Number(updating(p)?p.maj_pct:p.pct)||0))
- const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
- function frame(t){
-   const k=reduced?1:Math.min(1,Math.max(0,(t-start)/(from?550:1100)))
-   gauge=goal+(from-goal)*(1-k)**3
-   ticks.forEach((tick,i)=>tick.classList.toggle('on',i<Math.round(gauge*.31)))
-   $('pct').textContent=Math.round(gauge)+' %'
-   if(k<1)animation=requestAnimationFrame(frame)
- }
- frame(start)
+ centerProject(true)
+ coulee.pick(p.id)
+}
+// La capsule choisie reste visible dans la rangée.
+function centerProject(smooth){
+ const list=$('list'),b=list.querySelector('[aria-pressed=true]');if(!b)return
+ const l=list.getBoundingClientRect(),r=b.getBoundingClientRect()
+ list.scrollTo({left:list.scrollLeft+r.left-l.left-(l.width-r.width)/2,behavior:smooth&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'auto'})
+}
+// « Voir sa carte » : ouvre la carte du projet, avec ses tâches.
+function openProject(id){
+ const card=[...$('pcards').children].find(c=>c.dataset.pid===id);if(!card)return
+ if(!card.classList.contains('open'))card.querySelector('.pc-head').click()
+ card.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})
+}
+// Une ligne de la barre : fait, tâches des IA, tâches de Damien, jours restants.
+function meltRow(p){
+ const up=updating(p),done=released(p)&&!up,start=(up&&p.maj_debut)||p.debut,end=(up&&p.maj_fin)||p.fin,ia=splitTasks(p.prochaine_etape),days=(a,b)=>Math.round((dateOf(b)-dateOf(a))/864e5)
+ return {id:p.id,full:p.nom,name:shortNames[p.nom]||p.nom,pct:Math.max(0,Math.min(100,Number(up?p.maj_pct:p.pct)||0)),ia:ia.length,toi:splitTasks(p.en_attente).length,next:ia[0]?taskSheet.plain(ia[0]):'',state:p.statut||'',done,
+  left:end?(done?0:days(day(Date.now()),end)):null,span:start&&end?Math.max(1,days(start,end)):1,dates:start&&end?short(start)+' → '+short(end):end?short(end):''}
 }
 let allProjects=[]
 // Versions : projet fini = vert + bulle de version ; mise à jour en cours = orange avec son propre %.
@@ -50,9 +51,10 @@ const byLevel=(a,b)=>taskSheet.level(a.t)-taskSheet.level(b.t)
 function checklist(){
  const all=key=>allProjects.flatMap(project=>splitTasks(project[key]).map(t=>({project,t}))).sort(byLevel)
  const waiting=all('en_attente'),queue=all('prochaine_etape')
- dashboardIA.rows('queue',queue.map(({project,t})=>'<div class="ia-row"><strong>'+flag(t)+esc(taskSheet.plain(t))+'</strong><small>'+esc([taskSheet.route(t),project.nom].join(' · '))+'</small></div>'),'Aucune tâche IA')
+ dashboardIA.rows('queue',queue.map(({project,t})=>'<div class="ia-row" data-kind="ia" data-item="'+esc(t)+'" data-pk="'+esc(project.id+'¦ia¦'+t)+'"><strong>'+flag(t)+esc(taskSheet.plain(t))+'</strong><small>'+esc([taskSheet.route(t),project.nom].join(' · '))+'</small></div>'),'Aucune tâche IA')
  const shown=mineExpanded?waiting:waiting.slice(0,5)
- $('mine').innerHTML=shown.map(({project,t})=>'<button type="button" class="row project-assist" data-task="project:'+esc(project.id)+'" data-kind="toi" data-item="'+esc(t)+'">'+label(taskSheet.plain(t),project.nom).replace('<b>','<b>'+flag(t))+'<span aria-hidden="true" class="task-chevron">›</span></button>').join('')||empty('Rien à faire ici')
+ $('mine').innerHTML=shown.map(({project,t})=>'<button type="button" class="row project-assist" data-task="project:'+esc(project.id)+'" data-kind="toi" data-item="'+esc(t)+'" data-pk="'+esc(project.id+'¦toi¦'+t)+'">'+label(taskSheet.plain(t),project.nom).replace('<b>','<b>'+flag(t))+taskSheet.withAI(t)+'<span aria-hidden="true" class="task-chevron">›</span></button>').join('')||empty('Rien à faire ici')
+ taskSheet.sync($('mine'))
  $('mineMore').hidden=waiting.length<=5; $('mineMore').textContent=mineExpanded?'Réduire':'Voir les '+(waiting.length-5)+' autres'
  $('mineCount').textContent=waiting.length+' à faire'
  dashboardIA.pending(queue.length>0)
@@ -107,26 +109,26 @@ function showDeadlines(){
   const shown=showAll[kind]?items:items.slice(0,5)
   return '<h4 class="cat '+kind+'">'+title+'<span>'+items.length+'</span></h4>'+(shown.map(({p,t},i)=>{
    const [left,cls]=when(p)
-   return '<button type="button" class="row project-assist" aria-pressed="false" data-task="project:'+esc(p.id)+'" data-kind="'+kind+'" data-item="'+esc(t)+'" data-pk="'+esc(p.id+'¦'+kind+'¦'+t)+'"><span class="priority-icon" aria-hidden="true">'+(kind==='ia'&&window.taskSheet?'<img alt="" data-ai="'+taskSheet.route(t)+'" src="'+taskSheet.LOGO[taskSheet.route(t)]+'">':'○')+'</span><span class="grow"><b>'+flag(t)+esc(taskSheet.plain(t))+'</b><small>'+esc(p.nom)+' '+bubble(p)+'</small></span><span class="tag '+cls+'">'+left+(live(p)&&(updating(p)&&p.maj_fin||p.fin)?'<br>'+short(updating(p)&&p.maj_fin||p.fin):'')+'</span></button>'
+   return '<button type="button" class="row project-assist" aria-pressed="false" data-task="project:'+esc(p.id)+'" data-kind="'+kind+'" data-item="'+esc(t)+'" data-pk="'+esc(p.id+'¦'+kind+'¦'+t)+'"><span class="priority-icon" aria-hidden="true">'+(kind==='ia'&&window.taskSheet?'<img alt="" data-ai="'+taskSheet.route(t)+'" src="'+taskSheet.LOGO[taskSheet.route(t)]+'">':taskSheet.withAI(t)||'○')+'</span><span class="grow"><b>'+flag(t)+esc(taskSheet.plain(t))+'</b><small>'+esc(p.nom)+' '+bubble(p)+'</small></span><span class="tag '+cls+'">'+left+(live(p)&&(updating(p)&&p.maj_fin||p.fin)?'<br>'+short(updating(p)&&p.maj_fin||p.fin):'')+'</span></button>'
   }).join('')||empty('Rien à faire ici'))+(items.length>5?'<button type="button" class="more" data-more="'+kind+'">'+(showAll[kind]?'Réduire':(items.length-5>1?'Voir les '+(items.length-5)+' autres':'Voir l’autre'))+'</button>':'')
  }
  $('deadlines').innerHTML='<h3>Priorités par échéance</h3>'+block('toi','À toi · j’ai besoin de toi',mine)+block('ia','IA · en autonomie',auto)+
-  '<small>Coche les tâches, puis Valider. ✓ Fait les retire.</small>'
+  '<small>Coche les tâches, puis Valider. ✓ Fait les retire. Appui long : choisir l’IA.</small>'
  window.taskSheet?.sync?.($('deadlines'))
  window.aFaire?.render()
 }
+const shortNames={'Household · Linge':'Linge','Mes-apps · Supabase':'Supabase','Second cerveau Obsidian':'Obsidian','Core Memory Meals':'Recettes','Household · appli':'Household','Widget Android':'Widget','Nos courses · Lidl':'Lidl','Carnet voiture':'Voiture'}
 function showProjects(){
- const previous=$('name').textContent
- $('focus').hidden=!projects.length
  if(!projects.length)$('projectAssist').innerHTML=empty('Aucun projet dans ce filtre')
- const shortNames={'Household · Linge':'Linge','Mes-apps · Supabase':'Supabase','Second cerveau Obsidian':'Obsidian','Core Memory Meals':'Recettes','Household · appli':'Household','Widget Android':'Widget','Nos courses · Lidl':'Lidl','Carnet voiture':'Voiture'}
+ const soon=projects.filter(p=>!released(p)||updating(p)).map(p=>(updating(p)&&p.maj_fin)||p.fin).filter(Boolean).map(f=>Math.round((dateOf(f)-dateOf(day(Date.now())))/864e5)),late=soon.filter(d=>d<0).length,week=soon.filter(d=>d>=0&&d<=7).length
+ $('projSum').textContent=[Math.round(allProjects.reduce((n,p)=>n+(Number(p.pct)||0),0)/(allProjects.length||1))+' % en moyenne',allProjects.filter(p=>p.version).length+' en ligne sur '+allProjects.length,late?late+' en retard':'',week?week+' à rendre cette semaine':''].filter(Boolean).join(' · ')
  $('list').innerHTML=projects.map((p,i)=>{
    const pct=Math.min(100,Math.max(0,Number(p.pct)||0))
    const over=released(p), upd=updating(p), shown=upd?Math.min(100,Math.max(0,Number(p.maj_pct)||0)):pct
    return '<button class="project'+(upd?' update':over?' finished':'')+'" data-index="'+i+'" title="'+esc(p.nom)+'"><strong>'+(over&&!upd?'✓':shown+' %')+'</strong><span class="colwrap"><span class="column"><i style="--pct:'+shown+'%;height:var(--pct);animation-delay:'+i*45+'ms"></i></span>'+bubble(p)+'</span><span>'+esc(shortNames[p.nom]||p.nom)+'</span></button>'
  }).join('')||empty('Aucun projet')
- if(projects.length)focusProject(Math.max(0,projects.findIndex(p=>p.nom===previous)))
- if(window.ProjectCards)ProjectCards.render($('pcards'),projects,{onChange:()=>load()})
+ coulee.data(projects.map(meltRow))
+ if(window.ProjectCards)ProjectCards.render($('pcards'),allProjects,{onChange:()=>load()})
 }
 $('list').onclick=e=>{const b=e.target.closest('button');if(b)focusProject(+b.dataset.index)}
 function provider(url){
@@ -538,8 +540,8 @@ function cancelHold(){
  hold.row.classList.remove('holding')
  hold=null
 }
-// Priorités (#deadlines) : 1 tap coche, pas d’appui long.
-const taskSelector='#queue .row,#mine .row,#projectAssist .row'
+// Les tâches ont l’appui long commun (shared/task-sheet.js) ; ici, seulement le projet choisi dans l’Orchestrateur.
+const taskSelector='#projectAssist .row'
 document.addEventListener('pointerdown',e=>{
  cancelHold()
  blockedTap=0
@@ -660,7 +662,7 @@ async function load(){
   conversations()
   await loadAssociations(client)
   $('date').textContent=new Date().toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase())
-  $('board').hidden=false
+  if($('board').hidden){$('board').hidden=false;centerProject()}
   $('status').textContent=docs.error||activity.error||gemini.error?'Certaines données IA sont temporairement indisponibles.':''
   $('stamp').textContent='Actualisé à '+time(Date.now())
   await dashboardIA.refresh(docs.data,(activity.data||[]).slice(0,25),null,turns)

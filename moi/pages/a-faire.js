@@ -76,7 +76,7 @@ const sorted=list=>list.map((x,i)=>({...x,i,lv:taskSheet.level(x.t)})).sort((a,b
 function row({p,t},kind,withApp){
  const text=up(taskSheet.plain(t).replace(PIXEL,'')),[w,c]=when(p)
  const note=[withApp?esc(name(p)):'',withApp&&w?'<span class="'+c+'">'+w+'</span>':'',taskSheet.level(t)===2?'priorité basse':''].filter(Boolean).join(' · ')
- return '<button type="button" class="row" aria-pressed="false" data-task="project:'+esc(p.id)+'" data-kind="'+kind+'" data-item="'+esc(t)+'" data-pk="'+esc(p.id+'¦'+kind+'¦'+t)+'"><i aria-hidden="true"></i><span class="grow">'+(taskSheet.level(t)?'':PriorityFlag(t))+esc(text)+(note?'<small>'+note+'</small>':'')+'</span></button>'
+ return '<button type="button" class="row" aria-pressed="false" data-task="project:'+esc(p.id)+'" data-kind="'+kind+'" data-item="'+esc(t)+'" data-pk="'+esc(p.id+'¦'+kind+'¦'+t)+'"><i aria-hidden="true"></i><span class="grow">'+(taskSheet.level(t)?'':PriorityFlag(t))+esc(text)+(note?'<small>'+note+'</small>':'')+'</span>'+(kind==='toi'?taskSheet.withAI(t):'')+'</button>'
 }
 function group(key,title,items,kind,withApp,note='',logo=''){
  const on=open.has(key)
@@ -87,7 +87,7 @@ function render(){
  if(!window.taskSheet)return
  const mine=sorted(allProjects.flatMap(p=>splitTasks(p.en_attente).map(t=>({p,t}))))
  const ia=sorted(allProjects.flatMap(p=>splitTasks(p.prochaine_etape).map(t=>({p,t}))))
- const tests=mine.filter(x=>PIXEL.test(x.t)),decide=mine.filter(x=>!PIXEL.test(x.t))
+ const pixel=x=>PIXEL.test(taskSheet.plain(x.t)),tests=mine.filter(pixel),decide=mine.filter(x=>!pixel(x))
  tabs.children[1].textContent='À faire '+mine.length;pill()
  const apps=[...new Set(tests.map(x=>x.p))].sort((a,b)=>due(a).localeCompare(due(b)))
  const first=apps[0]

@@ -1,7 +1,7 @@
 // Cartes Projets communes (Dashboard famille, Dashboard perso, Cockpit › Projets).
 // Une carte = logo, arc d’avancement, thème, échéance, priorité (shared/project-space.js).
 // Touche la carte : les tâches s’ouvrent, rangées par IA. Touche le nom de l’IA : toutes ses tâches se cochent.
-// Touche une tâche : elle se coche. Appui long : choisir l’IA, pour elle ou pour toutes les tâches cochées (shared/task-sheet.js).
+// Touche une tâche, IA ou « À toi » : elle se coche. Appui long : choisir l’IA, pour elle ou pour toutes les tâches cochées (shared/task-sheet.js).
 // Chaque tâche dit ce qu’elle débloque ou ce qu’elle attend (projets.liens) ; « Terminé » montre les derniers résultats (Dashboard perso).
 // Besoin de shared/task-sheet.js et shared/project-space.js chargés avant.
 ;(()=>{
@@ -61,7 +61,7 @@ function finished(p){
 // 1 tap sur la ligne : coche la tâche (taskSheet.pick) ; la barre « Valider » envoie les tâches cochées.
 function row(p,t,kind){
  const k=' data-pk="'+esc(p.id+'¦'+kind+'¦'+t)+'" data-kind="'+kind+'" data-item="'+esc(t)+'"'
- if(kind==='toi')return '<div class="pc-t" role="button" tabindex="0" aria-pressed="false"'+k+'><span class="pc-logo me" title="Toi">'+ME+'</span><span class="pc-txt">'+flag(t)+esc(plain(t))+link(p,t,kind).html+'</span></div>'
+ if(kind==='toi')return '<div class="pc-t" role="button" tabindex="0" aria-pressed="false"'+k+' aria-description="Appui long : choisir une IA">'+(TS()?.tagOf(t)?logo(TS().tagOf(t)):'<span class="pc-logo me" title="Toi">'+ME+'</span>')+'<span class="pc-txt">'+flag(t)+esc(plain(t))+link(p,t,kind).html+'</span></div>'
  const ln=link(p,t,kind)
  return '<div class="pc-t'+(ln.wait?' wait':'')+'" role="button" tabindex="0" aria-pressed="false"'+k+' aria-description="Appui long : changer d’IA"><span class="pc-txt">'+flag(t)+esc(plain(t))+ln.html+'</span></div>'
 }

@@ -110,11 +110,13 @@ function pairsOf(p){
  })
 }
 function sentAt(iso){const d=new Date(iso);return isNaN(d)?'':day(d)===day(Date.now())?time(d):short(d)}
+// Appui long sur une carte : choisir l’IA (shared/task-sheet.js).
+const hold=(x,kind,t)=>' data-pk="'+esc(x.p.id+'¦'+kind+'¦'+t)+'" data-kind="'+kind+'" data-item="'+esc(t)+'"'
 function meCard(x){
  const err=failed.get(x.key),kind=PIXEL.test(x.l.de)?'À toi · Pixel':'À toi'
  const cls=x.me?(err?'ko':'todo'):'full'
- const body='<span class="fx-k"><span class="fx-ck">'+CHECK+'</span>'+(x.me?kind:'Fait')+(err?'<em>Erreur</em>':'')+'</span><span class="fx-t">'+esc(clean(x.l.de))+'</span>'+(err?'<span class="fx-e">'+esc(err)+'</span>':'')
- return x.me?'<button type="button" class="fx-n me '+cls+'" data-do="fait"'+(busyKeys.has(x.key)?' aria-busy="true"':'')+' aria-label="'+esc('Marquer comme fait : '+clean(x.l.de))+'">'+body+'</button>':'<div class="fx-n me full">'+body+'</div>'
+ const body='<span class="fx-k"><span class="fx-ck">'+CHECK+'</span>'+(x.me?kind+taskSheet.withAI(x.me):'Fait')+(err?'<em>Erreur</em>':'')+'</span><span class="fx-t">'+esc(clean(x.l.de))+'</span>'+(err?'<span class="fx-e">'+esc(err)+'</span>':'')
+ return x.me?'<button type="button" class="fx-n me '+cls+'" data-do="fait"'+hold(x,'toi',x.me)+(busyKeys.has(x.key)?' aria-busy="true"':'')+' aria-label="'+esc('Marquer comme fait : '+clean(x.l.de))+'">'+body+'</button>':'<div class="fx-n me full">'+body+'</div>'
 }
 function iaCard(x){
  const word={bloquee:'Bloquée',prete:'Prête',envoyee:x.l.envoi_mode==='app'?'Ouverte':'Envoyée',erreur:'Erreur',fini:'Fini ✓'}[x.state]
@@ -125,7 +127,7 @@ function iaCard(x){
  if(x.state==='prete')go='<button type="button" data-do="envoyer"'+off+'>'+(off?'Envoi…':'Envoyer à '+n)+'</button>'
  if(x.state==='erreur'&&!x.me)go='<button type="button" data-do="envoyer"'+off+'>'+(off?'Envoi…':'Réessayer')+'</button>'+(x.who==='Grok'?'':'<button type="button" data-do="ouvrir"'+off+'>Ouvrir '+n+'</button>')
  if(old)go='<button type="button" data-do="envoyer"'+off+'>'+(off?'Envoi…':'Relancer '+n)+'</button>'
- return '<div class="fx-n ia '+cls+'"><span class="fx-k"><img alt="" data-ai="'+x.who+'" src="'+taskSheet.LOGO[x.who]+'">'+n+'<em>'+word+(x.state==='envoyee'?' '+esc(sentAt(x.l.envoi)):'')+'</em></span><span class="fx-t">'+esc(clean(x.job||x.l.vers))+'</span>'
+ return '<div class="fx-n ia '+cls+'"'+(x.job?hold(x,'ia',x.job):'')+'><span class="fx-k"><img alt="" data-ai="'+x.who+'" src="'+taskSheet.LOGO[x.who]+'">'+n+'<em>'+word+(x.state==='envoyee'?' '+esc(sentAt(x.l.envoi)):'')+'</em></span><span class="fx-t">'+esc(clean(x.job||x.l.vers))+'</span>'
   +(x.state==='erreur'?'<span class="fx-e">'+esc(x.l.erreur)+'</span>':'')+(go?'<div class="fx-go">'+go+'</div>':'')+'</div>'
 }
 function render(){
@@ -149,6 +151,7 @@ function render(){
   +'<div class="fx-leg"><span><i style="--c:var(--moi)"></i>À toi</span><span><i style="--c:var(--ia)"></i>À l’IA</span><span><i class="p" style="border:0;background:linear-gradient(90deg,var(--moi) 50%,var(--ia) 50%)"></i>Rempli : fini</span><span><i class="p" style="--c:var(--ko)"></i>Erreur</span></div>'
   +(restMe+restIa?'<button type="button" class="fx-rest" data-rest>Sans lien<span>'+restMe+' à toi · '+restIa+' IA ›</span></button>':'')
  view.querySelector('.fx-apps').scrollLeft=scroll
+ taskSheet.sync(view)
  list.forEach(x=>seen.set(x.key,x.state))
  if(!view.hidden){
   wires()

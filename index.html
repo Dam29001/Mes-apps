@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="fr" data-app="cockpit" data-space="famille">
 <meta charset="utf-8">
+<script>if(location.hash==='#projets')location.replace('moi/')</script><!-- Projets : seulement dans l’espace Perso (23.12.26) -->
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0e1013">
 <title>Mes apps · Famille</title>
@@ -459,7 +460,6 @@ html.tablet .app{zoom:.8}
 <link rel="stylesheet" href="shared/finitions.css?v=semaine1">
 <link rel="stylesheet" href="shared/safelight.css?v=argent1">
 <link rel="stylesheet" href="shared/argent.css?v=lot1">
-<link rel="stylesheet" href="shared/coulee.css?v=1">
 <link rel="stylesheet" href="shared/braise.css?v=1">
 <body>
 <div class="topwrap">
@@ -520,28 +520,6 @@ html.tablet .app{zoom:.8}
   </div>
  </section>
 
- <section class="page" id="projets" data-page="projets" aria-labelledby="hProj" hidden>
-  <div class="head"><div><h1 id="hProj">Mes projets</h1><p id="projWhen"></p></div><button type="button" class="reload" aria-label="Actualiser"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3 8l4 -16l3 8h4" /></svg><span>Actualiser</span></button></div>
-  <div class="hero-wrap"><div class="hero"><p class="sum" id="sumProj" aria-live="polite"></p><i class="cap bl" aria-hidden="true"></i><i class="cap br" aria-hidden="true"></i></div></div>
-  <div class="body">
-  <article class="card" id="coulee" hidden></article>
-  <div class="kpis">
-   <button type="button" class="kpi" data-kgo="frise" aria-label="Voir l’avancement"><span class="tileicon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /> <path d="M7 12a5 5 0 1 0 10 0a5 5 0 1 0 -10 0" /> <path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /></svg></span><div class="grow"><div class="n"><span data-n id="pAvg">0</span><sup>%</sup></div><div class="l">Avancement moyen</div></div><svg class="ring" viewBox="0 0 46 46" aria-hidden="true"><circle class="bg" cx="23" cy="23" r="19"/><circle class="fg" id="pRing" cx="23" cy="23" r="19" stroke-dasharray="119.4" stroke-dashoffset="119.4"/></svg></button>
-   <button type="button" class="kpi" data-kgo="toi" aria-label="Voir ce qui attend ta réponse"><span class="tileicon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" /> <path d="M6 21v-2a4 4 0 0 1 4 -4h4" /> <path d="M15 19l2 2l4 -4" /></svg></span><div class="grow"><div class="n"><span data-n id="pToi">0</span></div><div class="l">Attendent ta réponse</div></div></button>
-   <button type="button" class="kpi" data-kgo="ia" aria-label="Voir les tâches pour les IA"><span class="tileicon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -4" /> <path d="M12 2v2" /> <path d="M9 12v9" /> <path d="M15 12v9" /> <path d="M5 16l4 -2" /> <path d="M15 14l4 2" /> <path d="M9 18h6" /> <path d="M10 8v.01" /> <path d="M14 8v.01" /></svg></span><div class="grow"><div class="n"><span data-n id="pIA">0</span></div><div class="l">Tâches pour les IA</div></div></button>
-   <button type="button" class="kpi" data-kgo="grid" aria-label="Voir les projets"><span class="tileicon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 7a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2l0 -10" /> <path d="M7 7l0 10" /> <path d="M4 8l0 8" /></svg></span><div class="grow"><div class="n"><span data-n id="pDone">0</span><sup id="pOf"></sup></div><div class="l">Projets publiés</div></div></button>
-  </div>
-  <div class="plan">
-   <article class="card" aria-labelledby="hFrise"><h2 id="hFrise">Avancement</h2><p class="sub" id="friseWhen"></p>
-    <div class="gantt" id="gantt"></div>
-    <div class="legend"><span><i style="background:#f2f4f3"></i>En construction</span><span><i style="background:#1f9d68"></i>Publié</span><span><i style="background:#ff7a2f"></i>Mise à jour</span><span><i style="background:#55555c"></i>En pause</span><span><i style="background:#dfe4ea;width:2px;height:12px"></i>Aujourd’hui</span></div>
-   </article>
-   <article class="card" aria-labelledby="hPrio"><h2 id="hPrio">Priorités par échéance</h2><p class="sub">Touche pour cocher, puis Valider : chaque tâche part à son IA · ✓ Fait la retire</p><div id="prio"></div></article>
-  </div>
-  <div id="projGrid"></div>
-  </div>
- </section>
-
  <section class="page" id="taches" data-page="taches" aria-labelledby="hTask" hidden>
   <div class="head"><div><h1 id="hTask">Tâches</h1></div><button type="button" class="ms-add" id="taskAdd">Ajouter une tâche</button></div>
   <div class="hero-wrap"><div class="hero"><p class="sum" id="sumTask" aria-live="polite"></p><i class="cap bl" aria-hidden="true"></i><i class="cap br" aria-hidden="true"></i></div></div>
@@ -571,7 +549,6 @@ html.tablet .app{zoom:.8}
 <script src="shared/shim.js?v=orange1"></script>
 <script src="household/linen.js?v=braise1"></script>
 <script src="shared/agenda-chat.js?v=semaine1"></script>
-<script src="shared/coulee.js?v=1"></script>
 <script src="shared/maison.js?v=2"></script>
 <script src="moi/pages/ia.js?v=groupes1"></script>
 <script>
@@ -592,10 +569,10 @@ const day=v=>dateOf(v).toLocaleDateString('sv-SE')
 const short=v=>dateOf(v).toLocaleDateString('fr-CH',{day:'numeric',month:'short'})
 const time=v=>dateOf(v).toLocaleTimeString('fr-CH',{hour:'2-digit',minute:'2-digit'})
 const diff=k=>Math.round((dateOf(k)-dateOf(day(Date.now())))/864e5)
-let client=null, events=[], chosen=new Date(), tasks=[], projects=[]
+let client=null, events=[], chosen=new Date(), tasks=[]
 
 // ---------- Navigation : le rail change de vue sans recharger ----------
-const PAGES=['accueil','projets','taches','linge'],ORDER=['accueil','taches','linge','projets']
+const PAGES=['accueil','taches','linge'],ORDER=PAGES
 let cur=null
 function go(name,first){
  if(!PAGES.includes(name))name='accueil'
@@ -624,7 +601,6 @@ function play(scope,swiped){
  if(!scope)return
  scope.querySelectorAll('[data-n]').forEach(el=>count(el,900))
  scope.querySelectorAll('.ring .fg').forEach(r=>ring(r,+r.dataset.frac||0))
- if(scope.dataset.page==='projets')coulee.replay()
  if(still.matches)return
  if(!swiped)scope.querySelectorAll('.kpi,.card').forEach((c,i)=>c.animate([{opacity:0,transform:c.classList.contains('kpi')?'perspective(800px) rotateX(-26deg) translateY(8px)':'translateY(12px)'},{opacity:1,transform:'none'}],{duration:380,delay:Math.min(i,10)*40,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}))
  scope.querySelectorAll('.bar em').forEach((b,i)=>b.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:900,delay:150+Math.min(i,20)*20,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}))
@@ -808,93 +784,8 @@ function summaries(){
  const t=day(Date.now())
  const open=tasks.filter(x=>!x.checked),late=open.filter(x=>x.due&&day(x.due)<t).length
  $('sumTask').innerHTML=tasks.length?pn(open.length,late)+' '+pl(open.length,'tâche ouverte','tâches ouvertes')+' sur '+tasks.length+(late?', dont '+pn(late,1)+' en retard':'')+'.':'Aucune tâche. Bravo.'
- const live=projects.filter(p=>(updating(p)||(p.statut!=='Terminé'&&+p.pct<100))&&p.statut!=='En pause').map(p=>(updating(p)&&p.maj_fin)||p.fin).filter(Boolean).map(diff)
- const lateP=live.filter(d=>d<0).length,week=live.filter(d=>d>=0&&d<=7).length
- $('sumProj').innerHTML='Projets : '+pn(lateP,lateP)+' en retard et '+pn(week)+' à rendre cette semaine.'
 }
 $('bsTop').onclick=()=>$('bsOpen').click()
-
-// ---------- Projets (table « projets ») ----------
-const items=s=>String(s||'').split(' · ').map(x=>x.trim()).filter(Boolean)
-const PICON={widget:'device-mobile',courses:'shopping-cart',household:'list-check',recettes:'tools-kitchen-2',obsidian:'notebook',voxflow:'language',supabase:'database',olympe:'barbell',linge:'wash-machine',cockpit:'dashboard',carnet:'car'}
-const PTINT={widget:'#a78bfa',courses:'#f2f4f3',household:'#b8c0ca',recettes:'#ff7a2f',obsidian:'#a78bfa',voxflow:'#b8c0ca',supabase:'#b8c0ca',olympe:'#f2f4f3',linge:'#3b82f6',cockpit:'#b8c0ca',carnet:'#b8c0ca'}
-// Jauge selon les règles des versions : rouge = 1re version, vert = publié, orange = mise à jour.
-function phase(p){if(p.maj_version)return{name:'Mise à jour '+p.maj_version,grad:'linear-gradient(90deg,#ff7a2f,#ffb347)',c:'#ff7a2f'};if(+p.pct>=100)return{name:(p.version||'V1')+' publiée',grad:'linear-gradient(90deg,#2fbf71,#0a6b47)',c:'#0a6b47'};return{name:'1re version',grad:'linear-gradient(90deg,#ff2d55,#f2f4f3)',c:'#f2f4f3'}}
-function projCard(p){
- const toi=items(p.en_attente),ia=items(p.prochaine_etape),ph=phase(p),pct=p.maj_version?(+p.maj_pct||0):(+p.pct||0)
- const end=p.maj_fin||p.fin,left=end?diff(end):null,since=p.maj?Math.max(0,-diff(String(p.maj).slice(0,10))):null
- const due=left==null?'—':left<0?'en retard':left===0?'aujourd’hui':short(end)
- const share=toi.length+ia.length?Math.round(100*toi.length/(toi.length+ia.length)):0
- return '<article class="card" data-pid="'+esc(p.id)+'">'
- +'<div class="top"><span style="color:'+(PTINT[p.id]||'#b8c0ca')+'">'+icon(PICON[p.id]||'apps')+'</span><button type="button" class="more" data-toggle aria-label="Détail de '+esc(p.nom)+'">'+icon('dots')+'</button></div>'
- +'<h2>'+esc(p.nom)+'</h2><p class="sub">'+esc(p.statut||'')+' · '+esc(ph.name)+'</p>'
- +'<div class="rows"><div class="row"><i style="border-color:'+ph.c+'"></i><span>Avancement</span><b><span data-n data-to="'+pct+'">0</span><sup>%</sup></b></div>'
- +'<div class="row"><i style="border-color:#ff7a2f"></i><span>Échéance</span><b>'+esc(due)+'</b></div>'
- +'<div class="row"><i style="border-color:#3b82f6"></i><span>Version</span><b>'+esc(p.version||'—')+'</b></div></div>'
- +'<div class="tiles">'
- +'<div class="t"><div class="n"><span data-n data-to="'+toi.length+'">0</span></div><div class="l">À toi</div><span class="dot" style="color:#ff7a2f">'+icon('user-check')+'</span></div>'
- +'<div class="t"><div class="n"><span data-n data-to="'+ia.length+'">0</span></div><div class="l">Tâches IA</div><span class="dot" style="color:#cfd5dc">'+icon('robot')+'</span></div>'
- +'<div class="t"><div class="n">'+(left==null?'—':'<span data-n data-to="'+Math.abs(left)+'">0</span><sup>j</sup>')+'</div><div class="l">'+(left!=null&&left<0?'De retard':'Avant l’échéance')+'</div><span class="dot" style="color:#a78bfa">'+icon('hourglass')+'</span></div>'
- +'<div class="t"><div class="n">'+(since==null?'—':'<span data-n data-to="'+since+'">0</span><sup>j</sup>')+'</div><div class="l">Depuis la dernière mise à jour</div><span class="dot" style="color:#3b82f6">'+icon('clock-hour-4')+'</span></div></div>'
- +'<div class="bars"><div class="bar"><div class="bl"><span>Avancement</span><b>'+pct+' %</b></div><div class="tr"><em style="width:'+Math.min(100,pct)+'%;background:'+ph.grad+'"></em></div></div>'
- +'<div class="bar"><div class="bl"><span>Part qui attend ta réponse</span><b>'+share+' %</b></div><div class="tr"><em style="width:'+share+'%;background:linear-gradient(90deg,#ff2d55,#ff7a2f,#f2f4f3)"></em></div></div></div>'
- +(ia[0]?'<p class="note">Prochaine étape : '+esc(ia[0])+'</p>':'')
- +'<button type="button" class="view" data-toggle aria-expanded="false"><span>Voir le détail</span>'+icon('arrow-right')+'</button>'
- +'<div class="detail">'+(toi.length?'<h3>À toi</h3><ul>'+toi.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+(ia.length?'<h3>Pour les IA</h3><ul>'+ia.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+(!toi.length&&!ia.length?'<h3>Rien en attente</h3>':'')+'</div></article>'
-}
-function showProjects(){
- const rows=[...projects].sort((a,b)=>(+(+a.pct>=100&&!a.maj_version))-(+(+b.pct>=100&&!b.maj_version))||String(a.maj_fin||a.fin||'9').localeCompare(String(b.maj_fin||b.fin||'9')))
- const avg=Math.round(rows.reduce((s,p)=>s+(+p.pct||0),0)/(rows.length||1))
- setN('pAvg',avg);$('pRing').dataset.frac=avg/100
- setN('pToi',rows.reduce((s,p)=>s+items(p.en_attente).length,0));setN('pIA',rows.reduce((s,p)=>s+items(p.prochaine_etape).length,0))
- setN('pDone',rows.filter(p=>p.version).length);$('pOf').textContent='sur '+rows.length
- ProjectCards.render($('projGrid'),rows,{onChange:()=>load()})
- $('projWhen').textContent=rows.length+' projets · triés par échéance'
- showPlan()
-}
-$('projGrid').addEventListener('click',e=>{const b=e.target.closest('[data-toggle]');if(!b)return;const c=b.closest('.card'),open=!c.classList.contains('open');c.classList.toggle('open',open);c.querySelector('.view').setAttribute('aria-expanded',String(open));if(open&&!still.matches)c.querySelector('.detail').animate([{opacity:0,transform:'translateY(-4px)'},{opacity:1,transform:'none'}],{duration:200,easing:'ease-out'})})
-
-// ---------- Frise et priorités par échéance (mêmes règles que le Dashboard perso) ----------
-const released=p=>!!p.version||+p.pct>=100,updating=p=>!!p.maj_version
-const PSHORT={'Household · Linge':'Linge','Mes-apps · Supabase':'Supabase','Second cerveau Obsidian':'Obsidian','Core Memory Meals':'Recettes','Household · appli':'Household','Widget Android':'Widget','Nos courses · Lidl':'Lidl','Carnet voiture':'Voiture'}
-const pcolor=p=>updating(p)?'#ff7a2f':p.statut==='En pause'?'#55555c':released(p)?'#1f9d68':'#f2f4f3'
-let prioAll={toi:false,ia:false}
-// Barre en fusion (shared/coulee.js) : le projet choisi, ce qui est fait, ce qui attend les IA et Damien.
-const openCard=id=>{const card=[...$('projGrid').children].find(c=>c.dataset.pid===id);if(!card)return;card.scrollIntoView({behavior:still.matches?'auto':'smooth',block:'start'});if(!still.matches)card.animate([{boxShadow:'0 0 0 2px #ff9a5c'},{boxShadow:'0 0 0 2px #ff9a5c00'}],{duration:1400,delay:350,easing:'ease-out'})}
-const coulee=Coulee.mount($('coulee'),{onOpen:openCard})
-const meltRow=p=>{const up=updating(p),done=released(p)&&!up,start=(up&&p.maj_debut)||p.debut,end=(up&&p.maj_fin)||p.fin,next=items(p.prochaine_etape)[0]
- return{id:p.id,full:p.nom,name:PSHORT[p.nom]||p.nom,pct:Math.max(0,Math.min(100,+(up?p.maj_pct:p.pct)||0)),ia:items(p.prochaine_etape).length,toi:items(p.en_attente).length,next:next?window.taskSheet?.plain(next)||next:'',state:p.statut||'',done,left:end?(done?0:diff(end)):null,span:start&&end?Math.max(1,Math.round((dateOf(end)-dateOf(start))/864e5)):1,dates:start&&end?short(start)+' → '+short(end):end?short(end):''}}
-function showPlan(){
- const finished=p=>released(p)&&!updating(p)
- const cols=[...projects.filter(p=>!finished(p)&&p.statut!=='En pause').sort((a,b)=>(+b.pct||0)-(+a.pct||0)),...projects.filter(finished)]
- coulee.data(cols.map(meltRow))
- const rows=projects.filter(p=>p.debut&&p.fin),now=Date.now(),t0=now-30*864e5,t1=now+45*864e5,span=t1-t0
- const pos=d=>Math.min(Math.max((dateOf(d)-t0)/span*100,0),100)
- $('friseWhen').textContent=short(t0)+' → '+short(t1)+' · touche un projet'
- $('gantt').innerHTML='<h3>Frise globale</h3>'+rows.map((p,i)=>{const L=pos(p.debut),W=Math.max(pos(p.fin)-L,2),v=Math.min(100,+p.pct||0)
-  const upd=updating(p)&&p.maj_debut&&p.maj_fin?'<b class="maj" style="left:'+pos(p.maj_debut)+'%;width:'+Math.max(pos(p.maj_fin)-pos(p.maj_debut),2)+'%"><em style="width:'+(+p.maj_pct||0)+'%"></em></b>':''
-  return '<button type="button" class="g" data-pid="'+esc(p.id)+'" aria-label="'+esc(p.nom+' · '+(p.statut||'')+' · '+v+' %')+'"><span>'+esc(p.nom)+'</span><i><b style="left:'+L+'%;width:'+W+'%"><em style="width:'+v+'%;--c:'+pcolor(p)+';animation-delay:'+i*40+'ms"></em></b>'+upd+'<u style="left:'+((now-t0)/span*100)+'%"></u></i></button>'}).join('')
- const byLevel=(a,b)=>taskSheet.level(a.t)-taskSheet.level(b.t),open=projects.filter(p=>(updating(p)||(p.statut!=='Terminé'&&+p.pct<100))&&p.statut!=='En pause').sort((a,b)=>String((updating(a)&&a.maj_fin)||a.fin||'9999').localeCompare(String((updating(b)&&b.maj_fin)||b.fin||'9999')))
- const when=p=>{const f=updating(p)&&p.maj_fin?p.maj_fin:p.fin;if(!f)return['Sans date','',''];const d=diff(f);return[d<0?'Retard '+(-d)+' j':d===0?'Aujourd’hui':'J-'+d,d<0?'late':d<=3?'soon':'',short(f)]}
- const block=(k,title,list)=>{const shown=prioAll[k]?list:list.slice(0,5)
-  return '<h3 class="cat '+k+'">'+title+'<span><b>'+list.length+'</b></span></h3>'+(shown.map(({p,t},i)=>{const[w,c,f]=when(p);return '<button type="button" class="pr" aria-pressed="false" style="--c:'+(PTINT[p.id]||'#b8c0ca')+'" data-pid="'+esc(p.id)+'" data-kind="'+k+'" data-item="'+esc(t)+'" data-pk="'+esc(p.id+'¦'+k+'¦'+t)+'"><span class="priority-icon" aria-hidden="true">'+(k==='ia'&&window.taskSheet?'<img alt="" data-ai="'+taskSheet.route(t)+'" src="'+taskSheet.LOGO[taskSheet.route(t)]+'">':'○')+'</span><span><b>'+(taskSheet.level(t)?'':PriorityFlag(t))+esc(taskSheet.plain(t))+'</b><span class="tags"><span class="tag '+c+'">'+w+(f?' · '+f:'')+'</span><span class="tag pj">'+esc(PSHORT[p.nom]||p.nom)+'</span></span></span></button>'}).join('')||'<p class="empty">Rien ici.</p>')
-  +(list.length>5?'<button type="button" class="prmore" data-more="'+k+'">'+(prioAll[k]?'Réduire':'Voir les '+(list.length-5)+' autres')+'</button>':'')}
- $('prio').innerHTML=block('toi','À toi · j’ai besoin de toi',open.flatMap(p=>items(p.en_attente).map(t=>({p,t}))).sort(byLevel))+block('ia','IA · en autonomie',open.flatMap(p=>items(p.prochaine_etape).map(t=>({p,t}))).sort(byLevel))
- window.taskSheet?.sync?.($('prio'))
-}
-// Tuiles du haut : mènent à la partie qui les détaille (À toi et IA s’ouvrent en entier).
-document.querySelector('.kpis').addEventListener('click',e=>{const b=e.target.closest('[data-kgo]');if(!b)return;const go=b.dataset.kgo
- if(go==='toi'||go==='ia'){prioAll[go]=true;showPlan()}
- const target=go==='frise'?$('hFrise').closest('.card'):go==='grid'?$('projGrid'):$('prio').querySelector('.cat.'+go)
- if(!target)return
- target.scrollIntoView({behavior:still.matches?'auto':'smooth',block:'start'})
- if(target.classList.contains('cat')){target.classList.remove('pulse');void target.offsetWidth;target.classList.add('pulse')}
- else if(!still.matches)target.animate([{boxShadow:'0 0 0 2px #ff9a5c'},{boxShadow:'0 0 0 2px #ff9a5c00'}],{duration:1400,delay:350,easing:'ease-out'})})
-$('prio').addEventListener('click',e=>{const m=e.target.closest('[data-more]');if(m){prioAll[m.dataset.more]=!prioAll[m.dataset.more];showPlan()}})
-document.querySelector('.plan').addEventListener('click',e=>{const b=e.target.closest('[data-pid]');if(!b)return
- // Tâche de Priorités : 1 tap coche (plusieurs possibles) ; la barre « Valider » envoie chacune à son IA.
- if(b.classList.contains('pr')&&window.taskSheet){const p=projects.find(x=>x.id===b.dataset.pid);taskSheet.pick({anchor:b,projectId:b.dataset.pid,projectName:p?.nom,status:p?[p.statut,(+p.pct||0)+' %'].filter(Boolean).join(' · '):'',kind:b.dataset.kind,item:b.dataset.item,onChange:()=>load()});return}
-openCard(b.dataset.pid)})
 
 // ---------- Tâches : cocher d'un pouce, enregistré tout de suite ; un 2e appui annule ; en cas d'échec la case revient ----------
 function showTasks(){
@@ -987,11 +878,10 @@ async function load(first){
  if(busy)return;busy=true
  try{
   client=await maClient()
-  const [cal,tk,lin,pr,moi,qu,hp]=await Promise.all([
+  const [cal,tk,lin,moi,qu,hp]=await Promise.all([
    client.from('docs').select('app,coll,id,data,updated_at').eq('app','household').eq('coll','calendar').eq('id','family'),
    client.from('docs').select('app,coll,id,data').in('app',['household','carnet']).eq('coll','tasks'),
    client.from('docs').select('data').eq('app','household').eq('coll','linge').eq('id','etat').maybeSingle(),
-   client.from('projets').select('id,nom,statut,pct,version,maj_version,maj_pct,debut,fin,maj_debut,maj_fin,prochaine_etape,en_attente,liens,maj'),
    client.rpc('is_member',{a:'moi'}),
    client.from('docs').select('id,data').eq('app','household').eq('coll','agenda_queue'),
    client.from('docs').select('id,data').eq('app','household').eq('coll','projects')
@@ -1004,12 +894,11 @@ async function load(first){
   tasks=[];for(const doc of tk.data||[]){const t=doc.data||{};if(doc.app==='household'&&!t.done)tasks.push({doc:{...doc,data:{...t,id:doc.id}},home:true,title:t.t||t.title,due:t.due,rec:t.rec,prio:t.prio,color:'#b8c0ca',app:'Maison'});if(doc.app==='carnet'&&!t.fait)tasks.push({doc,key:'fait',title:t.texte,color:'#a78bfa',href:'carnet/',app:'Carnet voiture'})}
   tasks.sort((a,b)=>(b.prio==='h')-(a.prio==='h')||String(a.due||'9').localeCompare(String(b.due||'9')))
   maison.show(hp.error?[]:hp.data)
-  projects=pr.error?[]:(pr.data||[])
   $('bsOpen').hidden=$('bsTop').hidden=$('dockAct').hidden=moi.data!==true
   $('today').textContent=new Date().toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase())
   window.FOYER=(await Promise.resolve(client.from('docs').select('data').eq('app','household').eq('coll','config').eq('id','famille').maybeSingle()).catch(()=>null))?.data?.data||null
-  calendar();showProjects();showTasks();showLinen(lin.error?null:lin.data);summaries()
-  $('status').textContent=pr.error?'Projets indisponibles pour le moment.':''
+  calendar();showTasks();showLinen(lin.error?null:lin.data);summaries()
+  $('status').textContent=''
   play(document.querySelector('.page:not([hidden])'))
   }catch{if(wkStatus){wkStatus="Agenda indisponible";calendar()}$('status').textContent='Actualisation impossible. Vérifie ta connexion et réessaie.'}
  finally{busy=false}
@@ -1021,14 +910,12 @@ document.addEventListener('DOMContentLoaded',()=>load(true),{once:true})
 })()
 </script>
 <script src="shared/micro.js?v=orange1"></script>
-<script src="shared/task-sheet.js?v=lot2"></script>
+<script src="shared/task-sheet.js?v=perso1"></script>
 <script src="shared/priority.js?v=orange1"></script>
-<script src="shared/project-space.js?v=orange1"></script>
-<script src="shared/project-cards.js?v=lot1"></script>
 <script src="shared/relief.js?v=fluide2"></script>
 <script src="moi/pages/brainstorm.js?v=atelier1"></script>
-<script src="shared/update.js?v=orange1" data-app="Dashboard famille" data-mount="#dashboardEdit" data-files="shared/space.css shared/usage-shortcuts.js shared/braise.css shared/coulee.css shared/coulee.js shared/argent.css shared/safelight.css shared/finitions.css shared/agenda-chat.js shared/flow.css shared/flow.js shared/modules.css shared/modules.js shared/maison.js moi/pages/ia.js shared/project-space.js shared/project-cards.js moi/pages/brainstorm.js index.html"></script>
+<script src="shared/update.js?v=orange1" data-app="Dashboard famille" data-mount="#dashboardEdit" data-files="shared/space.css shared/usage-shortcuts.js shared/braise.css shared/argent.css shared/safelight.css shared/finitions.css shared/agenda-chat.js shared/flow.css shared/flow.js shared/modules.css shared/modules.js shared/maison.js moi/pages/ia.js moi/pages/brainstorm.js index.html"></script>
 <script src="shared/usage-shortcuts.js?v=ligne4"></script>
-<script src="shared/flow.js?v=fluide3"></script>
+<script src="shared/flow.js?v=perso1"></script>
 </body>
 </html>

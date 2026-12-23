@@ -57,7 +57,7 @@ Colonnes de `projets` : `version` (version publiée, ex. `V1`), `maj_version`, `
 
 ## Tâches de projet et routines de Grok Bot
 
-Sur les deux Dashboards et dans Cockpit › Projets, les cartes Projets (`shared/project-cards.js`) montrent les tâches rangées par IA. Toucher une tâche la coche, toucher le nom de l’IA coche tout son groupe. Appui long sur une tâche IA (cartes, Priorités, À faire) : choisir l’IA, pour elle ou pour toutes les tâches cochées (réécrit leur tag). « Valider » fait un seul lancement par IA et par projet ; « ✓ Fait » termine les tâches (`shared/task-sheet.js`).
+Les projets sont seulement dans l’espace Perso (23.12.26 : retirés du Dashboard famille). Sur le Dashboard perso et dans Cockpit › Projets, les cartes Projets (`shared/project-cards.js`) montrent les tâches rangées par IA. Toucher une tâche la coche, toucher le nom de l’IA coche tout son groupe. Appui long sur n’importe quelle tâche, IA ou « À toi » (cartes, Priorités, Mes actions, À faire, Flux, Historique, Activité IA) : choisir l’IA, pour elle ou pour toutes les tâches cochées (réécrit leur tag). Un tag dans `en_attente` = l’IA que Damien a choisie pour l’aider : la tâche reste à lui, garde ce tag. « Valider » fait un seul lancement par IA et par projet ; « ✓ Fait » termine les tâches (`shared/task-sheet.js`).
 - **Rôles (20.12.26)** : code, correction, publication → **Claude** · design, visuels, couleurs, maquettes → **ChatGPT** · orchestration, tri, audit, vérification, veille → **Grok Bot**.
 - **Tag** : une tâche IA commence par `[Claude]`, `[ChatGPT]` ou `[Grok]`. Sans tag, l’IA est devinée avec les rôles ci-dessus. Mets toujours le tag quand tu écris une tâche.
 - **Priorité** : range les tâches par importance. Termine par `(priorité haute)` pour l’urgent (rare) ou `(priorité basse)` ; l’affichage trie et pose un fanion devant l’urgent (`shared/priority.js` ; `level` et `plain` dans `shared/task-sheet.js`).
@@ -91,11 +91,11 @@ Ouvre seulement le fichier de la page concernée. `cockpit/` tient dans un seul 
 
 | App | Page | Fichier |
 |---|---|---|
-| Mes-apps | Dashboard famille (ex-bêta : Accueil, Projets, Tâches, Linge) | `index.html` (une seule page ; `beta/` redirige ici) |
+| Mes-apps | Dashboard famille (ex-bêta : Accueil, Tâches, Linge ; `#projets` renvoie au Dashboard perso) | `index.html` (une seule page ; `beta/` redirige ici) |
 | Mes-apps | Boutons, onglets et transitions Safelight du Dashboard famille | `shared/safelight.css` (mouvement repris de la barre latérale, sans la modifier) |
 | Mes-apps | Dashboard famille › Tâches : ajout, modification et projets maison (repris de Household, mêmes données) | `shared/maison.js` |
 | Mes-apps | Couleurs Braise du Dashboard famille (orange fondu sur fond sombre) ; Linge : attribut `braise` dans `household/linen.js` | `shared/braise.css` |
-| Mes-apps | Barre en fusion de l’onglet Projets (projet choisi : fait · aux IA · à toi) | `shared/coulee.js` + `shared/coulee.css` |
+| Mes-apps | Barre en fusion du Dashboard perso (suit la capsule choisie ; projet choisi : fait · aux IA · à toi) | `shared/coulee.js` + `shared/coulee.css` |
 | Mes-apps | Ancien Dashboard famille (onglet IA, vue agrandie) | `classique.html` + `shared/dashboard-family.js` |
 | Mes-apps | Dashboard perso | `moi/index.html` + `moi/pages/dashboard.js` |
 | Mes-apps | Onglet À faire du Dashboard perso (tests, décisions, tâches IA) | `moi/pages/a-faire.js` |

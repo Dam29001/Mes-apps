@@ -1,6 +1,6 @@
-// Barre en fusion de l'onglet Projets : fait · aux IA · à toi.
+// Barre en fusion des projets (Dashboard perso) : fait · aux IA · à toi.
 // Un seul groupe de ressorts fait bouger la barre, les chiffres et le cadran ensemble ; la boucle s'arrête au repos.
-// Coulee.mount(hôte, {onOpen}) puis .data(projets) ; .replay() fait tout repartir de zéro.
+// Coulee.mount(hôte, {onOpen, onPick, chips}) puis .data(projets), .pick(id) ; chips:false = le choix se fait ailleurs ; .replay() fait tout repartir de zéro.
 // À la première ouverture : le projet qui a le plus de tâches en attente.
 ;(()=>{
 const calm=matchMedia('(prefers-reduced-motion: reduce)'),clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x))
@@ -32,7 +32,7 @@ function matter(){
 }
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 
-function mount(host,{onOpen}={}){
+function mount(host,{onOpen,onPick,chips:showChips=true}={}){
  const N=61,line=i=>{const a=Math.PI*(1-i/(N-1)),L=i%15?14:19,c=Math.cos(a),s=Math.sin(a);return '<line x1="'+(150+118*c)+'" y1="'+(140-118*s)+'" x2="'+(150+(118+L)*c)+'" y2="'+(140-(118+L)*s)+'"/>'}
  host.classList.add('cl')
  host.innerHTML='<h2 aria-live="polite"></h2><p class="cl-sub"></p><div class="cl-chips" role="group" aria-label="Choisir un projet"></div>'
@@ -97,10 +97,11 @@ function mount(host,{onOpen}={}){
   cv.setAttribute('aria-label',p.full+' : '+p.pct+' % fait, '+p.ia+' tâches pour les IA, '+p.toi+' pour toi')
   chips.querySelectorAll('button').forEach(b=>{const on=b.dataset.id===p.id;b.setAttribute('aria-pressed',on);if(on)chips.scrollTo({left:b.offsetLeft-chips.clientWidth/2+b.offsetWidth/2,behavior:calm.matches?'auto':'smooth'})})
   labs[0].firstChild.textContent=p.pct+' %';labs[1].firstChild.textContent=p.ia;labs[2].firstChild.textContent=p.toi;labs.forEach(l=>l.firstChild._s=null)
-  if(W)fit();wake()
+  if(W)fit();wake();onPick?.(p.id)
  }
  function size(){const w=melt.clientWidth;if(!w||w===W)return;W=w;dpr=Math.min(2.5,devicePixelRatio||1);cv.width=W*dpr;cv.height=126*dpr;flag._w=0;if(cur)fit();wake()}
  new ResizeObserver(size).observe(melt)
+ chips.hidden=!showChips
  chips.addEventListener('click',e=>{const b=e.target.closest('button');if(b)choose(list.find(p=>p.id===b.dataset.id))})
  q('.cl-when button').addEventListener('click',()=>cur&&onOpen?.(cur.id))
  // ----- glisser : la barre suit le doigt et choisit le projet le plus proche -----
@@ -114,6 +115,7 @@ function mount(host,{onOpen}={}){
  melt.addEventListener('pointerup',end);melt.addEventListener('pointercancel',end)
  return{
   data(rows){list=rows;host.hidden=!rows.length;chips.innerHTML=rows.map(p=>'<button type="button" data-id="'+esc(p.id)+'" aria-pressed="false" aria-label="'+esc(p.full)+', '+p.pct+' %">'+p.pct+' %<small>'+esc(p.name)+'</small></button>').join('');if(rows.length)choose(rows.find(p=>p.id===cur?.id)||rows.reduce((b,p)=>p.ia+p.toi>b.ia+b.toi?p:b))},
+  pick(id){const p=list.find(p=>p.id===id);if(p&&p!==cur)choose(p)},
   replay(){if(!cur)return;for(const k of['pct','ia','toi','m','left']){S[k].x=calm.matches?S[k].t:0;S[k].v=0}S.ph.t+=300;size();wake()}
  }
 }

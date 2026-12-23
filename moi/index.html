@@ -15,7 +15,8 @@
 <!-- L’autre espace est préparé au toucher : le passage Famille | Perso n’attend plus. -->
 <script type="speculationrules">{"prerender":[{"source":"list","urls":["../"],"eagerness":"moderate"}]}</script>
 <link rel="stylesheet" href="../shared/flow.css?v=orange1">
-<link rel="stylesheet" href="../shared/finitions.css?v=orange1">
+<link rel="stylesheet" href="../shared/finitions.css?v=perso1">
+<link rel="stylesheet" href="../shared/coulee.css?v=2">
 <body>
 <div class="topwrap"><header class="topbar">
  <nav class="space-tabs spaces" aria-label="Dashboards" data-slide style="--i:1"><a href="../">Famille</a><a href="./" aria-current="page">Perso</a></nav>
@@ -42,7 +43,8 @@
 <div id="status" role="status">Chargement…</div>
 <div id="board" class="large" hidden>
 <section id="projects"><div class="flex"><h2>Avancement des projets</h2><a class="muted" href="../cockpit/#projets">Gérer</a></div>
-<div class="visual"><div id="list" aria-label="Projets en cours puis terminés"></div><div id="focus"><div id="dial"><strong id="pct"></strong></div><div class="grow"><b id="name"></b><small id="step"></small></div></div></div>
+<p id="projSum" class="muted"></p>
+<div class="visual"><div id="list" aria-label="Projets en cours puis terminés"></div><div id="coulee" hidden></div></div>
 <div id="gantt" aria-label="Frise globale des projets"></div>
 <div id="deadlines" aria-label="Priorités par échéance"></div></section>
 <div class="personal-grid">
@@ -126,20 +128,21 @@ SOFTWARE.
 <script src="../shared/shim.js?v=orange1"></script>
 <script src="pages/ia.js?v=groupes1"></script>
 <script src="../shared/micro.js?v=orange1"></script>
-<script src="../shared/task-sheet.js?v=lot2"></script>
+<script src="../shared/task-sheet.js?v=perso1"></script>
 <script src="../shared/priority.js?v=orange1"></script>
 <script src="../shared/project-space.js?v=orange1"></script>
-<script src="../shared/project-cards.js?v=lot1"></script>
+<script src="../shared/project-cards.js?v=perso1"></script>
 <script src="../shared/relief.js?v=fluide2"></script>
-<script src="pages/dashboard.js?v=histo2"></script>
-<script src="pages/a-faire.js?v=histo2"></script>
-<script src="pages/flux.js?v=histo2"></script>
-<script src="pages/historique.js?v=histo2"></script>
+<script src="../shared/coulee.js?v=2"></script>
+<script src="pages/dashboard.js?v=perso1"></script>
+<script src="pages/a-faire.js?v=perso1"></script>
+<script src="pages/flux.js?v=perso1"></script>
+<script src="pages/historique.js?v=perso1"></script>
 <script src="pages/brainstorm.js?v=atelier1"></script>
 <script src="pages/claude-queue.js?v=atelier1"></script>
 <script src="../ai-learning.js?v=learn7"></script>
-<script src="../shared/update.js?v=orange1" data-app="Dashboard perso" data-mount="#dashboardEdit" data-files="shared/space.css shared/usage-shortcuts.js shared/finitions.css shared/flow.css shared/flow.js shared/modules.css shared/modules.js shared/project-space.js shared/project-cards.js moi/pages/brainstorm.js moi/index.html moi/pages/dashboard.js moi/pages/a-faire.js moi/pages/flux.js shared/dashboard.css" data-pages='{"Historique":"moi/pages/historique.js","IA":"moi/pages/ia.js","AI Learning":"ai-learning.js","Brainstorm":"moi/pages/brainstorm.js","Tâches de code":"moi/pages/claude-queue.js"}'></script>
+<script src="../shared/update.js?v=orange1" data-app="Dashboard perso" data-mount="#dashboardEdit" data-files="shared/space.css shared/usage-shortcuts.js shared/finitions.css shared/flow.css shared/flow.js shared/modules.css shared/modules.js shared/project-space.js shared/project-cards.js shared/coulee.js shared/coulee.css moi/pages/brainstorm.js moi/index.html moi/pages/dashboard.js moi/pages/a-faire.js moi/pages/flux.js shared/dashboard.css" data-pages='{"Historique":"moi/pages/historique.js","IA":"moi/pages/ia.js","AI Learning":"ai-learning.js","Brainstorm":"moi/pages/brainstorm.js","Tâches de code":"moi/pages/claude-queue.js"}'></script>
 <script src="../shared/usage-shortcuts.js?v=ligne4"></script>
-<script src="../shared/flow.js?v=fluide3"></script>
+<script src="../shared/flow.js?v=perso1"></script>
 </body>
 </html>
