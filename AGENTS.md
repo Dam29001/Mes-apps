@@ -31,7 +31,7 @@ Colonnes de `projets` : `version` (version publiée, ex. `V1`), `maj_version`, `
 Sur les deux Dashboards et dans Cockpit › Projets, les cartes Projets (`shared/project-cards.js`) montrent les tâches une ligne chacune, avec le logo de l’IA qui s’en occupe. Toucher une tâche ouvre le volet (`shared/task-sheet.js`) : « C’est fait » la retire de `en_attente` ou `prochaine_etape` ; sinon elle part à l’IA choisie. Le bouton ⇄ confie la tâche à l’IA suivante (réécrit son tag).
 - **Rôles (20.12.26)** : code, correction, publication → **Claude** · design, visuels, couleurs, maquettes → **ChatGPT** · orchestration, tri, audit, vérification, veille → **Grok Bot**.
 - **Tag** : une tâche IA commence par `[Claude]`, `[ChatGPT]` ou `[Grok]`. Sans tag, l’IA est devinée avec les rôles ci-dessus. Mets toujours le tag quand tu écris une tâche.
-- **Priorité** : range les tâches par importance. Termine par `(priorité haute)` pour l’urgent (rare) ou `(priorité basse)` ; l’affichage trie et pose un fanion devant l’urgent (`shared/priority.js` ; `level` et `plain` dans `shared/task-sheet.js`).
+- **Priorité** : range les tâches par importance. Termine par `(priorité haute)` pour l’urgent (rare) ou `(priorité basse)` ; l’affichage trie et donne à l’urgent la carte et l’arc lumineux de Projets (`shared/priority.js` ; `level` et `plain` dans `shared/task-sheet.js`).
 - L’envoi : Grok Bot via `grok-dispatch`, Claude via `claude-dispatch` (routine Claude Code « Mes-apps · tâche du Dashboard », secrets `CLAUDE_ROUTINE_URL` et `CLAUDE_ROUTINE_TOKEN` ; sans eux, Claude s’ouvre avec la demande préremplie). ChatGPT s’ouvre avec la demande préremplie et copiée.
 - Le prompt de l’orchestrateur est dans `docs/grok-bot-orchestrateur.md`.
 

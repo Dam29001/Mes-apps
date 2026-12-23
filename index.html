@@ -841,7 +841,7 @@ function showPlan(){
  const byLevel=(a,b)=>taskSheet.level(a.t)-taskSheet.level(b.t),open=projects.filter(p=>(updating(p)||(p.statut!=='Terminé'&&+p.pct<100))&&p.statut!=='En pause').sort((a,b)=>String((updating(a)&&a.maj_fin)||a.fin||'9999').localeCompare(String((updating(b)&&b.maj_fin)||b.fin||'9999')))
  const when=p=>{const f=updating(p)&&p.maj_fin?p.maj_fin:p.fin;if(!f)return['Sans date','',''];const d=diff(f);return[d<0?'Retard '+(-d)+' j':d===0?'Aujourd’hui':'J-'+d,d<0?'late':d<=3?'soon':'',short(f)]}
  const block=(k,title,list)=>{const shown=prioAll[k]?list:list.slice(0,5)
-  return '<h3 class="cat '+k+'">'+title+'<span><b>'+list.length+'</b></span></h3>'+(shown.map(({p,t},i)=>{const[w,c,f]=when(p);return '<button type="button" class="pr" aria-pressed="false" style="--c:'+(PTINT[p.id]||'#b8c0ca')+'" data-pid="'+esc(p.id)+'" data-kind="'+k+'" data-item="'+esc(t)+'" data-pk="'+esc(p.id+'¦'+k+'¦'+t)+'"><span class="priority-icon" aria-hidden="true">'+(k==='ia'&&window.taskSheet?'<img alt="" data-ai="'+taskSheet.route(t)+'" src="'+taskSheet.LOGO[taskSheet.route(t)]+'">':'○')+'</span><span><b>'+(taskSheet.level(t)?'':PriorityFlag(t))+esc(taskSheet.plain(t))+'</b><span class="tags"><span class="tag '+c+'">'+w+(f?' · '+f:'')+'</span><span class="tag pj">'+esc(PSHORT[p.nom]||p.nom)+'</span></span></span></button>'}).join('')||'<p class="empty">Rien ici.</p>')
+  return '<h3 class="cat '+k+'">'+title+'<span><b>'+list.length+'</b></span></h3>'+(shown.map(({p,t},i)=>{const[w,c,f]=when(p);return '<button type="button" class="pr" aria-pressed="false" style="--c:'+(PTINT[p.id]||'#b8c0ca')+'" data-pid="'+esc(p.id)+'" data-kind="'+k+'" data-item="'+esc(t)+'" data-pk="'+esc(p.id+'¦'+k+'¦'+t)+'"><span class="priority-icon" aria-hidden="true">'+(k==='ia'&&window.taskSheet?'<img alt="" data-ai="'+taskSheet.route(t)+'" src="'+taskSheet.LOGO[taskSheet.route(t)]+'">':'○')+'</span><span><b>'+(taskSheet.level(t)?'':PriorityArc(t,updating(p)&&p.maj_fin||p.fin))+esc(taskSheet.plain(t))+'</b><span class="tags"><span class="tag '+c+'">'+w+(f?' · '+f:'')+'</span><span class="tag pj">'+esc(PSHORT[p.nom]||p.nom)+'</span></span></span></button>'}).join('')||'<p class="empty">Rien ici.</p>')
   +(list.length>5?'<button type="button" class="prmore" data-more="'+k+'">'+(prioAll[k]?'Réduire':'Voir les '+(list.length-5)+' autres')+'</button>':'')}
  $('prio').innerHTML=block('toi','À toi · j’ai besoin de toi',open.flatMap(p=>items(p.en_attente).map(t=>({p,t}))).sort(byLevel))+block('ia','IA · en autonomie',open.flatMap(p=>items(p.prochaine_etape).map(t=>({p,t}))).sort(byLevel))
  window.taskSheet?.sync?.($('prio'))
@@ -862,7 +862,7 @@ openCard(b.dataset.pid)})
 
 // ---------- Tâches : cocher d'un pouce, enregistré tout de suite ; un 2e appui annule ; en cas d'échec la case revient ----------
 function showTasks(){
- $('todo').innerHTML=tasks.map((t,i)=>'<div class="task'+(t.checked?' done':'')+'" data-i="'+i+'" style="--c:'+t.color+'"><span class="vb" aria-hidden="true"></span><button type="button" class="chk" role="checkbox" aria-checked="'+!!t.checked+'" aria-label="'+esc(t.title)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button><span class="grow"><b>'+(t.prio==='h'?PriorityFlag(t.title):'')+esc(t.title)+'</b><span class="tags">'+taskTags(t)+'</span></span>'+(t.home?'<button type="button" class="tgo" data-edit-task aria-label="Modifier '+esc(t.title)+'">'+icon('chevron-right')+'</button>':'<a href="'+t.href+'" aria-label="Ouvrir dans '+esc(t.app)+'">'+icon('chevron-right')+'</a>')+'</div>').join('')||'<p class="empty">Rien à faire. Bravo.</p>'
+ $('todo').innerHTML=tasks.map((t,i)=>'<div class="task'+(t.checked?' done':'')+'" data-i="'+i+'" style="--c:'+t.color+'"><span class="vb" aria-hidden="true"></span><button type="button" class="chk" role="checkbox" aria-checked="'+!!t.checked+'" aria-label="'+esc(t.title)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button><span class="grow"><b>'+(t.prio==='h'?PriorityArc(t.title,t.due):'')+esc(t.title)+'</b><span class="tags">'+taskTags(t)+'</span></span>'+(t.home?'<button type="button" class="tgo" data-edit-task aria-label="Modifier '+esc(t.title)+'">'+icon('chevron-right')+'</button>':'<a href="'+t.href+'" aria-label="Ouvrir dans '+esc(t.app)+'">'+icon('chevron-right')+'</a>')+'</div>').join('')||'<p class="empty">Rien à faire. Bravo.</p>'
  taskCount()
 }
 function taskTags(t){let h='<span class="tag pj">'+esc(t.app)+'</span>';if(t.due){const d=diff(t.due);h+='<span class="tag '+(d<0?'late':d<=3?'soon':'')+'">'+(d<0?'Retard '+(-d)+' j':d===0?'Aujourd’hui':'J-'+d+' · '+short(t.due))+'</span>'}return h}
@@ -986,7 +986,7 @@ document.addEventListener('DOMContentLoaded',()=>load(true),{once:true})
 </script>
 <script src="shared/micro.js?v=foret1"></script>
 <script src="shared/task-sheet.js?v=prio1"></script>
-<script src="shared/priority.js?v=1"></script>
+<script src="shared/priority.js?v=2"></script>
 <script src="shared/project-space.js?v=1"></script>
 <script src="shared/project-cards.js?v=prio2"></script>
 <script src="shared/relief.js?v=fluide2"></script>

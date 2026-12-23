@@ -44,15 +44,15 @@ const released=p=>p.statut==='Terminé'||Number(p.pct)===100
 const bubble=p=>updating(p)?'<em class="ver maj">'+esc(p.maj_version)+'</em>':released(p)?'<em class="ver">'+esc(p.version||'V1')+'</em>':''
 const splitTasks=text=>String(text||'').split(' · ').map(t=>t.trim()).filter(Boolean)
 let mineExpanded=false
-const flag=t=>taskSheet.level(t)?'':PriorityFlag(t)
+const arc=(p,t)=>taskSheet.level(t)?'':PriorityArc(t,updating(p)&&p.maj_fin||p.fin)
 const byLevel=(a,b)=>taskSheet.level(a.t)-taskSheet.level(b.t)
 // Toutes les tâches viennent de la table projets : même total ici, dans « À faire » et dans les priorités.
 function checklist(){
  const all=key=>allProjects.flatMap(project=>splitTasks(project[key]).map(t=>({project,t}))).sort(byLevel)
  const waiting=all('en_attente'),queue=all('prochaine_etape')
- dashboardIA.rows('queue',queue.map(({project,t})=>'<div class="ia-row"><strong>'+flag(t)+esc(taskSheet.plain(t))+'</strong><small>'+esc([taskSheet.route(t),project.nom].join(' · '))+'</small></div>'),'Aucune tâche IA')
+ dashboardIA.rows('queue',queue.map(({project,t})=>'<div class="ia-row"><strong>'+arc(project,t)+esc(taskSheet.plain(t))+'</strong><small>'+esc([taskSheet.route(t),project.nom].join(' · '))+'</small></div>'),'Aucune tâche IA')
  const shown=mineExpanded?waiting:waiting.slice(0,5)
- $('mine').innerHTML=shown.map(({project,t})=>'<button type="button" class="row project-assist" data-task="project:'+esc(project.id)+'" data-kind="toi" data-item="'+esc(t)+'">'+label(taskSheet.plain(t),project.nom).replace('<b>','<b>'+flag(t))+'<span aria-hidden="true" class="task-chevron">›</span></button>').join('')||empty('Rien à faire ici')
+ $('mine').innerHTML=shown.map(({project,t})=>'<button type="button" class="row project-assist" data-task="project:'+esc(project.id)+'" data-kind="toi" data-item="'+esc(t)+'">'+label(taskSheet.plain(t),project.nom).replace('<b>','<b>'+arc(project,t))+'<span aria-hidden="true" class="task-chevron">›</span></button>').join('')||empty('Rien à faire ici')
  $('mineMore').hidden=waiting.length<=5; $('mineMore').textContent=mineExpanded?'Réduire':'Voir les '+(waiting.length-5)+' autres'
  $('mineCount').textContent=waiting.length+' à faire'
  dashboardIA.pending(queue.length>0)
@@ -107,7 +107,7 @@ function showDeadlines(){
   const shown=showAll[kind]?items:items.slice(0,5)
   return '<h4 class="cat '+kind+'">'+title+'<span>'+items.length+'</span></h4>'+(shown.map(({p,t},i)=>{
    const [left,cls]=when(p)
-   return '<button type="button" class="row project-assist" aria-pressed="false" data-task="project:'+esc(p.id)+'" data-kind="'+kind+'" data-item="'+esc(t)+'" data-pk="'+esc(p.id+'¦'+kind+'¦'+t)+'"><span class="priority-icon" aria-hidden="true">'+(kind==='ia'&&window.taskSheet?'<img alt="" data-ai="'+taskSheet.route(t)+'" src="'+taskSheet.LOGO[taskSheet.route(t)]+'">':'○')+'</span><span class="grow"><b>'+flag(t)+esc(taskSheet.plain(t))+'</b><small>'+esc(p.nom)+' '+bubble(p)+'</small></span><span class="tag '+cls+'">'+left+(live(p)&&(updating(p)&&p.maj_fin||p.fin)?'<br>'+short(updating(p)&&p.maj_fin||p.fin):'')+'</span></button>'
+   return '<button type="button" class="row project-assist" aria-pressed="false" data-task="project:'+esc(p.id)+'" data-kind="'+kind+'" data-item="'+esc(t)+'" data-pk="'+esc(p.id+'¦'+kind+'¦'+t)+'"><span class="priority-icon" aria-hidden="true">'+(kind==='ia'&&window.taskSheet?'<img alt="" data-ai="'+taskSheet.route(t)+'" src="'+taskSheet.LOGO[taskSheet.route(t)]+'">':'○')+'</span><span class="grow"><b>'+arc(p,t)+esc(taskSheet.plain(t))+'</b><small>'+esc(p.nom)+' '+bubble(p)+'</small></span><span class="tag '+cls+'">'+left+(live(p)&&(updating(p)&&p.maj_fin||p.fin)?'<br>'+short(updating(p)&&p.maj_fin||p.fin):'')+'</span></button>'
   }).join('')||empty('Rien à faire ici'))+(items.length>5?'<button type="button" class="more" data-more="'+kind+'">'+(showAll[kind]?'Réduire':(items.length-5>1?'Voir les '+(items.length-5)+' autres':'Voir l’autre'))+'</button>':'')
  }
  $('deadlines').innerHTML='<h3>Priorités par échéance</h3>'+block('toi','À toi · j’ai besoin de toi',mine)+block('ia','IA · en autonomie',auto)+

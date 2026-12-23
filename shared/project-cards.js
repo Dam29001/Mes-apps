@@ -34,7 +34,7 @@ const TS=()=>window.taskSheet
 const untag=t=>TS()?TS().untag(t):String(t).replace(/^\s*\[(Claude|ChatGPT|Grok)\]\s*/i,'')
 const plain=t=>TS()?TS().plain(t):untag(t)
 const level=t=>TS()?TS().level(t):1
-const flag=t=>!level(t)&&window.PriorityFlag?PriorityFlag(t):''
+const arc=(p,t)=>!level(t)&&window.PriorityArc?PriorityArc(t,p.maj_version&&p.maj_fin||p.fin):''
 const who=t=>TS()?TS().route(t):'Claude'
 const ME='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>'
 const SW='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg>'
@@ -42,8 +42,8 @@ function logo(name){const L=TS()?.LOGO?.[name];return '<span class="pc-logo" dat
 // 1 tap sur la ligne : coche la tâche (taskSheet.pick) ; la barre « Valider » envoie les tâches cochées.
 function row(p,t,kind){
  const k=' data-pk="'+esc(p.id+'¦'+kind+'¦'+t)+'" data-kind="'+kind+'" data-item="'+esc(t)+'"'
- if(kind==='toi')return '<div class="pc-t" role="button" tabindex="0" aria-pressed="false"'+k+'><span class="pc-logo me" title="Toi">'+ME+'</span><span class="pc-txt">'+flag(t)+esc(plain(t))+'</span></div>'
- return '<div class="pc-t" role="button" tabindex="0" aria-pressed="false"'+k+'>'+logo(who(t))+'<span class="pc-txt"><small class="pc-owner">'+esc(who(t))+'</small>'+flag(t)+esc(plain(t))+'</span><button type="button" class="pc-sw" data-item="'+esc(t)+'" aria-label="Confier à une autre IA : '+esc(untag(t))+'">'+SW+'</button></div>'
+ if(kind==='toi')return '<div class="pc-t" role="button" tabindex="0" aria-pressed="false"'+k+'><span class="pc-logo me" title="Toi">'+ME+'</span><span class="pc-txt">'+arc(p,t)+esc(plain(t))+'</span></div>'
+ return '<div class="pc-t" role="button" tabindex="0" aria-pressed="false"'+k+'>'+logo(who(t))+'<span class="pc-txt"><small class="pc-owner">'+esc(who(t))+'</small>'+arc(p,t)+esc(plain(t))+'</span><button type="button" class="pc-sw" data-item="'+esc(t)+'" aria-label="Confier à une autre IA : '+esc(untag(t))+'">'+SW+'</button></div>'
 }
 function sec(p,title,list,kind){
  if(!list.length)return ''
