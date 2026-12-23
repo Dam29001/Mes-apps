@@ -39,7 +39,7 @@ html[data-perso-tab] #board{display:none!important}
 #afaire p{margin:6px 0 0;color:#9499a1;font-size:14px}
 @media (prefers-reduced-motion:reduce){.af-tabs:before,#afaire .g-row svg{transition:none}}`
 const SHORT={'Household · Linge':'Linge','Mes-apps · Supabase':'Supabase','Second cerveau Obsidian':'Obsidian','Core Memory Meals':'Recettes','Household · appli':'Household','Nos courses · Lidl':'Lidl'}
-const LOW=/\s*\(priorité basse\)\s*$/i, PIXEL=/^Pixel\s*:\s*/i
+const PIXEL=/^Pixel\s*:\s*/i
 const chevron='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5"/></svg>'
 const name=p=>SHORT[p.nom]||p.nom
 const up=s=>s.charAt(0).toUpperCase()+s.slice(1)
@@ -69,10 +69,10 @@ function when(p){
  const n=Math.round((dateOf(d)-dateOf(day(Date.now())))/864e5)
  return [n<0?-n+' j de retard':n===0?'aujourd’hui':n===1?'demain':short(d),n<0?'late':'']
 }
-const sorted=list=>list.map((x,i)=>({...x,i,low:LOW.test(x.t)})).sort((a,b)=>a.low-b.low||due(a.p).localeCompare(due(b.p))||a.i-b.i)
+const sorted=list=>list.map((x,i)=>({...x,i,lv:taskSheet.level(x.t)})).sort((a,b)=>a.lv-b.lv||due(a.p).localeCompare(due(b.p))||a.i-b.i)
 function row({p,t},kind,withApp){
- const text=up(taskSheet.untag(t).replace(PIXEL,'').replace(LOW,'')),[w,c]=when(p)
- const note=[withApp?esc(name(p)):'',withApp&&w?'<span class="'+c+'">'+w+'</span>':'',LOW.test(t)?'priorité basse':''].filter(Boolean).join(' · ')
+ const text=up(taskSheet.plain(t).replace(PIXEL,'')),[w,c]=when(p)
+ const note=[withApp?esc(name(p)):'',withApp&&w?'<span class="'+c+'">'+w+'</span>':'',['Important','','priorité basse'][taskSheet.level(t)]].filter(Boolean).join(' · ')
  return '<button type="button" class="row" aria-pressed="false" data-task="project:'+esc(p.id)+'" data-kind="'+kind+'" data-item="'+esc(t)+'" data-pk="'+esc(p.id+'¦'+kind+'¦'+t)+'"><i aria-hidden="true"></i><span class="grow">'+esc(text)+(note?'<small>'+note+'</small>':'')+'</span></button>'
 }
 function group(key,title,items,kind,withApp,note='',logo=''){

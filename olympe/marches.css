@@ -99,18 +99,8 @@ html[data-flow-app=olympe]:has(.sheet.open) body :is(nav.flow-side,.flow-standal
 .sheet.running .watch .marches{margin-top:auto}
 .sheet.running .wbtns{margin-bottom:16px}.sheet.running .wbtns .go{background:var(--s3);color:var(--ink)}
 
-/* Barre latérale : orange Braise, comme sur le Dashboard famille (shared/braise.css), quand Olympe est ouvert par son adresse */
-html[data-flow-app=olympe] body nav.flow-side.safe.flow-bar{--mint:#ffc39d;--glass:linear-gradient(155deg,#ffffff14,transparent 48%),linear-gradient(#1f1712f7,#0e0a08f7);
- box-shadow:0 16px 38px #0009,0 0 24px #ff7a2f17,inset 0 1px #ffffff12!important;max-height:calc(100dvh - var(--flow-start) - 72px - env(safe-area-inset-bottom))!important}
-html[data-flow-app=olympe] body nav.flow-side.safe.flow-bar.expanded{box-shadow:0 15px 64px #000c,0 0 30px #ff7a2f25!important}
-html[data-flow-app=olympe] .safe-head{background:linear-gradient(#33261e,#1f1712 92%,transparent)}
-html[data-flow-app=olympe] .safe-head strong{background:linear-gradient(140deg,#ff8f4a,#7c2a0c);box-shadow:inset 0 0 0 1px #ffc39d80}
-html[data-flow-app=olympe] .safe-head strong::after{background:#ff9a5c;border-color:#241a14}
-html[data-flow-app=olympe] body nav.safe.flow-side.flow-bar .safe-row:not(.safe-current){color:#cbbdb3!important}
-html[data-flow-app=olympe] .safe-pill{background:linear-gradient(105deg,#ff7a2f5c,#ff7a2f14);box-shadow:inset 0 0 0 1px #ff9a5c80,inset 0 1px #ffd2b066}
-html[data-flow-app=olympe] .safe-pill::before{background:#ff8a4a;box-shadow:0 0 10px #ff8a4a}
-html[data-flow-app=olympe] body nav.safe.flow-side.flow-bar.flow-app:has(.flow-subtabs .safe-current)>a.safe-row[aria-current=page]{color:#ffc39d!important;box-shadow:inset 0 0 0 1px #ff9a5c99!important;background:linear-gradient(105deg,#ff7a2f33,#ff7a2f08)!important}
-html[data-flow-app=olympe].flow-standalone body .flow-standalone-spaces a[aria-current]{background:#5e2a14!important;color:#ffe9dc!important}
+/* Barre latérale orange : shared/flow.css. Ici, seulement la place du crayon sous la barre */
+html[data-flow-app=olympe] body nav.flow-side.safe.flow-bar{max-height:calc(100dvh - var(--flow-start) - 72px - env(safe-area-inset-bottom))!important}
 /* Crayon : sous la barre, il ne couvre plus le bouton Démarrer */
 html[data-flow-app=olympe].flow-standalone .upd{left:calc(15px + env(safe-area-inset-left))!important}
 html[data-flow-app=olympe] .upd .pen{background:#5e2a14}
