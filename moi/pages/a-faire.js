@@ -73,7 +73,7 @@ const sorted=list=>list.map((x,i)=>({...x,i,lv:taskSheet.level(x.t)})).sort((a,b
 function row({p,t},kind,withApp){
  const text=up(taskSheet.plain(t).replace(PIXEL,'')),[w,c]=when(p)
  const note=[withApp?esc(name(p)):'',withApp&&w?'<span class="'+c+'">'+w+'</span>':'',taskSheet.level(t)===2?'priorité basse':''].filter(Boolean).join(' · ')
- return '<button type="button" class="row" aria-pressed="false" data-task="project:'+esc(p.id)+'" data-kind="'+kind+'" data-item="'+esc(t)+'" data-pk="'+esc(p.id+'¦'+kind+'¦'+t)+'"><i aria-hidden="true"></i><span class="grow">'+(taskSheet.level(t)?'':PriorityArc(t,due(p)==='9999'?'':due(p)))+esc(text)+(note?'<small>'+note+'</small>':'')+'</span></button>'
+ return '<button type="button" class="row" aria-pressed="false" data-task="project:'+esc(p.id)+'" data-kind="'+kind+'" data-item="'+esc(t)+'" data-pk="'+esc(p.id+'¦'+kind+'¦'+t)+'"><i aria-hidden="true"></i><span class="grow">'+(taskSheet.level(t)?'':PriorityFlag(t))+esc(text)+(note?'<small>'+note+'</small>':'')+'</span></button>'
 }
 function group(key,title,items,kind,withApp,note='',logo=''){
  const on=open.has(key)
