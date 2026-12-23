@@ -1,4 +1,4 @@
-// Volet « tâche de projet » commun aux deux Dashboards : « C’est fait » retire la tâche de la ligne projets,
+// Volet « tâche de projet » commun aux deux Dashboards : « C’est fait » termine la tâche (historique compris),
 // ou l’envoie à l’IA choisie automatiquement (code → Claude, audit/veille → Grok Bot, sinon Claude).
 // ChatGPT et Gemini restent en suspens tant qu’ils ne sont pas paramétrés.
 ;(()=>{
@@ -113,46 +113,30 @@ function leave(row){
  if(!row||still())return Promise.resolve()
  return row.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateX(32px)'}],{duration:200,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'}).finished.catch(()=>{})
 }
-// Retire un élément d’une liste « a · b · c » sans toucher aux autres.
-function without(text,item){
- const parts=String(text||'').split(' · ').map(s=>s.trim()).filter(Boolean)
- const i=parts.indexOf(item.trim())
- let out
- if(i>=0){parts.splice(i,1);out=parts.join(' · ')}
- else out=String(text||'').replace(item,'').replace(/( · ){2,}/g,' · ').replace(/^\s*·\s*|\s*·\s*$/g,'').trim()
- return out||null
-}
 // Même tâche, sans tenir compte du tag d’IA ni de la priorité.
 const sameTask=(a,b)=>plain(a).trim()===plain(b).trim()
 async function done(){const task=current;if(!task)return;close();return doneTask(task)}
+// Tout passe par la fonction SQL finir_tache : tâche retirée, lien débloqué et ligne d'historique, ou rien du tout.
 async function doneTask(task,quiet){
- const col=task.kind==='toi'?'en_attente':'prochaine_etape'
- const cols=task.kind==='toi'?col+',liens':col
  const gone=leave(task.anchor)
  try{
   const client=await window.maClient()
-  const got=await client.from('projets').select(cols).eq('id',task.projectId).single()
-  if(got.error)throw got.error
-  const before=got.data[col],after=without(before,task.item)
-  if(after===before||(after||'')===(before||''))throw new Error('absent')
-  // Onglet Flux : la tâche faite reste reliée à celle de l’IA qu’elle débloque.
-  const links=got.data.liens,has=Array.isArray(links)&&links.some(l=>sameTask(l.de,task.item))
-  const patch=has?{liens:links.map(l=>sameTask(l.de,task.item)?{...l,fait:new Date().toISOString()}:l)}:{}
-  const upd=await client.from('projets').update({[col]:after,...patch,maj:new Date().toISOString()}).eq('id',task.projectId).select('id')
-  if(upd.error||!upd.data?.length)throw upd.error||new Error('denied')
+  const r=await client.rpc('finir_tache',{p_projet:task.projectId,p_tache:task.item,p_par:'Damien',p_cote:task.kind==='toi'?'toi':'ia'})
+  if(r.error)throw r.error
   await gone
   if(quiet)return true
   task.onChange?.()
-  toast('Tâche retirée',async()=>{
-   const back=await client.from('projets').update({[col]:before,...(has?{liens:links}:{}),maj:new Date().toISOString()}).eq('id',task.projectId).select('id')
-   toast(back.error||!back.data?.length?'Impossible de remettre la tâche':'Tâche remise')
+  const n=(r.data?.debloque||[]).length
+  toast(n?'Fait · '+n+' tâche'+(n>1?'s':'')+' débloquée'+(n>1?'s':''):'Fait · gardé dans l’historique',async()=>{
+   const back=await client.rpc('annuler_tache',{p_id:r.data.id})
+   toast(back.error?'Impossible de remettre la tâche':'Tâche remise')
    task.onChange?.()
   })
   return true
  }catch(e){
   await gone;task.anchor?.getAnimations?.().forEach(a=>a.cancel())
   if(quiet)return false
-  toast(String(e?.message)==='absent'?'Tâche déjà modifiée ailleurs : actualise':'Pas enregistré : seul le compte du Cockpit peut finir une tâche')
+  toast(/^Tâche introuvable/.test(e?.message||'')?'Tâche déjà modifiée ailleurs : actualise':'Pas enregistré : seul le compte du Cockpit peut finir une tâche')
   return false
  }
 }
@@ -162,7 +146,7 @@ function context(task){
   'Projet : '+(task.projectName||task.projectId)+(task.status?' · '+task.status:'')+'. Dashboard Mes-apps (Dam29001/Mes-apps, branche main), utilisé sur Android Pixel.',
   task.kind==='toi'?'Mode : cette étape attend ma décision ou mon test. Pose-moi d’abord la question à valider.':'Mode : autonomie. Fais cette étape seul ; si elle demande mon accord ou une clé, arrête-toi et liste ce qu’il te faut.',
   'Lis AGENTS.md avant de commencer. Montre-moi un aperçu avant toute publication.',
-  'À la fin, mets à jour la ligne du projet dans la table projets (pct, statut, prochaine_etape, en_attente, maj) comme le dit AGENTS.md.',
+  'À la fin, appelle select finir_tache(…) comme le dit AGENTS.md, « Terminer une tâche » : résultat simple, ce qui a changé, ce que ça débloque, nouveau %.',
   'Ne demande aucune clé secrète dans le chat.'
  ].join('\n')
 }
@@ -290,7 +274,7 @@ function contextMany(list){
   ...list.map((t,i)=>(i+1)+'. '+untag(t.item)+' (projet '+(t.projectName||t.projectId)+(t.kind==='toi'?', attend ma décision ou mon test : pose-moi d’abord la question':'')+')'),
   'Dashboard Mes-apps (Dam29001/Mes-apps, branche main), utilisé sur Android Pixel. Mode : autonomie ; si une étape demande mon accord ou une clé, arrête-toi et liste ce qu’il te faut.',
   'Lis AGENTS.md avant de commencer. Montre-moi un aperçu avant toute publication.',
-  'À la fin, mets à jour les lignes des projets dans la table projets (pct, statut, prochaine_etape, en_attente, maj) comme le dit AGENTS.md.',
+  'Après chaque tâche, appelle select finir_tache(…) comme le dit AGENTS.md, « Terminer une tâche » : résultat simple, ce qui a changé, ce que ça débloque, nouveau %.',
   'Ne demande aucune clé secrète dans le chat.'
  ].join('\n')
 }
