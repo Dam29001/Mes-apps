@@ -1,16 +1,16 @@
-@import url('relief.css?v=foret1');
-/* Thème du Dashboard famille (Calm : nuit, accents sauge/corail doux) appliqué aux autres apps.
+@import url('relief.css?v=orange1');
+/* Thème du Dashboard famille (Calm : nuit, accent orange) appliqué aux autres apps.
    Chargé en dernier par Perso, Household, Carnet voiture et Recettes. Olympe garde le sien. */
 :root,:root[data-theme]{color-scheme:dark;
   /* Palette du Dashboard */
-  --d-bg:#0e1013;--d-card:#181a1e;--d-tile:#242428;--d-line:#2e3138;--d-ink:#f2f4f3;--d-mute:#9499a1;--d-teal:#0a6b47;--d-pink:#e08a7a;
+  --d-bg:#0e1013;--d-card:#181a1e;--d-tile:#242428;--d-line:#2e3138;--d-ink:#f2f4f3;--d-mute:#9499a1;--d-teal:#b5480f;--d-pink:#e08a7a;
   /* Household / Carnet */
   --bg:#0e1013;--s1:#181a1e;--s2:#181a1e;--s3:#242428;--s4:#2e3138;--ink:#f2f4f3;--ink2:#9499a1;--line:#2e3138;--outline:#3a3a40;--hair:#ffffff14;
-  --acc:#0a6b47;--on-acc:#f2f4f3;--accc:#242428;--primary:#0a6b47;--on-primary:#f2f4f3;--pc:#242428;--on-pc:#f2f4f3;--sc:#242428;--on-sc:#f2f4f3;
+  --acc:#b5480f;--on-acc:#f2f4f3;--accc:#242428;--primary:#b5480f;--on-primary:#f2f4f3;--pc:#242428;--on-pc:#f2f4f3;--sc:#242428;--on-sc:#f2f4f3;
   --fam:#1d2a33;--on-fam:#f2f4f3;--work:#202024;--on-work:#f2f4f3;
   --font:Figtree,system-ui,-apple-system,sans-serif;
   /* Recettes */
-  --side:#181a1e;--action:#0a6b47;--muted:#9499a1;--tint:#242428;
+  --side:#181a1e;--action:#b5480f;--muted:#9499a1;--tint:#242428;
   /* Dashboard perso */
   --paper:#181a1e;--soft:#242428;--mute:#9499a1;--red:#e08a7a}
 html,body{background:#0e1013!important;color:#f2f4f3;font-family:Figtree,system-ui,sans-serif}
@@ -24,10 +24,10 @@ input,textarea,select{background:#242428;color:#f2f4f3;border-color:#2e3138}
 /* Recettes */
 .quickimport,label.search,.chip,.chip.more,article.card,.panel,.formpanel,.empty,nav.bottomnav,.detailsmeta>div,.alert,.disclosure{background:#181a1e!important;color:#f2f4f3;border-color:#2e3138!important}
 .tabs,.count,.cardvisual,.placeholder{background-color:#242428}
-.chip[aria-pressed=true],.tabs [aria-pressed=true],.tabs .on{background:#06402B!important;color:#f2f4f3!important}
+.chip[aria-pressed=true],.tabs [aria-pressed=true],.tabs .on{background:#8a3a14!important;color:#f2f4f3!important}
 span.time,button.heart{background:#181a1ee6!important;color:#f2f4f3}
 button.heart.liked{color:#e08a7a}
-.herobtn,.primary{--cta:#06402B;color:#f2f4f3!important}
+.herobtn,.primary{--cta:#8a3a14;color:#f2f4f3!important}
 .secondary{background:#181a1e;color:#f2f4f3;border-color:#2e3138}
 .bottomnav .on,.bottomnav [aria-current]{color:#f2f4f3}
 
@@ -39,12 +39,12 @@ nav.nav{background:#181a1e!important;border-color:#2e3138!important}
 .shortcuts>* span{color:#f2f4f3!important}
 
 /* Dashboard perso */
-.brand b{background:#06402B!important;color:#f2f4f3!important}
+.brand b{background:#8a3a14!important;color:#f2f4f3!important}
 .dark,nav a:first-child{background:#f2f4f3!important;color:#0e1013!important}
 .light{background:#181a1e!important;color:#f2f4f3!important;border-color:#2e3138!important}
 dialog{box-shadow:var(--shadow-short)}
 /* Carnet : variables de cockpit.css (chargé après ce fichier) */
-:root:root{--accent:#0a6b47;--contrast:#f2f4f3;--navbg:#181a1e;--pc:#242428;--on-pc:#f2f4f3;--on-sc:#f2f4f3}
+:root:root{--accent:#b5480f;--contrast:#f2f4f3;--navbg:#181a1e;--pc:#242428;--on-pc:#f2f4f3;--on-sc:#f2f4f3}
 .model span{color:#f2f4f3!important}
 .period button[aria-pressed=true]{background:#f2f4f3!important;color:#0e1013!important}
 /* Recettes : icônes et champs */
@@ -58,13 +58,13 @@ dialog{box-shadow:var(--shadow-short)}
 /* Household, Carnet, Recettes : biseau sur la barre du bas (une seule surface forte par écran) */
 nav.nav,nav.bottomnav{border:0!important;border-top:1.5px solid transparent!important;background:linear-gradient(180deg,#1d2024,#16181b) padding-box,linear-gradient(180deg,#43474e,#22252a) border-box!important;box-shadow:0 -6px 14px -8px rgba(0,0,0,.85)}
 /* Bouton principal : socle 3D (Household « Ask Gemini », Carnet « Enregistrer », Recettes, bouton + en haut) */
-:is(.btn.acc,.btn.fill,.herobtn,button.primary,a.primary,body .top .fab){--c:var(--cta,var(--primary,#0a6b47));--c-top:color-mix(in srgb,var(--c) 90%,#fff);--c-edge:color-mix(in srgb,var(--c) 55%,#000);position:relative;isolation:isolate;background:transparent!important;border:0;box-shadow:none;transition:transform var(--dur-press) var(--ease-press);-webkit-tap-highlight-color:transparent}
+:is(.btn.acc,.btn.fill,.herobtn,button.primary,a.primary,body .top .fab){--c:var(--cta,var(--primary,#b5480f));--c-top:color-mix(in srgb,var(--c) 90%,#fff);--c-edge:color-mix(in srgb,var(--c) 55%,#000);position:relative;isolation:isolate;background:transparent!important;border:0;box-shadow:none;transition:transform var(--dur-press) var(--ease-press);-webkit-tap-highlight-color:transparent}
 :is(.btn.acc,.btn.fill,.herobtn,button.primary,a.primary,body .top .fab)::before,:is(.btn.acc,.btn.fill,.herobtn,button.primary,a.primary,body .top .fab)::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none}
 :is(.btn.acc,.btn.fill,.herobtn,button.primary,a.primary,body .top .fab)::before{background:var(--c-edge);transform:translateY(3px);box-shadow:0 3px 8px -2px rgba(0,0,0,.6);transition:transform var(--dur-press) var(--ease-press)}
 :is(.btn.acc,.btn.fill,.herobtn,button.primary,a.primary,body .top .fab)::after{background:linear-gradient(180deg,var(--c-top),var(--c));box-shadow:var(--shadow-sheen)}
 :is(.btn.acc,.btn.fill,.herobtn,button.primary,a.primary,body .top .fab):active:not(:disabled){transform:translateY(2px)}
 :is(.btn.acc,.btn.fill,.herobtn,button.primary,a.primary,body .top .fab):active:not(:disabled)::before{transform:translateY(1px)}
-body .top .fab{--cta:var(--accent,#0a6b47)}
+body .top .fab{--cta:var(--accent,#b5480f)}
 /* Boutons secondaires et pilules : appui net */
 :is(.btn:not(.acc):not(.fill),.chip,.seg button,.secondary,.shortcuts>*){transition:transform var(--dur-press) var(--ease-press)}
 :is(.btn:not(.acc):not(.fill),.chip,.seg button,.secondary,.shortcuts>*):active{transform:scale(.97)}
@@ -78,6 +78,6 @@ body .top .fab{--cta:var(--accent,#0a6b47)}
 .nav button[aria-current] .px,.nav button[aria-current] .pill{background:none!important}
 @media (prefers-reduced-motion:reduce){:is(.btn,.chip,.seg button,.secondary,.shortcuts>*):active{transform:none}:is(.btn.acc,.btn.fill,.herobtn,button.primary,a.primary,body .top .fab):active:not(:disabled){transform:none}:is(.btn.acc,.btn.fill,.herobtn,button.primary,a.primary,body .top .fab):active::before{transform:translateY(3px)}}
 
-/* Vert foncé : les textes en couleur d'accent passent en blanc pour rester lisibles */
+/* Accent foncé : les textes en couleur d'accent passent en blanc pour rester lisibles */
 .btn.txt,.btn.out,.sect,.kicker,.est-link,.month-cap small,.hero .k,.cat,.badge.a,.timeframe button,.run-t,.hero-chf{color:#f2f4f3!important}
 .nav button:is([aria-current=true],[aria-current=page]),.nav button:is([aria-current=true],[aria-current=page]) *{color:#f2f4f3!important}

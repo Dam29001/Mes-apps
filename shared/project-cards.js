@@ -4,7 +4,7 @@
 // Touche une tâche : volet d’envoi (shared/task-sheet.js). ⇄ : la tâche passe à l’IA suivante.
 // Besoin de shared/task-sheet.js et shared/project-space.js chargés avant.
 ;(()=>{
-const CSS=`.pc-owner{display:block;color:#aabeb2;font:600 12px/1.6 Figtree,system-ui,sans-serif}.pc-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:start}
+const CSS=`.pc-owner{display:block;color:#beb1aa;font:600 12px/1.6 Figtree,system-ui,sans-serif}.pc-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:start}
 .pc{background:#181a1e;border:1px solid #2e3138;border-radius:16px;padding:12px;color:#f2f4f3;font-family:inherit}
 .pc-head{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pc-tasks{display:none;margin-top:8px;border-top:1px solid #2e3138}
@@ -21,12 +21,12 @@ const CSS=`.pc-owner{display:block;color:#aabeb2;font:600 12px/1.6 Figtree,syste
 .pc-txt{flex:1;min-width:0;padding:8px 0;color:#f2f4f3;font-size:14px;line-height:1.4;font-family:inherit;text-align:left;white-space:normal;overflow-wrap:anywhere}
 .pc-sw{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;border:1px solid #2e3138;background:none;color:#f2f4f3;cursor:pointer}
 .pc-sw svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.pc-sw:active{background:#06402B;transform:scale(.92)}
+.pc-sw:active{background:#8a3a14;transform:scale(.92)}
 .pc-more{width:100%;min-height:44px;margin-top:4px;border:0;border-radius:10px;background:#242428;color:#f2f4f3;font:500 13px inherit;font-family:inherit;cursor:pointer}
 .pc-sec{font-size:11.5px;color:#9499a1;margin:10px 0 0}
 .pc-swap{animation:pcSwap .35s ease-out}
 @keyframes pcSwap{0%{transform:scale(.6) rotate(-90deg);opacity:0}100%{transform:none;opacity:1}}
-.pc :is(button,[role=button]):focus-visible{outline:2px solid #98b4a0;outline-offset:2px}
+.pc :is(button,[role=button]):focus-visible{outline:2px solid #ffb78a;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.pc-swap{animation:none}}`
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const items=v=>String(v||'').split(' · ').map(s=>s.trim()).filter(Boolean)

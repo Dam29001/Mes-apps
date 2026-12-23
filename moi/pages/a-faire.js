@@ -3,17 +3,17 @@
 ;(()=>{
 const CSS=`
 .af-tabs{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(3,1fr);padding:4px;margin:10px 0 12px;border-radius:16px;background:#0b0c0f;box-shadow:inset 0 0 0 1px #2e3138}
-.af-tabs:before{content:"";position:absolute;z-index:-1;inset:4px auto 4px 4px;width:calc((100% - 8px)/3);border-radius:12px;background:#06402B;transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+.af-tabs:before{content:"";position:absolute;z-index:-1;inset:4px auto 4px 4px;width:calc((100% - 8px)/3);border-radius:12px;background:#8a3a14;transition:transform .22s cubic-bezier(.2,.8,.2,1)}
 .af-tabs[data-on="1"]:before{transform:translateX(100%)}
 .af-tabs[data-on="2"]:before{transform:translateX(200%)}
 .af-tabs button{min-height:44px;padding:0 2px;white-space:nowrap;border:0;background:none;color:#9499a1;font:600 14.5px Figtree,system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .af-tabs [aria-selected=true]{color:#f2f4f3}
-.af-tabs button:focus-visible,#afaire button:focus-visible{outline:2px solid #98b4a0;outline-offset:2px}
+.af-tabs button:focus-visible,#afaire button:focus-visible{outline:2px solid #ffb78a;outline-offset:2px}
 html[data-perso-tab] #board{display:none!important}
 #afaire{display:grid;gap:12px;color:#f2f4f3;font-family:Figtree,system-ui,sans-serif}
 #afaire[hidden]{display:none}
 #afaire .af{padding:16px;border-radius:20px;background:#181a1e;border:1px solid #2e3138}
-#afaire .af.first{border-color:#0a6b47}
+#afaire .af.first{border-color:#b5480f}
 #afaire .af-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 8px;padding:0}
 #afaire h2{margin:0;font-size:18px;font-weight:600}
 #afaire .af-h strong{font-size:28px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
@@ -30,11 +30,11 @@ html[data-perso-tab] #board{display:none!important}
 #afaire .row{display:flex;align-items:flex-start;gap:10px;width:100%;min-height:52px;padding:12px 4px;border-top:1px solid #2e3138;font-size:15px;line-height:1.35;-webkit-user-select:none;user-select:none}
 #afaire .g-list .row:first-child{border-top:0}
 #afaire .row i{flex:none;width:18px;height:18px;margin-top:1px;border-radius:50%;border:2px solid #6f757d}
-#afaire .row.tsk-on i{border-color:#0a6b47;background:#0a6b47}
+#afaire .row.tsk-on i{border-color:#b5480f;background:#b5480f}
 #afaire .row .grow{flex:1;min-width:0;overflow-wrap:anywhere}
 #afaire .row small{display:block;margin-top:3px}
 #afaire .af-go,#afaire .af-more{display:block;width:100%;min-height:48px;margin-top:10px;border-radius:14px;background:#242428;font-weight:600;font-size:15px;text-align:center}
-#afaire .af-go{background:#06402B}
+#afaire .af-go{background:#8a3a14}
 #afaire button:active{opacity:.75}
 #afaire p{margin:6px 0 0;color:#9499a1;font-size:14px}
 @media (prefers-reduced-motion:reduce){.af-tabs:before,#afaire .g-row svg{transition:none}}`

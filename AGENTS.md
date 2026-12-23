@@ -43,8 +43,8 @@ Grok Bot lit la table `projets` pour ses routines. À chaque intervention, garde
 - Une nouvelle tâche IA attend une action de Damien (« après validation ») : ajoute le lien. Si tu reformules une des deux tâches, corrige aussi `de` ou `vers`.
 - Damien a validé dans le chat : retire sa tâche de `en_attente` et ajoute `"fait": "<date ISO>"` au lien.
 - Tu es bloqué par une erreur : ajoute `"erreur": "<une phrase simple>"` au lien, retire-la une fois corrigée.
-- Tâche IA finie : retire-la de `prochaine_etape`, le lien reste (carte verte) ; supprime les liens finis depuis plus de 14 jours.
-- Couleurs : blanc argenté = à Damien, vert = à l'IA, contour = à faire, carte remplie = fini, rouge = erreur.
+- Tâche IA finie : retire-la de `prochaine_etape`, le lien reste (carte orange) ; supprime les liens finis depuis plus de 14 jours.
+- Couleurs : blanc argenté = à Damien, orange = à l'IA, contour = à faire, carte remplie = fini, rouge = erreur.
 
 ## Brainstorm
 
@@ -76,7 +76,7 @@ Ouvre seulement le fichier de la page concernée. `cockpit/` tient dans un seul 
 | Mes-apps | Volet tâche (C’est fait / envoi à l’IA, les deux Dashboards) | `shared/task-sheet.js` |
 | Mes-apps | Cartes Projets superposées (arc lumineux, logo, thème, échéance, priorité ; nouveau projet : ajouter son logo et son thème) | `shared/project-space.js` |
 | Mes-apps | Tâches dans les cartes Projets (logo IA et ⇄) | `shared/project-cards.js` |
-| Mes-apps | Thème sombre vert foncé (toutes les apps sauf Olympe) | `shared/theme-dashboard.css` |
+| Mes-apps | Thème sombre, accent orange partout (23.12.26 ; vert réservé à « terminé, publié, OK » ; Olympe garde le sien) | `shared/theme-dashboard.css` |
 | Mes-apps | Finitions communes Famille et Perso (titres, contrastes, police ; chargé en dernier) | `shared/finitions.css` |
 | Mes-apps | Agenda Famille : chat et micro, file `household/agenda_queue` écrite dans Google par `apps-script/agenda-sync.gs` | `shared/agenda-chat.js` ; Claude Haiku 5.5 : `supabase/functions/agenda-ask/` (secret `ANTHROPIC_API_KEY`, sinon lecture simple) |
 | Mes-apps | Barre latérale (Dashboards et apps) : liste des icônes | `shared/flow.js` |

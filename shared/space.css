@@ -17,7 +17,7 @@ header.topbar.topbar{width:auto;max-width:none;display:flex;align-items:center;j
 .topbar #dashboardEdit .ai:is(:hover,:focus-visible){background:#2e3138}
 .topbar #dashboardEdit .ai img{width:20px;height:20px}
 #bsSend .bs-logo,#bsPick,#bsPick button{background:#181a1e;border-color:#393e45}
-#bsPick button[aria-checked=true]{background:#06402b;border-color:#16845c}
+#bsPick button[aria-checked=true]{background:#8a3a14;border-color:#ff8a4a}
 :is(#dashboardEdit,#bsPick) :is([data-ai="ChatGPT"],[data-ai="Grok"]) img,
 #bsSend:is([aria-label^="Envoyer à ChatGPT"],[aria-label^="Envoyer à Grok"]) img{filter:invert(80%) sepia(6%) saturate(260%) hue-rotate(145deg)}
 .topbar .tools .pill{box-sizing:border-box;letter-spacing:normal}
@@ -37,7 +37,7 @@ header.topbar.topbar{width:auto;max-width:none;display:flex;align-items:center;j
 }
 .topbar .pill.liq{gap:6px;padding:0 14px 0 11px;color:#9499a1}
 .topbar .pill.liq svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
-.topbar .pill.liq[aria-pressed=true]{background:#06402B;color:#f2f4f3;box-shadow:inset 0 0 0 1px #0a6b4740}
+.topbar .pill.liq[aria-pressed=true]{background:#8a3a14;color:#f2f4f3;box-shadow:inset 0 0 0 1px #b5480f40}
 @media (max-width:760px){.topwrap{padding:10px 8px 0}.topbar .tools{width:100%;justify-content:flex-start;margin-left:0}.topbar.topbar .tools #enlarge{display:inline-flex;margin-left:auto}}
 
 /* Passage d'un espace à l'autre */
@@ -76,7 +76,7 @@ html[data-space] .topbar .tools{display:flex;flex-wrap:nowrap;justify-content:fl
 html[data-space] .topbar #dashboardEdit .upd-inline .ai{width:44px;height:44px;min-width:44px}
 html[data-space] .topbar #dashboardEdit .upd-inline{gap:0}
 html[data-space] .topbar .tools .pill{width:auto;padding:0 12px;min-height:44px}
-html[data-space] :focus-visible{outline:2px solid #98b4a0;outline-offset:2px}
+html[data-space] :focus-visible{outline:2px solid #ffb78a;outline-offset:2px}
 html[data-space] .pc-ring circle:nth-child(2){stroke-linecap:round}
 html[data-space=famille] .dayc{background:#242428;backdrop-filter:none;-webkit-backdrop-filter:none}
 html[data-space=famille] .cal-tools button{min-width:44px;height:44px}
@@ -112,7 +112,7 @@ html[data-space=perso] #list .project strong{color:#f2f4f3}
 html[data-space=perso] #list .project[aria-pressed=true]{background:#242428;border-radius:12px}
 html[data-space=perso] #gantt h3,html[data-space=perso] #deadlines h3{font-family:Figtree,system-ui,sans-serif;font-size:14px}
 html[data-space=perso] :is(#iaPanel,#claudePanel,#reader,#assist,#modal){background:#181a1e;color:#f2f4f3;border-color:#2e3138}
-html[data-space=perso] .cq-filters [aria-pressed=true]{background:#242428;color:#f2f4f3;border-color:#98b4a0}
+html[data-space=perso] .cq-filters [aria-pressed=true]{background:#242428;color:#f2f4f3;border-color:#ffb78a}
 html[data-space=perso] .cq-card{padding:14px;border-radius:16px;background:#181a1e}
 html[data-space=perso] .cq-pret{background:#34373d;color:#f2f4f3}
 html[data-space=perso] .cq-actions :is(.dark,.light){min-height:44px;background:#242428!important;color:#f2f4f3!important;border-color:#2e3138}
@@ -165,3 +165,9 @@ html[data-space] .topbar .tools #dashboardEdit .ai img{width:23px;height:23px}
 }
 @media (max-width:389px){html[data-space] .topbar.topbar .tools .pill:is(.reload,#refresh){width:38px;min-width:38px}}
 @media (prefers-reduced-motion:reduce){html[data-space] .topbar .tools #dashboardEdit .ai{transition:none}}
+
+/* Perso : onglets Famille | Perso identiques au Dashboard famille (safelight.css + braise.css) */
+html[data-space=perso] nav.space-tabs.space-tabs{background:linear-gradient(155deg,#ffffff17,transparent 48%),linear-gradient(#1d2025,#0c0e11)!important;box-shadow:inset 0 0 0 1px #ffffff24,inset 0 1px #ffffff38}
+html[data-space=perso] nav.space-tabs.space-tabs::before{background:linear-gradient(#ffc39d,#ffc39d) 50% 100%/26px 3px no-repeat,linear-gradient(105deg,#ff7a2f57,#ff7a2f14);box-shadow:inset 0 0 0 1px #ff9a5c70,inset 0 1px #ffd2b05c}
+html[data-space=perso] .space-tabs.space-tabs a{color:#b4bac3!important}
+html[data-space=perso] .space-tabs.space-tabs a[aria-current=page]{color:#ffc39d!important}
