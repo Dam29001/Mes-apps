@@ -447,7 +447,7 @@ function prepareTask(row){
   '3. Construire : écris d’abord le critère attendu, puis le minimum pour le rendre vrai, une étape à la fois.',
   '4. Déboguer : reproduis avant de corriger, corrige la cause.',
   '5. Vérifier : montre-moi un aperçu avant toute publication, relance les vérifications et termine par : fait, vérifié, reste ouvert.',
-  'À la fin, mets à jour la ligne du projet dans la table projets (pct, statut, prochaine_etape, en_attente, maj) comme le dit AGENTS.md.',
+  'À la fin, appelle select finir_tache(…) comme le dit AGENTS.md, « Terminer une tâche » : résultat simple, ce qui a changé, ce que ça débloque, nouveau %. Puis relis la ligne du projet.',
   'Ne demande aucune clé secrète dans le chat.'
  ].filter(Boolean).join('\n')
 }
@@ -647,12 +647,13 @@ async function load(){
   saved=saved||{links:[],closed:{}}
   const [projectsResult,activity,docs,gemini]=await Promise.all([
    client.from('projets').select('id,nom,pct,statut,debut,fin,maj,prochaine_etape,en_attente,liens,version,maj_version,maj_nom,maj_pct,maj_debut,maj_fin').order('pct',{ascending:false}),
-   client.from('activite').select('agent,titre,detail,quand').order('quand',{ascending:false}).limit(25),
+   client.from('activite').select('*').order('quand',{ascending:false}).limit(1000),
    dashboardIA.docs(client),
    client.from('docs').select('data').eq('app','household').eq('coll','geminiTurns')
   ])
   if(projectsResult.error)throw projectsResult.error
   allProjects=projectsResult.data
+  window.Historique?.set(activity.data)
   turns=(gemini.data||[]).map(row=>row.data).sort((a,b)=>b.at-a.at)
   filterProjects()
   checklist()
@@ -662,7 +663,7 @@ async function load(){
   $('board').hidden=false
   $('status').textContent=docs.error||activity.error||gemini.error?'Certaines données IA sont temporairement indisponibles.':''
   $('stamp').textContent='Actualisé à '+time(Date.now())
-  await dashboardIA.refresh(docs.data,activity.data||[],null,turns)
+  await dashboardIA.refresh(docs.data,(activity.data||[]).slice(0,25),null,turns)
  }catch{
   $('status').textContent='Actualisation impossible. Vérifie ta connexion et réessaie.'
  }finally{busy=false;$('refresh').disabled=false}

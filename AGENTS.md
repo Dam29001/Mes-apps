@@ -10,9 +10,38 @@ Lis d'abord les données, pas le code.
    - `household` : `tasks`, `projects`, `linge/etat`, `calendar/family` et `calendar/personal` (`data->'events'`)
    - `ia` : `automatisations` (et `automatisations_perso` sur le Dashboard perso), `scans`, `erreurs`, `nouveautes`, lus par l'onglet IA (`moi/pages/ia.js`). Une automatisation = `nom`, `fait`, `quand`, `par`, `etat`, `derniere_execution` : ajouter une ligne suffit, sans toucher au code.
 3. **Accès** : table `members` (email, app) + fonction `is_member(app)` utilisée par les règles RLS.
-4. **En fin de session** : mets à jour la ligne du projet (`pct`, `statut`, `prochaine_etape`, `en_attente`, `maj = now()`).
+4. **Tâche terminée** : appelle `finir_tache` (voir « Terminer une tâche »). Ne supprime jamais une tâche finie à la main : elle manquerait dans l’historique.
+5. **En fin de session** : mets à jour la ligne du projet (`pct`, `statut`, `prochaine_etape`, `en_attente`, `maj = now()`).
    À chaque session, même si le travail est reporté, actualise le Dashboard dès qu’une attente apparaît, change ou est levée. Pour chaque projet concerné, ajoute dans `en_attente` les validations, tests ou décisions attendus de Damien, sans doublons. Conserve les autres attentes et retire uniquement celles qui sont résolues. Mets `NULL` quand il ne reste rien. Place le travail restant pour les IA dans `prochaine_etape`. Relis les lignes pour vérifier la mise à jour et signale tout échec de synchronisation.
    **Cases courtes (économie de tokens)** : une attente ou une tâche = une ligne d'environ 12 mots, séparées par ` · `. Pas d'historique (« Publié (commit)… ») ni de règles déjà écrites ici : l'historique est dans git. Regroupe les tests sur le Pixel sous la forme `Pixel : …`.
+
+## Terminer une tâche (Claude, ChatGPT, Grok Bot : même règle)
+
+Chaque tâche finie entre dans l’onglet **Historique** du Dashboard perso (table `activite`). Un seul appel SQL retire la tâche, met le % et écrit l’historique :
+
+```sql
+select finir_tache(
+  p_projet   => 'recettes',                       -- id du projet
+  p_tache    => 'texte de la tâche',              -- copié depuis prochaine_etape ou en_attente (tag et priorité facultatifs)
+  p_par      => 'Claude',                         -- Claude, ChatGPT, Grok Bot, Gemini ou Damien : qui a fait le travail
+  p_resume   => 'L’import lit maintenant les captures d’écran de recettes.',
+  p_modifs   => array['Import : lecture des captures ajoutée', 'Message clair si la photo est floue'],
+  p_debloque => array['Pixel : tester l’import d’une capture'],
+  p_pct      => 70,                               -- nouveau % (celui de la mise à jour si `maj_version` est remplie)
+  p_preuve   => 'https://github.com/Dam29001/Mes-apps/pull/41'
+);
+```
+
+- **`p_resume`** : 1 phrase courte pour Damien, sans jargon : ce qu’il a maintenant, pas ce que tu as codé. Refusé sous 40 caractères.
+- **`p_modifs`** : ce qui a changé, 3 lignes courtes au plus (écran, bouton, réglage). Pas de nom de fichier ni de numéro de commit. Au moins une ligne.
+- **`p_debloque`** : les tâches qui peuvent commencer maintenant, pour une IA ou pour Damien. Elles doivent déjà être dans `prochaine_etape` ou `en_attente` : ajoute-les d’abord. `'{}'` si rien.
+- **`p_pct`** : réévalue-le à chaque fois ; redonne le même s’il ne bouge pas.
+- **`p_preuve`** : lien `https` de la PR ou de la page, si tu en as un.
+- Damien a fait sa part dans le chat (clé installée, test validé, choix) : même appel avec `p_par => 'Damien'`, et remplis aussi `p_resume` et `p_modifs`. Exemple : clé Gemini installée → l’import de recettes peut être testé.
+- Travail fait sans tâche prévue : `p_tache => null` et `p_titre => 'titre court'`.
+- Tâche devenue inutile, doublon ou reformulée : ce n’est pas « fini ». Modifie la case à la main, sans `finir_tache`.
+- Erreur : `select annuler_tache('<id de la ligne>')` remet tout comme avant.
+- Relis ensuite : `select quand, projet, par, titre, debloque, pct_avant, pct_apres from activite order by quand desc limit 3;`
 
 ## Skill design
 
@@ -28,7 +57,7 @@ Colonnes de `projets` : `version` (version publiée, ex. `V1`), `maj_version`, `
 
 ## Tâches de projet et routines de Grok Bot
 
-Sur les deux Dashboards et dans Cockpit › Projets, les cartes Projets (`shared/project-cards.js`) montrent les tâches une ligne chacune, avec le logo de l’IA qui s’en occupe. Toucher une tâche ouvre le volet (`shared/task-sheet.js`) : « C’est fait » la retire de `en_attente` ou `prochaine_etape` ; sinon elle part à l’IA choisie. Le bouton ⇄ confie la tâche à l’IA suivante (réécrit son tag).
+Sur les deux Dashboards et dans Cockpit › Projets, les cartes Projets (`shared/project-cards.js`) montrent les tâches une ligne chacune, avec le logo de l’IA qui s’en occupe. Toucher une tâche ouvre le volet (`shared/task-sheet.js`) : « C’est fait » la termine (historique et tâches débloquées compris) ; sinon elle part à l’IA choisie. Le bouton ⇄ confie la tâche à l’IA suivante (réécrit son tag).
 - **Rôles (20.12.26)** : code, correction, publication → **Claude** · design, visuels, couleurs, maquettes → **ChatGPT** · orchestration, tri, audit, vérification, veille → **Grok Bot**.
 - **Tag** : une tâche IA commence par `[Claude]`, `[ChatGPT]` ou `[Grok]`. Sans tag, l’IA est devinée avec les rôles ci-dessus. Mets toujours le tag quand tu écris une tâche.
 - **Priorité** : range les tâches par importance. Termine par `(priorité haute)` pour l’urgent (rare) ou `(priorité basse)` ; l’affichage trie et pose un fanion devant l’urgent (`shared/priority.js` ; `level` et `plain` dans `shared/task-sheet.js`).
@@ -41,9 +70,9 @@ Grok Bot lit la table `projets` pour ses routines. À chaque intervention, garde
 
 `projets.liens` dit quelle tâche de Damien débloque quelle tâche IA : `[{"de": "<texte exact dans en_attente>", "vers": "<texte exact dans prochaine_etape, sans tag>"}]`.
 - Une nouvelle tâche IA attend une action de Damien (« après validation ») : ajoute le lien. Si tu reformules une des deux tâches, corrige aussi `de` ou `vers`.
-- Damien a validé dans le chat : retire sa tâche de `en_attente` et ajoute `"fait": "<date ISO>"` au lien.
+- Damien a validé dans le chat : `finir_tache` avec `p_par => 'Damien'` retire sa tâche et marque le lien `fait`.
 - Tu es bloqué par une erreur : ajoute `"erreur": "<une phrase simple>"` au lien, retire-la une fois corrigée.
-- Tâche IA finie : retire-la de `prochaine_etape`, le lien reste (carte orange) ; supprime les liens finis depuis plus de 14 jours.
+- Tâche IA finie : `finir_tache` la retire de `prochaine_etape`, le lien reste (carte orange) ; supprime les liens finis depuis plus de 14 jours.
 - Couleurs : blanc argenté = à Damien, orange = à l'IA, contour = à faire, carte remplie = fini, rouge = erreur.
 
 ## Brainstorm
@@ -71,6 +100,7 @@ Ouvre seulement le fichier de la page concernée. `cockpit/` tient dans un seul 
 | Mes-apps | Dashboard perso | `moi/index.html` + `moi/pages/dashboard.js` |
 | Mes-apps | Onglet À faire du Dashboard perso (tests, décisions, tâches IA) | `moi/pages/a-faire.js` |
 | Mes-apps | Onglet Flux du Dashboard perso (câbles entre tâches, colonne `liens`) | `moi/pages/flux.js` |
+| Mes-apps | Onglet Historique du Dashboard perso (terminé, ce que ça débloque, % ; table `activite`) | `moi/pages/historique.js` ; SQL : `supabase/migrations/20261223130000_historique_taches.sql` |
 | Mes-apps | Onglet IA (famille et perso) | `moi/pages/ia.js` |
 | Mes-apps | Brainstorm (perso) | `moi/pages/brainstorm.js` |
 | Mes-apps | Volet tâche (C’est fait / envoi à l’IA, les deux Dashboards) | `shared/task-sheet.js` |

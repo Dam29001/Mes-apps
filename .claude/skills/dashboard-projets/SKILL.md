@@ -43,10 +43,11 @@ Suis la section « Brainstorm » d'`AGENTS.md`. Pour chaque idée `statut = 'à 
 
 ## 4. Finir (toujours, même si c'est interrompu ou reporté)
 
-1. Mets à jour la ligne de chaque projet touché : `pct` (ou `maj_pct`), `statut`, `prochaine_etape`, `en_attente`, `maj = now()`.
+1. Pour chaque tâche finie (la tienne ou celle de Damien) : `select finir_tache(…)`, voir « Terminer une tâche » dans `AGENTS.md`.
+   Puis mets à jour la ligne de chaque projet touché : `pct` (ou `maj_pct`), `statut`, `prochaine_etape`, `en_attente`, `maj = now()`.
 2. `en_attente` : ajoute validations, tests et décisions attendus de Damien ; garde celles des autres IA ; pas de doublon ; retire seulement ce qui est vraiment résolu ; `NULL` s'il ne reste rien.
 3. Bugs, corrections et suggestions restants → `prochaine_etape` (tâches IA).
-   Cases courtes : une ligne d'environ 12 mots par élément, sans historique ni règle d'AGENTS.md ; supprime ce qui est fait.
+   Cases courtes : une ligne d'environ 12 mots par élément, sans historique ni règle d'AGENTS.md. Une tâche finie part avec `finir_tache`, jamais à la main.
 4. Relis les lignes modifiées :
    ```sql
    select id, pct, statut, prochaine_etape, en_attente, maj from projets where id in (...);
