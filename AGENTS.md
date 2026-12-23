@@ -31,6 +31,7 @@ Colonnes de `projets` : `version` (version publiée, ex. `V1`), `maj_version`, `
 Sur les deux Dashboards et dans Cockpit › Projets, les cartes Projets (`shared/project-cards.js`) montrent les tâches une ligne chacune, avec le logo de l’IA qui s’en occupe. Toucher une tâche ouvre le volet (`shared/task-sheet.js`) : « C’est fait » la retire de `en_attente` ou `prochaine_etape` ; sinon elle part à l’IA choisie. Le bouton ⇄ confie la tâche à l’IA suivante (réécrit son tag).
 - **Rôles (20.12.26)** : code, correction, publication → **Claude** · design, visuels, couleurs, maquettes → **ChatGPT** · orchestration, tri, audit, vérification, veille → **Grok Bot**.
 - **Tag** : une tâche IA commence par `[Claude]`, `[ChatGPT]` ou `[Grok]`. Sans tag, l’IA est devinée avec les rôles ci-dessus. Mets toujours le tag quand tu écris une tâche.
+- **Priorité** : range les tâches par importance. Termine par `(priorité haute)` pour l’urgent (rare) ou `(priorité basse)` ; l’affichage trie et montre « Important » (`level` et `plain` dans `shared/task-sheet.js`).
 - L’envoi : Grok Bot via `grok-dispatch`, Claude via `claude-dispatch` (routine Claude Code « Mes-apps · tâche du Dashboard », secrets `CLAUDE_ROUTINE_URL` et `CLAUDE_ROUTINE_TOKEN` ; sans eux, Claude s’ouvre avec la demande préremplie). ChatGPT s’ouvre avec la demande préremplie et copiée.
 - Le prompt de l’orchestrateur est dans `docs/grok-bot-orchestrateur.md`.
 
@@ -63,6 +64,7 @@ Ouvre seulement le fichier de la page concernée. `cockpit/` tient dans un seul 
 |---|---|---|
 | Mes-apps | Dashboard famille (ex-bêta : Accueil, Projets, Tâches, Linge) | `index.html` (une seule page ; `beta/` redirige ici) |
 | Mes-apps | Boutons, onglets et transitions Safelight du Dashboard famille | `shared/safelight.css` (mouvement repris de la barre latérale, sans la modifier) |
+| Mes-apps | Dashboard famille › Tâches : ajout, modification et projets maison (repris de Household, mêmes données) | `shared/maison.js` |
 | Mes-apps | Couleurs Braise du Dashboard famille (orange fondu sur fond sombre) ; Linge : attribut `braise` dans `household/linen.js` | `shared/braise.css` |
 | Mes-apps | Barre en fusion de l’onglet Projets (projet choisi : fait · aux IA · à toi) | `shared/coulee.js` + `shared/coulee.css` |
 | Mes-apps | Ancien Dashboard famille (onglet IA, vue agrandie) | `classique.html` + `shared/dashboard-family.js` |

@@ -32,6 +32,8 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const items=v=>String(v||'').split(' · ').map(s=>s.trim()).filter(Boolean)
 const TS=()=>window.taskSheet
 const untag=t=>TS()?TS().untag(t):String(t).replace(/^\s*\[(Claude|ChatGPT|Grok)\]\s*/i,'')
+const plain=t=>TS()?TS().plain(t):untag(t)
+const level=t=>TS()?TS().level(t):1
 const who=t=>TS()?TS().route(t):'Claude'
 const ME='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>'
 const SW='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg>'
@@ -39,8 +41,8 @@ function logo(name){const L=TS()?.LOGO?.[name];return '<span class="pc-logo" dat
 // 1 tap sur la ligne : coche la tâche (taskSheet.pick) ; la barre « Valider » envoie les tâches cochées.
 function row(p,t,kind){
  const k=' data-pk="'+esc(p.id+'¦'+kind+'¦'+t)+'" data-kind="'+kind+'" data-item="'+esc(t)+'"'
- if(kind==='toi')return '<div class="pc-t" role="button" tabindex="0" aria-pressed="false"'+k+'><span class="pc-logo me" title="Toi">'+ME+'</span><span class="pc-txt">'+esc(untag(t))+'</span></div>'
- return '<div class="pc-t" role="button" tabindex="0" aria-pressed="false"'+k+'>'+logo(who(t))+'<span class="pc-txt"><small class="pc-owner">'+esc(who(t))+'</small>'+esc(untag(t))+'</span><button type="button" class="pc-sw" data-item="'+esc(t)+'" aria-label="Confier à une autre IA : '+esc(untag(t))+'">'+SW+'</button></div>'
+ if(kind==='toi')return '<div class="pc-t" role="button" tabindex="0" aria-pressed="false"'+k+'><span class="pc-logo me" title="Toi">'+ME+'</span><span class="pc-txt">'+(level(t)?'':'<small class="pc-owner">Important</small>')+esc(plain(t))+'</span></div>'
+ return '<div class="pc-t" role="button" tabindex="0" aria-pressed="false"'+k+'>'+logo(who(t))+'<span class="pc-txt"><small class="pc-owner">'+esc(who(t))+'</small>'+(level(t)?'':'<small class="pc-owner">Important</small>')+esc(plain(t))+'</span><button type="button" class="pc-sw" data-item="'+esc(t)+'" aria-label="Confier à une autre IA : '+esc(untag(t))+'">'+SW+'</button></div>'
 }
 function sec(p,title,list,kind){
  if(!list.length)return ''
@@ -49,7 +51,7 @@ function sec(p,title,list,kind){
   +(more>0?'<button type="button" class="pc-more" data-k="'+kind+'">Voir les '+more+' autres</button>':'')
 }
 function card(p){
- const toi=items(p.en_attente),ia=items(p.prochaine_etape),h=window.ProjectSpace.head(p)
+ const byLevel=l=>l.sort((a,b)=>level(a)-level(b)),toi=byLevel(items(p.en_attente)),ia=byLevel(items(p.prochaine_etape)),h=window.ProjectSpace.head(p)
  return '<article class="pc" data-pid="'+esc(p.id)+'" style="--g:'+h.color+'">'
   +'<button type="button" class="pc-head" aria-expanded="false" aria-label="'+esc(h.label)+'">'+h.html+'</button>'
   +'<div class="pc-tasks">'+sec(p,'À toi',toi,'toi')+sec(p,'À confier à une IA',ia,'ia')+(toi.length||ia.length?'':'<p class="pc-sec">Rien en attente.</p>')+'</div>'

@@ -20,7 +20,7 @@ function focusProject(index){
  $('projectAssist').innerHTML='<button type="button" class="row project-assist" data-task="project:'+esc(p.id)+'">'+label(p.nom,assignment('project:'+p.id)||'Choisir une IA')+' ↗</button>'
  const upd=updating(p)
  $('name').innerHTML=esc(p.nom)+' '+bubble(p)
- const first=String(p.prochaine_etape||'').split(' · ')[0].replace(/^\s*\[(Claude|ChatGPT|Grok)\]\s*/i,'')
+ const first=String(p.prochaine_etape||'').split(' · ')[0].replace(/^\s*\[(Claude|ChatGPT|Grok)\]\s*/i,'').replace(/\s*\(priorité \w+\)$/i,'')
  $('step').textContent=upd?'Mise à jour '+p.maj_version+(p.maj_nom?' · '+p.maj_nom:''):(first?'Prochain : '+first:p.statut)
  $('dial').classList.toggle('maj',upd)
  $('dial').classList.toggle('done',!upd&&released(p))
@@ -37,21 +37,6 @@ function focusProject(index){
  }
  frame(start)
 }
-const priorities=[
- 'Créer le journal d’activité et l’afficher dans le Dashboard',
- 'Planifier la synchronisation de l’agenda',
- 'Vérifier les accès et la sécurité des comptes',
- 'Configurer les rôles par application',
- 'Activer l’import de recettes avec Gemini',
- 'Household · Accès famille et agenda Family',
- 'Olympe · Restaurer les avatars des dieux',
- 'VoxFlow · Synchroniser paroles et traduction',
- 'Terminer le widget Android',
- 'Lidl · Choisir entre app partagée et Obsidian',
- 'Obsidian · Sauvegarder les coffres chaque semaine',
- 'Actualiser AGENTS.md et le suivi du Dashboard'
-]
-const personal=['Configurer le secret Gemini dans Supabase','Tester le Dashboard sur le Pixel','Renseigner les dates de lavage des draps']
 let allProjects=[]
 // Versions : projet fini = vert + bulle de version ; mise à jour en cours = orange avec son propre %.
 const updating=p=>Boolean(p.maj_version)&&p.maj_pct!=null&&Number(p.maj_pct)<100
@@ -59,29 +44,19 @@ const released=p=>p.statut==='Terminé'||Number(p.pct)===100
 const bubble=p=>updating(p)?'<em class="ver maj">'+esc(p.maj_version)+'</em>':released(p)?'<em class="ver">'+esc(p.version||'V1')+'</em>':''
 const splitTasks=text=>String(text||'').split(' · ').map(t=>t.trim()).filter(Boolean)
 let mineExpanded=false
+const byLevel=(a,b)=>taskSheet.level(a.t)-taskSheet.level(b.t)
+// Toutes les tâches viennent de la table projets : même total ici, dans « À faire » et dans les priorités.
 function checklist(){
- const done={...saved.completed,ia0:true}
- const line=(title,id,number='',status='')=>'<label class="row">'+(number?'<span class="num">'+String(number).padStart(2,'0')+'</span>':'')+
- '<input class="check" type="checkbox" data-item="'+id+'" '+(id==='ia0'?'disabled ':'')+(done[id]?'checked':'')+'><span class="grow">'+esc(title)+(assignment(id)?'<small>'+esc(assignment(id))+'</small>':'')+'</span>'+
- (status&&!done[id]?'<span class="tag hold">'+status+'</span>':'')+'</label>'
- $('mine').innerHTML=personal.map((title,i)=>line(title,'user'+i)).join('')
- const rows=priorities.map((title,i)=>line(title,'ia'+i,i+1,i===9?'En pause':i===4&&!done.user0?'Clé requise':''))
- dashboardIA.rows('queue',rows,'Aucune tâche IA')
- const pending=(items,prefix)=>items.filter((_,i)=>!done[prefix+i]).length
- const waiting=allProjects.flatMap(project=>splitTasks(project.en_attente).map(t=>({project,t})))
+ const all=key=>allProjects.flatMap(project=>splitTasks(project[key]).map(t=>({project,t}))).sort(byLevel)
+ const waiting=all('en_attente'),queue=all('prochaine_etape')
+ dashboardIA.rows('queue',queue.map(({project,t})=>'<div class="ia-row"><strong>'+esc(taskSheet.plain(t))+'</strong><small>'+esc([taskSheet.level(t)?'':'Important',taskSheet.route(t),project.nom].filter(Boolean).join(' · '))+'</small></div>'),'Aucune tâche IA')
  const shown=mineExpanded?waiting:waiting.slice(0,5)
- $('mine').insertAdjacentHTML('beforeend',shown.map(({project,t})=>'<button type="button" class="row project-assist" data-task="project:'+esc(project.id)+'" data-kind="toi" data-item="'+esc(t)+'">'+label(t,project.nom)+'<span aria-hidden="true" class="task-chevron">›</span></button>').join(''))
+ $('mine').innerHTML=shown.map(({project,t})=>'<button type="button" class="row project-assist" data-task="project:'+esc(project.id)+'" data-kind="toi" data-item="'+esc(t)+'">'+label(taskSheet.plain(t),(taskSheet.level(t)?'':'Important · ')+project.nom)+'<span aria-hidden="true" class="task-chevron">›</span></button>').join('')||empty('Rien à faire ici')
  $('mineMore').hidden=waiting.length<=5; $('mineMore').textContent=mineExpanded?'Réduire':'Voir les '+(waiting.length-5)+' autres'
- $('mineCount').textContent=(pending(personal,'user')+waiting.length)+' à faire'
- dashboardIA.pending(pending(priorities,'ia')>0)
+ $('mineCount').textContent=waiting.length+' à faire'
+ dashboardIA.pending(queue.length>0)
 }
 $('mineMore').onclick=()=>{mineExpanded=!mineExpanded;checklist()}
-for(const id of ['queue','mine'])$(id).onchange=e=>{
- const input=e.target
- if(!input.matches('input[data-item]'))return
- if(!persist({...saved,completed:{...saved.completed,[input.dataset.item]:input.checked}}))input.checked=!input.checked
- checklist()
-}
 function filterProjects(){
  // Frises seules, sans onglet : en cours d’abord, puis terminés. Les projets en pause restent dans le Cockpit.
  const finished=p=>released(p)&&!updating(p)
@@ -115,22 +90,23 @@ function showDeadlines(){
  const today=dateOf(day(Date.now()))
  // Échéance effective : maj_fin pour un projet en mise à jour, sinon fin.
  const due=p=>String((updating(p)&&p.maj_fin)||p.fin||'9999')
- const open=allProjects.filter(p=>(updating(p)||(p.statut!=='Terminé'&&Number(p.pct)<100))&&p.statut!=='En pause')
-  .sort((a,b)=>due(a).localeCompare(due(b)))
+ const live=p=>(updating(p)||(p.statut!=='Terminé'&&Number(p.pct)<100))&&p.statut!=='En pause'
+ const open=[...allProjects].sort((a,b)=>live(b)-live(a)||due(a).localeCompare(due(b)))
  const when=p=>{
+  if(!live(p))return [p.statut==='En pause'?'En pause':'En ligne','']
   const fin=updating(p)&&p.maj_fin?p.maj_fin:p.fin
   if(!fin)return ['Sans date','']
   const d=Math.round((dateOf(fin)-today)/864e5)
   return [d<0?'Retard '+(-d)+' j':d===0?'Aujourd’hui':'J-'+d, d<0?'late':d<=3?'soon':'']
  }
  const split=splitTasks
- const mine=open.flatMap(p=>split(p.en_attente).map(t=>({p,t})))
- const auto=open.flatMap(p=>split(p.prochaine_etape).map(t=>({p,t})))
+ const mine=open.flatMap(p=>split(p.en_attente).map(t=>({p,t}))).sort(byLevel)
+ const auto=open.flatMap(p=>split(p.prochaine_etape).map(t=>({p,t}))).sort(byLevel)
  const block=(kind,title,items)=>{
   const shown=showAll[kind]?items:items.slice(0,5)
   return '<h4 class="cat '+kind+'">'+title+'<span>'+items.length+'</span></h4>'+(shown.map(({p,t},i)=>{
    const [left,cls]=when(p)
-   return '<button type="button" class="row project-assist" aria-pressed="false" data-task="project:'+esc(p.id)+'" data-kind="'+kind+'" data-item="'+esc(t)+'" data-pk="'+esc(p.id+'¦'+kind+'¦'+t)+'"><span class="priority-icon" aria-hidden="true">'+(kind==='ia'&&window.taskSheet?'<img alt="" data-ai="'+taskSheet.route(t)+'" src="'+taskSheet.LOGO[taskSheet.route(t)]+'">':'○')+'</span><span class="grow"><b>'+esc(window.taskSheet?.untag(t)||t)+'</b><small>'+esc(p.nom)+' '+bubble(p)+'</small></span><span class="tag '+cls+'">'+left+((updating(p)&&p.maj_fin||p.fin)?'<br>'+short(updating(p)&&p.maj_fin||p.fin):'')+'</span></button>'
+   return '<button type="button" class="row project-assist" aria-pressed="false" data-task="project:'+esc(p.id)+'" data-kind="'+kind+'" data-item="'+esc(t)+'" data-pk="'+esc(p.id+'¦'+kind+'¦'+t)+'"><span class="priority-icon" aria-hidden="true">'+(kind==='ia'&&window.taskSheet?'<img alt="" data-ai="'+taskSheet.route(t)+'" src="'+taskSheet.LOGO[taskSheet.route(t)]+'">':'○')+'</span><span class="grow"><b>'+esc(taskSheet.plain(t))+'</b><small>'+(taskSheet.level(t)?'':'Important · ')+esc(p.nom)+' '+bubble(p)+'</small></span><span class="tag '+cls+'">'+left+(live(p)&&(updating(p)&&p.maj_fin||p.fin)?'<br>'+short(updating(p)&&p.maj_fin||p.fin):'')+'</span></button>'
   }).join('')||empty('Rien à faire ici'))+(items.length>5?'<button type="button" class="more" data-more="'+kind+'">'+(showAll[kind]?'Réduire':(items.length-5>1?'Voir les '+(items.length-5)+' autres':'Voir l’autre'))+'</button>':'')
  }
  $('deadlines').innerHTML='<h3>Priorités par échéance</h3>'+block('toi','À toi · j’ai besoin de toi',mine)+block('ia','IA · en autonomie',auto)+

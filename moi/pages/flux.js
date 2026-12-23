@@ -82,12 +82,12 @@ const CSS=`
 }
 @media (prefers-reduced-motion:reduce){#flux *{transition:none!important}}`
 const SHORT={'Household · Linge':'Linge','Mes-apps · Supabase':'Supabase','Second cerveau Obsidian':'Obsidian','Core Memory Meals':'Recettes','Household · appli':'Household','Nos courses · Lidl':'Lidl'}
-const LOW=/\s*\(priorité basse\)\s*$/i,PIXEL=/^Pixel\s*:\s*/i,DAYS14=14*864e5
+const PIXEL=/^Pixel\s*:\s*/i,DAYS14=14*864e5
 const CHECK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
 const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 const name=p=>SHORT[p.nom]||p.nom,ai=n=>n==='Grok'?'Grok Bot':n
 const up=s=>s.charAt(0).toUpperCase()+s.slice(1)
-const clean=t=>up(taskSheet.untag(t).replace(PIXEL,'').replace(LOW,''))
+const clean=t=>up(taskSheet.plain(t).replace(PIXEL,''))
 document.head.append(Object.assign(document.createElement('style'),{textContent:CSS}))
 const view=document.createElement('div')
 view.id='flux';view.hidden=true;view.setAttribute('role','tabpanel');view.setAttribute('aria-labelledby','afTab2')

@@ -91,8 +91,12 @@ const dashboardIA=(()=>{
   const current=coll=>local.filter(row=>row.coll===coll).map(row=>({id:row.id,...row.data}))
   const fallback=documents?'Aucun élément disponible.':'Données Supabase indisponibles.'
   const jobs=personal?[...current('automatisations_perso'),...current('automatisations')]:current('automatisations')
+  // Une automatisation « tourne » seulement si une exécution existe ; sinon c’est un rappel ou un projet.
+  const GROUPS=['Planifiées','À la demande et rappels','Ne tournent pas']
+  const group=job=>/aucun|jamais|non activée|manquant/i.test(job.etat||'')?2:/demande|changement|jours/i.test(job.quand||'')?1:0
+  jobs.sort((a,b)=>group(a)-group(b))
   function showJobs(run){
-   rows('jobs',jobs.map(job=>{
+   rows('jobs',jobs.map((job,i)=>{
     let last=job.derniere_execution
     let state=job.etat||'À vérifier'
     if(job.id==='keepalive'&&run){
@@ -103,7 +107,8 @@ const dashboardIA=(()=>{
      last=familyCalendar.updated_at
      state=Date.now()-Date.parse(last)>172800000?'À vérifier':'OK'
     }
-    return block(job.nom,job.fait,[job.quand,job.par,state,date(last)].filter(Boolean).join(' · '))
+    const head=i&&group(jobs[i-1])===group(job)?'':'<h3 class="ia-group">'+GROUPS[group(job)]+'</h3>'
+    return head+block(job.nom,job.fait,[job.quand,job.par,state,date(last)].filter(Boolean).join(' · '))
    }),fallback)
   }
   showJobs()

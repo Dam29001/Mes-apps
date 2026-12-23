@@ -14,6 +14,10 @@ const TAG=/^\s*\[(Claude|ChatGPT|Grok)\]\s*/i
 const NAME={claude:'Claude',chatgpt:'ChatGPT',grok:'Grok'}
 function tagOf(text){const m=String(text||'').match(TAG);return m?NAME[m[1].toLowerCase()]:null}
 function untag(text){return String(text||'').replace(TAG,'')}
+// Priorité écrite en fin de tâche : « (priorité haute) » passe devant, « (priorité basse) » à la fin.
+const PRIO=/\s*\(priorité (haute|basse)\)\s*$/i
+const level=text=>{const m=String(text||'').match(PRIO);return m?(m[1].toLowerCase()==='haute'?0:2):1}
+const plain=text=>untag(text).replace(PRIO,'')
 function retag(text,name){return '['+name+'] '+untag(text)}
 function route(text){
  const tag=tagOf(text);if(tag)return tag
@@ -118,8 +122,8 @@ function without(text,item){
  else out=String(text||'').replace(item,'').replace(/( · ){2,}/g,' · ').replace(/^\s*·\s*|\s*·\s*$/g,'').trim()
  return out||null
 }
-// Même tâche, sans tenir compte du tag d’IA.
-const sameTask=(a,b)=>untag(a).trim()===untag(b).trim()
+// Même tâche, sans tenir compte du tag d’IA ni de la priorité.
+const sameTask=(a,b)=>plain(a).trim()===plain(b).trim()
 async function done(){const task=current;if(!task)return;close();return doneTask(task)}
 async function doneTask(task,quiet){
  const col=task.kind==='toi'?'en_attente':'prochaine_etape'
@@ -361,5 +365,5 @@ async function reassign(task){
   toast('Confiée à '+(next==='Grok'?'Grok Bot':next));return {name:next,item}
  }catch(e){toast(String(e?.message)==='absent'?'Tâche déjà modifiée ailleurs : actualise':'Pas enregistré : seul le compte du Cockpit peut changer une tâche');return null}
 }
-window.taskSheet={auto,doneTask,sameTask,open,close,toast,route,flash,runClaude,reassign,tagOf,untag,retag,quick,quickUrl,openAI,context,contextMany,pick,sync,clearPick,validate,pk,picked,LOGO,AIS,MAXQ}
+window.taskSheet={level,plain,auto,doneTask,sameTask,open,close,toast,route,flash,runClaude,reassign,tagOf,untag,retag,quick,quickUrl,openAI,context,contextMany,pick,sync,clearPick,validate,pk,picked,LOGO,AIS,MAXQ}
 })()

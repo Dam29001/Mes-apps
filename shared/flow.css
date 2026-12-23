@@ -264,3 +264,16 @@ html body nav.safe.flow-side.flow-bar.flow-app:has(.flow-subtabs .safe-current) 
 
 /* Pages plein écran : la page cachée derrière ne recule pas (inutile et coûteux pour le téléphone). */
 html[data-space] body:has(#moduleView[open],dialog.safe-page[open])>:is(.app,main){transform:none!important;transition:none!important}
+
+/* Barre latérale orange Braise (comme shared/braise.css) : Olympe, Carnet et Recettes ouverts par leur adresse */
+html:is([data-flow-app=olympe],[data-flow-app=carnet],[data-flow-app="core-memory-meals/public"]) body nav.flow-side.safe.flow-bar{--mint:#ffc39d;--glass:linear-gradient(155deg,#ffffff14,transparent 48%),linear-gradient(#1f1712f7,#0e0a08f7);
+ box-shadow:0 16px 38px #0009,0 0 24px #ff7a2f17,inset 0 1px #ffffff12!important}
+html:is([data-flow-app=olympe],[data-flow-app=carnet],[data-flow-app="core-memory-meals/public"]) body nav.flow-side.safe.flow-bar.expanded{box-shadow:0 15px 64px #000c,0 0 30px #ff7a2f25!important}
+html:is([data-flow-app=olympe],[data-flow-app=carnet],[data-flow-app="core-memory-meals/public"]) .safe-head{background:linear-gradient(#33261e,#1f1712 92%,transparent)}
+html:is([data-flow-app=olympe],[data-flow-app=carnet],[data-flow-app="core-memory-meals/public"]) .safe-head strong{background:linear-gradient(140deg,#ff8f4a,#7c2a0c);box-shadow:inset 0 0 0 1px #ffc39d80}
+html:is([data-flow-app=olympe],[data-flow-app=carnet],[data-flow-app="core-memory-meals/public"]) .safe-head strong::after{background:#ff9a5c;border-color:#241a14}
+html:is([data-flow-app=olympe],[data-flow-app=carnet],[data-flow-app="core-memory-meals/public"]) body nav.safe.flow-side.flow-bar .safe-row:not(.safe-current){color:#cbbdb3!important}
+html:is([data-flow-app=olympe],[data-flow-app=carnet],[data-flow-app="core-memory-meals/public"]) .safe-pill{background:linear-gradient(105deg,#ff7a2f5c,#ff7a2f14);box-shadow:inset 0 0 0 1px #ff9a5c80,inset 0 1px #ffd2b066}
+html:is([data-flow-app=olympe],[data-flow-app=carnet],[data-flow-app="core-memory-meals/public"]) .safe-pill::before{background:#ff8a4a;box-shadow:0 0 10px #ff8a4a}
+html:is([data-flow-app=olympe],[data-flow-app=carnet],[data-flow-app="core-memory-meals/public"]) body nav.safe.flow-side.flow-bar.flow-app:has(.flow-subtabs .safe-current)>a.safe-row[aria-current=page]{color:#ffc39d!important;box-shadow:inset 0 0 0 1px #ff9a5c99!important;background:linear-gradient(105deg,#ff7a2f33,#ff7a2f08)!important}
+html:is([data-flow-app=olympe],[data-flow-app=carnet],[data-flow-app="core-memory-meals/public"]).flow-standalone body .flow-standalone-spaces a[aria-current]{background:#5e2a14!important;color:#ffe9dc!important}
