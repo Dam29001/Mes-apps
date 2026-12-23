@@ -64,11 +64,6 @@ html[data-space=famille] .page{scroll-margin-top:200px}
 html[data-space=famille] .n sup{line-height:0}
 html[data-space=famille] .ring .fg{stroke:var(--vert-lu)}
 
-/* Perso · résumé et barre en fusion : la barre va jusqu'au bord de la carte */
-html[data-space=perso] #projSum{margin:2px 0 10px;font-size:14px;line-height:1.4}
-html[data-space=perso] #coulee{order:1;margin:0 -16px;padding:10px 0 4px!important;min-width:0}
-html[data-space=perso] #projects .visual+#gantt{margin-top:8px}
-
 /* Perso · frise et priorités : mêmes couleurs d'état que Famille */
 html[data-space=perso]{--prog:var(--vert-fini)}
 html[data-space=perso] #gantt .paused i em{background:#6b6b72}
