@@ -271,7 +271,7 @@ function paintDispatch(row){
 }
 function setDispatch(t,state){const k=pk(t);dispatchStates.set(k,state);document.querySelectorAll('[data-pk]').forEach(row=>{if(row.dataset.pk===k)paintDispatch(row)})}
 function sync(root){
- (root||document).querySelectorAll('[data-pk]').forEach(paintDispatch)
+ (root||document).querySelectorAll('[data-pk]').forEach(row=>{paintDispatch(row);if(row.dataset.kind==='ia')row.addEventListener('touchmove',keepMenu,{passive:false})})
  if(!picked.size)return
  const seen=new Set()
  ;(root||document).querySelectorAll('[data-pk]').forEach(e=>{const t=picked.get(e.dataset.pk);if(t){t.anchor=e;mark(t,true);seen.add(e.dataset.pk)}})
@@ -375,6 +375,9 @@ async function moveTo(list,name,quiet){
 // Ligne cochée : toutes les tâches cochées changent d’IA. Ligne non cochée : elle seule.
 let hold,skipClick=0 // après un appui long, le clic du relâcher est ignoré
 const lineOf=e=>e.target.closest?.('[data-pk][data-kind=ia]')
+// Menu ouvert, doigt encore posé : la page ne défile pas, sinon le menu se fermerait au moindre glissement.
+// Posé sur les lignes seulement (sync), pour garder le défilement du reste de la page fluide.
+function keepMenu(e){if(skipClick===Infinity&&e.cancelable)e.preventDefault()}
 const endHold=()=>{if(hold){clearTimeout(hold.timer);hold.row.classList.remove('tsk-hold');hold=null}}
 function chooseFor(row){
  const mine=picked.get(row.dataset.pk),[projectId,kind]=row.dataset.pk.split('¦')
