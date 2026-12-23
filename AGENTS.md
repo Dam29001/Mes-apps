@@ -57,7 +57,7 @@ Colonnes de `projets` : `version` (version publiée, ex. `V1`), `maj_version`, `
 
 ## Tâches de projet et routines de Grok Bot
 
-Sur les deux Dashboards et dans Cockpit › Projets, les cartes Projets (`shared/project-cards.js`) montrent les tâches une ligne chacune, avec le logo de l’IA qui s’en occupe. Toucher une tâche ouvre le volet (`shared/task-sheet.js`) : « C’est fait » la termine (historique et tâches débloquées compris) ; sinon elle part à l’IA choisie. Le bouton ⇄ confie la tâche à l’IA suivante (réécrit son tag).
+Sur les deux Dashboards et dans Cockpit › Projets, les cartes Projets (`shared/project-cards.js`) montrent les tâches rangées par IA. Toucher une tâche la coche, toucher le nom de l’IA coche tout son groupe. Appui long sur une tâche IA (cartes, Priorités, À faire) : choisir l’IA, pour elle ou pour toutes les tâches cochées (réécrit leur tag). « Valider » fait un seul lancement par IA et par projet ; « ✓ Fait » termine les tâches (`shared/task-sheet.js`).
 - **Rôles (20.12.26)** : code, correction, publication → **Claude** · design, visuels, couleurs, maquettes → **ChatGPT** · orchestration, tri, audit, vérification, veille → **Grok Bot**.
 - **Tag** : une tâche IA commence par `[Claude]`, `[ChatGPT]` ou `[Grok]`. Sans tag, l’IA est devinée avec les rôles ci-dessus. Mets toujours le tag quand tu écris une tâche.
 - **Priorité** : range les tâches par importance. Termine par `(priorité haute)` pour l’urgent (rare) ou `(priorité basse)` ; l’affichage trie et pose un fanion devant l’urgent (`shared/priority.js` ; `level` et `plain` dans `shared/task-sheet.js`).
@@ -105,7 +105,7 @@ Ouvre seulement le fichier de la page concernée. `cockpit/` tient dans un seul 
 | Mes-apps | Brainstorm (perso) | `moi/pages/brainstorm.js` |
 | Mes-apps | Volet tâche (C’est fait / envoi à l’IA, les deux Dashboards) | `shared/task-sheet.js` |
 | Mes-apps | Cartes Projets superposées (arc lumineux, logo, thème, échéance, priorité ; nouveau projet : ajouter son logo et son thème) | `shared/project-space.js` |
-| Mes-apps | Tâches dans les cartes Projets (logo IA et ⇄) | `shared/project-cards.js` |
+| Mes-apps | Tâches dans les cartes Projets (groupes par IA) | `shared/project-cards.js` |
 | Mes-apps | Thème sombre, accent orange partout (23.12.26 ; vert réservé à « terminé, publié, OK » ; Olympe garde le sien) | `shared/theme-dashboard.css` |
 | Mes-apps | Finitions communes Famille et Perso (titres, contrastes, police ; chargé en dernier) | `shared/finitions.css` |
 | Mes-apps | Agenda Famille : chat et micro, file `household/agenda_queue` écrite dans Google par `apps-script/agenda-sync.gs` | `shared/agenda-chat.js` ; Gemini : `supabase/functions/agenda-ask/` (secret `GEMINI_API_KEY`, modèles gratuits essayés l’un après l’autre, sinon lecture simple) |
