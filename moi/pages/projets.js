@@ -37,6 +37,10 @@ html[data-space=perso] #board{zoom:1}
 .fr-l u{display:block;height:100%;background:var(--c);transform-origin:0 50%}
 .fr-l em{position:absolute;top:0;padding:0 7px;color:#a4aab3;font:500 12px/20px Figtree,system-ui,sans-serif;white-space:nowrap}
 .fr-l em.in{color:#f2f4f3}
+/* Matière en fusion (reprise de l’ancienne grosse barre) : sombre à gauche, incandescente au bout de la partie faite. */
+:is(.fr-l,.fi-bar) .fu{background:radial-gradient(70px 26px at 100% 100%,#ffbe5ae0,#ff781e66 45%,#ff5a1400),linear-gradient(90deg,#3a0d0280,#3a0d0200 75%),url(../shared/fusion.webp) 0 50%/300px 40px #d9500f}
+.fr-l i.br{background:linear-gradient(#3b2a23,#261a15)}
+.fr-l i.br:after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #ffd7be47,inset 0 1px #ffd7be40;pointer-events:none}
 #frise.neuf .fr-l u{animation:frIn .7s cubic-bezier(.22,1,.36,1) backwards}
 @keyframes frIn{from{transform:scaleX(0)}}
 #frise .fr-more{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;margin-top:4px;border-top:1px solid #2e3138;color:#a4aab3;font-size:14px}
@@ -88,7 +92,7 @@ const DAY=864e5,noon=()=>dateOf(day(Date.now()))
 function info(p){
  const up=updating(p),over=released(p)&&!up,pause=p.statut==='En pause',end=(up&&p.maj_fin)||p.fin,start=(up&&p.maj_debut)||p.debut
  const left=end?Math.round((dateOf(end)-noon())/DAY):null
- return {p,over,pause,end,start,left,pct:Math.round(Math.max(0,Math.min(100,Number(up?p.maj_pct:p.pct)||0))),
+ return {p,over,pause,hot:!over&&!pause,end,start,left,pct:Math.round(Math.max(0,Math.min(100,Number(up?p.maj_pct:p.pct)||0))),
   ver:up?p.maj_version:over?p.version||'V1':'',color:pause?'#868c95':over?'#43c78d':'#ff8a4a',
   toi:splitTasks(p.en_attente).sort(byLv),ia:splitTasks(p.prochaine_etape).sort(byLv),
   when:over?'En ligne':pause?'En pause':left==null?'Sans date':left<0?plural(-left,'jour')+' de retard':left===0?'Aujourd’hui':'J-'+left}
@@ -100,7 +104,7 @@ function line(x,t0,span){
  let bar=''
  if(x.end){
   const l=Math.min(96,pos(x.start||x.end)),r=Math.max(l+4,pos(x.end)),out=r<80
-  bar='<i style="left:'+l+'%;width:'+(r-l)+'%"><u style="width:'+x.pct+'%"></u></i>'+(x.over?'':'<em class="'+(out?'':'in')+'" style="'+(out?'left:'+r+'%':'right:'+(100-r)+'%')+'">'+short(x.end)+'</em>')
+  bar='<i'+(x.hot?' class="br"':'')+' style="left:'+l+'%;width:'+(r-l)+'%"><u'+(x.hot?' class="fu"':'')+' style="width:'+x.pct+'%"></u></i>'+(x.over?'':'<em class="'+(out?'':'in')+'" style="'+(out?'left:'+r+'%':'right:'+(100-r)+'%')+'">'+short(x.end)+'</em>')
  }
  return '<button type="button" class="fr-p" data-pid="'+esc(p.id)+'" aria-haspopup="dialog" style="--c:'+x.color+'" aria-label="'+esc([name(p),x.pct+' %',plural(x.toi.length,'tâche')+' à toi',plural(x.ia.length,'tâche')+' aux IA',x.when].join(', '))+'">'
   +'<span class="fr-h">'+logo(p)+'<b>'+esc(name(p))+'</b><small>'+x.pct+' %'+(x.ver?' · '+esc(x.ver):'')+'</small><span class="fr-n"><span class="'+(x.toi.length?'':'z')+'">'+ME+x.toi.length+'</span><span class="'+(x.ia.length?'':'z')+'">'+(who.map(ai).join('')||'IA ')+x.ia.length+'</span></span></span>'
@@ -137,7 +141,7 @@ function paint(){
  const p=pid&&allProjects.find(x=>x.id===pid);if(pid&&!p){close();return}
  const all=(p?[p]:ProjectSpace.sort(allProjects)).map(info),x=all[0],sum=k=>all.reduce((n,y)=>n+y[k].length,0)
  q('.fi-top').innerHTML=(p?'<div class="fi-h" style="--c:'+x.color+'">'+logo(p)+'<h2 id="fiTitle">'+esc(name(p))+'</h2>'+(x.ver?'<i>'+esc(x.ver)+'</i>':'')+'<b>'+x.pct+' %</b>':'<div class="fi-h"><h2 id="fiTitle">Toutes les tâches</h2><b></b>')+'<button type="button" class="fi-x" aria-label="Fermer">'+CLOSE+'</button></div>'
-  +(p?'<span class="fi-bar" style="--c:'+x.color+'"><i style="width:'+x.pct+'%"></i></span><p class="fi-d"><span>'+(x.start&&x.end?short(x.start)+' → '+short(x.end):x.end?short(x.end):'')+'</span><span class="'+(x.left<0&&!x.over&&!x.pause?'late':'')+'">'+x.when+'</span></p>':'<p class="fi-d">Priorité, puis échéance la plus proche</p>')
+  +(p?'<span class="fi-bar" style="--c:'+x.color+'"><i'+(x.hot?' class="fu"':'')+' style="width:'+x.pct+'%"></i></span><p class="fi-d"><span>'+(x.start&&x.end?short(x.start)+' → '+short(x.end):x.end?short(x.end):'')+'</span><span class="'+(x.left<0&&!x.over&&!x.pause?'late':'')+'">'+x.when+'</span></p>':'<p class="fi-d">Priorité, puis échéance la plus proche</p>')
  q('.fi-seg').dataset.on=tab
  sheet.querySelectorAll('[data-tab]').forEach(b=>{const on=b.dataset.tab===tab;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;b.textContent=(b.dataset.tab==='toi'?'À moi ':'Aux IA ')+sum(b.dataset.tab)})
  const rows=all.flatMap(y=>y[tab].map(t=>({p:y.p,t}))).sort((a,b)=>byLv(a.t,b.t)),row=r=>PC().row(r.p,r.t,tab,p?'':name(r.p))
