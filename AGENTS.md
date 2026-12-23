@@ -18,6 +18,16 @@ Lis d'abord les données, pas le code.
 
 Pour créer ou revoir un écran, utilise `.claude/skills/ui-ux-pro-max/SKILL.md` (recherche locale, Python 3). Le thème Calm sombre, `animations-ui` et les choix de Damien passent avant ses résultats.
 
+## Règles anti-défauts UI (390 px / TDAH), demandées par Damien le 23.12.26
+
+Elles passent avant les goûts d'un skill de design et avant l'ancien thème Braise.
+- Zéro texte inutile : aucun sous-titre explicatif, slogan ou jargon technique dans l'interface.
+- Boutons clairs : 1 seul bouton plein par écran, avec un verbe d'action précis (« Ajouter une tâche », pas « Valider »).
+- Couleur et badges réservés aux exceptions : pas de halos, dégradés, points clignotants, bordures imbriquées ni barre colorée à gauche.
+- Hiérarchie simple : 1 seul bloc dominant par écran, résumé d'abord + « Voir plus » pour les longues listes, toute la ligne cliquable, jamais 2 fenêtres empilées.
+- Zéro saut d'écran : réserver la place du chargement avec 1 seul skeleton à la forme finale (état fixe si `prefers-reduced-motion: reduce`).
+- Avant de livrer : auto-critique sur 390 px, puis supprimer encore tout ce qui est superflu.
+
 ## Versions des projets
 
 Colonnes de `projets` : `version` (version publiée, ex. `V1`), `maj_version`, `maj_nom`, `maj_pct`, `maj_debut`, `maj_fin` (mise à jour en cours).
@@ -63,8 +73,8 @@ Ouvre seulement le fichier de la page concernée. `cockpit/` tient dans un seul 
 |---|---|---|
 | Mes-apps | Dashboard famille (ex-bêta : Accueil, Projets, Tâches, Linge) | `index.html` (une seule page ; `beta/` redirige ici) |
 | Mes-apps | Boutons, onglets et transitions Safelight du Dashboard famille | `shared/safelight.css` (mouvement repris de la barre latérale, sans la modifier) |
-| Mes-apps | Couleurs Braise du Dashboard famille (orange fondu sur fond sombre) ; Linge : attribut `braise` dans `household/linen.js` | `shared/braise.css` |
-| Mes-apps | Barre en fusion de l’onglet Projets (projet choisi : fait · aux IA · à toi) | `shared/coulee.js` + `shared/coulee.css` |
+| Mes-apps | Couleurs du Dashboard famille ; Linge : attribut `braise` dans `household/linen.js` | `shared/braise.css`, puis `shared/epure.css` (règles anti-défauts, chargé en dernier) |
+| Mes-apps | Barre de l’onglet Projets (projet choisi : fait · aux IA · à toi) | `shared/coulee.js` + `shared/coulee.css` |
 | Mes-apps | Ancien Dashboard famille (onglet IA, vue agrandie) | `classique.html` + `shared/dashboard-family.js` |
 | Mes-apps | Dashboard perso | `moi/index.html` + `moi/pages/dashboard.js` |
 | Mes-apps | Onglet À faire du Dashboard perso (tests, décisions, tâches IA) | `moi/pages/a-faire.js` |

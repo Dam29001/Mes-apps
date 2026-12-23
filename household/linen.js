@@ -1,7 +1,7 @@
 function mountLinen(host,{data,historyStack,part,restore,putL,uid,today,refresh}) {
 host.toggleAttribute('full',host.parentElement.id==='linen-tab')
 {const m=getComputedStyle(document.body).backgroundColor.match(/\d+(\.\d+)?/g)||[];const [r,g,b,a=1]=m.map(Number);host.toggleAttribute('dark',getComputedStyle(document.documentElement).colorScheme.includes('dark')||(a>0&&.2126*r+.7152*g+.0722*b<90))}
-// Dashboard famille : couleurs Braise (voir shared/braise.css). Household garde les siennes.
+// Dashboard famille : style épuré (voir shared/epure.css). Household garde ses couleurs.
 const braise=document.documentElement.dataset.space==='famille'
 host.toggleAttribute('braise',braise)
 const root=host.attachShadow({mode:'open'})
@@ -259,20 +259,35 @@ h2 small{background:none;color:#60615f;padding:0;font-weight:500}
 :host([dark]) #care{background:#0e1013;color:#f2f4f3}
 :host([dark]) #care button{background:#242428;color:#f2f4f3}
 :host([dark]) output:not(:empty){background:#f2f4f3;color:#0e1013}
-/* Couleurs Braise : mêmes formes, orange fondu à la place de l'argent et du vert */
-:host([braise]) :is(#bar,main.lst #list){--mint:#ffc39d}
-:host([braise]) #modes:before{background:linear-gradient(var(--mint),var(--mint)) 50% 100%/24px 3px no-repeat,linear-gradient(105deg,#ff7a2f57,#ff7a2f14);box-shadow:inset 0 0 0 1px #ff9a5c70,inset 0 1px #ffd2b05c}
-:host([braise]) .ring .done{stroke:#ff7a2f}
-:host([braise]) .fill .on{background:#ff7a2f;border-color:#ff7a2f}
-:host([braise]) section:nth-child(2) .station{background:#4a2010;color:#ff9a5c}
-:host([braise]) section:nth-child(3) .station:has(.spin){color:#ffb27f}
-:host([braise]) :is(.station small,.item b,.auto:before){background:#ff8a4a;color:#1a0702}
-:host([braise]) .aura.wash{--air:#ff8a4a}
-:host([braise]) .go:before{background:linear-gradient(105deg,#ff7a2f57,#ff7a2f14);box-shadow:inset 0 0 0 1px #ff9a5c70}
-:host([braise]) .go.end{color:#1a0702;background:linear-gradient(180deg,#ff9550,#e2541a)}
-:host([braise]) :is(section.target,section:first-child.accepts){background:#2c150b;box-shadow:inset 0 0 0 2px #c9480f;outline-color:#c9480f}
-:host([braise]) section:first-child.accepts.target{background:#ff8a4a}
-:host([braise]) :is(#bar,#list) button:focus-visible{outline-color:#ffb78a}
+:host([braise]){--mint:#f2f4f3}
+/* Dashboard famille (voir shared/epure.css) : aplats, icônes neutres, orange pour « à laver » et l'action */
+:host([braise]) :is(#bar,main.lst #list){--mint:#f2f4f3}
+:host([braise]) #modes{background:#181a1e;box-shadow:none}
+:host([braise]) #modes:before{background:#34373d;box-shadow:none}
+:host([braise]) #undo2{background:none;box-shadow:none}
+:host([braise]) #bar:before{background:#0e1013}
+:host([braise]) :is(header h1,#undo,.empty,section:first-child>small){display:none!important}
+:host([braise]) #note:not(.on){display:none}
+:host([braise]) main{border:0!important;border-radius:20px!important;background:#181a1e!important;box-shadow:none!important}
+:host([braise]) main.lst{padding:12px 0 6px!important}
+:host([braise]) main:not(.lst) header{position:absolute;right:0;top:-109px;padding:0!important;background:none!important;box-shadow:none!important}
+:host([braise]) header button{width:44px!important;height:44px!important;border:0!important;background:none!important}
+:host([braise]) #board{background:none!important;padding-top:12px!important}
+:host([braise]) section:first-child{background:none!important;border-top:1px solid #2a2d33;border-radius:0;padding-top:12px}
+:host([braise]) section:nth-child(n+3):before{display:none}
+:host([braise]) section .station.station{background:none!important;color:#a4aab3!important}
+:host([braise]) section:nth-child(2):has(.item) .station.station{color:#ff7a2f!important}
+:host([braise]) .ring .done{stroke:#f2f4f3}
+:host([braise]) .fill .on{background:#f2f4f3;border-color:#f2f4f3}
+:host([braise]) :is(.station small,.item b,.auto:before){background:#ff7a2f;color:#1a0702}
+:host([braise]) :is(.aura,.steam){display:none}
+:host([braise]) .spin{animation:none}
+:host([braise]) :is(.gp,.nil,.add button){box-shadow:none;background:#181a1e}
+:host([braise]) .go{background:#2a2d33;box-shadow:none}
+:host([braise]) .go:before{display:none}
+:host([braise]) .go.end{color:#f2f4f3;background:#34373d}
+:host([braise]) :is(section.target,section:first-child.accepts){background:#2c150b!important;box-shadow:inset 0 0 0 2px #ff7a2f;outline-color:#ff7a2f}
+:host([braise]) section:first-child.accepts.target{background:#ff7a2f!important}
 </style>
 <div id="bar"><div id="modes" role="group"></div><button id="undo2"></button></div>
 <main class="laundry">
@@ -310,8 +325,8 @@ const types=[
 ['Draps · '+ini(F.enfant),'#c9b6ff','<path d="M3 20v-8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v8"/><path d="M5 10V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4"/><path d="M3 18h18"/>'],
 ['Sac piscine','#95cef9','<path d="M2 20a2.4 2.4 0 0 0 2 1a2.4 2.4 0 0 0 2 -1a2.4 2.4 0 0 1 2 -1a2.4 2.4 0 0 1 2 1a2.4 2.4 0 0 0 2 1a2.4 2.4 0 0 0 2 -1a2.4 2.4 0 0 1 2 -1a2.4 2.4 0 0 1 2 1a2.4 2.4 0 0 0 2 1a2.4 2.4 0 0 0 2 -1"/><path d="M2 16a2.4 2.4 0 0 0 2 1a2.4 2.4 0 0 0 2 -1a2.4 2.4 0 0 1 2 -1a2.4 2.4 0 0 1 2 1a2.4 2.4 0 0 0 2 1a2.4 2.4 0 0 0 2 -1a2.4 2.4 0 0 1 2 -1a2.4 2.4 0 0 1 2 1a2.4 2.4 0 0 0 2 1a2.4 2.4 0 0 0 2 -1"/><path d="M15 12v-7.5a1.5 1.5 0 0 1 3 0"/><path d="M9 12v-7.5a1.5 1.5 0 0 0 -3 0"/><path d="M15 5l-6 0"/><path d="M9 10l6 0"/>'],
 ['Sous-vêtements','#99dfaa','<path d="M13 3v6l4.798 5.142a4 4 0 0 1 -5.441 5.86l-6.736 -6.41a2 2 0 0 1 -.621 -1.451v-9.141h8"/><path d="M7.895 15.768c.708 -.721 1.105 -1.677 1.105 -2.768a4 4 0 0 0 -4 -4"/>']]
-// Teintes chaudes par famille de linge (draps, bavoirs, vêtements…) ; l'icône et le nom restent le repère.
-if(braise){const warm={'#c9b6ff':'#ffd08a','#ffafcf':'#ff9d8a','#99dfaa':'#ff9a5c','#95cef9':'#a9bcc4'};for(const t of types)t[1]=warm[t[1]]||t[1]}
+// Dashboard famille : icônes neutres, le nom et le dessin suffisent.
+if(braise)for(const t of types)t[1]='#dfe3e8'
 const AD=ini(F.adulte1)+' + '+ini(F.adulte2), EN=ini(F.enfant)
 const shortNames=[AD,'BIP',AD,'Amis','Bain','Blanc',EN,EN,'Piscine',AD]
 const frenchStages=['Rangé','À laver','Machine','Sèche-linge','Étendoir','À ranger']
@@ -869,6 +884,7 @@ function render(enter){
  extra.setAttribute('aria-label',copyLabel)
  extra.setAttribute('aria-pressed',String(copying))
  extra.title=copyLabel
+ note.classList.toggle('on',copying)
  if(copying)note.textContent=textFor('Touche la tournée à dupliquer · ✕ pour quitter','Tap a load to duplicate · ✕ to cancel')
  extra.innerHTML=copying?icon(path('M12 12l24 24M12 36L36 12')):icon('<rect x="16" y="16" width="25" height="25" rx="5"/>'+path('M10 32H9a3 3 0 01-3 -3V10a4 4 0 014 -4h19a3 3 0 013 3v1'))
  undo.setAttribute('aria-label',textFor('Annuler la dernière action','Undo last action'))

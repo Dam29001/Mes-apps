@@ -134,7 +134,7 @@ function showDeadlines(){
   }).join('')||empty('Rien à faire ici'))+(items.length>5?'<button type="button" class="more" data-more="'+kind+'">'+(showAll[kind]?'Réduire':(items.length-5>1?'Voir les '+(items.length-5)+' autres':'Voir l’autre'))+'</button>':'')
  }
  $('deadlines').innerHTML='<h3>Priorités par échéance</h3>'+block('toi','À toi · j’ai besoin de toi',mine)+block('ia','IA · en autonomie',auto)+
-  '<small>Coche les tâches, puis Valider. ✓ Fait les retire.</small>'
+  '<small>Coche les tâches, puis Envoyer. ✓ Fait les retire.</small>'
  window.taskSheet?.sync?.($('deadlines'))
  window.aFaire?.render()
 }
@@ -643,7 +643,7 @@ $('deadlines').onclick=e=>{
  if(more){showAll[more.dataset.more]=!showAll[more.dataset.more];showDeadlines();return}
  const row=e.target.closest('.project-assist')
  if(!row)return
- // 1 tap : coche la tâche (plusieurs possibles) ; la barre « Valider » envoie chacune à son IA (shared/task-sheet.js).
+ // 1 tap : coche la tâche (plusieurs possibles) ; la barre « Envoyer » envoie chacune à son IA (shared/task-sheet.js).
  if(!window.taskSheet){continueChat(row);return}
  const id=row.dataset.task.slice(8),p=allProjects.find(x=>x.id===id)
  taskSheet.pick({anchor:row,status:p?[p.statut,(+p.pct||0)+' %'].filter(Boolean).join(' · '):'',projectId:id,projectName:p?.nom,kind:row.dataset.kind,item:row.dataset.item,onChange:()=>load(),

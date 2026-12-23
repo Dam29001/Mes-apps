@@ -96,32 +96,18 @@ html.tablet .app{zoom:.8}
 .head p{margin:2px 0 0;color:var(--mute);font-size:14px}
 .head button{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:13px;padding:8px 10px;border-radius:12px;border:1px solid var(--line)}
 .page[hidden],.view[hidden]{display:none}
-/* Chiffres clés */
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
-.kpi{display:flex;align-items:center;gap:14px;padding:14px;background:var(--card);border:1px solid var(--line);border-radius:20px;min-width:0;position:relative;font:inherit;color:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .2s cubic-bezier(.3,1.6,.5,1),border-color .2s}
-.kpi:active{transform:scale(.96)}.kpi:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
-.cat.pulse{animation:catPulse 1s ease-out}@keyframes catPulse{0%{transform:scale(1.04)}100%{transform:none}}
-@media (prefers-reduced-motion:reduce){.kpi,.cat.pulse{transition:none;animation:none}}
 /* 3D au doigt (skill animations-ui § 6 bis) : la tuile penche du côté touché (--rx/--ry posés au pointerdown), retour en ressort */
 @media (prefers-reduced-motion:no-preference){
  .pr{transition:transform .36s linear(0,.25 7%,.6 16%,.86 27%,1.02 40%,1.03 48%,1.01 62%,1)}
- .kpi:active:active,.pr:active{transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(.97);transition-duration:.14s}
+ .pr:active{transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(.97);transition-duration:.14s}
 }
-.tileicon{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:linear-gradient(160deg,#3a3a40,#232327);box-shadow:inset 0 1px 0 #ffffff14;color:#e9e9ec;flex:none}
-.kpi .n{font-size:26px;font-weight:600;line-height:1}
-.kpi .n sup,.n sup{font-size:12px;color:var(--mute);font-weight:500;margin-left:3px;vertical-align:10px}
-.kpi .l{color:var(--mute);font-size:14px;margin-top:5px}
-.kpi .grow{flex:1;min-width:0}
-.ring{width:46px;height:46px;transform:rotate(-90deg);flex:none}
-.ring circle{fill:none;stroke-width:5}
-.ring .bg{stroke:#2a2a2f}.ring .fg{stroke:var(--blue);stroke-linecap:round}
 /* Cartes */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;align-items:start}
 .home{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px;align-items:start}
 .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;min-width:0}
 /* Relief : élévation douce partout, biseau fort sur une seule surface par vue (calendrier, frise des projets) */
-.card,.kpi{box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 1px 2px rgba(0,0,0,.35)}
-.calcard,#projets .plan>.card:first-child{border:1.5px solid transparent;background:var(--bevel-face) padding-box,var(--bevel-edge) border-box;box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 6px 14px -8px rgba(0,0,0,.85)}
+.card{box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 1px 2px rgba(0,0,0,.35)}
+.calcard{border:1.5px solid transparent;background:var(--bevel-face) padding-box,var(--bevel-edge) border-box;box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 6px 14px -8px rgba(0,0,0,.85)}
 /* Boutons secondaires : appui net ; petites cibles agrandies à 44 px sans changer le visuel */
 :is(.cal-tools button,.head .reload,.prmore,.view,.addpop .seg button){transition:transform var(--dur-press) var(--ease-press)}
 :is(.cal-tools button,.head .reload,.prmore,.view):active{transform:scale(.97)}
@@ -250,9 +236,7 @@ html.tablet .app{zoom:.8}
 .task b{font-size:16px;font-weight:600;background:linear-gradient(var(--mute),var(--mute)) left 58%/0 1.5px no-repeat;transition:background-size .25s,color .2s}
 .task.done b{background-size:100% 1.5px;color:var(--mute)}
 .task small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
-.task a{display:grid;place-items:center;width:40px;height:44px;color:#6b6b72}
 /* Frise et priorités (comme le Dashboard perso, en sombre) */
-.plan{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
 .gantt{border-top:1px solid var(--line);padding-top:10px}
 .gantt h3{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--mute)}
 .gantt .g{display:grid;grid-template-columns:minmax(0,38%) minmax(0,1fr);align-items:center;gap:8px;width:100%;min-height:30px;font-size:12.5px;color:#d6d6da;text-align:left}
@@ -263,11 +247,6 @@ html.tablet .app{zoom:.8}
 .gantt .g b.maj{top:-3px;bottom:auto;height:3px;background:#ff7a2f33}.gantt .g b.maj em{background:#ff7a2f}
 .gantt .g u{position:absolute;top:-5px;bottom:-5px;width:2px;margin-left:-1px;background:var(--ink);border-radius:1px}
 @keyframes grow{from{transform:scaleX(0)}}
-.cat{display:flex;align-items:center;justify-content:space-between;margin:14px 0 4px;font-size:13px;font-weight:600}
-.cat:first-child{margin-top:4px}
-.cat.toi{color:var(--orange)}.cat.ia{color:#f2f4f3}
-.cat span{min-width:24px;padding:2px 8px;border-radius:10px;background:currentColor;text-align:center}
-.cat span b{color:#0e1013;font-weight:700}
 .pr{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:start;width:100%;padding:11px 0;border-top:1px solid var(--line);text-align:left;color:var(--ink)}
 .pr .num{color:var(--mute);font-size:12px;padding-top:2px}
 .pr b{display:block;font-size:14px;font-weight:500;line-height:1.35}
@@ -275,19 +254,13 @@ html.tablet .app{zoom:.8}
 .pr .tag{padding:4px 8px;border-radius:10px;background:var(--tile);color:var(--mute);font-size:11.5px;text-align:center;line-height:1.3;white-space:nowrap}
 .pr .tag.soon{background:#ffffff1f;color:#f2f4f3}.pr .tag.late{background:#f2f4f3;color:#0e1013}
 .prmore{width:100%;min-height:44px;margin-top:6px;border-radius:12px;background:var(--tile);color:#d6d6da;font-size:13.5px}
-@media (max-width:860px){.plan{grid-template-columns:minmax(0,1fr)}}
 /* Linge (composant clair, posé dans une carte) */
 .lingecard{background:none}
 @media (max-width:860px){.home{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:760px){
  .app{grid-template-columns:52px minmax(0,1fr);gap:8px;padding:10px 8px 30px}
  .rail{border-radius:18px;gap:4px;top:10px;--gap:4px;--item:42px;--pill-r:12px}.rail a,.rail button{width:42px;height:42px;border-radius:12px}.rail svg.i{width:22px;height:22px}
- .kpis{grid-template-columns:1fr 1fr;gap:8px}
  .head .bsTop span{font-size:14px}
- .kpi{flex-direction:column;align-items:flex-start;gap:10px;padding:12px;border-radius:18px}
- .kpi .tileicon{width:40px;height:40px;border-radius:12px}
- .kpi .ring{position:absolute;right:12px;top:12px;width:40px;height:40px}
- .kpi .n{font-size:22px}.kpi .l{font-size:12.5px}
  .card{padding:15px;border-radius:20px}.card h2{font-size:17px}
  .head h1{font-size:21px}
  .days button{min-height:64px;padding:4px 2px 6px}.days .entry{font-size:10.5px;padding:2px 2px 2px 3px;letter-spacing:-.1px}.days .entry time{font-size:10px}.days .bar em{font-size:10.5px}
@@ -436,8 +409,9 @@ html.tablet .app{zoom:.8}
 <link rel="stylesheet" href="shared/finitions.css?v=4">
 <link rel="stylesheet" href="shared/safelight.css?v=argent1">
 <link rel="stylesheet" href="shared/argent.css?v=1">
-<link rel="stylesheet" href="shared/coulee.css?v=1">
-<link rel="stylesheet" href="shared/braise.css?v=1">
+<link rel="stylesheet" href="shared/coulee.css?v=2">
+<link rel="stylesheet" href="shared/braise.css?v=2">
+<link rel="stylesheet" href="shared/epure.css?v=1">
 <body>
 <div class="topwrap">
 <header class="topbar">
@@ -463,10 +437,10 @@ html.tablet .app{zoom:.8}
  <a href="core-memory-meals/" aria-label="Recettes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3v12h-5c-.023 -3.681 .184 -7.406 5 -12m0 12v6h-1v-3m-10 -14v17m-3 -17v3a3 3 0 1 0 6 0v-3" /></svg></a>
 </nav>
 <main>
- <div id="status" role="status">Chargement…</div>
+ <div id="status" role="status"></div>
 
  <section class="page" id="accueil" data-page="accueil" aria-labelledby="hAcc">
-  <div class="head"><div><h1 id="hAcc">Agenda</h1><p id="today"></p></div><div class="hact"><button type="button" class="bsTop cta3d" id="bsTop" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 3 -3a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3a3 3 0 0 1 -3 -3l0 -5" /> <path d="M5 10a7 7 0 0 0 14 0" /> <path d="M8 21l8 0" /> <path d="M12 17l0 4" /></svg><span>Brainstorm</span></button></div></div>
+  <div class="head"><div><h1 id="hAcc">Agenda</h1></div><div class="hact"><button type="button" class="bsTop cta3d" id="bsTop" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 3 -3a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3a3 3 0 0 1 -3 -3l0 -5" /> <path d="M5 10a7 7 0 0 0 14 0" /> <path d="M8 21l8 0" /> <path d="M12 17l0 4" /></svg><span>Brainstorm</span></button></div></div>
   <div id="agendaChat"></div>
   <div class="body">
   <article class="card calcard" aria-labelledby="month">
@@ -490,7 +464,7 @@ html.tablet .app{zoom:.8}
      <div id="wkTray" aria-live="polite"></div>
     </div>
     <div class="wk-footer">
-     <span id="sync"></span><button id="addBtn" aria-expanded="false" aria-controls="addPop">+ À la main</button>
+     <span id="sync"></span><button id="addBtn" aria-expanded="false" aria-controls="addPop">Ajouter un rendez-vous</button>
     </div>
    </section>
    <div id="dayc"></div>
@@ -499,39 +473,29 @@ html.tablet .app{zoom:.8}
  </section>
 
  <section class="page" id="projets" data-page="projets" aria-labelledby="hProj" hidden>
-  <div class="head"><div><h1 id="hProj">Mes projets</h1><p id="projWhen"></p></div><button type="button" class="reload" aria-label="Actualiser"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3 8l4 -16l3 8h4" /></svg><span>Actualiser</span></button></div>
-  <div class="hero-wrap"><div class="hero"><p class="sum" id="sumProj" aria-live="polite"></p><i class="cap bl" aria-hidden="true"></i><i class="cap br" aria-hidden="true"></i></div></div>
+  <div class="head"><div><h1 id="hProj">Projets</h1></div></div>
   <div class="body">
-  <article class="card" id="coulee" hidden></article>
-  <div class="kpis">
-   <button type="button" class="kpi" data-kgo="frise" aria-label="Voir l’avancement"><span class="tileicon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /> <path d="M7 12a5 5 0 1 0 10 0a5 5 0 1 0 -10 0" /> <path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /></svg></span><div class="grow"><div class="n"><span data-n id="pAvg">0</span><sup>%</sup></div><div class="l">Avancement moyen</div></div><svg class="ring" viewBox="0 0 46 46" aria-hidden="true"><circle class="bg" cx="23" cy="23" r="19"/><circle class="fg" id="pRing" cx="23" cy="23" r="19" stroke-dasharray="119.4" stroke-dashoffset="119.4"/></svg></button>
-   <button type="button" class="kpi" data-kgo="toi" aria-label="Voir ce qui attend ta réponse"><span class="tileicon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" /> <path d="M6 21v-2a4 4 0 0 1 4 -4h4" /> <path d="M15 19l2 2l4 -4" /></svg></span><div class="grow"><div class="n"><span data-n id="pToi">0</span></div><div class="l">Attendent ta réponse</div></div></button>
-   <button type="button" class="kpi" data-kgo="ia" aria-label="Voir les tâches pour les IA"><span class="tileicon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -4" /> <path d="M12 2v2" /> <path d="M9 12v9" /> <path d="M15 12v9" /> <path d="M5 16l4 -2" /> <path d="M15 14l4 2" /> <path d="M9 18h6" /> <path d="M10 8v.01" /> <path d="M14 8v.01" /></svg></span><div class="grow"><div class="n"><span data-n id="pIA">0</span></div><div class="l">Tâches pour les IA</div></div></button>
-   <button type="button" class="kpi" data-kgo="grid" aria-label="Voir les projets"><span class="tileicon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 7a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2l0 -10" /> <path d="M7 7l0 10" /> <path d="M4 8l0 8" /></svg></span><div class="grow"><div class="n"><span data-n id="pDone">0</span><sup id="pOf"></sup></div><div class="l">Projets publiés</div></div></button>
-  </div>
-  <div class="plan">
-   <article class="card" aria-labelledby="hFrise"><h2 id="hFrise">Avancement</h2><p class="sub" id="friseWhen"></p>
-    <div class="gantt" id="gantt"></div>
-    <div class="legend"><span><i style="background:#f2f4f3"></i>En construction</span><span><i style="background:#1f9d68"></i>Publié</span><span><i style="background:#ff7a2f"></i>Mise à jour</span><span><i style="background:#55555c"></i>En pause</span><span><i style="background:#dfe4ea;width:2px;height:12px"></i>Aujourd’hui</span></div>
-   </article>
-   <article class="card" aria-labelledby="hPrio"><h2 id="hPrio">Priorités par échéance</h2><p class="sub">Touche pour cocher, puis Valider : chaque tâche part à son IA · ✓ Fait la retire</p><div id="prio"></div></article>
-  </div>
+  <article class="card sk" id="coulee"></article>
+  <article class="card" id="prio"></article>
   <div id="projGrid"></div>
+  <button type="button" class="prmore" id="projMore" hidden></button>
+  <details class="card" id="frise"><summary>Frise</summary>
+   <div class="gantt" id="gantt"></div>
+   <div class="legend"><span><i style="background:#f2f4f3"></i>En construction</span><span><i style="background:#1f9d68"></i>Publié</span><span><i style="background:#ff7a2f"></i>Mise à jour</span><span><i style="background:#55555c"></i>En pause</span></div>
+  </details>
   </div>
  </section>
 
  <section class="page" id="taches" data-page="taches" aria-labelledby="hTask" hidden>
   <div class="head"><div><h1 id="hTask">Tâches</h1></div></div>
-  <div class="hero-wrap"><div class="hero"><p class="sum" id="sumTask" aria-live="polite"></p><i class="cap bl" aria-hidden="true"></i><i class="cap br" aria-hidden="true"></i></div></div>
   <div class="body">
-  <article class="card"><h2>À faire</h2><p class="sub">Household et Carnet voiture · touche pour cocher, touche encore pour annuler</p><div id="todo"></div></article>
+  <article class="card"><div id="todo" class="sk"></div><button type="button" class="prmore" id="todoMore" hidden></button></article>
   </div>
  </section>
 
  <section class="page" id="linge" data-page="linge" aria-labelledby="hLinge" hidden>
   <div class="head"><div><h1 id="hLinge">Linge</h1></div></div>
-  <div class="hero-wrap"><div class="hero"><p class="sum" id="sumLin" aria-live="polite">Linge : …</p><i class="cap bl" aria-hidden="true"></i><i class="cap br" aria-hidden="true"></i></div></div>
-  <div class="body"><div class="lingecard"><div id="linen" class="midnight-widget"></div></div></div>
+  <div class="body"><div class="lingecard"><div id="linen" class="midnight-widget sk"></div></div></div>
  </section>
 </main>
 </div>
@@ -541,9 +505,9 @@ html.tablet .app{zoom:.8}
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="shared/shim.js?v=sombre1"></script>
-<script src="household/linen.js?v=braise1"></script>
-<script src="shared/agenda-chat.js?v=2"></script>
-<script src="shared/coulee.js?v=1"></script>
+<script src="household/linen.js?v=epure1"></script>
+<script src="shared/agenda-chat.js?v=3"></script>
+<script src="shared/coulee.js?v=2"></script>
 <script>
 ;(()=>{
 const I={"layout-grid": "<path d=\"M4 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4\" /> <path d=\"M14 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4\" /> <path d=\"M4 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4\" /> <path d=\"M14 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4\" />", "chart-bar": "<path d=\"M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -6\" /> <path d=\"M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -10\" /> <path d=\"M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -14\" /> <path d=\"M4 20h14\" />", "list-check": "<path d=\"M3.5 5.5l1.5 1.5l2.5 -2.5\" /> <path d=\"M3.5 11.5l1.5 1.5l2.5 -2.5\" /> <path d=\"M3.5 17.5l1.5 1.5l2.5 -2.5\" /> <path d=\"M11 6l9 0\" /> <path d=\"M11 12l9 0\" /> <path d=\"M11 18l9 0\" />", "calendar-time": "<path d=\"M11.795 21h-6.795a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v4\" /> <path d=\"M14 18a4 4 0 1 0 8 0a4 4 0 1 0 -8 0\" /> <path d=\"M15 3v4\" /> <path d=\"M7 3v4\" /> <path d=\"M3 11h16\" /> <path d=\"M18 16.496v1.504l1 1\" />", "microphone": "<path d=\"M9 5a3 3 0 0 1 3 -3a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3a3 3 0 0 1 -3 -3l0 -5\" /> <path d=\"M5 10a7 7 0 0 0 14 0\" /> <path d=\"M8 21l8 0\" /> <path d=\"M12 17l0 4\" />", "home-heart": "<path d=\"M21 12l-9 -9l-9 9h2v7a2 2 0 0 0 2 2h6\" /> <path d=\"M9 21v-6a2 2 0 0 1 2 -2h2c.39 0 .754 .112 1.061 .304\" /> <path d=\"M19 21.5l2.518 -2.58a1.74 1.74 0 0 0 0 -2.413a1.627 1.627 0 0 0 -2.346 0l-.168 .172l-.168 -.172a1.627 1.627 0 0 0 -2.346 0a1.74 1.74 0 0 0 0 2.412l2.51 2.59l0 -.009\" />", "dots": "<path d=\"M4 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" /> <path d=\"M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" /> <path d=\"M18 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" />", "arrow-right": "<path d=\"M5 12l14 0\" /> <path d=\"M13 18l6 -6\" /> <path d=\"M13 6l6 6\" />", "device-mobile": "<path d=\"M6 5a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-14\" /> <path d=\"M11 4h2\" /> <path d=\"M12 17v.01\" />", "car": "<path d=\"M5 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" /> <path d=\"M15 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" /> <path d=\"M5 17h-2v-6l2 -5h9l4 5h1a2 2 0 0 1 2 2v4h-2m-4 0h-6m-6 -6h15m-6 0v-5\" />", "wash-machine": "<path d=\"M5 5a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -14\" /> <path d=\"M8 14a4 4 0 1 0 8 0a4 4 0 1 0 -8 0\" /> <path d=\"M8 6h.01\" /> <path d=\"M11 6h.01\" /> <path d=\"M14 6h2\" /> <path d=\"M8 14c1.333 -.667 2.667 -.667 4 0c1.333 .667 2.667 .667 4 0\" />", "brand-github": "<path d=\"M9 19c-4.3 1.4 -4.3 -2.5 -6 -3m12 5v-3.5c0 -1 .1 -1.4 -.5 -2c2.8 -.3 5.5 -1.4 5.5 -6a4.6 4.6 0 0 0 -1.3 -3.2a4.2 4.2 0 0 0 -.1 -3.2s-1.1 -.3 -3.5 1.3a12.3 12.3 0 0 0 -6.2 0c-2.4 -1.6 -3.5 -1.3 -3.5 -1.3a4.2 4.2 0 0 0 -.1 3.2a4.6 4.6 0 0 0 -1.3 3.2c0 4.6 2.7 5.7 5.5 6c-.6 .6 -.6 1.2 -.5 2v3.5\" />", "shopping-cart": "<path d=\"M4 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" /> <path d=\"M15 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" /> <path d=\"M17 17h-11v-14h-2\" /> <path d=\"M6 5l14 1l-1 7h-13\" />", "notebook": "<path d=\"M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-11a1 1 0 0 1 -1 -1v-14a1 1 0 0 1 1 -1m3 0v18\" /> <path d=\"M13 8l2 0\" /> <path d=\"M13 12l2 0\" />", "barbell": "<path d=\"M2 12h1\" /> <path d=\"M6 8h-2a1 1 0 0 0 -1 1v6a1 1 0 0 0 1 1h2\" /> <path d=\"M6 7v10a1 1 0 0 0 1 1h1a1 1 0 0 0 1 -1v-10a1 1 0 0 0 -1 -1h-1a1 1 0 0 0 -1 1\" /> <path d=\"M9 12h6\" /> <path d=\"M15 7v10a1 1 0 0 0 1 1h1a1 1 0 0 0 1 -1v-10a1 1 0 0 0 -1 -1h-1a1 1 0 0 0 -1 1\" /> <path d=\"M18 8h2a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-2\" /> <path d=\"M22 12h-1\" />", "tools-kitchen-2": "<path d=\"M19 3v12h-5c-.023 -3.681 .184 -7.406 5 -12m0 12v6h-1v-3m-10 -14v17m-3 -17v3a3 3 0 1 0 6 0v-3\" />", "database": "<path d=\"M4 6a8 3 0 1 0 16 0a8 3 0 1 0 -16 0\" /> <path d=\"M4 6v6a8 3 0 0 0 16 0v-6\" /> <path d=\"M4 12v6a8 3 0 0 0 16 0v-6\" />", "dashboard": "<path d=\"M10 13a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" /> <path d=\"M13.45 11.55l2.05 -2.05\" /> <path d=\"M6.4 20a9 9 0 1 1 11.2 0l-11.2 0\" />", "apps": "<path d=\"M4 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4\" /> <path d=\"M4 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4\" /> <path d=\"M14 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4\" /> <path d=\"M14 7l6 0\" /> <path d=\"M17 4l0 6\" />", "clock-hour-4": "<path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\" /> <path d=\"M12 12l3 2\" /> <path d=\"M12 7v5\" />", "user-check": "<path d=\"M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0\" /> <path d=\"M6 21v-2a4 4 0 0 1 4 -4h4\" /> <path d=\"M15 19l2 2l4 -4\" />", "robot": "<path d=\"M6 6a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -4\" /> <path d=\"M12 2v2\" /> <path d=\"M9 12v9\" /> <path d=\"M15 12v9\" /> <path d=\"M5 16l4 -2\" /> <path d=\"M15 14l4 2\" /> <path d=\"M9 18h6\" /> <path d=\"M10 8v.01\" /> <path d=\"M14 8v.01\" />", "versions": "<path d=\"M10 7a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2l0 -10\" /> <path d=\"M7 7l0 10\" /> <path d=\"M4 8l0 8\" />", "activity": "<path d=\"M3 12h4l3 8l4 -16l3 8h4\" />", "bulb": "<path d=\"M3 12h1m8 -9v1m8 8h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7\" /> <path d=\"M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3\" /> <path d=\"M9.7 17l4.6 0\" />", "hourglass": "<path d=\"M6.5 7h11\" /> <path d=\"M6.5 17h11\" /> <path d=\"M6 20v-2a6 6 0 1 1 12 0v2a1 1 0 0 1 -1 1h-10a1 1 0 0 1 -1 -1\" /> <path d=\"M6 4v2a6 6 0 1 0 12 0v-2a1 1 0 0 0 -1 -1h-10a1 1 0 0 0 -1 1\" />", "language": "<path d=\"M9 6.371c0 4.418 -2.239 6.629 -5 6.629\" /> <path d=\"M4 6.371h7\" /> <path d=\"M5 9c0 2.144 2.252 3.908 6 4\" /> <path d=\"M12 20l4 -9l4 9\" /> <path d=\"M19.1 18h-6.2\" /> <path d=\"M6.694 3l.793 .582\" />", "x": "<path d=\"M18 6l-12 12\" /> <path d=\"M6 6l12 12\" />", "target": "<path d=\"M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" /> <path d=\"M7 12a5 5 0 1 0 10 0a5 5 0 1 0 -10 0\" /> <path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\" />", "chevron-left": "<path d=\"M15 6l-6 6l6 6\" />", "chevron-right": "<path d=\"M9 6l6 6l-6 6\" />"}
@@ -554,7 +518,7 @@ const still=matchMedia('(prefers-reduced-motion: reduce)')
 // Effets « liquides » : bouton « Fluide » (shared/space.js, commun avec Perso) ; toujours coupés en mouvement réduit.
 const liquid=()=>!still.matches&&!document.documentElement.classList.contains('no-liquid')
 // 3D au doigt : inclinaison vers le point touché, moins forte sur les éléments larges
-document.addEventListener('pointerdown',e=>{const el=e.target.closest('.kpi,.pr');if(!el||still.matches)return
+document.addEventListener('pointerdown',e=>{const el=e.target.closest('.pr');if(!el||still.matches)return
  const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5,m=Math.max(3,Math.min(8,1400/r.width))
  el.style.setProperty('--ry',(x*2*m).toFixed(2)+'deg');el.style.setProperty('--rx',(-y*2*m).toFixed(2)+'deg')},{passive:true})
 const dateOf=v=>new Date(typeof v==='string'&&v.length===10?v+'T12:00:00':v)
@@ -580,7 +544,7 @@ let entering=[]
 function swipe(pg,dir){
  entering.forEach(a=>a.cancel());entering=[]
  const from={opacity:0,transform:'translate3d('+dir*16+'px,0,0)'},to={opacity:1,transform:'translate3d(0,0,0)'}
- ;[...pg.querySelectorAll(':scope>:is(.head,.hero-wrap,#agendaChat),:scope>.body>*')].forEach((el,i)=>{
+ ;[...pg.querySelectorAll(':scope>:is(.head,#agendaChat),:scope>.body>*')].forEach((el,i)=>{
   const t=el.classList.contains('head')
   entering.push(el.animate([t?{...from,filter:'blur(5px)'}:from,t?{...to,filter:'blur(0)'}:to],{duration:280,delay:Math.min(i,5)*45,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'}))
  })
@@ -589,24 +553,20 @@ addEventListener('hashchange',()=>go(location.hash.slice(1)))
 
 // ---------- Animations : chiffres qui comptent, jauges qui se remplissent, cartes qui montent ----------
 function count(el,ms){const to=+el.dataset.to||0;if(window.Micro&&!still.matches){Micro.roll(el,to);return}if(still.matches){el.textContent=to;return}const t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/ms);el.textContent=Math.round(to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
-function ring(el,frac){const L=119.4;if(still.matches){el.style.strokeDashoffset=L*(1-frac);return}el.style.transition='none';el.style.strokeDashoffset=L;el.getBoundingClientRect();el.style.transition='stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1)';el.style.strokeDashoffset=L*(1-frac)}
 function play(scope,swiped){
  if(!scope)return
  scope.querySelectorAll('[data-n]').forEach(el=>count(el,900))
- scope.querySelectorAll('.ring .fg').forEach(r=>ring(r,+r.dataset.frac||0))
  if(scope.dataset.page==='projets')coulee.replay()
  if(still.matches)return
- if(!swiped)scope.querySelectorAll('.kpi,.card').forEach((c,i)=>c.animate([{opacity:0,transform:c.classList.contains('kpi')?'perspective(800px) rotateX(-26deg) translateY(8px)':'translateY(12px)'},{opacity:1,transform:'none'}],{duration:380,delay:Math.min(i,10)*40,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}))
+ if(!swiped)scope.querySelectorAll('.card').forEach((c,i)=>c.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:380,delay:Math.min(i,10)*40,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}))
  scope.querySelectorAll('.bar em').forEach((b,i)=>b.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:900,delay:150+Math.min(i,20)*20,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}))
 }
-const setN=(id,v)=>{$(id).dataset.to=v;$(id).textContent=still.matches?v:0}
 
 // ---------- Agenda Family (mêmes règles que le Dashboard famille) ----------
 const FR=[[/^on[- ]?call\b:?\s*/i,'Piquet : '],[/^holiday\b:?\s*/i,'Vacances : '],[/^trip\b:?\s*/i,'Voyage : '],[/^dog daycare\b/i,'Pension du chien'],[/^pediatrician\b:?\s*/i,'Pédiatre : '],[/^dentist( appointment)?\b:?\s*/i,'Dentiste : '],[/^doctor( appointment)?\b:?\s*/i,'Médecin : '],[/^pick up\b\s*/i,'Chercher '],[/^christmas dinner\b/i,'Souper de Noël'],[/^birthday\b:?\s*/i,'Anniversaire : '],[/^recycling\b/i,'Recyclage'],[/\bweek\b/gi,'semaine'],[/\bgermany\b/gi,'Allemagne'],[/\bfor\b/gi,'pour'],[/^(\S+) money$/i,'Argent de $1']]
 const fr=t=>FR.reduce((s,[re,to])=>s.replace(re,to),String(t||'')).replace(/\s+:\s*$/,'').trim()
 const kind=e=>e.end===e.start?'one':/piquet|on[- ]?call/i.test(e.title)?'piq':/pension|daycare/i.test(e.title)?'dog':/voyage|trip|allemagne/i.test(e.title)?'trip':/vacances|holiday|vacation|congé/i.test(e.title)?'hol':'other'
 const KC={one:'#ff8a4a',piq:'#ffd08a',dog:'#fff1e6',trip:'#9fb4bd',hol:'#e0b39a',other:'#d4562a'}
-const KN={one:'Rendez-vous',hol:'Vacances',piq:'Piquet',trip:'Voyage',dog:'Pension',other:'Autre'}
 function parseEvents(doc){
  const out=[]
  for(const ev of doc?.data?.events||[]){
@@ -629,7 +589,7 @@ const wkDays=['LUN','MAR','MER','JEU','VEN','SAM','DIM'].map(label=>{
  $('weekDays').append(b)
  return b
 })
-let wkStatus="Chargement…",wkFrame=0,wkPosition=null,wkWeek=false,wkMonth=false
+let wkStatus='…',wkFrame=0,wkPosition=null,wkWeek=false,wkMonth=false
 // Mois : semaines complètes ; un point de couleur par événement (3 au plus), un appui montre le jour dessous.
 function monthView(k,today){
  const first=new Date(chosen.getFullYear(),chosen.getMonth(),1,12),lead=(first.getDay()+6)%7,days=new Date(chosen.getFullYear(),chosen.getMonth()+1,0).getDate()
@@ -672,10 +632,10 @@ function calendar(animate=false){
   const group=e.start<k?k:e.start
   const heading=(wkWeek||wkMonth)&&group!==previousGroup?titled(group):''
   previousGroup=group
-  const sub=[e.end>e.start?short(e.start)+' → '+short(e.end):'',e.place].filter(Boolean).join(' · ')||KN[kind(e)]
+  const sub=[e.end>e.start?short(e.start)+' → '+short(e.end):'',e.place].filter(Boolean).join(' · ')
   if(e.queue)return heading+'<div class="wk-event wait" style="--k:'+KC[kind(e)]+'"><i></i><div>'+esc(e.title)+'<small>'+(e.failed?'Refusé par Google. Modifie-le ou retire-le.':'En route vers Google')+'</small></div><time>'+esc(e.hour||'Journée')+'</time><button type="button" data-edit="'+esc(e.queue)+'" aria-label="Modifier '+esc(e.title).replace(/"/g,'&quot;')+'">Modifier</button><button type="button" data-drop="'+esc(e.queue)+'" aria-label="Retirer '+esc(e.title).replace(/"/g,'&quot;')+'">Retirer</button></div>'
-  return heading+'<div class="wk-event" style="--k:'+KC[kind(e)]+'"><i></i><div>'+esc(e.title)+'<small>'+esc(sub)+'</small></div><time>'+esc(e.hour||'Journée')+(e.until?'<br>'+esc(e.until):'')+'</time></div>'
- }).join('')||(wkMonth?titled(k):'')+'<div class="wk-empty">'+(wkStatus||"Rien de prévu")+'</div>'
+  return heading+'<div class="wk-event" style="--k:'+KC[kind(e)]+'"><i></i><div>'+esc(e.title)+(sub?'<small>'+esc(sub)+'</small>':'')+'</div><time>'+esc(e.hour||'Journée')+(e.until?'<br>'+esc(e.until):'')+'</time></div>'
+ }).join('')||(wkMonth?titled(k):'')+(wkStatus==='…'?'<div class="wk-event sk"></div>':'<div class="wk-empty">'+(wkStatus||'Rien de prévu')+'</div>')
  tray.replaceChildren(list)
  const to=list.offsetHeight
  const from=wkPosition??target
@@ -702,14 +662,16 @@ function calendar(animate=false){
 // Ajouter un événement : petite bulle sous le bouton, ouvre Google Agenda pré-rempli à la date choisie.
 let addAllDay=false
 const gDate=k=>k.replaceAll('-','')
-function closeAdd(now){const p=$('addPop');if(!p)return;$('addBtn')?.setAttribute('aria-expanded','false');if(now||still.matches)return p.remove();p.animate([{opacity:1,transform:'none'},{opacity:0,transform:'perspective(900px) rotateX(-12deg) translateY(-4px) scale(.96)'}],{duration:160,easing:'ease-in'}).onfinish=()=>p.remove()}
+const addLabel=on=>{const b=$('addBtn');b.setAttribute('aria-expanded',on);b.textContent=on?'Fermer':'Ajouter un rendez-vous'}
+function closeAdd(now){const p=$('addPop');if(!p)return;addLabel(false);if(now||still.matches)return p.remove();p.animate([{opacity:1,transform:'none'},{opacity:0,transform:'perspective(900px) rotateX(-12deg) translateY(-4px) scale(.96)'}],{duration:160,easing:'ease-in'}).onfinish=()=>p.remove()}
 function openAdd(){
  if($('addPop'))return closeAdd()
  const k=day(chosen),label=chosen.toLocaleDateString('fr-CH',{weekday:'short',day:'numeric',month:'long'})
  const p=document.createElement('div');p.className='addpop';p.id='addPop';p.setAttribute('role','dialog');p.setAttribute('aria-label','Nouvel événement')
- p.innerHTML='<p class="k">Nouvel événement · '+esc(label)+'</p><input id="addT" type="text" aria-label="Titre de l’événement" placeholder="Titre (ex. Dentiste)" enterkeyhint="go" autocomplete="off"><div class="seg" role="group" data-slide style="--i:'+(addAllDay?1:0)+'"><button type="button" data-ad="0" aria-pressed="'+!addAllDay+'">À une heure</button><button type="button" data-ad="1" aria-pressed="'+addAllDay+'">Journée</button></div><div class="tm"'+(addAllDay?' hidden':'')+'><label>Début <input id="addS" type="time" value="09:00"></label><label>Fin <input id="addE" type="time" value="10:00"></label></div><button type="button" class="go cta3d" id="addGo">Continuer dans Google Agenda <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></button><p class="hint">Choisis l’agenda « Family » dans Google, puis Enregistrer.</p>'
- $('dayc').append(p);$('addBtn').setAttribute('aria-expanded','true')
+ p.innerHTML='<p class="k">'+esc(label)+'</p><input id="addT" type="text" aria-label="Titre de l’événement" placeholder="Titre (ex. Dentiste)" enterkeyhint="go" autocomplete="off"><div class="seg" role="group" data-slide style="--i:'+(addAllDay?1:0)+'"><button type="button" data-ad="0" aria-pressed="'+!addAllDay+'">À une heure</button><button type="button" data-ad="1" aria-pressed="'+addAllDay+'">Journée</button></div><div class="tm"'+(addAllDay?' hidden':'')+'><label>Début <input id="addS" type="time" value="09:00"></label><label>Fin <input id="addE" type="time" value="10:00"></label></div><button type="button" class="go cta3d" id="addGo">Continuer dans Google Agenda <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></button><p class="hint">Dans Google, choisis l’agenda « Family ».</p>'
+ $('dayc').append(p);addLabel(true)
  if(!still.matches)p.animate([{opacity:0,transform:'perspective(900px) rotateX(-16deg) translateY(-6px) scale(.95)'},{opacity:1,transform:'none'}],{duration:300,easing:'cubic-bezier(.2,.9,.25,1.15)'})
+ p.scrollIntoView({behavior:still.matches?'auto':'smooth',block:'nearest'})
  setTimeout(()=>$('addT')?.focus({preventScroll:true}),60)
  p.onclick=e=>{const b=e.target.closest('[data-ad]');if(b){addAllDay=b.dataset.ad==='1';p.querySelectorAll('[data-ad]').forEach(x=>x.setAttribute('aria-pressed',x===b));p.querySelector('.tm').hidden=addAllDay}}
  $('addS').onchange=()=>{const [h,m]=$('addS').value.split(':').map(Number);if(!isNaN(h))$('addE').value=String(Math.min(23,h+1)).padStart(2,'0')+':'+String(m).padStart(2,'0')}
@@ -750,58 +712,20 @@ $('wkTray').onclick=async e=>{
 const agendaChat=AgendaChat.mount($('agendaChat'),{client:()=>maClient(),onSaved:row=>{queued=queued.filter(x=>x.id!==row.id).concat(row);mergeEvents();calendar(true)},onSee:k=>pickDay(k,true)})
 // Initialiser aussi le calendrier avant le chargement du flux.
 calendar()
-// Phrases-résumés des vues : chiffres en pastilles (sauge = normal, corail = demande attention)
-const pn=(n,w)=>'<b class="pn'+(w?' warn':'')+'">'+n+'</b>'
-const pl=(n,a,b)=>n>1?b:a
-function summaries(){
- const t=day(Date.now())
- const open=tasks.filter(x=>!x.checked),late=open.filter(x=>x.due&&day(x.due)<t).length
- $('sumTask').innerHTML=tasks.length?pn(open.length,late)+' '+pl(open.length,'tâche ouverte','tâches ouvertes')+' sur '+tasks.length+(late?', dont '+pn(late,1)+' en retard':'')+'.':'Aucune tâche. Bravo.'
- const live=projects.filter(p=>(updating(p)||(p.statut!=='Terminé'&&+p.pct<100))&&p.statut!=='En pause').map(p=>(updating(p)&&p.maj_fin)||p.fin).filter(Boolean).map(diff)
- const lateP=live.filter(d=>d<0).length,week=live.filter(d=>d>=0&&d<=7).length
- $('sumProj').innerHTML='Projets : '+pn(lateP,lateP)+' en retard et '+pn(week)+' à rendre cette semaine.'
-}
 $('bsTop').onclick=()=>$('bsOpen').click()
 
 // ---------- Projets (table « projets ») ----------
 const items=s=>String(s||'').split(' · ').map(x=>x.trim()).filter(Boolean)
-const PICON={widget:'device-mobile',courses:'shopping-cart',household:'list-check',recettes:'tools-kitchen-2',obsidian:'notebook',voxflow:'language',supabase:'database',olympe:'barbell',linge:'wash-machine',cockpit:'dashboard',carnet:'car'}
-const PTINT={widget:'#a78bfa',courses:'#f2f4f3',household:'#b8c0ca',recettes:'#ff7a2f',obsidian:'#a78bfa',voxflow:'#b8c0ca',supabase:'#b8c0ca',olympe:'#f2f4f3',linge:'#3b82f6',cockpit:'#b8c0ca',carnet:'#b8c0ca'}
-// Jauge selon les règles des versions : rouge = 1re version, vert = publié, orange = mise à jour.
-function phase(p){if(p.maj_version)return{name:'Mise à jour '+p.maj_version,grad:'linear-gradient(90deg,#ff7a2f,#ffb347)',c:'#ff7a2f'};if(+p.pct>=100)return{name:(p.version||'V1')+' publiée',grad:'linear-gradient(90deg,#2fbf71,#0a6b47)',c:'#0a6b47'};return{name:'1re version',grad:'linear-gradient(90deg,#ff2d55,#f2f4f3)',c:'#f2f4f3'}}
-function projCard(p){
- const toi=items(p.en_attente),ia=items(p.prochaine_etape),ph=phase(p),pct=p.maj_version?(+p.maj_pct||0):(+p.pct||0)
- const end=p.maj_fin||p.fin,left=end?diff(end):null,since=p.maj?Math.max(0,-diff(String(p.maj).slice(0,10))):null
- const due=left==null?'—':left<0?'en retard':left===0?'aujourd’hui':short(end)
- const share=toi.length+ia.length?Math.round(100*toi.length/(toi.length+ia.length)):0
- return '<article class="card" data-pid="'+esc(p.id)+'">'
- +'<div class="top"><span style="color:'+(PTINT[p.id]||'#b8c0ca')+'">'+icon(PICON[p.id]||'apps')+'</span><button type="button" class="more" data-toggle aria-label="Détail de '+esc(p.nom)+'">'+icon('dots')+'</button></div>'
- +'<h2>'+esc(p.nom)+'</h2><p class="sub">'+esc(p.statut||'')+' · '+esc(ph.name)+'</p>'
- +'<div class="rows"><div class="row"><i style="border-color:'+ph.c+'"></i><span>Avancement</span><b><span data-n data-to="'+pct+'">0</span><sup>%</sup></b></div>'
- +'<div class="row"><i style="border-color:#ff7a2f"></i><span>Échéance</span><b>'+esc(due)+'</b></div>'
- +'<div class="row"><i style="border-color:#3b82f6"></i><span>Version</span><b>'+esc(p.version||'—')+'</b></div></div>'
- +'<div class="tiles">'
- +'<div class="t"><div class="n"><span data-n data-to="'+toi.length+'">0</span></div><div class="l">À toi</div><span class="dot" style="color:#ff7a2f">'+icon('user-check')+'</span></div>'
- +'<div class="t"><div class="n"><span data-n data-to="'+ia.length+'">0</span></div><div class="l">Tâches IA</div><span class="dot" style="color:#cfd5dc">'+icon('robot')+'</span></div>'
- +'<div class="t"><div class="n">'+(left==null?'—':'<span data-n data-to="'+Math.abs(left)+'">0</span><sup>j</sup>')+'</div><div class="l">'+(left!=null&&left<0?'De retard':'Avant l’échéance')+'</div><span class="dot" style="color:#a78bfa">'+icon('hourglass')+'</span></div>'
- +'<div class="t"><div class="n">'+(since==null?'—':'<span data-n data-to="'+since+'">0</span><sup>j</sup>')+'</div><div class="l">Depuis la dernière mise à jour</div><span class="dot" style="color:#3b82f6">'+icon('clock-hour-4')+'</span></div></div>'
- +'<div class="bars"><div class="bar"><div class="bl"><span>Avancement</span><b>'+pct+' %</b></div><div class="tr"><em style="width:'+Math.min(100,pct)+'%;background:'+ph.grad+'"></em></div></div>'
- +'<div class="bar"><div class="bl"><span>Part qui attend ta réponse</span><b>'+share+' %</b></div><div class="tr"><em style="width:'+share+'%;background:linear-gradient(90deg,#ff2d55,#ff7a2f,#f2f4f3)"></em></div></div></div>'
- +(ia[0]?'<p class="note">Prochaine étape : '+esc(ia[0])+'</p>':'')
- +'<button type="button" class="view" data-toggle aria-expanded="false"><span>Voir le détail</span>'+icon('arrow-right')+'</button>'
- +'<div class="detail">'+(toi.length?'<h3>À toi</h3><ul>'+toi.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+(ia.length?'<h3>Pour les IA</h3><ul>'+ia.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+(!toi.length&&!ia.length?'<h3>Rien en attente</h3>':'')+'</div></article>'
-}
 function showProjects(){
  const rows=[...projects].sort((a,b)=>(+(+a.pct>=100&&!a.maj_version))-(+(+b.pct>=100&&!b.maj_version))||String(a.maj_fin||a.fin||'9').localeCompare(String(b.maj_fin||b.fin||'9')))
- const avg=Math.round(rows.reduce((s,p)=>s+(+p.pct||0),0)/(rows.length||1))
- setN('pAvg',avg);$('pRing').dataset.frac=avg/100
- setN('pToi',rows.reduce((s,p)=>s+items(p.en_attente).length,0));setN('pIA',rows.reduce((s,p)=>s+items(p.prochaine_etape).length,0))
- setN('pDone',rows.filter(p=>p.version).length);$('pOf').textContent='sur '+rows.length
  ProjectCards.render($('projGrid'),rows,{onChange:()=>load()})
- $('projWhen').textContent=rows.length+' projets · triés par échéance'
+ foldCards()
  showPlan()
 }
-$('projGrid').addEventListener('click',e=>{const b=e.target.closest('[data-toggle]');if(!b)return;const c=b.closest('.card'),open=!c.classList.contains('open');c.classList.toggle('open',open);c.querySelector('.view').setAttribute('aria-expanded',String(open));if(open&&!still.matches)c.querySelector('.detail').animate([{opacity:0,transform:'translateY(-4px)'},{opacity:1,transform:'none'}],{duration:200,easing:'ease-out'})})
+// Quatre cartes d'abord, le reste au toucher.
+let allCards=false
+function foldCards(){const c=[...$('projGrid').children];c.forEach((x,i)=>x.hidden=!allCards&&i>3);$('projMore').hidden=c.length<5;$('projMore').textContent=allCards?'Voir moins':'Voir les '+(c.length-4)+' autres projets'}
+$('projMore').onclick=()=>{allCards=!allCards;foldCards();if(!allCards)$('projGrid').scrollIntoView({block:'nearest'})}
 
 // ---------- Frise et priorités par échéance (mêmes règles que le Dashboard perso) ----------
 const released=p=>!!p.version||+p.pct>=100,updating=p=>!!p.maj_version
@@ -809,66 +733,60 @@ const PSHORT={'Household · Linge':'Linge','Mes-apps · Supabase':'Supabase','Se
 const pcolor=p=>updating(p)?'#ff7a2f':p.statut==='En pause'?'#55555c':released(p)?'#1f9d68':'#f2f4f3'
 let prioAll={toi:false,ia:false}
 // Barre en fusion (shared/coulee.js) : le projet choisi, ce qui est fait, ce qui attend les IA et Damien.
-const openCard=id=>{const card=[...$('projGrid').children].find(c=>c.dataset.pid===id);if(!card)return;card.scrollIntoView({behavior:still.matches?'auto':'smooth',block:'start'});if(!still.matches)card.animate([{boxShadow:'0 0 0 2px #ff9a5c'},{boxShadow:'0 0 0 2px #ff9a5c00'}],{duration:1400,delay:350,easing:'ease-out'})}
+const openCard=id=>{const card=[...$('projGrid').children].find(c=>c.dataset.pid===id);if(!card)return;if(card.hidden){allCards=true;foldCards()}card.scrollIntoView({behavior:still.matches?'auto':'smooth',block:'start'});if(!still.matches)card.animate([{boxShadow:'0 0 0 2px #ff9a5c'},{boxShadow:'0 0 0 2px #ff9a5c00'}],{duration:1400,delay:350,easing:'ease-out'})}
 const coulee=Coulee.mount($('coulee'),{onOpen:openCard})
-const meltRow=p=>{const up=updating(p),done=released(p)&&!up,start=(up&&p.maj_debut)||p.debut,end=(up&&p.maj_fin)||p.fin,next=items(p.prochaine_etape)[0]
- return{id:p.id,full:p.nom,name:PSHORT[p.nom]||p.nom,pct:Math.max(0,Math.min(100,+(up?p.maj_pct:p.pct)||0)),ia:items(p.prochaine_etape).length,toi:items(p.en_attente).length,next:next?window.taskSheet?.untag(next)||next:'',state:p.statut||'',done,left:end?(done?0:diff(end)):null,span:start&&end?Math.max(1,Math.round((dateOf(end)-dateOf(start))/864e5)):1,dates:start&&end?short(start)+' → '+short(end):end?short(end):''}}
+const meltRow=p=>{const up=updating(p),done=released(p)&&!up,end=(up&&p.maj_fin)||p.fin
+ return{id:p.id,full:p.nom,name:PSHORT[p.nom]||p.nom,pct:Math.max(0,Math.min(100,+(up?p.maj_pct:p.pct)||0)),ia:items(p.prochaine_etape).length,toi:items(p.en_attente).length,done,left:end?(done?0:diff(end)):null,end:end?short(end):''}}
+const dueTag=(d,f)=>d==null?'':d>3?' · '+f:'<span class="tag '+(d<0?'late':'soon')+'">'+(d<0?'Retard '+(-d)+' j':d===0?'Aujourd’hui':'J-'+d)+'</span>'
 function showPlan(){
  const finished=p=>released(p)&&!updating(p)
  const cols=[...projects.filter(p=>!finished(p)&&p.statut!=='En pause').sort((a,b)=>(+b.pct||0)-(+a.pct||0)),...projects.filter(finished)]
  coulee.data(cols.map(meltRow))
  const rows=projects.filter(p=>p.debut&&p.fin),now=Date.now(),t0=now-30*864e5,t1=now+45*864e5,span=t1-t0
  const pos=d=>Math.min(Math.max((dateOf(d)-t0)/span*100,0),100)
- $('friseWhen').textContent=short(t0)+' → '+short(t1)+' · touche un projet'
- $('gantt').innerHTML='<h3>Frise globale</h3>'+rows.map((p,i)=>{const L=pos(p.debut),W=Math.max(pos(p.fin)-L,2),v=Math.min(100,+p.pct||0)
+ $('gantt').innerHTML=rows.map((p,i)=>{const L=pos(p.debut),W=Math.max(pos(p.fin)-L,2),v=Math.min(100,+p.pct||0)
   const upd=updating(p)&&p.maj_debut&&p.maj_fin?'<b class="maj" style="left:'+pos(p.maj_debut)+'%;width:'+Math.max(pos(p.maj_fin)-pos(p.maj_debut),2)+'%"><em style="width:'+(+p.maj_pct||0)+'%"></em></b>':''
   return '<button type="button" class="g" data-pid="'+esc(p.id)+'" aria-label="'+esc(p.nom+' · '+(p.statut||'')+' · '+v+' %')+'"><span>'+esc(p.nom)+'</span><i><b style="left:'+L+'%;width:'+W+'%"><em style="width:'+v+'%;--c:'+pcolor(p)+';animation-delay:'+i*40+'ms"></em></b>'+upd+'<u style="left:'+((now-t0)/span*100)+'%"></u></i></button>'}).join('')
- const today=day(Date.now()),open=projects.filter(p=>(updating(p)||(p.statut!=='Terminé'&&+p.pct<100))&&p.statut!=='En pause').sort((a,b)=>String((updating(a)&&a.maj_fin)||a.fin||'9999').localeCompare(String((updating(b)&&b.maj_fin)||b.fin||'9999')))
- const when=p=>{const f=updating(p)&&p.maj_fin?p.maj_fin:p.fin;if(!f)return['Sans date','',''];const d=diff(f);return[d<0?'Retard '+(-d)+' j':d===0?'Aujourd’hui':'J-'+d,d<0?'late':d<=3?'soon':'',short(f)]}
- const block=(k,title,list)=>{const shown=prioAll[k]?list:list.slice(0,5)
-  return '<h3 class="cat '+k+'">'+title+'<span><b>'+list.length+'</b></span></h3>'+(shown.map(({p,t},i)=>{const[w,c,f]=when(p);return '<button type="button" class="pr" aria-pressed="false" style="--c:'+(PTINT[p.id]||'#b8c0ca')+'" data-pid="'+esc(p.id)+'" data-kind="'+k+'" data-item="'+esc(t)+'" data-pk="'+esc(p.id+'¦'+k+'¦'+t)+'"><span class="priority-icon" aria-hidden="true">'+(k==='ia'&&window.taskSheet?'<img alt="" data-ai="'+taskSheet.route(t)+'" src="'+taskSheet.LOGO[taskSheet.route(t)]+'">':'○')+'</span><span><b>'+esc(window.taskSheet?.untag(t)||t)+'</b><span class="tags"><span class="tag '+c+'">'+w+(f?' · '+f:'')+'</span><span class="tag pj">'+esc(PSHORT[p.nom]||p.nom)+'</span></span></span></button>'}).join('')||'<p class="empty">Rien ici.</p>')
-  +(list.length>5?'<button type="button" class="prmore" data-more="'+k+'">'+(prioAll[k]?'Réduire':'Voir les '+(list.length-5)+' autres')+'</button>':'')}
- $('prio').innerHTML=block('toi','À toi · j’ai besoin de toi',open.flatMap(p=>items(p.en_attente).map(t=>({p,t}))))+block('ia','IA · en autonomie',open.flatMap(p=>items(p.prochaine_etape).map(t=>({p,t}))))
+ const open=projects.filter(p=>(updating(p)||(p.statut!=='Terminé'&&+p.pct<100))&&p.statut!=='En pause').sort((a,b)=>String((updating(a)&&a.maj_fin)||a.fin||'9999').localeCompare(String((updating(b)&&b.maj_fin)||b.fin||'9999')))
+ // Une pastille seulement pour l'exception : en retard ou dans 3 jours au plus.
+ const when=p=>{const f=(updating(p)&&p.maj_fin)||p.fin;return f?[diff(f),short(f)]:[null,'']}
+ const block=(k,title,list)=>list.length?'<h2 class="cat">'+title+' <span>'+list.length+'</span></h2>'+(prioAll[k]?list:list.slice(0,3)).map(({p,t})=>{const[d,f]=when(p),name=PSHORT[p.nom]||p.nom,ai=k==='ia'&&window.taskSheet?taskSheet.route(t):''
+  return '<button type="button" class="pr" aria-pressed="false" data-pid="'+esc(p.id)+'" data-kind="'+k+'" data-item="'+esc(t)+'" data-pk="'+esc(p.id+'¦'+k+'¦'+t)+'"><span class="priority-icon" aria-hidden="true">'+(ai?'<img alt="" data-ai="'+ai+'" src="'+taskSheet.LOGO[ai]+'">':'○')+'</span><span><b>'+esc(window.taskSheet?.untag(t)||t)+'</b><small>'+esc(name)+dueTag(d,f)+'</small></span></button>'}).join('')
+  +(list.length>3?'<button type="button" class="prmore" data-more="'+k+'">'+(prioAll[k]?'Voir moins':'Voir les '+(list.length-3)+' autres')+'</button>':''):''
+ $('prio').innerHTML=block('toi','À toi',open.flatMap(p=>items(p.en_attente).map(t=>({p,t}))))+block('ia','Aux IA',open.flatMap(p=>items(p.prochaine_etape).map(t=>({p,t}))))
+ $('prio').hidden=!$('prio').innerHTML
  window.taskSheet?.sync?.($('prio'))
 }
-// Tuiles du haut : mènent à la partie qui les détaille (À toi et IA s’ouvrent en entier).
-document.querySelector('.kpis').addEventListener('click',e=>{const b=e.target.closest('[data-kgo]');if(!b)return;const go=b.dataset.kgo
- if(go==='toi'||go==='ia'){prioAll[go]=true;showPlan()}
- const target=go==='frise'?$('hFrise').closest('.card'):go==='grid'?$('projGrid'):$('prio').querySelector('.cat.'+go)
- if(!target)return
- target.scrollIntoView({behavior:still.matches?'auto':'smooth',block:'start'})
- if(target.classList.contains('cat')){target.classList.remove('pulse');void target.offsetWidth;target.classList.add('pulse')}
- else if(!still.matches)target.animate([{boxShadow:'0 0 0 2px #ff9a5c'},{boxShadow:'0 0 0 2px #ff9a5c00'}],{duration:1400,delay:350,easing:'ease-out'})})
 $('prio').addEventListener('click',e=>{const m=e.target.closest('[data-more]');if(m){prioAll[m.dataset.more]=!prioAll[m.dataset.more];showPlan()}})
-document.querySelector('.plan').addEventListener('click',e=>{const b=e.target.closest('[data-pid]');if(!b)return
+for(const id of['prio','gantt'])$(id).addEventListener('click',e=>{const b=e.target.closest('[data-pid]');if(!b)return
  // Tâche de Priorités : 1 tap coche (plusieurs possibles) ; la barre « Valider » envoie chacune à son IA.
  if(b.classList.contains('pr')&&window.taskSheet){const p=projects.find(x=>x.id===b.dataset.pid);taskSheet.pick({anchor:b,projectId:b.dataset.pid,projectName:p?.nom,status:p?[p.statut,(+p.pct||0)+' %'].filter(Boolean).join(' · '):'',kind:b.dataset.kind,item:b.dataset.item,onChange:()=>load()});return}
 openCard(b.dataset.pid)})
 
 // ---------- Tâches : cocher d'un pouce, enregistré tout de suite ; un 2e appui annule ; en cas d'échec la case revient ----------
+let allTasks=false
 function showTasks(){
- $('todo').innerHTML=tasks.map((t,i)=>'<div class="task'+(t.checked?' done':'')+'" data-i="'+i+'" style="--c:'+t.color+'"><span class="vb" aria-hidden="true"></span><button type="button" class="chk" role="checkbox" aria-checked="'+!!t.checked+'" aria-label="'+esc(t.title)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button><span class="grow"><b>'+esc(t.title)+'</b><span class="tags">'+taskTags(t)+'</span></span><a href="'+t.href+'" aria-label="Ouvrir dans '+esc(t.app)+'">'+icon('chevron-right')+'</a></div>').join('')||'<p class="empty">Rien à faire. Bravo.</p>'
- taskCount()
+ $('todo').innerHTML=tasks.map((t,i)=>'<div class="task'+(t.checked?' done':'')+'" data-i="'+i+'"'+(!allTasks&&i>5?' hidden':'')+'><button type="button" class="chk" role="checkbox" aria-checked="'+!!t.checked+'" aria-label="'+esc(t.title)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button><a class="grow" href="'+t.href+'"><b>'+esc(t.title)+'</b><small>'+esc(t.app)+dueTag(t.due?diff(t.due):null,t.due?short(t.due):'')+'</small></a></div>').join('')||'<p class="empty">Rien à faire.</p>'
+ $('todoMore').hidden=tasks.length<7;$('todoMore').textContent=allTasks?'Voir moins':'Voir les '+(tasks.length-6)+' autres'
 }
-function taskTags(t){let h='<span class="tag pj">'+esc(t.app)+'</span>';if(t.due){const d=diff(t.due);h+='<span class="tag '+(d<0?'late':d<=3?'soon':'')+'">'+(d<0?'Retard '+(-d)+' j':d===0?'Aujourd’hui':'J-'+d+' · '+short(t.due))+'</span>'}return h}
-function taskCount(){summaries()}
+$('todoMore').onclick=()=>{allTasks=!allTasks;showTasks()}
 async function saveTask(t){
  if(t.saving){t.again=true;return}
  t.saving=true;const want=!!t.checked,data=Object.assign({},t.doc.data,{[t.key]:want});let ok=false
  try{const r=await client.from('docs').upsert({app:t.doc.app,coll:'tasks',id:t.doc.id,data,updated_at:new Date().toISOString()});ok=!r?.error;if(ok)t.doc.data=data}catch{}
  t.saving=false
  if(t.again){t.again=false;if(!!t.checked!==want)return saveTask(t)}
- if(!ok){t.checked=!want;paint(t);taskCount();$('status').textContent='« '+t.title+' » n’a pas été enregistrée. Réessaie.'}
+ if(!ok){t.checked=!want;paint(t);$('status').textContent='« '+t.title+' » n’a pas été enregistrée. Réessaie.'}
 }
 function paint(t){const row=$('todo').querySelector('[data-i="'+tasks.indexOf(t)+'"]');if(!row)return;row.classList.toggle('done',!!t.checked);row.querySelector('.chk').setAttribute('aria-checked',String(!!t.checked))}
-$('todo').addEventListener('click',e=>{const b=e.target.closest('.chk');if(!b||!client)return;const t=tasks[+b.closest('.task').dataset.i];if(!t)return;t.checked=!t.checked;paint(t);taskCount();$('status').textContent='';try{t.checked&&navigator.vibrate&&navigator.vibrate(12)}catch{};saveTask(t)})
+$('todo').addEventListener('click',e=>{const b=e.target.closest('.chk');if(!b||!client)return;const t=tasks[+b.closest('.task').dataset.i];if(!t)return;t.checked=!t.checked;paint(t);$('status').textContent='';try{t.checked&&navigator.vibrate&&navigator.vibrate(12)}catch{};saveTask(t)})
 
 // ---------- Linge : le même composant que Household › Linge ----------
 let LINGE=null,linRev=-1,linBusy=false,linAgain=false
 const linHist=[]
 const linPart=k=>JSON.stringify({washLog:LINGE.washLog?.[k],lv:LINGE.lv[k],last:LINGE.last[k],ready:LINGE.ready[k],loads:LINGE.loads.filter(l=>l.k===k)})
 function linRestore(k,js){const p=JSON.parse(js);LINGE.washLog||={};[['washLog',p.washLog],['lv',p.lv],['last',p.last],['ready',p.ready]].forEach(([f,v])=>{if(v==null)delete LINGE[f][k];else LINGE[f][k]=v});LINGE.loads=LINGE.loads.filter(l=>l.k!==k).concat(p.loads||[])}
-async function linSave(){sumLinen();if(!client)return;if(linBusy){linAgain=true;return}linBusy=true;LINGE._rev=(+LINGE._rev||0)+1;linRev=LINGE._rev;const r=await client.from('docs').upsert({app:'household',coll:'linge',id:'etat',data:JSON.parse(JSON.stringify(LINGE)),updated_at:new Date().toISOString()});if(r?.error)$('status').textContent='Linge : enregistrement impossible. Réessaie.';linBusy=false;if(linAgain){linAgain=false;linSave()}}
+async function linSave(){if(!client)return;if(linBusy){linAgain=true;return}linBusy=true;LINGE._rev=(+LINGE._rev||0)+1;linRev=LINGE._rev;const r=await client.from('docs').upsert({app:'household',coll:'linge',id:'etat',data:JSON.parse(JSON.stringify(LINGE)),updated_at:new Date().toISOString()});if(r?.error)$('status').textContent='Linge : enregistrement impossible. Réessaie.';linBusy=false;if(linAgain){linAgain=false;linSave()}}
 // Même palette Midnight que le calendrier. Les gestes et données restent dans mountLinen.
 const LINEN_DARK=`
 :host([midnight]){color:var(--text);--paper:var(--cardB);--line:var(--btn);--font:Figtree,system-ui,sans-serif;margin:0;display:block}
@@ -915,17 +833,12 @@ const LINEN_DARK=`
 :host([midnight]) .volume em{background:var(--sel)}
 :host([midnight]) #views [aria-pressed=true],:host([midnight]) #range [aria-pressed=true],:host([midnight]) #care button{background:var(--sel);color:var(--text)}
 `
-// Résumé du linge : compte les machines du tableau, à chaque affichage et après chaque geste.
-function sumLinen(){
- const n=(...st)=>(LINGE?.loads||[]).filter(l=>st.includes(l.st)).length
- const wash=n('laver'),run=n('machine','secher','etendre'),put=n('ranger')
- $('sumLin').innerHTML=wash+run+put?'Linge : '+pn(wash)+' à laver, '+pn(run)+' en cours et '+pn(put)+' à ranger.':'Tout le linge est rangé.'
-}
 function mountLin(){const h=document.createElement('div');$('linen').replaceChildren(h);mountLinen(h,{data:LINGE,historyStack:linHist,part:linPart,restore:linRestore,putL:linSave,uid:()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),today:()=>day(Date.now()),refresh:mountLin});if(h.shadowRoot){h.setAttribute('midnight','');const st=document.createElement('style');st.textContent=LINEN_DARK;h.shadowRoot.appendChild(st)}}
-function showLinen(doc){const d=doc?.data;if(!d||typeof mountLinen!=='function'){$('linen').innerHTML='<p class="empty">Linge indisponible</p>';$('sumLin').textContent='Linge indisponible pour le moment.';return}if(linBusy||(+d._rev||0)<=linRev&&LINGE)return;LINGE=d;['lv','last','ready','la','h','auto','washLog'].forEach(x=>LINGE[x]=Object.assign({},LINGE[x]||{}));LINGE.loads=Array.isArray(LINGE.loads)?LINGE.loads:[];linRev=+LINGE._rev||0;mountLin();sumLinen()}
+function showLinen(doc){const d=doc?.data;if(!d||typeof mountLinen!=='function'){$('linen').innerHTML='<p class="empty">Linge indisponible</p>';return}if(linBusy||(+d._rev||0)<=linRev&&LINGE)return;LINGE=d;['lv','last','ready','la','h','auto','washLog'].forEach(x=>LINGE[x]=Object.assign({},LINGE[x]||{}));LINGE.loads=Array.isArray(LINGE.loads)?LINGE.loads:[];linRev=+LINGE._rev||0;mountLin()}
 
 // ---------- Chargement ----------
 let busy=false
+const ready=()=>document.querySelectorAll('.sk').forEach(e=>e.classList.remove('sk'))
 async function load(first){
  if(busy)return;busy=true
  try{
@@ -942,16 +855,16 @@ async function load(first){
   const fam=(cal.data||[])[0]
   famEvents=parseEvents(fam);if(!qu.error)queued=qu.data||[];mergeEvents()
   wkStatus=fam?"":"Agenda indisponible"
-  $('sync').textContent=fam?'mis à jour '+short(fam.updated_at):'agenda indisponible'
-  tasks=[];for(const doc of tk.data||[]){const t=doc.data||{};if(doc.app==='household'&&!t.done)tasks.push({doc,key:'done',title:t.t||t.title,due:t.due,color:'#b8c0ca',href:'household/',app:'Household'});if(doc.app==='carnet'&&!t.fait)tasks.push({doc,key:'fait',title:t.texte,color:'#a78bfa',href:'carnet/',app:'Carnet voiture'})}
+  $('sync').textContent=fam&&Date.now()-new Date(fam.updated_at)>864e5?'Agenda pas à jour depuis le '+short(fam.updated_at):''
+  tasks=[];for(const doc of tk.data||[]){const t=doc.data||{};if(doc.app==='household'&&!t.done)tasks.push({doc,key:'done',title:t.t||t.title,due:t.due,href:'household/',app:'Household'});if(doc.app==='carnet'&&!t.fait)tasks.push({doc,key:'fait',title:t.texte,href:'carnet/',app:'Carnet voiture'})}
+  tasks.sort((a,b)=>String(a.due||'9').localeCompare(String(b.due||'9')))
   projects=pr.error?[]:(pr.data||[])
   $('bsOpen').hidden=$('bsTop').hidden=$('dockAct').hidden=moi.data!==true
-  $('today').textContent=new Date().toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase())
   window.FOYER=(await Promise.resolve(client.from('docs').select('data').eq('app','household').eq('coll','config').eq('id','famille').maybeSingle()).catch(()=>null))?.data?.data||null
-  calendar();showProjects();showTasks();showLinen(lin.error?null:lin.data);summaries()
+  calendar();showProjects();showTasks();showLinen(lin.error?null:lin.data);ready()
   $('status').textContent=pr.error?'Projets indisponibles pour le moment.':''
   play(document.querySelector('.page:not([hidden])'))
-  }catch{if(wkStatus){wkStatus="Agenda indisponible";calendar()}$('status').textContent='Actualisation impossible. Vérifie ta connexion et réessaie.'}
+  }catch{if(wkStatus){wkStatus="Agenda indisponible";calendar()}ready();$('status').textContent='Actualisation impossible. Vérifie ta connexion et réessaie.'}
  finally{busy=false}
 }
 document.querySelectorAll('.reload').forEach(b=>b.onclick=()=>window.Micro?Micro.act(b,()=>load(),{icon:'dots',label:'Actualiser',busy:'Actualisation',done:'Mis à jour',error:'Pas de réseau',min:600}).catch(()=>{}):load())
@@ -961,12 +874,12 @@ document.addEventListener('DOMContentLoaded',()=>load(true),{once:true})
 })()
 </script>
 <script src="shared/micro.js?v=foret1"></script>
-<script src="shared/task-sheet.js?v=flux1"></script>
-<script src="shared/project-space.js?v=1"></script>
+<script src="shared/task-sheet.js?v=envoyer1"></script>
+<script src="shared/project-space.js?v=2"></script>
 <script src="shared/project-cards.js?v=pile1"></script>
 <script src="shared/relief.js?v=fluide2"></script>
 <script src="moi/pages/brainstorm.js?v=atelier1"></script>
-<script src="shared/update.js?v=grok1" data-app="Dashboard famille" data-mount="#dashboardEdit" data-files="shared/space.css shared/usage-shortcuts.js shared/braise.css shared/coulee.css shared/coulee.js shared/argent.css shared/safelight.css shared/finitions.css shared/agenda-chat.js shared/flow.css shared/flow.js shared/modules.css shared/modules.js shared/project-space.js shared/project-cards.js moi/pages/brainstorm.js index.html"></script>
+<script src="shared/update.js?v=grok1" data-app="Dashboard famille" data-mount="#dashboardEdit" data-files="shared/space.css shared/usage-shortcuts.js shared/braise.css shared/epure.css shared/coulee.css shared/coulee.js shared/argent.css shared/safelight.css shared/finitions.css shared/agenda-chat.js shared/flow.css shared/flow.js shared/modules.css shared/modules.js shared/project-space.js shared/project-cards.js moi/pages/brainstorm.js index.html"></script>
 <script src="shared/usage-shortcuts.js?v=ligne4"></script>
 <script src="shared/flow.js?v=fluide2"></script>
 </body>

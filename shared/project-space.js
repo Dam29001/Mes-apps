@@ -60,7 +60,7 @@ function head(p){
  +(v&&v<100?'<g class="tip"><circle cx="46" cy="7" r="8" fill="var(--g)" style="filter:blur(3px)"/><circle cx="46" cy="7" r="3.6" fill="#fff"/></g>':'')
  +'</svg><svg class="lg" viewBox="0 0 24 24" aria-hidden="true">'+(LOGO[p.id]||LOGO.autre)+'</svg><b>'+v+' %</b></span>'
  +'<span class="px"><span class="px-n">'+esc(name)+(ver?'<i>'+esc(ver)+'</i>':'')+'</span><span class="px-t">'+esc(theme)+'</span>'
- +'<span class="px-d">'+(n?'<span>'+esc(date(p))+'</span><span class="px-p">'+[1,2,3].map(i=>'<i'+(i<=n?' class="on"':'')+'></i>').join('')+'</span>':'')+'<span>'+word+'</span></span></span>'}
+ +'<span class="px-d" data-p="'+n+'">'+(n?'<span>'+esc(date(p))+'</span><span class="px-p">'+[1,2,3].map(i=>'<i'+(i<=n?' class="on"':'')+'></i>').join('')+'</span>':'')+'<span class="px-w">'+word+'</span></span></span>'}
 }
 function paint(el){
  if(!styled){styled=true;const s=document.createElement('style');s.textContent=CSS;document.head.append(s)}

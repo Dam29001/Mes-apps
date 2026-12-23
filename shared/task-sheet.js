@@ -215,7 +215,7 @@ async function openAI(name,text){
 // Bouton 1 tap : envoie une tâche tout de suite, sans volet.
 function quick(task,name){build();flash(task.anchor);return task.send?task.send(name,task):defaultSend(task,name)}
 
-// ---------- Sélection : 1 tap coche (plusieurs possibles), « Valider » envoie chaque tâche à son IA ----------
+// ---------- Sélection : 1 tap coche (plusieurs possibles), « Envoyer » envoie chaque tâche à son IA ----------
 // Les pages posent data-pk="projet¦kind¦tâche" sur chaque ligne cochable et appellent taskSheet.sync(racine) après rendu.
 const picked=new Map(), dispatchStates=new Map()
 const pk=t=>t.projectId+'¦'+t.kind+'¦'+t.item
@@ -239,7 +239,7 @@ function buildBar(){
  if(bar)return
  build();document.head.append(el('style',null,BAR_CSS))
  bar=el('div','tsk-bar');bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','Tâches cochées')
- bar.innerHTML='<span class="n" aria-live="polite"></span><button type="button" class="x" aria-label="Tout décocher">✕</button><button type="button" class="ok" aria-label="C’est fait : retirer les tâches cochées">✓ Fait</button><button type="button" class="go">Valider</button>'
+ bar.innerHTML='<span class="n" aria-live="polite"></span><button type="button" class="x" aria-label="Tout décocher">✕</button><button type="button" class="ok" aria-label="C’est fait : retirer les tâches cochées">✓ Fait</button><button type="button" class="go">Envoyer</button>'
  document.body.append(bar)
  bar.querySelector('.x').onclick=()=>clearPick()
  bar.querySelector('.ok').onclick=()=>doneMany()
@@ -251,7 +251,7 @@ function showBar(){
  const ais=[...new Set(list.map(t=>route(t.item)))]
  bar.querySelector('.n').setAttribute('aria-label',n+' cochée'+(n>1?'s':''))
  bar.querySelector('.n').innerHTML='<b>'+n+'</b>'+ais.map(a=>'<img alt="'+(a==='Grok'?'Grok Bot':a)+'" src="'+LOGO[a]+'">').join('')
- bar.querySelector('.go').textContent='Valider'
+ bar.querySelector('.go').textContent='Envoyer'
  bar.classList.toggle('on',n>0)
 }
 function mark(t,on){const a=t.anchor;if(!a)return;a.classList.toggle('tsk-on',on);a.setAttribute('aria-pressed',String(on))}
@@ -299,8 +299,8 @@ async function grokOne(t){
 }
 // Envoi en arrière-plan, sans ouvrir d’app ni afficher de message. Faux si l’IA n’a pas confirmé.
 const auto=(name,task)=>name==='Grok'?grokOne(task):name==='Claude'?runClaude(context(task),true):Promise.resolve(false)
-// Valider : Grok Bot et la routine Claude en arrière-plan ; ChatGPT et Claude (sans routine) s’ouvrent avec une demande groupée.
-// Android n’ouvre qu’une app par tap : s’il en reste une 2e, ses tâches restent cochées pour un 2e Valider.
+// Envoyer : Grok Bot et la routine Claude en arrière-plan ; ChatGPT et Claude (sans routine) s’ouvrent avec une demande groupée.
+// Android n’ouvre qu’une app par tap : s’il en reste une 2e, ses tâches restent cochées pour un 2e Envoyer.
 let validating=false
 async function validate(){
  if(validating)return
@@ -325,7 +325,7 @@ async function validate(){
  if(by.Claude.length>claudeKo.length)notes.push((by.Claude.length-claudeKo.length)+' lancée'+(by.Claude.length-claudeKo.length>1?'s':'')+' dans Claude')
  if(claudeKo.length){
   if(!opened){opened='Claude';const handoff=claudeKo.length===1&&claudeKo[0].send?await claudeKo[0].send('Claude',claudeKo[0]):await openAI('Claude',contextMany(claudeKo));if(handoff){sent.push(...claudeKo);claudeKo.forEach(t=>setDispatch(t,'handoff'));notes.push('Ouverture Claude demandée, envoi à confirmer')}else notes.push('Claude : tâche conservée')}
-  else notes.push('Claude : touche encore Valider')
+  else notes.push('Claude : touche encore Envoyer')
  }
   if(grokKo.length)notes.push('Grok indisponible : '+grokKo.length+' tâche(s) conservée(s)')
  if(notes.length)toast(notes.join(' · '))

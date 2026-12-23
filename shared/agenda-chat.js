@@ -1,7 +1,7 @@
 // Agenda Family · chat et micro (repris de l'assistant de Household).
 // On dicte ou on écrit ; Claude Haiku comprend (fonction agenda-ask), sinon la lecture simple ci-dessous prend le relais.
 // Une carte se corrige avec « Modifier » ou en parlant (« non, à 8 h ») : la même carte change, jamais un deuxième événement.
-// Rien n'est enregistré sans « Confirmer ». Confirmé = une ligne dans docs (household / agenda_queue),
+// Rien n'est enregistré sans « Ajouter à l’agenda ». Confirmé = une ligne dans docs (household / agenda_queue),
 // que le script Google (apps-script/agenda-sync.gs) écrit ensuite dans l'agenda Family.
 (()=>{
 const p2=n=>String(n).padStart(2,'0'),ymd=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())
@@ -139,17 +139,17 @@ function mount(box,{client,onSaved,onSee}){
   const e=document.createElement('em'),t=document.createElement('b'),w=document.createElement('span'),a=document.createElement('div')
   const done=k.base===k.c
   k.el.classList.toggle('ok',done);a.className='ac-act'
-  e.textContent=note||(done?'Ajouté · en route vers Google Agenda':k.base?'Modifié · à confirmer':'À confirmer')
+  e.textContent=note||(done?'Ajouté · en route vers Google Agenda':k.base?'Modifié · à confirmer':'Pas encore ajouté')
   t.textContent=k.c.title;w.textContent=when(k.c)
   const edit=btn('Modifier','',()=>form(k))
   if(done)a.append(btn('Voir le jour','',()=>onSee(k.c.date)),edit)
-  else a.append(btn(note?'Réessayer':'Confirmer','go',ev=>save(k,ev.currentTarget)),btn('Annuler','',()=>{if(k.base){k.c=k.base;view(k)}else k.el.remove()}),edit)
+  else a.append(btn(note?'Réessayer':'Ajouter à l’agenda','go',ev=>save(k,ev.currentTarget)),btn('Annuler','',()=>{if(k.base){k.c=k.base;view(k)}else k.el.remove()}),edit)
   k.el.replaceChildren(e,t,w,a)
  }
  function form(k){
   const f=document.createElement('form'),c=k.c;f.className='ac-f';f.noValidate=true
   f.innerHTML='<label class="w">Titre<input name="title" type="text" maxlength="120" autocomplete="off"></label><label>Jour<input name="date" type="date"></label><label class="ac-day"><input name="all" type="checkbox">Journée entière</label><label data-h>Début<input name="start" type="time"></label><label data-h>Fin<input name="end" type="time"></label><label class="w" data-j>Dernier jour<input name="last" type="date"></label>'
-  const v=f.elements,e=document.createElement('em'),a=document.createElement('div'),ok=btn('Confirmer','go',null);ok.type='submit'
+  const v=f.elements,e=document.createElement('em'),a=document.createElement('div'),ok=btn('Enregistrer','go',null);ok.type='submit'
   e.className='w';e.textContent='Modifier l’événement';e.setAttribute('role','status');f.prepend(e)
   v.title.value=c.title;v.date.value=c.date;v.all.checked=c.all_day;v.start.value=c.start||'09:00';v.end.value=c.end||'10:00';v.last.value=c.end_date||c.date
   const sync=()=>{f.querySelectorAll('[data-h]').forEach(x=>x.hidden=v.all.checked);f.querySelector('[data-j]').hidden=!v.all.checked}
@@ -183,7 +183,7 @@ function mount(box,{client,onSaved,onSee}){
  }
  function propose(c){const k=card(c);view(k);show(k)}
  function change(k,n){const c=merge(k.c,n);if(!c)return false;k.c=c;view(k);show(k);return true}
- const CHECK='Vérifie, puis touche Confirmer.',CHANGED='C’est changé. Vérifie, puis touche Confirmer.'
+ const CHECK='Vérifie, puis touche Ajouter.',CHANGED='C’est changé. Vérifie, puis touche Ajouter.'
 
  // Sans Claude : la lecture simple, avec une question s'il manque la date ou le titre.
  function local(q){
