@@ -122,6 +122,13 @@ Ouvre seulement le fichier de la page concernée. `cockpit/` tient dans un seul 
 
 Les fichiers `pages/*.js` sont chargés avant le script principal et utilisent ses variables (`S`, `$`, `esc`…) au moment de l'appel. Une nouvelle fonction de page va dans son fichier `pages/` ; une nouvelle page ajoute aussi son fichier dans `data-pages` de la balise `update.js`.
 
+## Captures et tests : vraies données (toutes les IA)
+
+- Avant une capture ou un test, lis dans Supabase les lignes `projets` et `docs` utiles, et charge cette copie dans la page. N’invente ni ligne, ni date, ni `version` (`version` remplie = cercle vert « En ligne »).
+- Teste **toutes** les lignes lues, pas un exemple choisi, et compare avec `main` : ce que Damien n’a pas demandé de changer reste identique.
+- Dépôt public : la copie reste hors de git, et les captures ne vont que dans le chat.
+- Une réponse d’IA ou un envoi simulé se dit à Damien : « simulé, à vérifier en vrai ».
+
 ## Bouton « Update » (toutes les pages)
 
 Le bouton commun `shared/update.js` ouvre Claude ou ChatGPT. Sur les deux dashboards, l’en-tête tient sur une ligne et les 4 logos, toujours visibles, n’existent qu’une fois : appui = modifier la page, appui long = page d’utilisation de l’IA (`shared/usage-shortcuts.js`).
