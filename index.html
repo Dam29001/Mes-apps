@@ -629,6 +629,11 @@ function parseEvents(doc){
  }
  return out.sort((a,b)=>(a.start+a.hour).localeCompare(b.start+b.hour))
 }
+// Piquet de Damien (agenda Personnel) : lui seul est repris, en lecture seule (sans gid, le chat n'y touche pas), et jamais s'il est déjà dans Family.
+function withPiquet(list,doc){
+ const piq=parseEvents(doc).filter(e=>/^piquet/i.test(e.title)&&period(e)&&!list.some(f=>/^piquet/i.test(f.title)&&f.start<=e.end&&e.start<=f.end))
+ return list.concat(piq.map(e=>({...e,gid:'',title:e.title.replace(/^piquet\s*[—–-]\s*/i,'Piquet : ').replace(/semaine/i,'semaine')})))
+}
 // Agenda hebdomadaire. Les dates viennent du flux Family, thème Midnight.
 const wkEase=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2
 const wkShift=n=>new Date(chosen.getFullYear(),chosen.getMonth(),chosen.getDate()+n,12)
@@ -879,7 +884,7 @@ async function load(first){
  try{
   client=await maClient()
   const [cal,tk,lin,moi,qu,hp]=await Promise.all([
-   client.from('docs').select('app,coll,id,data,updated_at').eq('app','household').eq('coll','calendar').eq('id','family'),
+   client.from('docs').select('app,coll,id,data,updated_at').eq('app','household').eq('coll','calendar').in('id',['family','personal']),
    client.from('docs').select('app,coll,id,data').in('app',['household','carnet']).eq('coll','tasks'),
    client.from('docs').select('data').eq('app','household').eq('coll','linge').eq('id','etat').maybeSingle(),
    client.rpc('is_member',{a:'moi'}),
@@ -887,8 +892,8 @@ async function load(first){
    client.from('docs').select('id,data').eq('app','household').eq('coll','projects')
   ])
   if(cal.error||tk.error)throw cal.error||tk.error
-  const fam=(cal.data||[])[0]
-  famDoc=fam||null;famEvents=parseEvents(fam);if(!qu.error)queued=qu.data||[];mergeEvents()
+  const cals=cal.data||[],fam=cals.find(d=>d.id==='family')
+  famDoc=fam||null;famEvents=withPiquet(parseEvents(fam),cals.find(d=>d.id==='personal'));if(!qu.error)queued=qu.data||[];mergeEvents()
   wkStatus=fam?"":"Agenda indisponible"
   $('sync').textContent=fam?'mis à jour '+short(fam.updated_at):'agenda indisponible'
   tasks=[];for(const doc of tk.data||[]){const t=doc.data||{};if(doc.app==='household'&&!t.done)tasks.push({doc:{...doc,data:{...t,id:doc.id}},home:true,title:t.t||t.title,due:t.due,rec:t.rec,prio:t.prio,color:'#b8c0ca',app:'Maison'});if(doc.app==='carnet'&&!t.fait)tasks.push({doc,key:'fait',title:t.texte,color:'#a78bfa',href:'carnet/',app:'Carnet voiture'})}
