@@ -70,4 +70,4 @@ html:has(#moduleView[open]){overflow:hidden}
 .pc .tsk-state[data-state=confirmed]{color:#dbc1b4}
 .pc .tsk-state[data-state=retry]{color:#ffadb2}
 .pc.open .pc-next,.pc.open .pc-count{display:none!important}
-.pc.open .pc-logo,.pc.open .pc-sw{align-self:flex-start;margin-top:12px}
+.pc.open .pc-logo{align-self:flex-start;margin-top:12px}
