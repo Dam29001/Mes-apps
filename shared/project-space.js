@@ -1,4 +1,4 @@
-// Cartes Projets superposées (Dashboard famille, Dashboard perso, Cockpit › Projets) : une carte à gauche, une à droite,
+// Cartes Projets superposées (Cockpit › Projets ; logos et ordre repris par moi/pages/projets.js) : une carte à gauche, une à droite,
 // chacune passe un peu par-dessus la précédente. Arc lumineux = avancement, logo et % au centre.
 // Couleur de l’arc : --arc en construction · vert publié · orange mise à jour · gris en pause.
 // Utilisé par shared/project-cards.js : ProjectSpace.head(projet), .sort(projets), .paint(hôte).
@@ -70,5 +70,5 @@ function paint(el){
 // Ordre : échéance la plus proche d’abord, puis en pause, puis en ligne.
 const rank=p=>released(p)&&!updating(p)?2:p.statut==='En pause'?1:0
 const sort=list=>[...list].sort((a,b)=>rank(a)-rank(b)||(left(a)??1e6)-(left(b)??1e6))
-window.ProjectSpace={head,paint,sort}
+window.ProjectSpace={head,paint,sort,logo:id=>LOGO[id]||LOGO.autre}
 })()

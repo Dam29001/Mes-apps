@@ -8,7 +8,6 @@ const embedded=app && window!==window.top
 const root=new URL('../',document.currentScript.src)
 const links=[
  ['','Accueil','M3 10 12 3l9 7v11h-7v-7h-4v7H3Z'],
- ['#projets','Projets','M3 20V10h6v10zm6 0V4h6v16zm6 0V8h6v12Z'],
  ['#taches','Tâches','M4 5l2 2 3-4m2 3h10M4 12l2 2 3-4m2 3h10M4 19l2 2 3-4m2 3h10'],
  ['#linge','Linge','M5 3h14v18H5Zm3 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0ZM8 6h2'],
  ['carnet','Carnet','M3 11l3-6h12l3 6v7H3Zm0 0h18M6 18v2m12-2v2M6 14h2m8 0h2'],
@@ -21,7 +20,7 @@ function appNav(){
  const bar=document.createElement('nav')
  bar.className='dock flow-app'
  bar.setAttribute('aria-label','Mes apps')
- for(const [path,name,d] of links.filter(([p])=>app==='cockpit'?p==='moi':p!=='moi'&&p!=='cockpit').sort((a,b)=>{const order=['','#projets','#taches','#linge','carnet','olympe','core-memory-meals/public'];return order.indexOf(a[0])-order.indexOf(b[0])})){
+ for(const [path,name,d] of links.filter(([p])=>app==='cockpit'?p==='moi':p!=='moi'&&p!=='cockpit').sort((a,b)=>{const order=['','#taches','#linge','carnet','olympe','core-memory-meals/public'];return order.indexOf(a[0])-order.indexOf(b[0])})){
   const a=document.createElement('a')
   a.href=new URL(path.startsWith('#')?'./'+path:path==='cockpit'?'cockpit/#idees':path?path+'/':'./',root)
   a.setAttribute('aria-label',name)
@@ -57,16 +56,6 @@ window.flowEnter=(el,dir=1)=>{
 // Keep original tab controls and their listeners. The common rail mirrors their
 // current state, including tabs added later and recipe shortcuts.
 const mainBar=!embedded?(app?appNav():document.querySelector(personal?'nav.dashboard-nav':'nav.dock')):null
-// The family dock originally omitted two destinations available in its desktop rail.
-if(mainBar&&!app&&!personal){
- const views=mainBar.querySelector('.dock-views')
- const project=document.createElement('a')
- project.href='#projets';project.dataset.go='projets';project.setAttribute('aria-label','Projets')
- project.innerHTML='<svg class="i" viewBox="0 0 24 24"><path d="M3 20V10h6v10zm6 0V4h6v16zm6 0V8h6v12Z"/></svg>'
- views?.children[0]?.after(project)
- // go() already ran, so synchronise the new Projects control on deep links.
- if(location.hash==='#projets')project.setAttribute('aria-current','page')
-}
 if(mainBar&&personal&&!app){
  // Keep the family shortcuts in the same order, using the existing module router.
  for(const path of ['carnet','olympe','core-memory-meals/public']){

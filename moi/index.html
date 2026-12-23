@@ -15,7 +15,7 @@
 <!-- L’autre espace est préparé au toucher : le passage Famille | Perso n’attend plus. -->
 <script type="speculationrules">{"prerender":[{"source":"list","urls":["../"],"eagerness":"moderate"}]}</script>
 <link rel="stylesheet" href="../shared/flow.css?v=orange1">
-<link rel="stylesheet" href="../shared/finitions.css?v=orange1">
+<link rel="stylesheet" href="../shared/finitions.css?v=perso1">
 <body>
 <div class="topwrap"><header class="topbar">
  <nav class="space-tabs spaces" aria-label="Dashboards" data-slide style="--i:1"><a href="../">Famille</a><a href="./" aria-current="page">Perso</a></nav>
@@ -41,15 +41,9 @@
 <div class="flex intro"><div><h1>Dashboard perso</h1><div id="date"></div></div></div>
 <div id="status" role="status">Chargement…</div>
 <div id="board" class="large" hidden>
-<section id="projects"><div class="flex"><h2>Avancement des projets</h2><a class="muted" href="../cockpit/#projets">Gérer</a></div>
-<div class="visual"><div id="list" aria-label="Projets en cours puis terminés"></div><div id="focus"><div id="dial"><strong id="pct"></strong></div><div class="grow"><b id="name"></b><small id="step"></small></div></div></div>
-<div id="gantt" aria-label="Frise globale des projets"></div>
-<div id="deadlines" aria-label="Priorités par échéance"></div></section>
+<div id="frise" role="region" aria-label="Projets : dates, avancement et tâches"></div>
 <div class="personal-grid">
-<section id="orchestration"><div class="flex"><h2>Orchestrateur IA</h2><button type="button" class="light" id="openPriorities">Priorités IA ↗</button></div>
-<p class="muted">Choisis une IA pour le projet sélectionné ou retrouve le fil déjà associé.</p>
-<div id="projectAssist"></div><div id="pcards" style="margin-top:12px"></div></section>
-<section id="personal"><div class="flex"><h2>Mes actions</h2><span class="tag" id="mineCount"></span></div><div id="mine"></div><button type="button" id="mineMore" class="light" hidden>Voir les autres</button></section><section id="threads"><div class="flex"><h2>Conversations à reprendre</h2><button class="light" id="add">+ Lien</button></div>
+<section id="threads"><div class="flex"><h2>Conversations à reprendre</h2><button class="light" id="add">+ Lien</button></div>
 <div id="chats" class="scroll"></div><small>Liens et clôtures sur cet appareil · <button class="red" id="toggle">Terminées</button></small></section></div></div>
 <footer><span id="stamp"></span><button onclick="maSignOut()">Se déconnecter</button></footer>
 </div>
@@ -103,7 +97,7 @@ SOFTWARE.
 <a aria-label="Gemini" href="https://gemini.google.com/app" target="_blank" rel="noreferrer"><img alt="" src="data:image/svg+xml;base64,PHN2ZyBoZWlnaHQ9IjFlbSIgc3R5bGU9ImZsZXg6bm9uZTtsaW5lLWhlaWdodDoxIiB2aWV3Qm94PSIwIDAgMjQgMjQiIHdpZHRoPSIxZW0iIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHRpdGxlPkdlbWluaTwvdGl0bGU+PHBhdGggZD0iTTIwLjYxNiAxMC44MzVhMTQuMTQ3IDE0LjE0NyAwIDAxLTQuNDUtMy4wMDEgMTQuMTExIDE0LjExMSAwIDAxLTMuNjc4LTYuNDUyLjUwMy41MDMgMCAwMC0uOTc1IDAgMTQuMTM0IDE0LjEzNCAwIDAxLTMuNjc5IDYuNDUyIDE0LjE1NSAxNC4xNTUgMCAwMS00LjQ1IDMuMDAxYy0uNjUuMjgtMS4zMTguNTA1LTIuMDAyLjY3OGEuNTAyLjUwMiAwIDAwMCAuOTc1Yy42ODQuMTcyIDEuMzUuMzk3IDIuMDAyLjY3N2ExNC4xNDcgMTQuMTQ3IDAgMDE0LjQ1IDMuMDAxIDE0LjExMiAxNC4xMTIgMCAwMTMuNjc5IDYuNDUzLjUwMi41MDIgMCAwMC45NzUgMGMuMTcyLS42ODUuMzk3LTEuMzUxLjY3Ny0yLjAwM2ExNC4xNDUgMTQuMTQ1IDAgMDEzLjAwMS00LjQ1IDE0LjExMyAxNC4xMTMgMCAwMTYuNDUzLTMuNjc4LjUwMy41MDMgMCAwMDAtLjk3NSAxMy4yNDUgMTMuMjQ1IDAgMDEtMi4wMDMtLjY3OHoiIGZpbGw9IiMzMTg2RkYiPjwvcGF0aD48cGF0aCBkPSJNMjAuNjE2IDEwLjgzNWExNC4xNDcgMTQuMTQ3IDAgMDEtNC40NS0zLjAwMSAxNC4xMTEgMTQuMTExIDAgMDEtMy42NzgtNi40NTIuNTAzLjUwMyAwIDAwLS45NzUgMCAxNC4xMzQgMTQuMTM0IDAgMDEtMy42NzkgNi40NTIgMTQuMTU1IDE0LjE1NSAwIDAxLTQuNDUgMy4wMDFjLS42NS4yOC0xLjMxOC41MDUtMi4wMDIuNjc4YS41MDIuNTAyIDAgMDAwIC45NzVjLjY4NC4xNzIgMS4zNS4zOTcgMi4wMDIuNjc3YTE0LjE0NyAxNC4xNDcgMCAwMTQuNDUgMy4wMDEgMTQuMTEyIDE0LjExMiAwIDAxMy42NzkgNi40NTMuNTAyLjUwMiAwIDAwLjk3NSAwYy4xNzItLjY4NS4zOTctMS4zNTEuNjc3LTIuMDAzYTE0LjE0NSAxNC4xNDUgMCAwMTMuMDAxLTQuNDUgMTQuMTEzIDE0LjExMyAwIDAxNi40NTMtMy42NzguNTAzLjUwMyAwIDAwMC0uOTc1IDEzLjI0NSAxMy4yNDUgMCAwMS0yLjAwMy0uNjc4eiIgZmlsbD0idXJsKCNsb2JlLWljb25zLWdlbWluaS0wLV9SXzBfKSI+PC9wYXRoPjxwYXRoIGQ9Ik0yMC42MTYgMTAuODM1YTE0LjE0NyAxNC4xNDcgMCAwMS00LjQ1LTMuMDAxIDE0LjExMSAxNC4xMTEgMCAwMS0zLjY3OC02LjQ1Mi41MDMuNTAzIDAgMDAtLjk3NSAwIDE0LjEzNCAxNC4xMzQgMCAwMS0zLjY3OSA2LjQ1MiAxNC4xNTUgMTQuMTU1IDAgMDEtNC40NSAzLjAwMWMtLjY1LjI4LTEuMzE4LjUwNS0yLjAwMi42NzhhLjUwMi41MDIgMCAwMDAgLjk3NWMuNjg0LjE3MiAxLjM1LjM5NyAyLjAwMi42NzdhMTQuMTQ3IDE0LjE0NyAwIDAxNC40NSAzLjAwMSAxNC4xMTIgMTQuMTEyIDAgMDEzLjY3OSA2LjQ1My41MDIuNTAyIDAgMDAuOTc1IDBjLjE3Mi0uNjg1LjM5Ny0xLjM1MS42NzctMi4wMDNhMTQuMTQ1IDE0LjE0NSAwIDAxMy4wMDEtNC40NSAxNC4xMTMgMTQuMTEzIDAgMDE2LjQ1My0zLjY3OC41MDMuNTAzIDAgMDAwLS45NzUgMTMuMjQ1IDEzLjI0NSAwIDAxLTIuMDAzLS42Nzh6IiBmaWxsPSJ1cmwoI2xvYmUtaWNvbnMtZ2VtaW5pLTEtX1JfMF8pIj48L3BhdGg+PHBhdGggZD0iTTIwLjYxNiAxMC44MzVhMTQuMTQ3IDE0LjE0NyAwIDAxLTQuNDUtMy4wMDEgMTQuMTExIDE0LjExMSAwIDAxLTMuNjc4LTYuNDUyLjUwMy41MDMgMCAwMC0uOTc1IDAgMTQuMTM0IDE0LjEzNCAwIDAxLTMuNjc5IDYuNDUyIDE0LjE1NSAxNC4xNTUgMCAwMS00LjQ1IDMuMDAxYy0uNjUuMjgtMS4zMTguNTA1LTIuMDAyLjY3OGEuNTAyLjUwMiAwIDAwMCAuOTc1Yy42ODQuMTcyIDEuMzUuMzk3IDIuMDAyLjY3N2ExNC4xNDcgMTQuMTQ3IDAgMDE0LjQ1IDMuMDAxIDE0LjExMiAxNC4xMTIgMCAwMTMuNjc5IDYuNDUzLjUwMi41MDIgMCAwMC45NzUgMGMuMTcyLS42ODUuMzk3LTEuMzUxLjY3Ny0yLjAwM2ExNC4xNDUgMTQuMTQ1IDAgMDEzLjAwMS00LjQ1IDE0LjExMyAxNC4xMTMgMCAwMTYuNDUzLTMuNjc4LjUwMy41MDMgMCAwMDAtLjk3NSAxMy4yNDUgMTMuMjQ1IDAgMDEtMi4wMDMtLjY3OHoiIGZpbGw9InVybCgjbG9iZS1pY29ucy1nZW1pbmktMi1fUl8wXykiPjwvcGF0aD48ZGVmcz48bGluZWFyR3JhZGllbnQgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiIGlkPSJsb2JlLWljb25zLWdlbWluaS0wLV9SXzBfIiB4MT0iNyIgeDI9IjExIiB5MT0iMTUuNSIgeTI9IjEyIj48c3RvcCBzdG9wLWNvbG9yPSIjMDhCOTYyIj48L3N0b3A+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMDhCOTYyIiBzdG9wLW9wYWNpdHk9IjAiPjwvc3RvcD48L2xpbmVhckdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgaWQ9ImxvYmUtaWNvbnMtZ2VtaW5pLTEtX1JfMF8iIHgxPSI4IiB4Mj0iMTEuNSIgeTE9IjUuNSIgeTI9IjExIj48c3RvcCBzdG9wLWNvbG9yPSIjRjk0NTQzIj48L3N0b3A+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjRjk0NTQzIiBzdG9wLW9wYWNpdHk9IjAiPjwvc3RvcD48L2xpbmVhckdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgaWQ9ImxvYmUtaWNvbnMtZ2VtaW5pLTItX1JfMF8iIHgxPSIzLjUiIHgyPSIxNy41IiB5MT0iMTMuNSIgeTI9IjEyIj48c3RvcCBzdG9wLWNvbG9yPSIjRkFCQzEyIj48L3N0b3A+PHN0b3Agb2Zmc2V0PSIuNDYiIHN0b3AtY29sb3I9IiNGQUJDMTIiIHN0b3Atb3BhY2l0eT0iMCI+PC9zdG9wPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjwvc3ZnPg=="></a>
 <a aria-label="Grok" href="https://grok.com/" target="_blank" rel="noreferrer"><img alt="" src="data:image/svg+xml;base64,PHN2ZyBmaWxsPSJjdXJyZW50Q29sb3IiIGZpbGwtcnVsZT0iZXZlbm9kZCIgaGVpZ2h0PSIxZW0iIHN0eWxlPSJmbGV4Om5vbmU7bGluZS1oZWlnaHQ6MSIgdmlld0JveD0iMCAwIDI0IDI0IiB3aWR0aD0iMWVtIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjx0aXRsZT5Hcm9rPC90aXRsZT48cGF0aCBkPSJNOS4yNyAxNS4yOWw3Ljk3OC01Ljg5N2MuMzkxLS4yOS45NS0uMTc3IDEuMTM3LjI3Mi45OCAyLjM2OS41NDIgNS4yMTUtMS40MSA3LjE2OS0xLjk1MSAxLjk1NC00LjY2NyAyLjM4Mi03LjE0OSAxLjQwNmwtMi43MTEgMS4yNTdjMy44ODkgMi42NjEgOC42MTEgMi4wMDMgMTEuNTYyLS45NTMgMi4zNDEtMi4zNDQgMy4wNjYtNS41MzkgMi4zODgtOC40MmwuMDA2LjAwN2MtLjk4My00LjIzMi4yNDItNS45MjQgMi43NS05LjM4My4wNi0uMDgyLjEyLS4xNjQuMTc5LS4yNDhsLTMuMzAxIDMuMzA1di0uMDFMOS4yNjcgMTUuMjkyTTcuNjIzIDE2LjcyM2MtMi43OTItMi42Ny0yLjMxLTYuODAxLjA3MS05LjE4NCAxLjc2MS0xLjc2MyA0LjY0Ny0yLjQ4MyA3LjE2Ni0xLjQyNWwyLjcwNS0xLjI1YTcuODA4IDcuODA4IDAgMDAtMS44MjktMUE4Ljk3NSA4Ljk3NSAwIDAwNS45ODQgNS44M2MtMi41MzMgMi41MzYtMy4zMyA2LjQzNi0xLjk2MiA5Ljc2NCAxLjAyMiAyLjQ4Ny0uNjUzIDQuMjQ2LTIuMzQgNi4wMjItLjU5OS42My0xLjE5OSAxLjI1OS0xLjY4MiAxLjkyNWw3LjYyLTYuODE1Ij48L3BhdGg+PC9zdmc+"></a>
 </div>
-<div id="askPop" role="menu" aria-label="Demander à une IA" hidden></div><div id="askToast" role="status" hidden></div>
+<div id="askToast" role="status" hidden></div>
 <dialog id="assist" aria-labelledby="assistTitle">
  <div class="flex"><h2 id="assistTitle">Choisir une IA</h2><button type="button" class="close" id="dismissAI" aria-label="Fermer">×</button></div>
  <p id="taskName"></p>
@@ -126,20 +120,21 @@ SOFTWARE.
 <script src="../shared/shim.js?v=orange1"></script>
 <script src="pages/ia.js?v=groupes1"></script>
 <script src="../shared/micro.js?v=orange1"></script>
-<script src="../shared/task-sheet.js?v=lot1"></script>
+<script src="../shared/task-sheet.js?v=perso1"></script>
 <script src="../shared/priority.js?v=orange1"></script>
-<script src="../shared/project-space.js?v=orange1"></script>
-<script src="../shared/project-cards.js?v=lot1"></script>
+<script src="../shared/project-space.js?v=perso2"></script>
+<script src="../shared/project-cards.js?v=perso1"></script>
 <script src="../shared/relief.js?v=fluide2"></script>
-<script src="pages/dashboard.js?v=histo2"></script>
-<script src="pages/a-faire.js?v=histo2"></script>
-<script src="pages/flux.js?v=histo2"></script>
-<script src="pages/historique.js?v=histo2"></script>
+<script src="pages/dashboard.js?v=perso1"></script>
+<script src="pages/projets.js?v=1"></script>
+<script src="pages/a-faire.js?v=perso1"></script>
+<script src="pages/flux.js?v=perso1"></script>
+<script src="pages/historique.js?v=perso1"></script>
 <script src="pages/brainstorm.js?v=atelier1"></script>
 <script src="pages/claude-queue.js?v=atelier1"></script>
 <script src="../ai-learning.js?v=learn7"></script>
-<script src="../shared/update.js?v=orange1" data-app="Dashboard perso" data-mount="#dashboardEdit" data-files="shared/space.css shared/usage-shortcuts.js shared/finitions.css shared/flow.css shared/flow.js shared/modules.css shared/modules.js shared/project-space.js shared/project-cards.js moi/pages/brainstorm.js moi/index.html moi/pages/dashboard.js moi/pages/a-faire.js moi/pages/flux.js shared/dashboard.css" data-pages='{"Historique":"moi/pages/historique.js","IA":"moi/pages/ia.js","AI Learning":"ai-learning.js","Brainstorm":"moi/pages/brainstorm.js","Tâches de code":"moi/pages/claude-queue.js"}'></script>
+<script src="../shared/update.js?v=orange1" data-app="Dashboard perso" data-mount="#dashboardEdit" data-files="shared/space.css shared/usage-shortcuts.js shared/finitions.css shared/flow.css shared/flow.js shared/modules.css shared/modules.js shared/project-space.js shared/project-cards.js moi/pages/brainstorm.js moi/index.html moi/pages/dashboard.js moi/pages/a-faire.js moi/pages/flux.js shared/dashboard.css" data-pages='{"Projets":"moi/pages/projets.js","Historique":"moi/pages/historique.js","IA":"moi/pages/ia.js","AI Learning":"ai-learning.js","Brainstorm":"moi/pages/brainstorm.js","Tâches de code":"moi/pages/claude-queue.js"}'></script>
 <script src="../shared/usage-shortcuts.js?v=ligne4"></script>
-<script src="../shared/flow.js?v=fluide3"></script>
+<script src="../shared/flow.js?v=perso1"></script>
 </body>
 </html>

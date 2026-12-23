@@ -1,6 +1,7 @@
 // Volet « tâche de projet » commun aux deux Dashboards : « C’est fait » termine la tâche (historique compris),
 // ou l’envoie à l’IA choisie automatiquement (code → Claude, audit/veille → Grok Bot, sinon Claude).
-// Appui long sur une tâche IA (partout où la ligne porte data-pk) : choisir l’IA, pour cette tâche ou pour toutes les tâches cochées.
+// Appui long sur une tâche, IA ou « À toi » (partout où la ligne porte data-pk) : choisir l’IA, pour cette tâche ou pour toutes les tâches cochées.
+// Une tâche « À toi » reste à Damien : le tag dit seulement quelle IA l’aide quand il touche « Valider ».
 // ChatGPT et Gemini restent en suspens tant qu’ils ne sont pas paramétrés.
 ;(()=>{
 const LOGO={
@@ -40,7 +41,8 @@ const CSS=`.tsk{position:fixed;z-index:61;display:flex;align-items:center;gap:6p
 .tsk .n{min-width:28px;padding-left:8px;text-align:center;color:#f2f4f3;font:700 17px Figtree,system-ui,sans-serif}
 .tsk .n[hidden]{display:none}
 .tsk img[data-ai=ChatGPT],.tsk [data-ai=ChatGPT] img{filter:invert(1)}
-[data-pk][data-kind=ia]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+[data-pk]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.tsk-with{width:18px;height:18px;vertical-align:-4px}.tsk-with[data-ai=ChatGPT]{filter:invert(1)}
 .tsk-hold{transform:scale(.98);transition:transform .45s ease-out}
 .tsk button:focus-visible{outline:2px solid #ffb78a;outline-offset:2px}
 .tsk-hot{background:#b5480f1f!important;border-radius:10px;transition:background .2s}
@@ -85,6 +87,8 @@ let chosen=[]
 function choose(list,at){
  if(!list.length)return
  build();close();chosen=list;anchor=at
+ // Dans une fenêtre modale, le menu doit y entrer pour rester visible et touchable.
+ ;(at.closest('dialog[open]')||document.body).append(pop)
  const same=new Set(list.map(t=>route(t.item))),now=same.size===1?[...same][0]:''
  const n=pop.querySelector('.n');n.hidden=list.length<2;n.textContent=list.length
  pop.querySelectorAll('.ai').forEach(b=>{
@@ -108,6 +112,8 @@ function toast(text,undo,label='Annuler'){
  toastEl.classList.add('on')
  toastTimer=setTimeout(()=>toastEl.classList.remove('on'),undo?6000:2600)
 }
+// Logo de l’IA choisie pour une tâche « À toi » (rien si aucune).
+const withAI=t=>{const n=tagOf(t);return n?'<img class="tsk-with" data-ai="'+n+'" alt="avec '+label(n)+'" src="'+LOGO[n]+'">':''}
 function flash(row){if(!row||still())return;row.classList.remove('tsk-sent');void row.offsetWidth;row.classList.add('tsk-sent')}
 // Fait glisser la ligne hors de la liste avant d’enregistrer.
 function leave(row){
@@ -231,7 +237,7 @@ function buildBar(){
  bar=el('div','tsk-bar');bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','Tâches cochées')
  bar.innerHTML='<button type="button" class="n" aria-label="Changer d’IA"></button><button type="button" class="x" aria-label="Tout décocher">✕</button><button type="button" class="ok" aria-label="C’est fait : retirer les tâches cochées">✓ Fait</button><button type="button" class="go">Valider</button>'
  document.body.append(bar)
- bar.querySelector('.n').onclick=e=>choose([...picked.values()].filter(t=>t.kind==='ia'),e.currentTarget)
+ bar.querySelector('.n').onclick=e=>choose([...picked.values()],e.currentTarget)
  bar.querySelector('.x').onclick=()=>clearPick()
  bar.querySelector('.ok').onclick=()=>doneMany()
  bar.querySelector('.go').onclick=()=>validate()
@@ -262,7 +268,7 @@ function pickMany(list){
 function clearPick(){picked.forEach(t=>mark(t,false));picked.clear();showBar()}
 // Après un nouveau rendu : remet les coches sur les nouvelles lignes et oublie les tâches disparues.
 function paintDispatch(row){
- if(row.dataset.kind!=='ia')return
+ if(row.dataset.kind!=='ia'||row.matches('.fx-n,.ia-row'))return
  const host=row.querySelector('.pc-txt,.grow')||row.children[1];if(!host)return
  let badge=host.querySelector('.tsk-state')
  const state=dispatchStates.get(row.dataset.pk);if(!state){badge?.remove();return}
@@ -271,7 +277,7 @@ function paintDispatch(row){
 }
 function setDispatch(t,state){const k=pk(t);dispatchStates.set(k,state);document.querySelectorAll('[data-pk]').forEach(row=>{if(row.dataset.pk===k)paintDispatch(row)})}
 function sync(root){
- (root||document).querySelectorAll('[data-pk]').forEach(paintDispatch)
+ (root||document).querySelectorAll('[data-pk]').forEach(row=>{paintDispatch(row);row.addEventListener('touchmove',keepMenu,{passive:false})})
  if(!picked.size)return
  const seen=new Set()
  ;(root||document).querySelectorAll('[data-pk]').forEach(e=>{const t=picked.get(e.dataset.pk);if(t){t.anchor=e;mark(t,true);seen.add(e.dataset.pk)}})
@@ -342,19 +348,21 @@ async function doneMany(){
 }
 // Confie des tâches à une IA : réécrit leur tag dans projets, en une seule écriture par projet. Les tâches cochées restent cochées.
 async function moveTo(list,name,quiet){
- list=list.filter(t=>t.kind==='ia'&&tagOf(t.item)!==name)
+ list=list.filter(t=>tagOf(t.item)!==name)
  if(!list.length)return
  const by=new Map(),moved=[];let failed=''
- list.forEach(t=>by.set(t.projectId,[...(by.get(t.projectId)||[]),t]))
+ // Une écriture par projet et par case : tâches IA dans prochaine_etape, tâches « À toi » dans en_attente.
+ list.forEach(t=>{const k=t.projectId+'¦'+(t.kind==='toi'?'en_attente':'prochaine_etape');by.set(k,[...(by.get(k)||[]),t])})
  try{
   const client=await window.maClient()
-  for(const [id,tasks] of by){
-   const got=await client.from('projets').select('prochaine_etape').eq('id',id).single()
+  for(const [k,tasks] of by){
+   const [id,col]=k.split('¦')
+   const got=await client.from('projets').select(col).eq('id',id).single()
    if(got.error)throw got.error
-   const parts=(got.data.prochaine_etape||'').split(' · ').map(x=>x.trim()),hit=[]
+   const parts=(got.data[col]||'').split(' · ').map(x=>x.trim()),hit=[]
    tasks.forEach(t=>{const i=parts.indexOf(t.item.trim());if(i>=0){parts[i]=t.back||retag(t.item,name);hit.push([t,parts[i]])}})
    if(!hit.length)continue
-   const upd=await client.from('projets').update({prochaine_etape:parts.join(' · '),maj:new Date().toISOString()}).eq('id',id).select('id')
+   const upd=await client.from('projets').update({[col]:parts.join(' · '),maj:new Date().toISOString()}).eq('id',id).select('id')
    if(upd.error||!upd.data?.length)throw upd.error||new Error('denied')
    hit.forEach(([t,item])=>{
     const k=pk(t),next={...t,item,back:undefined}
@@ -371,14 +379,17 @@ async function moveTo(list,name,quiet){
  ;[...new Set(list.map(t=>t.onChange).filter(Boolean))].forEach(f=>f())
  if(!quiet)toast((moved.length>1?moved.length+' tâches':'Tâche')+' → '+label(name)+(missing?' · '+missing+' non changée'+(missing>1?'s':''):''),()=>moveTo(moved,'',true))
 }
-// ---------- Appui long (0,45 s) sur une tâche IA ----------
+// ---------- Appui long (0,45 s) sur une tâche ----------
 // Ligne cochée : toutes les tâches cochées changent d’IA. Ligne non cochée : elle seule.
 let hold,skipClick=0 // après un appui long, le clic du relâcher est ignoré
-const lineOf=e=>e.target.closest?.('[data-pk][data-kind=ia]')
+const lineOf=e=>e.target.closest?.('[data-pk]')
+// Menu ouvert, doigt encore posé : la page ne défile pas, sinon le menu se fermerait au moindre glissement.
+// Posé sur les lignes seulement (sync), pour garder le défilement du reste de la page fluide.
+function keepMenu(e){if(skipClick===Infinity&&e.cancelable)e.preventDefault()}
 const endHold=()=>{if(hold){clearTimeout(hold.timer);hold.row.classList.remove('tsk-hold');hold=null}}
 function chooseFor(row){
  const mine=picked.get(row.dataset.pk),[projectId,kind]=row.dataset.pk.split('¦')
- choose(mine?[...picked.values()].filter(t=>t.kind==='ia'):[{anchor:row,projectId,kind,item:row.dataset.item,onChange:refresh}],row)
+ choose(mine?[...picked.values()]:[{anchor:row,projectId,kind,item:row.dataset.item,onChange:refresh}],row)
 }
 // Les pages donnent ici leur fonction de rechargement (taskSheet.onRefresh).
 let refresh=()=>{}
@@ -391,8 +402,8 @@ document.addEventListener('pointerdown',e=>{
 document.addEventListener('pointermove',e=>{if(hold&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>10)endHold()},{capture:true,passive:true})
 for(const n of ['pointerup','pointercancel','scroll'])document.addEventListener(n,()=>{endHold();if(skipClick===Infinity&&n!=='scroll')skipClick=performance.now()+400},true)
 document.addEventListener('contextmenu',e=>{if(lineOf(e))e.preventDefault()})
-document.addEventListener('selectstart',e=>{const t=e.target.nodeType===1?e.target:e.target.parentElement;if(t?.closest?.('[data-pk][data-kind=ia]'))e.preventDefault()},true)
+document.addEventListener('selectstart',e=>{const t=e.target.nodeType===1?e.target:e.target.parentElement;if(t?.closest?.('[data-pk]'))e.preventDefault()},true)
 document.addEventListener('click',e=>{if(e.detail&&performance.now()<skipClick&&!pop?.contains(e.target)){skipClick=0;e.preventDefault();e.stopImmediatePropagation()}},true)
 document.addEventListener('keydown',e=>{const row=lineOf(e);if(row&&(e.key==='ContextMenu'||e.shiftKey&&e.key==='F10')){e.preventDefault();build();chooseFor(row)}})
-window.taskSheet={level,plain,auto,doneTask,sameTask,close,toast,route,flash,runClaude,moveTo,pickMany,onRefresh:f=>refresh=f,tagOf,untag,retag,quick,quickUrl,openAI,context,contextMany,pick,sync,clearPick,validate,pk,picked,LOGO,AIS,MAXQ}
+window.taskSheet={withAI,level,plain,auto,doneTask,sameTask,close,toast,route,flash,runClaude,moveTo,pickMany,onRefresh:f=>refresh=f,tagOf,untag,retag,quick,quickUrl,openAI,context,contextMany,pick,sync,clearPick,validate,pk,picked,LOGO,AIS,MAXQ}
 })()

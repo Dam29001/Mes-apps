@@ -102,10 +102,10 @@
   </form>
 </dialog>
 
-<script src="../shared/task-sheet.js?v=lot1"></script>
+<script src="../shared/task-sheet.js?v=perso1"></script>
 <script src="../shared/priority.js?v=orange1"></script>
-<script src="../shared/project-space.js?v=orange1"></script>
-<script src="../shared/project-cards.js?v=lot1"></script>
+<script src="../shared/project-space.js?v=perso2"></script>
+<script src="../shared/project-cards.js?v=perso1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../shared/shim.js?v=orange1"></script>
 <script>
@@ -245,8 +245,11 @@
       (list.some(function(p){ return p.debut && p.fin; }) ? '' : '<p class="meta">Aucun projet dans cet onglet.</p>') +
       '<p class="meta" style="color:var(--mute);font-size:12px;margin:8px 0 0">Trait noir : aujourd’hui · partie colorée : avancement. Touche un projet de la frise pour le modifier.</p></div>';
     h += '<div id="pc-list"></div>';
+    // Les cartes ouvertes le restent après un changement.
+    var opened = [].map.call($("v-projets").querySelectorAll(".pc.open"), function(c){ return c.dataset.pid; });
     $("v-projets").innerHTML = h;
     if (window.ProjectCards) ProjectCards.render($("pc-list"), list, { onChange: function(){ loadProjets(); } });
+    $("v-projets").querySelectorAll(".pc").forEach(function(c){ if (opened.indexOf(c.dataset.pid) >= 0) c.querySelector(".pc-head").click(); });
     $("v-projets").querySelectorAll("[data-f]").forEach(function(b){ b.onclick = function(){ filter = b.dataset.f; renderProjets(); }; });
     $("v-projets").querySelectorAll("[data-id]").forEach(function(b){ b.onclick = function(){ edit(b.dataset.id); }; });
   }
@@ -349,6 +352,6 @@
 })();
 </script>
 <script src="../shared/update.js?v=orange1" data-app="Dashboard" data-files="shared/flow.js shared/flow.css cockpit/index.html" data-pages='{"Idées":"cockpit/index.html"}'></script>
-<script src="../shared/flow.js?v=fluide3" data-flow-app="cockpit"></script>
+<script src="../shared/flow.js?v=perso1" data-flow-app="cockpit"></script>
 </body>
 </html>
