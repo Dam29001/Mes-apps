@@ -11,7 +11,6 @@ const links=[
  ['#projets','Projets','M3 20V10h6v10zm6 0V4h6v16zm6 0V8h6v12Z'],
  ['#taches','Tâches','M4 5l2 2 3-4m2 3h10M4 12l2 2 3-4m2 3h10M4 19l2 2 3-4m2 3h10'],
  ['#linge','Linge','M5 3h14v18H5Zm3 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0ZM8 6h2'],
- ['household','Maison','M4 6h2m4 0h10M4 12h2m4 0h10M4 18h2m4 0h10'],
  ['carnet','Carnet','M3 11l3-6h12l3 6v7H3Zm0 0h18M6 18v2m12-2v2M6 14h2m8 0h2'],
  ['core-memory-meals/public','Recettes','M4 3v6q3 4 6 0V3M7 3v18M19 21V3q-6 4-5 12h5'],
  ['cockpit','Idées','M9 21h6M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9Z'],
@@ -22,7 +21,7 @@ function appNav(){
  const bar=document.createElement('nav')
  bar.className='dock flow-app'
  bar.setAttribute('aria-label','Mes apps')
- for(const [path,name,d] of links.filter(([p])=>app==='cockpit'?p==='moi':p!=='moi'&&p!=='cockpit'&&(p!=='household'||app==='household')).sort((a,b)=>{const order=['','#projets','#taches','#linge','household','carnet','olympe','core-memory-meals/public'];return order.indexOf(a[0])-order.indexOf(b[0])})){
+ for(const [path,name,d] of links.filter(([p])=>app==='cockpit'?p==='moi':p!=='moi'&&p!=='cockpit').sort((a,b)=>{const order=['','#projets','#taches','#linge','carnet','olympe','core-memory-meals/public'];return order.indexOf(a[0])-order.indexOf(b[0])})){
   const a=document.createElement('a')
   a.href=new URL(path.startsWith('#')?'./'+path:path==='cockpit'?'cockpit/#idees':path?path+'/':'./',root)
   a.setAttribute('aria-label',name)

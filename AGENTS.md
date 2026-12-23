@@ -31,7 +31,7 @@ Colonnes de `projets` : `version` (version publiée, ex. `V1`), `maj_version`, `
 Sur les deux Dashboards et dans Cockpit › Projets, les cartes Projets (`shared/project-cards.js`) montrent les tâches une ligne chacune, avec le logo de l’IA qui s’en occupe. Toucher une tâche ouvre le volet (`shared/task-sheet.js`) : « C’est fait » la retire de `en_attente` ou `prochaine_etape` ; sinon elle part à l’IA choisie. Le bouton ⇄ confie la tâche à l’IA suivante (réécrit son tag).
 - **Rôles (20.12.26)** : code, correction, publication → **Claude** · design, visuels, couleurs, maquettes → **ChatGPT** · orchestration, tri, audit, vérification, veille → **Grok Bot**.
 - **Tag** : une tâche IA commence par `[Claude]`, `[ChatGPT]` ou `[Grok]`. Sans tag, l’IA est devinée avec les rôles ci-dessus. Mets toujours le tag quand tu écris une tâche.
-- **Priorité** : range les tâches par importance. Termine par `(priorité haute)` pour l’urgent (rare) ou `(priorité basse)` ; l’affichage trie et montre « Important » (`level` et `plain` dans `shared/task-sheet.js`).
+- **Priorité** : range les tâches par importance. Termine par `(priorité haute)` pour l’urgent (rare) ou `(priorité basse)` ; l’affichage trie et pose un fanion devant l’urgent (`shared/priority.js` ; `level` et `plain` dans `shared/task-sheet.js`).
 - L’envoi : Grok Bot via `grok-dispatch`, Claude via `claude-dispatch` (routine Claude Code « Mes-apps · tâche du Dashboard », secrets `CLAUDE_ROUTINE_URL` et `CLAUDE_ROUTINE_TOKEN` ; sans eux, Claude s’ouvre avec la demande préremplie). ChatGPT s’ouvre avec la demande préremplie et copiée.
 - Le prompt de l’orchestrateur est dans `docs/grok-bot-orchestrateur.md`.
 
@@ -58,7 +58,7 @@ Pages : le Dashboard perso (`moi/`) et le cockpit des projets (`cockpit/`, ongle
 
 ## Où est le code de chaque page (pour économiser les tokens)
 
-Ouvre seulement le fichier de la page concernée. `cockpit/` tient dans un seul fichier. Pour Carnet, Household et Olympe, `index.html` ne garde que le HTML, les styles et les fonctions communes : ne l'ouvre que si la page en a besoin.
+Ouvre seulement le fichier de la page concernée. `cockpit/` tient dans un seul fichier. Pour Carnet et Olympe, `index.html` ne garde que le HTML, les styles et les fonctions communes : ne l'ouvre que si la page en a besoin.
 
 | App | Page | Fichier |
 |---|---|---|
@@ -79,13 +79,11 @@ Ouvre seulement le fichier de la page concernée. `cockpit/` tient dans un seul 
 | Mes-apps | Thème sombre vert foncé (toutes les apps sauf Olympe) | `shared/theme-dashboard.css` |
 | Mes-apps | Finitions communes Famille et Perso (titres, contrastes, police ; chargé en dernier) | `shared/finitions.css` |
 | Mes-apps | Agenda Famille : chat et micro, file `household/agenda_queue` écrite dans Google par `apps-script/agenda-sync.gs` | `shared/agenda-chat.js` ; Claude Haiku 5.5 : `supabase/functions/agenda-ask/` (secret `ANTHROPIC_API_KEY`, sinon lecture simple) |
-| Mes-apps | Barre latérale (Dashboards et apps) : liste des icônes ; Household n’y est plus (22.12.26), sauf quand on est dedans | `shared/flow.js` |
+| Mes-apps | Barre latérale (Dashboards et apps) : liste des icônes | `shared/flow.js` |
 | Mes-apps | AI Learning (fenêtre du Dashboard perso) | `ai-learning.js` |
 | Mes-apps | Cockpit des projets (onglets Cockpit et Projets) | `cockpit/index.html` |
 | Carnet voiture | Cockpit · Pleins · Trajets · Entretien · Stats | `carnet/pages/cockpit.js` · `pleins.js` · `trajets.js` · `entretien.js` · `stats.js` |
-| Household | Jour · Agenda · Tâches · Projets | `household/pages/jour.js` · `agenda.js` · `taches.js` · `projets.js` |
-| Household | Linge | `household/linen.js` (le tableau) + `household/pages/linge.js` (lien avec l'app) |
-| Household | Assistant Gemini | `household/pages/assistant.js` |
+| Mes-apps | Linge (Dashboard famille) | `household/linen.js`. L’app Household est supprimée (23.12.26) : `household/index.html` renvoie au Dashboard, l’espace `household` de `docs` reste la source des données de la maison |
 | Olympe | Accueil · Programme · Gods · Progrès | `olympe/pages/accueil.js` · `programme.js` · `gods.js` · `progres.js` |
 | Olympe | Thème « Les marches » (noir, terre cuite, crème) | `olympe/marches.css` ; escalier : `escalier()` dans `olympe/pages/accueil.js` |
 | Olympe | Fiche Séance (chrono) | `olympe/pages/seance.js` |

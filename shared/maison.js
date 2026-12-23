@@ -91,7 +91,7 @@ function mount({client,projects:box,add,onChange}){
   sheet(data?'Modifier la tâche':'Nouvelle tâche',
    '<label>Tâche<input name="t" maxlength="140" autocomplete="off" value="'+esc(t.t)+'"></label><label>Date<input type="date" name="due" value="'+esc(t.due)+'"></label>'
    +'<label>Répétition<select name="rec">'+REC.map(([k,n])=>'<option value="'+k+'"'+(k===(t.rec||'')?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'
-   +'<label class="ck"><input type="checkbox" name="prio"'+(t.prio==='h'?' checked':'')+'>Important</label>',
+   +'<label class="ck"><input type="checkbox" name="prio"'+(t.prio==='h'?' checked':'')+'>Priorité haute</label>',
    data?'Enregistrer la tâche':'Ajouter la tâche',
    f=>{const name=String(f.get('t')).trim();return name?{...t,t:name,due:f.get('due')||'',rec:f.get('rec')||'',prio:f.get('prio')?'h':''}:'Écris le nom de la tâche.'},'tasks',data?.id)
  }

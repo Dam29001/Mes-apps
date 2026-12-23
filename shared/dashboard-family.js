@@ -235,11 +235,11 @@ function populateFamily(docs){
   const end=dateOf(event.end?.dateTime||event.end?.date||start)
   if(event.end?.date)end.setDate(end.getDate()-1)
   else if(event.end?.dateTime)end.setMilliseconds(end.getMilliseconds()-1)
-  events.push({title:fr(event.summary)||'Sans titre',start:day(start),end:day(end)<day(start)?day(start):day(end),hour:event.start.dateTime?time(start):'',until:event.end?.dateTime?time(event.end.dateTime):'',place:event.location,source:'Famille',href:'household/'})
+  events.push({title:fr(event.summary)||'Sans titre',start:day(start),end:day(end)<day(start)?day(start):day(end),hour:event.start.dateTime?time(start):'',until:event.end?.dateTime?time(event.end.dateTime):'',place:event.location,source:'Famille',href:'./#taches'})
  }
  for(const {app,coll,data:task} of docs){
   if(coll!=='tasks')continue
-  if(app==='household'&&!task.done)tasks.push([task.t||task.title,'Household'+(task.due?' · '+short(task.due):''),'household/'])
+  if(app==='household'&&!task.done)tasks.push([task.t||task.title,'Maison'+(task.due?' · '+short(task.due):''),'./#taches'])
   if(app==='carnet'&&!task.fait)tasks.push([task.texte,'Carnet voiture','carnet/'])
  }
  events.sort((a,b)=>(a.start+a.hour).localeCompare(b.start+b.hour))

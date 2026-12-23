@@ -1,7 +1,7 @@
 // Same-origin modules stay in the dashboard. Keep the visible frame until its successor is ready.
 ;(()=>{
  const root=new URL('../',document.currentScript.src)
- const names={'olympe':'Olympe','carnet':'Carnet voiture','household':'Maison','core-memory-meals':'Recettes','core-memory-meals/public':'Recettes','cockpit':'Projets et idées'}
+ const names={'olympe':'Olympe','carnet':'Carnet voiture','core-memory-meals':'Recettes','core-memory-meals/public':'Recettes','cockpit':'Projets et idées'}
  const pages=new Map(Object.entries(names).map(([path,name])=>[new URL(path+'/',root).pathname,name]))
  const panel=document.createElement('dialog')
  panel.id='moduleView'
