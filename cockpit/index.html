@@ -103,8 +103,9 @@
 </dialog>
 
 <script src="../shared/task-sheet.js?v=prio1"></script>
+<script src="../shared/priority.js?v=2"></script>
 <script src="../shared/project-space.js?v=1"></script>
-<script src="../shared/project-cards.js?v=prio1"></script>
+<script src="../shared/project-cards.js?v=prio2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../shared/shim.js"></script>
 <script>
@@ -191,10 +192,10 @@
       line("Prochain service", toService != null ? "dans " + toService.toLocaleString("fr-CH") + " km" : "—") +
       line("Entretien à faire", carTasks.map(function(x){ return x.data.texte; }).join(" · ") || "rien") +
       '<p style="margin:8px 0 0"><a href="../carnet/">Ouvrir le Carnet →</a></p>');
-    h += card("Household",
+    h += card("Maison",
       hProj.map(function(p){ var pc = p.tot ? Math.round(p.done/p.tot*100) : 0; return '<div class="row"><div class="t">' + esc(p.nom) + '<small>' + p.done + " / " + p.tot + ' étapes</small></div><div class="bar" style="max-width:90px"><i style="width:' + pc + '%;background:var(--g2)"></i></div></div>'; }).join("") +
       hTasks.slice(0,3).map(function(t){ return '<div class="row"><span class="dot" style="background:' + (t.prio === "h" ? "var(--o)" : "var(--y)") + '"></span><div class="t">' + esc(t.t) + '<small>' + (t.due ? fd(t.due) : "sans date") + '</small></div></div>'; }).join("") +
-      '<p style="margin:8px 0 0"><a href="../household/">Ouvrir Household →</a></p>');
+      '<p style="margin:8px 0 0"><a href="../#taches">Ouvrir les tâches →</a></p>');
     h += card("Agenda · prochains rendez-vous", (evs.slice(0,5).map(function(e){ return '<div class="row"><div class="t">' + esc(e.t) + '<small>' + (e.cal === "family" ? "Family" : "Perso") + '</small></div><b style="font-size:12px">' + fd(e.s) + '</b></div>'; }).join("") || '<p class="msg" style="padding:6px 0">Aucun rendez-vous à venir dans la copie de l\'agenda.</p>') + (calAge >= 2 ? '<p class="wait">Copie de l\'agenda du ' + fd(calUpd) + ' : la synchro automatique ne tourne pas encore.</p>' : ""));
     h += '</div>';
     $("v-cockpit").innerHTML = h;
@@ -348,6 +349,6 @@
 })();
 </script>
 <script src="../shared/update.js?v=grok1" data-app="Dashboard" data-files="shared/flow.js shared/flow.css cockpit/index.html" data-pages='{"Idées":"cockpit/index.html"}'></script>
-<script src="../shared/flow.js?v=fluide2" data-flow-app="cockpit"></script>
+<script src="../shared/flow.js?v=fluide3" data-flow-app="cockpit"></script>
 </body>
 </html>
