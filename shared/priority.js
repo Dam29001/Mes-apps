@@ -1,10 +1,8 @@
 // Fanion « priorité haute » des tâches : il se déploie une fois, quand la ligne arrive à l’écran, puis reste fixe.
-// Couleur du Dashboard : orange dans Famille, vert dans Perso et Cockpit.
 // PriorityFlag(clé) rend le HTML à poser devant le titre ; la clé évite de rejouer le mouvement à chaque rafraîchissement.
 ;(()=>{
 const CSS=`.hp{display:inline-block;position:relative;width:15px;height:17px;margin-right:7px;vertical-align:-3px;perspective:60px}
-.hp svg{position:absolute;inset:0;width:15px;height:17px;overflow:visible;fill:#4ade80;stroke:none}
-html[data-space=famille] .hp svg{fill:#ff8a4a}
+.hp svg{position:absolute;inset:0;width:15px;height:17px;overflow:visible;fill:#ff8a4a;stroke:none}
 .hp .cl{transform-box:fill-box;transform-origin:0 50%}
 .hp-t{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media (prefers-reduced-motion:no-preference){

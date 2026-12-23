@@ -78,7 +78,7 @@ const CSS=`
 .ac-row{display:flex;align-items:center;gap:8px}
 .ac button{font:inherit;cursor:pointer;border:0;touch-action:manipulation}
 .ac-mic,.ac-send{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:18px;color:#f2f4f3;transition:transform .12s,background-color .2s}
-.ac-mic{background:#06402B}.ac-send{background:#2c3035}
+.ac-mic{background:#8a3a14}.ac-send{background:#2c3035}
 .ac-mic:active,.ac-send:active{transform:scale(.95)}
 .ac-send:disabled{opacity:.45}
 .ac svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -90,18 +90,18 @@ const CSS=`
 .ac-log:empty{display:none}
 .ac-b{max-width:88%;padding:9px 13px;border-radius:18px;font-size:15px;line-height:1.4;overflow-wrap:anywhere;animation:acIn .22s cubic-bezier(.2,.8,.2,1)}
 @keyframes acIn{from{opacity:0;transform:translateY(6px)}}
-.ac-b.u{justify-self:end;background:#06402B;color:#f2f4f3;border-bottom-right-radius:6px}
+.ac-b.u{justify-self:end;background:#8a3a14;color:#f2f4f3;border-bottom-right-radius:6px}
 .ac-b.a{justify-self:start;background:#2a2d32;color:#f2f4f3;border-bottom-left-radius:6px}
 .ac-p{padding:14px;border-radius:18px;background:#181a1e;border:1.5px dashed var(--clair,#f2f4f3);animation:acIn .22s cubic-bezier(.2,.8,.2,1)}
 .ac-p.ok{border:1.5px solid #1f9d68}
 .ac-p em{display:block;margin-bottom:4px;color:var(--clair,#f2f4f3);font-style:normal;font-size:13px;font-weight:600}
-.ac-p.ok em{color:#5cc995}
+.ac-p.ok em{color:#ff9a5c}
 .ac-p b{display:block;font-size:17px;font-weight:600}
 .ac-p span{color:#c3c7cc;font-size:14.5px}
 .ac-p .ac-act{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .ac-act .go{grid-column:1/-1}
 .ac-p button{min-height:44px;border-radius:14px;background:#2c3035;color:#f2f4f3;font-weight:600}
-.ac-p button.go{background:#06402B}
+.ac-p button.go{background:#8a3a14}
 .ac-p button:disabled{opacity:.5}
 .ac-f{display:grid;grid-template-columns:1fr 1fr;gap:10px 8px}
 .ac-f label{display:grid;gap:4px;min-width:0;color:#c3c7cc;font-size:13px}

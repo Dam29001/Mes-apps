@@ -118,7 +118,7 @@ function priceChartSvg(c){
     const cx = X(x.r.date), cy = Y(num(x.r.prixL));
     return `<text x="${f1(close ? cx - 8 : cx)}" y="${f1(close ? cy + 4 : cy + 17)}" text-anchor="${close ? "end" : "middle"}" style="font-weight:600;fill:var(--ink)">+${esc(fmtN(x.eco, 2))}</text>`; }).join("");
   const ticks = [lo + pad, (lo + hi) / 2, hi - pad];
-  return `<svg class="pchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Prix de tes pleins comparé à la moyenne autour de Gurmels ; la zone verte entre les deux est ce que tu as économisé">
+  return `<svg class="pchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Prix de tes pleins comparé à la moyenne autour de Gurmels ; la zone orange entre les deux est ce que tu as économisé">
     ${ticks.map(v => `<line x1="${l}" x2="${W - r}" y1="${f1(Y(v))}" y2="${f1(Y(v))}" stroke="var(--line)" stroke-width="1"/><text x="${l - 5}" y="${f1(Y(v) + 4)}" text-anchor="end">${fmtN(v, 2)}</text>`).join("")}
     <text x="${l}" y="${H - 4}">${ddmm(d0)}</text><text x="${W - r}" y="${H - 4}" text-anchor="end">${ddmm(d1)}</text>
     ${bands}${pre}

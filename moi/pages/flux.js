@@ -1,9 +1,9 @@
 // Onglet « Flux » du Dashboard perso : ce que Damien fait à gauche débloque la tâche IA à droite.
-// Lit projets.liens (voir AGENTS.md, « Liens entre tâches »). Blanc argenté = à Damien, vert = à l'IA, rouge = erreur ;
+// Lit projets.liens (voir AGENTS.md, « Liens entre tâches »). Blanc argenté = à Damien, orange = à l'IA, rouge = erreur ;
 // contour = à faire, carte remplie = fini ou erreur.
 ;(()=>{
 const CSS=`
-#flux{--moi:#e4e9ec;--moi-plein:linear-gradient(145deg,#f4f6f7,#c3cad0 55%,#dde2e5);--ia:#4dff8e;--ia-plein:#075536;--ko:#ff7b72;--ko-plein:#8c1d22;color:#f2f4f3;font-family:Figtree,system-ui,sans-serif}
+#flux{--moi:#e4e9ec;--moi-plein:linear-gradient(145deg,#f4f6f7,#c3cad0 55%,#dde2e5);--ia:#ff8a4a;--ia-plein:#8a3a14;--ko:#ff7b72;--ko-plein:#8c1d22;color:#f2f4f3;font-family:Figtree,system-ui,sans-serif}
 #flux{max-width:560px}
 #flux[hidden]{display:none}
 #flux button{font:inherit;color:inherit;border:0;background:none;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -25,7 +25,7 @@ const CSS=`
 #flux .w path{fill:none;stroke:#6b737b;stroke-width:1.8}
 #flux .w .bus{stroke:#353b41}
 #flux .w .lit{stroke:var(--ia);stroke-width:2;stroke-dasharray:1;stroke-dashoffset:0;opacity:0}
-#flux .w .pul{stroke:#eafff2;stroke-width:4.5;stroke-linecap:round;stroke-dasharray:.16 3;stroke-dashoffset:.16;opacity:0}
+#flux .w .pul{stroke:#fff1e8;stroke-width:4.5;stroke-linecap:round;stroke-dasharray:.16 3;stroke-dashoffset:.16;opacity:0}
 #flux .w circle{fill:#0b0d0f;stroke:#7c848c;stroke-width:1.8}
 #flux .open .w .lit{opacity:1}
 #flux .open .w .pa{fill:var(--moi);stroke:var(--moi)}#flux .open .w .pb{fill:var(--ia);stroke:var(--ia)}
@@ -53,7 +53,7 @@ const CSS=`
 #flux .me.full .fx-t{text-decoration:line-through;text-decoration-color:#14181b80}
 #flux .fx-e{display:block;margin-top:8px;font-size:14px;line-height:1.35;font-weight:600;overflow-wrap:anywhere}
 #flux .fx-go{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-#flux .fx-go button{flex:1 1 auto;min-height:44px;padding:0 12px;border-radius:12px;background:#06402B;font-size:14.5px;font-weight:600;text-align:center;transition:transform .16s cubic-bezier(.2,.8,.2,1)}
+#flux .fx-go button{flex:1 1 auto;min-height:44px;padding:0 12px;border-radius:12px;background:#8a3a14;font-size:14.5px;font-weight:600;text-align:center;transition:transform .16s cubic-bezier(.2,.8,.2,1)}
 #flux .ko .fx-go button{background:#0e1013}
 #flux .fx-go button:active{transform:scale(.97)}
 #flux .fx-go button:disabled{opacity:.6}

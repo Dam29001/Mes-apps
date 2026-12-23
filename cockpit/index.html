@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0e1013">
 <title>Dashboard · Mes apps</title>
 <style>
-  :root{color-scheme:dark;--bg:#0e1013;--card:#181a1e;--card2:#181a1e;--line:#2e3138;--soft:#242428;--ink:#f2f4f3;--mute:#9499a1;--g:#06402B;--g2:#9499a1;--g3:#242428;--o:#ff9a4d;--y:#e8d23a;--grad:#0a6b47}
+  :root{color-scheme:dark;--bg:#0e1013;--card:#181a1e;--card2:#181a1e;--line:#2e3138;--soft:#242428;--ink:#f2f4f3;--mute:#9499a1;--g:#8a3a14;--g2:#9499a1;--g3:#242428;--o:#ff9a4d;--y:#e8d23a;--grad:#b5480f}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
   main{max-width:1100px;margin:0 auto;padding:18px 14px 90px}
@@ -15,7 +15,7 @@
   .sub{color:var(--mute);font-size:12px;margin:3px 0 14px}
   .tabs{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}
   .tabs button,.chip{min-height:40px;padding:0 16px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 13px Inter,system-ui,sans-serif;cursor:pointer}
-  .tabs button[aria-selected=true],.chip.on{background:#06402B;border-color:#06402B;color:#f2f4f3}
+  .tabs button[aria-selected=true],.chip.on{background:#8a3a14;border-color:#8a3a14;color:#f2f4f3}
   .grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));align-items:start}
   .kpis{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-bottom:10px}
   .card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;padding:14px}
@@ -53,23 +53,23 @@
   dialog::backdrop{background:rgba(0,0,0,.6)}
   dialog label{display:block;font-size:12px;color:var(--mute);margin:10px 0 4px}
   dialog input,dialog select,dialog textarea{width:100%;font:15px Inter,system-ui,sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px;background:#242428;color:var(--ink);color-scheme:dark}
-  dialog input[type=range]{padding:0;accent-color:#0a6b47}
+  dialog input[type=range]{padding:0;accent-color:#b5480f}
   .btns{display:flex;gap:8px;margin-top:14px}.btns button{flex:1;min-height:44px;border-radius:22px;border:1px solid var(--line);background:var(--card2);font:600 14px Inter,system-ui,sans-serif;color:var(--ink)}
-  .btns .ok{background:#06402B;border-color:#06402B;color:#f2f4f3}
+  .btns .ok{background:#8a3a14;border-color:#8a3a14;color:#f2f4f3}
   a{color:#f2f4f3}
-  .cnt{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:#06402B;color:#f2f4f3;font-size:11px}
+  .cnt{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:#8a3a14;color:#f2f4f3;font-size:11px}
   .del{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--mute);font-size:18px;cursor:pointer}
   .pj{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.pj button{display:flex;align-items:center;gap:6px;max-width:100%;min-height:40px;padding:3px 10px 3px 3px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 12px Inter,system-ui,sans-serif;cursor:pointer}.pj img,.pj i{flex:none;width:34px;height:34px;border-radius:9px;object-fit:cover;background:var(--soft);display:grid;place-items:center;font-style:normal}.pj span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px}
   .dest{margin-top:6px;display:grid;gap:4px;font-size:12px}.dest b{font-weight:600}
   .to{display:inline-block;margin-right:6px;padding:1px 7px;border-radius:9px;font-size:10px;font-weight:700}
-  .to.me{background:#3a2516;color:#ffb37a}.to.ia{background:#06402B;color:#f2f4f3}
+  .to.me{background:#3a2516;color:#ffb37a}.to.ia{background:#8a3a14;color:#f2f4f3}
   .vb{display:inline-block;padding:0 5px;border-radius:9px;border:1.5px solid #F08C1E;color:#ff9a4d;font-size:10px;line-height:13px}
   .foot{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;margin-top:16px}
   .foot button{border:0;background:none;color:#f2f4f3;font:inherit;text-decoration:underline;cursor:pointer;min-height:40px}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 </head>
-<link rel="stylesheet" href="../shared/flow.css?v=braise1">
+<link rel="stylesheet" href="../shared/flow.css?v=orange1">
 <body>
 <main>
   <h1 id="hello">Bonjour Damien</h1>
@@ -102,12 +102,12 @@
   </form>
 </dialog>
 
-<script src="../shared/task-sheet.js?v=prio1"></script>
-<script src="../shared/priority.js?v=3"></script>
-<script src="../shared/project-space.js?v=1"></script>
-<script src="../shared/project-cards.js?v=prio3"></script>
+<script src="../shared/task-sheet.js?v=orange1"></script>
+<script src="../shared/priority.js?v=orange1"></script>
+<script src="../shared/project-space.js?v=orange1"></script>
+<script src="../shared/project-cards.js?v=orange1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../shared/shim.js"></script>
+<script src="../shared/shim.js?v=orange1"></script>
 <script>
 (function(){
   var $ = function(id){ return document.getElementById(id); };
@@ -348,7 +348,7 @@
   document.addEventListener("visibilitychange", function(){ if (!document.hidden && !$("dlg").open) all(); });
 })();
 </script>
-<script src="../shared/update.js?v=grok1" data-app="Dashboard" data-files="shared/flow.js shared/flow.css cockpit/index.html" data-pages='{"Idées":"cockpit/index.html"}'></script>
+<script src="../shared/update.js?v=orange1" data-app="Dashboard" data-files="shared/flow.js shared/flow.css cockpit/index.html" data-pages='{"Idées":"cockpit/index.html"}'></script>
 <script src="../shared/flow.js?v=fluide3" data-flow-app="cockpit"></script>
 </body>
 </html>

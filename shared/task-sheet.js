@@ -34,16 +34,16 @@ const CSS=`.tsk{position:fixed;z-index:61;display:flex;align-items:center;gap:6p
 .tsk button img{width:26px;height:26px}
 .tsk .ai{opacity:0;transform:translateY(8px) scale(.7);filter:none}
 .tsk.on .ai{opacity:1;transform:none;filter:none;transition:opacity .2s calc(var(--i)*40ms + 50ms),transform var(--sp-pop-d,.38s) var(--sp-pop,cubic-bezier(.3,1.6,.5,1)) calc(var(--i)*40ms + 50ms)}
-.tsk .ai.best:before{content:"";position:absolute;inset:-4px;border-radius:50%;border:2.5px solid #0a6b47;opacity:0;transform:scale(1.25)}
+.tsk .ai.best:before{content:"";position:absolute;inset:-4px;border-radius:50%;border:2.5px solid #b5480f;opacity:0;transform:scale(1.25)}
 .tsk.on .ai.best:before{opacity:1;transform:none;transition:opacity .2s .26s,transform .4s cubic-bezier(.3,1.6,.5,1) .26s}
 .tsk .sep{width:1px;height:28px;background:#2e2e33;margin:0 2px}
 .tsk .done{width:42px;height:42px;background:none}
 .tsk .done svg{width:22px;height:22px;stroke:#9499a1;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.tsk .done:hover svg,.tsk .done:focus-visible svg{stroke:#0a6b47}
-.tsk button:focus-visible{outline:2px solid #98b4a0;outline-offset:2px}
-.tsk-hot{background:#0a6b471f!important;border-radius:10px;transition:background .2s}
+.tsk .done:hover svg,.tsk .done:focus-visible svg{stroke:#b5480f}
+.tsk button:focus-visible{outline:2px solid #ffb78a;outline-offset:2px}
+.tsk-hot{background:#b5480f1f!important;border-radius:10px;transition:background .2s}
 .tsk-sent{animation:tskSent .7s ease-out}
-@keyframes tskSent{0%{box-shadow:inset 3px 0 #0a6b47;background:#0a6b472e}100%{box-shadow:inset 3px 0 #0a6b4700;background:transparent}}
+@keyframes tskSent{0%{box-shadow:inset 3px 0 #b5480f;background:#b5480f2e}100%{box-shadow:inset 3px 0 #b5480f00;background:transparent}}
 .tsk-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;background:#2a2a2f;color:#f2f4f3;padding:12px 16px;border-radius:14px;font:14px Figtree,system-ui,sans-serif;transition:opacity .3s ease,transform .3s cubic-bezier(.3,1.3,.5,1);z-index:62;display:flex;gap:14px;align-items:center;max-width:92vw;pointer-events:none}
 .tsk-toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}.tsk-toast button{font:inherit;background:none;border:0;color:#f2f4f3;font-weight:700;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.tsk,.tsk .ai,.tsk .ai.best:before,.tsk-toast{transition:none!important}.tsk-sent{animation:none}}`
@@ -223,8 +223,8 @@ function quick(task,name){build();flash(task.anchor);return task.send?task.send(
 // Les pages posent data-pk="projet¦kind¦tâche" sur chaque ligne cochable et appellent taskSheet.sync(racine) après rendu.
 const picked=new Map(), dispatchStates=new Map()
 const pk=t=>t.projectId+'¦'+t.kind+'¦'+t.item
-const BAR_CSS=`/* Tâche cochée : seulement entourée en vert, le logo de l’IA reste visible. */
-.tsk-on{box-shadow:inset 0 0 0 2px #0a6b47!important;border-radius:12px}
+const BAR_CSS=`/* Tâche cochée : seulement entourée en orange, le logo de l’IA reste visible. */
+.tsk-on{box-shadow:inset 0 0 0 2px #b5480f!important;border-radius:12px}
 .tsk-bar{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:6px;width:min(94vw,420px);padding:6px 6px 6px 14px;border-radius:22px;background:#202024;border:1px solid #2e3138;box-shadow:0 14px 34px #000c;color:#f2f4f3;font:14px Figtree,system-ui,sans-serif;transform:translate(-50%,24px);opacity:0;pointer-events:none;transition:transform .32s cubic-bezier(.3,1.4,.5,1),opacity .2s}
 .tsk-bar.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
 .tsk-bar .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -235,8 +235,8 @@ const BAR_CSS=`/* Tâche cochée : seulement entourée en vert, le logo de l’I
 .tsk-bar button:active{transform:scale(.94)}
 .tsk-bar .x{width:44px;background:#242428;color:#9499a1;font-size:18px}
 .tsk-bar .ok{padding:0 12px;background:#242428;color:#f2f4f3}
-.tsk-bar .go{padding:0 18px;background:#0a6b47;color:#fff}
-.tsk-bar button:focus-visible{outline:2px solid #98b4a0;outline-offset:2px}
+.tsk-bar .go{padding:0 18px;background:#b5480f;color:#fff}
+.tsk-bar button:focus-visible{outline:2px solid #ffb78a;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.tsk-bar{transition:none}}`
 let bar
 function buildBar(){

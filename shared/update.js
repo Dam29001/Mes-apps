@@ -25,7 +25,7 @@
   style.textContent = `
 .upd{position:fixed;z-index:60;bottom:calc(var(--upd-b,0px) + env(safe-area-inset-bottom) + 12px);left:max(12px,calc(50% - 288px));display:flex;align-items:center;gap:8px}
 .upd button{display:grid;place-items:center;padding:0;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.upd .pen{width:44px;height:44px;border-radius:12px;background:#1f4d34;box-shadow:0 2px 8px #0000004d;transition:transform .2s}
+.upd .pen{width:44px;height:44px;border-radius:12px;background:#5e2a14;box-shadow:0 2px 8px #0000004d;transition:transform .2s}
 .upd .pen svg{width:24px;height:24px}
 .upd .pen:active{transform:scale(.92)}
 .upd .ai{width:38px;height:38px;border-radius:50%;background:#fff;box-shadow:0 2px 8px #00000033;opacity:0;transform:translateX(-14px) scale(.6);pointer-events:none;transition:opacity .18s,transform .22s cubic-bezier(.3,1.4,.5,1)}
