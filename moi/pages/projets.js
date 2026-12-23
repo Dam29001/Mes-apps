@@ -121,7 +121,7 @@ function render(){
   +'<div class="fr-box"><div class="fr-in" style="--now:'+at(now)+'%"><div class="fr-ax" aria-hidden="true">'+months.join('')+'<span class="now" style="left:'+at(now)+'%">auj.</span></div>'
   +(live.map(x=>line(x,t0,span)).join('')||'<p class="fi-none">Aucun projet en cours.</p>')+(foldOpen?rest.map(x=>line(x,t0,span)).join(''):'')+'</div>'
   +(rest.length?'<button type="button" class="fr-more" aria-expanded="'+foldOpen+'"><span>En pause et terminés · '+rest.length+'</span>'+CHEV+'</button>':'')+'</div>'
- if(first&&all.length){first=false;host.classList.add('neuf');setTimeout(()=>host.classList.remove('neuf'),900)}
+ if(first&&all.length){first=false;if(!window.Memo?.affiche)host.classList.add('neuf');setTimeout(()=>host.classList.remove('neuf'),900)}
  TS().onRefresh(()=>load())
  if(sheet.classList.contains('on'))paint()
 }

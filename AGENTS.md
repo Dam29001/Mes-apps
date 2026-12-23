@@ -102,6 +102,7 @@ Ouvre seulement le fichier de la page concernée. `cockpit/` tient dans un seul 
 | Mes-apps | Onglet Flux du Dashboard perso (câbles entre tâches, colonne `liens`) | `moi/pages/flux.js` |
 | Mes-apps | Onglet Historique du Dashboard perso (terminé, ce que ça débloque, % ; table `activite`) | `moi/pages/historique.js` ; SQL : `supabase/migrations/20261223130000_historique_taches.sql` |
 | Mes-apps | Onglet IA (famille et perso) | `moi/pages/ia.js` |
+| Mes-apps | Passage Famille ↔ Perso : dernières données affichées tout de suite, puis actualisées (`Memo`) ; tâches et linge verrouillés jusqu'aux données fraîches | `shared/memoire.js` ; glissement : `shared/space.js`, `shared/space.css` |
 | Mes-apps | Brainstorm (perso) | `moi/pages/brainstorm.js` |
 | Mes-apps | Volet tâche (C’est fait / envoi à l’IA, les deux Dashboards) | `shared/task-sheet.js` |
 | Mes-apps | Cartes Projets superposées (arc lumineux, logo, thème, échéance, priorité ; nouveau projet : ajouter son logo et son thème) | `shared/project-space.js` |

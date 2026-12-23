@@ -77,6 +77,7 @@
 <link rel="stylesheet" href="shared/relief.css?v=orange1">
 <link rel="stylesheet" href="shared/space.css?v=orange1">
 <script src="shared/space.js?v=unslop1"></script>
+<script src="shared/memoire.js?v=1"></script>
 <style>
 /* Dashboard famille (ex-bêta du 18.12) · toute l'app dans le style de la vidéo de référence du 18.12 (sombre, cartes, grands chiffres, jauges, rail d'icônes).
    Une seule page ; le rail change de vue sans recharger. Données lues en direct (Supabase). Ancienne version : classique.html.
@@ -878,7 +879,7 @@ function mountLin(){const h=document.createElement('div');$('linen').replaceChil
 function showLinen(doc){const d=doc?.data;if(!d||typeof mountLinen!=='function'){$('linen').innerHTML='<p class="empty">Linge indisponible</p>';$('sumLin').textContent='Linge indisponible pour le moment.';return}if(linBusy||(+d._rev||0)<=linRev&&LINGE)return;LINGE=d;['lv','last','ready','la','h','auto','washLog'].forEach(x=>LINGE[x]=Object.assign({},LINGE[x]||{}));LINGE.loads=Array.isArray(LINGE.loads)?LINGE.loads:[];linRev=+LINGE._rev||0;mountLin();sumLinen()}
 
 // ---------- Chargement ----------
-let busy=false
+let busy=false,dernier=''
 async function load(first){
  if(busy)return;busy=true
  try{
@@ -892,21 +893,38 @@ async function load(first){
    client.from('docs').select('id,data').eq('app','household').eq('coll','projects')
   ])
   if(cal.error||tk.error)throw cal.error||tk.error
-  const cals=cal.data||[],fam=cals.find(d=>d.id==='family')
-  famDoc=fam||null;famEvents=withPiquet(parseEvents(fam),cals.find(d=>d.id==='personal'));if(!qu.error)queued=qu.data||[];mergeEvents()
-  wkStatus=fam?"":"Agenda indisponible"
-  $('sync').textContent=fam?'mis à jour '+short(fam.updated_at):'agenda indisponible'
-  tasks=[];for(const doc of tk.data||[]){const t=doc.data||{};if(doc.app==='household'&&!t.done)tasks.push({doc:{...doc,data:{...t,id:doc.id}},home:true,title:t.t||t.title,due:t.due,rec:t.rec,prio:t.prio,color:'#b8c0ca',app:'Maison'});if(doc.app==='carnet'&&!t.fait)tasks.push({doc,key:'fait',title:t.texte,color:'#a78bfa',href:'carnet/',app:'Carnet voiture'})}
-  tasks.sort((a,b)=>(b.prio==='h')-(a.prio==='h')||String(a.due||'9').localeCompare(String(b.due||'9')))
-  maison.show(hp.error?[]:hp.data)
-  $('bsOpen').hidden=$('bsTop').hidden=$('dockAct').hidden=moi.data!==true
-  $('today').textContent=new Date().toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase())
-  window.FOYER=(await Promise.resolve(client.from('docs').select('data').eq('app','household').eq('coll','config').eq('id','famille').maybeSingle()).catch(()=>null))?.data?.data||null
-  calendar();showTasks();showLinen(lin.error?null:lin.data);summaries()
+  const foyer=(await Promise.resolve(client.from('docs').select('data').eq('app','household').eq('coll','config').eq('id','famille').maybeSingle()).catch(()=>null))?.data?.data||null
+  const d={cals:cal.data||[],taches:tk.data||[],linge:lin.error?null:lin.data,perso:moi.data===true,file:qu.error?queued:qu.data||[],projets:hp.error?[]:hp.data,foyer},vu=JSON.stringify({...d,linge:0})
+  // Première actualisation derrière la mémoire : si rien n'a changé, on ne redessine rien.
+  const pareil=first&&Memo.affiche&&vu===dernier
+  await Memo.calme()
+  dernier=vu
+  if(pareil)showLinen(d.linge);else dessine(d)
+  for(const id of ['todo','maison','linen'])$(id).inert=false
   $('status').textContent=''
-  play(document.querySelector('.page:not([hidden])'))
+  if(!(first&&Memo.affiche))play(document.querySelector('.page:not([hidden])'))
+  Memo.garder(d)
   }catch{if(wkStatus){wkStatus="Agenda indisponible";calendar()}$('status').textContent='Actualisation impossible. Vérifie ta connexion et réessaie.'}
  finally{busy=false}
+}
+function dessine(d){
+  const cals=d.cals,fam=cals.find(d=>d.id==='family')
+  famDoc=fam||null;famEvents=withPiquet(parseEvents(fam),cals.find(d=>d.id==='personal'));queued=d.file;mergeEvents()
+  wkStatus=fam?"":"Agenda indisponible"
+  $('sync').textContent=fam?'mis à jour '+short(fam.updated_at):'agenda indisponible'
+  tasks=[];for(const doc of d.taches){const t=doc.data||{};if(doc.app==='household'&&!t.done)tasks.push({doc:{...doc,data:{...t,id:doc.id}},home:true,title:t.t||t.title,due:t.due,rec:t.rec,prio:t.prio,color:'#b8c0ca',app:'Maison'});if(doc.app==='carnet'&&!t.fait)tasks.push({doc,key:'fait',title:t.texte,color:'#a78bfa',href:'carnet/',app:'Carnet voiture'})}
+  tasks.sort((a,b)=>(b.prio==='h')-(a.prio==='h')||String(a.due||'9').localeCompare(String(b.due||'9')))
+  maison.show(d.projets)
+  $('bsOpen').hidden=$('bsTop').hidden=$('dockAct').hidden=!d.perso
+  $('today').textContent=new Date().toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase())
+  window.FOYER=d.foyer
+  calendar();showTasks();showLinen(d.linge);summaries()
+}
+// Dernières données connues, dessinées avant le premier affichage. Tâches et linge restent verrouillés jusqu'aux données fraîches :
+// ils s'enregistrent en entier, une vieille copie écraserait un changement fait sur un autre téléphone.
+window.afficheMemoire=()=>{
+ const d=Memo.lire();if(!d)return
+ try{dessine(d);dernier=JSON.stringify({...d,linge:0});Memo.affiche=true;$('status').textContent='';for(const id of ['todo','maison','linen'])$(id).inert=true}catch(e){console.warn('mémoire',e)}
 }
 document.querySelectorAll('.reload').forEach(b=>b.onclick=()=>window.Micro?Micro.act(b,()=>load(),{icon:'dots',label:'Actualiser',busy:'Actualisation',done:'Mis à jour',error:'Pas de réseau',min:600}).catch(()=>{}):load())
 $('dockAct').onclick=()=>$('bsOpen').click()
@@ -919,8 +937,9 @@ document.addEventListener('DOMContentLoaded',()=>load(true),{once:true})
 <script src="shared/priority.js?v=orange1"></script>
 <script src="shared/relief.js?v=fluide2"></script>
 <script src="moi/pages/brainstorm.js?v=atelier1"></script>
-<script src="shared/update.js?v=orange1" data-app="Dashboard famille" data-mount="#dashboardEdit" data-files="shared/space.css shared/usage-shortcuts.js shared/braise.css shared/argent.css shared/safelight.css shared/finitions.css shared/agenda-chat.js shared/flow.css shared/flow.js shared/modules.css shared/modules.js shared/maison.js moi/pages/ia.js moi/pages/brainstorm.js index.html"></script>
+<script src="shared/update.js?v=orange1" data-app="Dashboard famille" data-mount="#dashboardEdit" data-files="shared/memoire.js shared/space.css shared/usage-shortcuts.js shared/braise.css shared/argent.css shared/safelight.css shared/finitions.css shared/agenda-chat.js shared/flow.css shared/flow.js shared/modules.css shared/modules.js shared/maison.js moi/pages/ia.js moi/pages/brainstorm.js index.html"></script>
 <script src="shared/usage-shortcuts.js?v=ligne4"></script>
 <script src="shared/flow.js?v=perso1"></script>
+<script>afficheMemoire()</script><i id="pret" hidden></i>
 </body>
 </html>

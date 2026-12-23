@@ -406,7 +406,9 @@ document.addEventListener('click',e=>{
   }
 },true)
 
-async function load(){
+// doux : actualisation de fond (arrivée, retour sur la page). Si les projets n'ont pas changé, rien n'est redessiné.
+let dernier=''
+async function load(doux){
  if(busy)return
  busy=true
  $('refresh').disabled=true
@@ -431,22 +433,35 @@ async function load(){
    client.from('docs').select('data').eq('app','household').eq('coll','geminiTurns')
   ])
   if(projectsResult.error)throw projectsResult.error
-  allProjects=projectsResult.data
+  const vu=JSON.stringify(projectsResult.data),pareil=doux===true&&vu===dernier&&!$('board').hidden
+  await Memo.calme()
+  dernier=vu
+  if(!pareil)allProjects=projectsResult.data
   window.Historique?.set(activity.data)
   turns=(gemini.data||[]).map(row=>row.data).sort((a,b)=>b.at-a.at)
-  filterProjects()
-  checklist()
+  if(!pareil){filterProjects();checklist()}
   conversations()
-  await loadAssociations(client)
   $('date').textContent=new Date().toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase())
   $('board').hidden=false
+  Memo.garder({projets:projectsResult.data})
   $('status').textContent=docs.error||activity.error||gemini.error?'Certaines données IA sont temporairement indisponibles.':''
   $('stamp').textContent='Actualisé à '+time(Date.now())
+  await loadAssociations(client)
   await dashboardIA.refresh(docs.data,(activity.data||[]).slice(0,25),null,turns)
  }catch{
   $('status').textContent='Actualisation impossible. Vérifie ta connexion et réessaie.'
  }finally{busy=false;$('refresh').disabled=false}
 }
 $('refresh').onclick=()=>window.Micro?Micro.act($('refresh'),()=>load(),{icon:'dots',label:'Actualiser',busy:'Actualisation',done:'Mis à jour',error:'Pas de réseau',min:600}).catch(()=>{}):load()
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('modal').open&&!assist.open)load()})
-load()
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('modal').open&&!assist.open)load(true)})
+// Derniers projets connus, dessinés avant le premier affichage (appelé en fin de page, quand tous les onglets sont prêts).
+window.afficheMemoire=()=>{
+ const d=Memo.lire();if(!d?.projets?.length||allProjects.length)return
+ try{
+  Memo.affiche=true;allProjects=d.projets;dernier=JSON.stringify(d.projets)
+  filterProjects();checklist()
+  $('date').textContent=new Date().toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase())
+  $('status').textContent='';$('board').hidden=false
+ }catch(e){console.warn('mémoire',e)}
+}
+load(true)
