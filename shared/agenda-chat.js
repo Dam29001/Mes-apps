@@ -1,6 +1,7 @@
 // Agenda Family · chat et micro (repris de l'assistant de Household).
 // On dicte ou on écrit ; Gemini comprend (fonction agenda-ask), sinon la lecture simple ci-dessous prend le relais.
-// Une carte se corrige avec « Modifier » ou en parlant (« non, à 8 h ») : la même carte change, jamais un deuxième événement.
+// Une carte se corrige en parlant (« non, à 8 h ») : la même carte change, jamais un deuxième événement.
+// Un événement déjà dans l'agenda se change ou se supprime aussi en parlant (« déplace le dentiste à jeudi », « supprime le recyclage »).
 // Rien n'est enregistré sans « Confirmer ». Confirmé = une ligne dans docs (household / agenda_queue),
 // que le script Google (apps-script/agenda-sync.gs) écrit ensuite dans l'agenda Family.
 (()=>{
@@ -38,6 +39,18 @@ function merge(c,n){
 // « Non… », « plutôt… », « change… » : on corrige la carte affichée.
 const FIX=/^\s*(?:non|plutot|en fait|finalement|change|modifie|corrige|deplace|decale|c'est)(?![a-z])/
 const plain=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/’/g,"'")
+
+// Demande de suppression, ou phrase qui vise un événement existant.
+const DEL=/^\s*(?:(?:peux-tu|tu peux|merci de|stp)\s+)?(?:supprime|efface|enleve|retire|annule|delete|cancel|remove)r?(?![a-z])/
+const EDIT=/^\s*(?:change|modifie|corrige|deplace|decale|reporte|repousse|avance|mets|move)r?(?![a-z])/
+const TOUCH=/supprim|effac|enlev|retir|annul|chang|modifi|corrig|deplac|decal|report|repouss|avanc|renomm|remplac|finalement|plutot|delete|cancel|remove|move|losch|verschieb/
+const SKIP=new Set('avec pour chez dans vers cette notre votre elle plus tout toute rendez vous evenement agenda calendrier jour heure heures semaine prochain prochaine matin soir lundi mardi mercredi jeudi vendredi samedi dimanche demain'.split(' ').concat(MOIS))
+const words=t=>(plain(t).match(/[a-z]{3,}/g)||[]).filter(w=>!SKIP.has(w)&&!/^(?:les|des|une|est|sur|par|the|que|qui|mes|mon|son|ses|aux)$/.test(w))
+// Événements dont le titre partage le plus de mots avec la phrase.
+function find(q,list){
+ const w=words(q),n=e=>words(e.c.title).filter(x=>w.some(y=>x===y||(y.length>4&&x.startsWith(y.slice(0,5))))).length
+ const max=Math.max(0,...list.map(n));return max?list.filter(e=>n(e)===max):[]
+}
 
 // Lecture simple du français : « Dentiste vendredi à 10 h », « Vacances du 24 au 28 décembre ».
 function read(text,today=ymd(new Date())){
@@ -98,6 +111,7 @@ const CSS=`
 .ac-p.ok em{color:#ff9a5c}
 .ac-p b{display:block;font-size:17px;font-weight:600}
 .ac-p span{color:#c3c7cc;font-size:14.5px}
+.ac-p .was{display:block;margin-top:2px;color:#9da3ab;font-size:13px;text-decoration:line-through}
 .ac-p .ac-act{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .ac-act .go{grid-column:1/-1}
 .ac-p button{min-height:44px;border-radius:14px;background:#2c3035;color:#f2f4f3;font-weight:600}
@@ -115,12 +129,12 @@ const CSS=`
 `
 const I=d=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>'
 const MIC=I('<path d="M9 5a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 10a7 7 0 0 0 14 0M8 21h8M12 17v4"/>'),STOP=I('<rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/>'),SEND=I('<path d="M12 19V5M6 11l6-6 6 6"/>')
-const HINT='Dentiste lundi 10 h'
+const HINT='Ajoute, supprime…'
 
-function mount(box,{client,onSaved,onSee}){
+function mount(box,{client,onSaved,onSee,onDropped=()=>{},events=()=>[]}){
  const st=document.createElement('style');st.textContent=CSS;document.head.append(st)
  box.className='ac'
- box.innerHTML='<div class="ac-log" aria-live="polite"></div><div class="ac-row"><button type="button" class="ac-mic" aria-label="Dicter un événement" aria-pressed="false">'+MIC+'</button><input type="text" aria-label="Ajouter un événement" placeholder="'+HINT+'" autocomplete="off" enterkeyhint="send"><button type="button" class="ac-send" aria-label="Envoyer">'+SEND+'</button></div>'
+ box.innerHTML='<div class="ac-log" aria-live="polite"></div><div class="ac-row"><button type="button" class="ac-mic" aria-label="Dicter un événement" aria-pressed="false">'+MIC+'</button><input type="text" aria-label="Ajouter, changer ou supprimer un événement" placeholder="'+HINT+'" autocomplete="off" enterkeyhint="send"><button type="button" class="ac-send" aria-label="Envoyer">'+SEND+'</button></div>'
  const log=box.querySelector('.ac-log'),mic=box.querySelector('.ac-mic'),input=box.querySelector('input'),send=box.querySelector('.ac-send')
  let chat=[],cards=[],busy=false,rec=null,half=null
  const down=()=>log.scrollTop=1e6
@@ -128,23 +142,27 @@ function mount(box,{client,onSaved,onSee}){
  const btn=(t,c,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.className=c;b.onclick=f;return b}
 
  // Une carte = un événement. id = identifiant de la file : le même si on réessaie ou si on corrige, jamais de doublon.
- function card(c,id,saved){
+ // ev = événement déjà dans l'agenda : {c, was: tel que Google le connaît, gid: identifiant Google (vide s'il attend encore), id}.
+ function card(c,ev){
   const d=document.createElement('div');d.className='ac-p'
-  const k={ref:cards.length+1,c,id:id||Date.now()+'-'+Math.random().toString(36).slice(2,7),base:saved?c:null,el:d}
+  const k={ref:cards.length+1,c,id:ev?.id||Date.now()+'-'+Math.random().toString(36).slice(2,7),base:null,ev,del:false,el:d}
   cards.push(k);return k
  }
  const show=k=>{log.append(k.el);down()}
  const live=()=>cards.filter(k=>k.el.isConnected)
  function view(k,note){
   const e=document.createElement('em'),t=document.createElement('b'),w=document.createElement('span'),a=document.createElement('div')
-  const done=k.base===k.c
+  const done=k.base===k.c&&!k.del||k.del==='done'
   k.el.classList.toggle('ok',done);a.className='ac-act'
-  e.textContent=note||(done?'Ajouté · en route vers Google Agenda':k.base?'Modifié · à confirmer':'À confirmer')
+  e.textContent=note||(k.del?done?k.ev?.gid?'Suppression en route vers Google Agenda':'Supprimé':'À supprimer · à confirmer':done?k.ev?.gid?'Changé · en route vers Google Agenda':'Ajouté · en route vers Google Agenda':k.base||k.ev?'Modifié · à confirmer':'À confirmer')
   t.textContent=k.c.title;w.textContent=when(k.c)
-  const edit=btn('Modifier','',()=>form(k))
-  if(done)a.append(btn('Voir le jour','',()=>onSee(k.c.date)),edit)
-  else a.append(btn(note?'Réessayer':'Confirmer','go',ev=>save(k,ev.currentTarget)),btn('Annuler','',()=>{if(k.base){k.c=k.base;view(k)}else k.el.remove()}),edit)
-  k.el.replaceChildren(e,t,w,a)
+  const old=!done&&!k.del&&(k.base||k.ev?.c),was=document.createElement('span');was.className='was'
+  if(old&&(old.title!==k.c.title||when(old)!==when(k.c)))was.textContent=(old.title!==k.c.title?old.title+' · ':'')+when(old)
+  if(!done){
+   a.append(btn(note?'Réessayer':k.del?'Supprimer':'Confirmer','go',ev=>save(k,ev.currentTarget)),btn('Annuler','',()=>{k.del=false;if(k.base){k.c=k.base;view(k)}else k.el.remove()}))
+   if(k.del)a.lastChild.style.gridColumn='1/-1';else a.append(btn('Modifier','',()=>form(k)))
+  }else if(!k.del){const b=btn('Voir le jour','',()=>onSee(k.c.date));b.style.gridColumn='1/-1';a.append(b)}
+  k.el.replaceChildren(...[e,t,w,was.textContent&&was,a.childElementCount&&a].filter(Boolean))
  }
  function form(k){
   const f=document.createElement('form'),c=k.c;f.className='ac-f';f.noValidate=true
@@ -169,25 +187,52 @@ function mount(box,{client,onSaved,onSee}){
   }
   k.el.classList.remove('ok');k.el.replaceChildren(f);down();k.el.scrollIntoView({block:'nearest'})
  }
+ const GONE='Déjà dans Google Agenda : réessaie dans 15 minutes.'
  async function save(k,b){
   k.el.querySelectorAll('button').forEach(x=>x.disabled=true);b.textContent='Envoi…'
-  const c=k.c
+  const c=k.c,gid=k.ev?.gid,sent=k.base||(k.ev&&!gid)
   try{
-   const now=Date.now(),row={app:'household',coll:'agenda_queue',id:k.id,updated_at:new Date(now).toISOString(),data:{action:'add',event_id:null,...c,status:'pending',at:now,src:'agenda'}},docs=(await client()).from('docs')
+   const docs=(await client()).from('docs'),mine=q=>q.eq('app','household').eq('coll','agenda_queue').eq('id',k.id).in('data->>status',['pending','error']).select('id')
+   // Pas encore pris par Google : on retire simplement la ligne de la file.
+   if(k.del&&!gid){
+    const r=await mine(docs.delete());if(r.error)throw r.error
+    if(!r.data?.length){view(k,GONE);return}
+    k.del='done';view(k);onDropped(k.id);return
+   }
+   const now=Date.now(),row={app:'household',coll:'agenda_queue',id:k.id,updated_at:new Date(now).toISOString(),data:{action:'add',event_id:null,...c,status:'pending',at:now,src:'agenda'}}
+   if(gid){
+    // Google ne reçoit que ce qui change ; view sert à l'affichage en attendant.
+    const w=k.ev.was,moved=when(w)!==when(c)||w.end!==c.end
+    row.data={action:k.del?'delete':'update',event_id:gid,title:!k.del&&w.title!==c.title?c.title:'',...(moved&&!k.del?{date:c.date,end_date:c.end_date||(c.all_day?c.date:''),start:c.start,end:c.end,all_day:c.all_day}:{}),view:c,status:'pending',at:now,src:'agenda'}
+   }
    // Déjà envoyé : on ne corrige que s'il attend encore, sinon Google l'aurait en double.
-   const r=k.base?await docs.update({data:row.data,updated_at:row.updated_at}).eq('app',row.app).eq('coll',row.coll).eq('id',row.id).in('data->>status',['pending','error']).select('id'):await docs.upsert(row)
+   const r=sent&&!gid?await mine(docs.update({data:row.data,updated_at:row.updated_at})):await docs.upsert(row)
    if(r.error)throw r.error
-   if(k.base&&!r.data?.length){k.c=k.base;view(k);k.el.querySelector('em').textContent='Déjà dans Google Agenda : modifie-le là-bas.';return}
-   k.base=k.c=c;view(k);onSaved(row)
+   if(sent&&!gid&&!r.data?.length){view(k,GONE);return}
+   if(k.del)k.del='done';else k.base=k.c=c
+   view(k);onSaved(row)
   }catch{view(k,'Envoi impossible. Vérifie ta connexion.')}
  }
  function propose(c){const k=card(c);view(k);show(k)}
  function change(k,n){const c=merge(k.c,n);if(!c)return false;k.c=c;view(k);show(k);return true}
- const CHECK='Vérifie, puis touche Confirmer.',CHANGED='C’est changé. Vérifie, puis touche Confirmer.'
+ function remove(k){if(!k.base&&!k.ev){k.el.remove();return REMOVED}k.del=true;view(k);show(k);return ASKDEL}
+ // Événements de l'agenda, sans ceux qui ont déjà une carte ouverte ici.
+ const known=()=>events().filter(e=>!live().some(k=>k.id===e.id))
+ const CHECK='Vérifie, puis touche Confirmer.',ASKDEL='Vérifie, puis touche Supprimer.',REMOVED='C’est retiré.',CHANGED='C’est changé. Vérifie, puis touche Confirmer.'
 
  // Sans Gemini : la lecture simple, avec une question s'il manque la date ou le titre.
  function local(q){
-  const n=read(q),k=live().at(-1),fix=FIX.test(plain(q)),some=n.date||n.start||n.all_day
+  const n=read(q),k=live().filter(k=>k.del!=='done').at(-1),p=plain(q),fix=FIX.test(p),some=n.date||n.start||n.all_day
+  if(DEL.test(p)){
+   half=null
+   const rest=words(p.replace(DEL,'')),all=known(),same=rest.length&&k&&find(rest.join(' '),[k]).length
+   if(k&&(same||(!rest.length&&!n.date)))return remove(k)
+   let hit=rest.length?find(rest.join(' '),all):all
+   if(n.date&&hit.some(e=>e.c.date===n.date))hit=hit.filter(e=>e.c.date===n.date);else if(!rest.length)hit=[]
+   if(!hit.length)return 'Je ne trouve pas cet événement. Redis-moi son titre.'
+   return hit.length>1?'Lequel ? '+hit.slice(0,4).map(e=>e.c.title+' ('+say(e.c.date)+')').join(', ')+'. Redis-le avec le jour.':remove(card(hit[0].c,hit[0]))
+  }
+  if(!half&&some&&(EDIT.test(p)||fix)){const hit=find(p.replace(EDIT,''),known())[0];if(hit&&!(k&&find(p,[k]).length))return change(card(hit.c,hit),{...n,title:''})?CHANGED:'Que faut-il changer ? Dis l’heure ou le jour.'}
   if(k&&!half&&(fix||(k.base!==k.c&&some&&!n.title)))return some&&change(k,{...n,title:''})?CHANGED:'Que faut-il changer ? Dis l’heure ou le jour, ou touche Modifier.'
   const c=half?{...half,...Object.fromEntries(Object.entries(n).filter(([k,v])=>v&&!(k==='title'&&half.title)))}:n,ok=check(c)
   if(ok){half=null;propose(ok);return CHECK}
@@ -199,16 +244,20 @@ function mount(box,{client,onSaved,onSee}){
   const out=bub('a','Je lis…')
   let said=''
   try{
-   const body={message:q,today:ymd(new Date()),history:chat.slice(-12),cards:live().slice(-5).map(k=>({ref:k.ref,...k.c}))}
+   // L'agenda n'est envoyé à l'IA que si la phrase vise un événement existant.
+   const all=known(),near=TOUCH.test(plain(q))||find(q,all).length?all:[]
+   const body={message:q,today:ymd(new Date()),history:chat.slice(-12),cards:live().filter(k=>k.del!=='done').slice(-5).map(k=>({ref:k.ref,...k.c})),events:near.map((e,i)=>({ref:101+i,...e.c}))}
    const r=await Promise.race([(await client()).functions.invoke('agenda-ask',{body}),new Promise((_,no)=>setTimeout(()=>no(Error('délai')),15000))])
    if(r.error)throw r.error
    const todo=(r.data?.actions||[]).map(({name,input:i})=>{
     if(name==='add_event'){const c=check(i);return c&&(()=>propose(c))}
-    const k=name==='update_event'&&live().find(k=>k.ref===i.ref);return k&&merge(k.c,i)&&(()=>change(k,i))
+    const e=near[i.ref-101],k=live().find(k=>k.ref===i.ref)
+    if(name==='delete_event')return(k||e)&&(()=>remove(k||card(e.c,e)))
+    return name==='update_event'&&(k||e)&&merge((k||e).c,i)&&(()=>change(k||card(e.c,e),i))
    })
    if(todo.some(f=>!f)||(!todo.length&&!r.data?.text))throw Error('incomplet')
-   half=null;todo.forEach(f=>f())
-   said=todo.length?(r.data.actions.some(a=>a.name==='update_event')?CHANGED:CHECK):r.data.text
+   half=null;const got=todo.map(f=>f())
+   said=todo.length?got.find(x=>typeof x==='string')||(r.data.actions.some(a=>a.name==='update_event')?CHANGED:CHECK):r.data.text
   }catch{said=local(q)}
   finally{out.textContent=said;chat.push({who:'user',text:q},{who:'assistant',text:said});busy=false;send.disabled=false;down()}
  }
@@ -227,9 +276,6 @@ function mount(box,{client,onSaved,onSee}){
  }
  mic.onclick=talk;send.onclick=()=>rec?rec.stop():ask()
  input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();ask()}}
- // « Modifier » depuis la liste du jour (événement encore en route vers Google).
- return{edit(row){let k=live().find(k=>k.id===row.id);if(!k)k=card(check(row.data),row.id,true);show(k);form(k);box.scrollIntoView({behavior:'smooth',block:'center'})},
-  drop(id){live().filter(k=>k.id===id).forEach(k=>k.el.remove())}}
 }
-window.AgendaChat={mount,read,check,merge}
+window.AgendaChat={mount,read,check,merge,find}
 })()

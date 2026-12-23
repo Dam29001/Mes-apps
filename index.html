@@ -43,10 +43,25 @@
 #weekPanel .wk-tabs button{min-height:44px;font-size:13px;font-weight:600;border-radius:14px;color:var(--text);white-space:nowrap;transition:background .18s ease,transform .18s ease}
 #weekPanel .wk-tabs button[aria-pressed=true]{background:var(--sel);box-shadow:inset 0 1px var(--hl)}
 #weekDays[data-week] #wkMark{visibility:hidden}
-#weekDays[data-week] button span{background:color-mix(in srgb,var(--sel) 24%,transparent);width:28px;border-radius:10px}
-#weekDays[data-week] button[aria-current=date] span{background:var(--sel)}
-#weekPanel .wk-group{font-size:12px;line-height:1.4;font-weight:600;color:var(--text);margin:7px 0 0;padding:4px 12px 1px;text-transform:capitalize}
-.wk-range{font-size:12px;color:var(--muted);text-align:center;margin:10px 0 0;line-height:1.4}
+#weekDays[data-week] button span{width:28px;text-align:center;border-radius:10px}
+#weekDays[data-week] button[aria-current=date] span{background:linear-gradient(180deg,#f0692a,#b93c0a);color:#fff}
+#weekPanel .wk-group{font-size:13px;line-height:1.4;font-weight:600;color:var(--text);margin:10px 0 2px;padding:0 12px}
+/* Vacances, piquet, voyages : une ligne chacun, le trait suit les jours du dessus */
+#wkBars{display:grid;gap:12px;margin:24px -1.5% 0;padding-top:14px;border-top:1px solid var(--hl)}
+#wkBars p{display:flex;justify-content:space-between;gap:10px;margin:0 6px 6px;font-size:13px;line-height:1.3;font-weight:600}
+#wkBars small{flex:none;font-size:12px;font-weight:500;color:var(--mute)}
+#wkBars i{display:block;height:6px;border-radius:3px;background:var(--k)}
+#wkBars i.fromBefore{border-top-left-radius:0;border-bottom-left-radius:0}#wkBars i.goesOn{border-top-right-radius:0;border-bottom-right-radius:0}
+/* Semaine : la date à gauche, les rendez-vous à droite */
+.wk-d{display:grid;grid-template-columns:44px minmax(0,1fr);gap:6px;align-items:start}
+.wk-when{display:grid;justify-items:center;gap:4px;padding-top:9px;font-variant-numeric:tabular-nums}
+.wk-when small{font-size:12px;font-weight:600;color:var(--mute)}
+.wk-when b{font-size:20px;line-height:1;font-weight:600}
+.wk-when.now :is(small,b){color:var(--vert-lu)}
+.wk-day{display:grid;gap:4px}
+.wk-event.gone div{text-decoration:line-through;text-decoration-thickness:1px;opacity:.75}
+.wk-event.gone small{text-decoration:none;display:inline-block;width:100%}
+#monthGrid button[style]{box-shadow:inset 0 -3px var(--p)!important;border-radius:0!important}
 #weekPanel .wk-footer button{background:var(--btn);border-radius:14px}
 @media(prefers-reduced-motion:reduce){#weekPanel .wk-tabs button{transition:none}}
 
@@ -441,7 +456,7 @@ html.tablet .app{zoom:.8}
 <!-- L’autre espace est préparé au toucher : le passage Famille | Perso n’attend plus. -->
 <script type="speculationrules">{"prerender":[{"source":"list","urls":["moi/"],"eagerness":"moderate"}]}</script>
 <link rel="stylesheet" href="shared/flow.css?v=orange1">
-<link rel="stylesheet" href="shared/finitions.css?v=orange1">
+<link rel="stylesheet" href="shared/finitions.css?v=semaine1">
 <link rel="stylesheet" href="shared/safelight.css?v=argent1">
 <link rel="stylesheet" href="shared/argent.css?v=1">
 <link rel="stylesheet" href="shared/coulee.css?v=1">
@@ -479,8 +494,8 @@ html.tablet .app{zoom:.8}
   <article class="card calcard" aria-labelledby="month">
    <section id="weekPanel" class="midnight-widget" aria-labelledby="month">
     <div class="wk-tabs" role="group" aria-label="Période de l’agenda" data-slide style="--i:0;--n:3">
-     <button id="todayBtn" aria-pressed="true">Aujourd’hui</button>
-     <button id="weekBtn" aria-pressed="false">Semaine</button>
+     <button id="weekBtn" aria-pressed="true">Semaine</button>
+     <button id="todayBtn" aria-pressed="false">Aujourd’hui</button>
      <button id="monthBtn" aria-pressed="false">Mois</button>
     </div>
     <div class="wk-shell">
@@ -492,7 +507,7 @@ html.tablet .app{zoom:.8}
       </div>
       <div id="weekDays"><i id="wkMark"></i></div>
       <div id="monthGrid" hidden></div>
-      <p class="wk-range" id="wkRange" hidden></p>
+      <div id="wkBars" role="list" aria-label="Vacances et piquet" hidden></div>
      </div>
      <div id="wkTray" aria-live="polite"></div>
     </div>
@@ -555,7 +570,7 @@ html.tablet .app{zoom:.8}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="shared/shim.js?v=orange1"></script>
 <script src="household/linen.js?v=braise1"></script>
-<script src="shared/agenda-chat.js?v=orange1"></script>
+<script src="shared/agenda-chat.js?v=semaine1"></script>
 <script src="shared/coulee.js?v=1"></script>
 <script src="shared/maison.js?v=2"></script>
 <script src="moi/pages/ia.js?v=groupes1"></script>
@@ -620,6 +635,9 @@ const setN=(id,v)=>{$(id).dataset.to=v;$(id).textContent=still.matches?v:0}
 const FR=[[/^on[- ]?call\b:?\s*/i,'Piquet : '],[/^holiday\b:?\s*/i,'Vacances : '],[/^trip\b:?\s*/i,'Voyage : '],[/^dog daycare\b/i,'Pension du chien'],[/^pediatrician\b:?\s*/i,'Pédiatre : '],[/^dentist( appointment)?\b:?\s*/i,'Dentiste : '],[/^doctor( appointment)?\b:?\s*/i,'Médecin : '],[/^pick up\b\s*/i,'Chercher '],[/^christmas dinner\b/i,'Souper de Noël'],[/^birthday\b:?\s*/i,'Anniversaire : '],[/^recycling\b/i,'Recyclage'],[/\bweek\b/gi,'semaine'],[/\bgermany\b/gi,'Allemagne'],[/\bfor\b/gi,'pour'],[/^(\S+) money$/i,'Argent de $1']]
 const fr=t=>FR.reduce((s,[re,to])=>s.replace(re,to),String(t||'')).replace(/\s+:\s*$/,'').trim()
 const kind=e=>e.end===e.start?'one':/piquet|on[- ]?call/i.test(e.title)?'piq':/pension|daycare/i.test(e.title)?'dog':/voyage|trip|allemagne/i.test(e.title)?'trip':/vacances|holiday|vacation|congé/i.test(e.title)?'hol':'other'
+// Vacances, piquet, voyages, pension : des périodes, montrées à part des rendez-vous.
+const PER=/^(?:piquet|vacances|voyage|congé|pension)/i
+const period=e=>!e.hour&&(e.end>e.start||PER.test(e.title))
 const KC={one:'#ff8a4a',piq:'#ffd08a',dog:'#fff1e6',trip:'#9fb4bd',hol:'#e0b39a',other:'#d4562a'}
 const KN={one:'Rendez-vous',hol:'Vacances',piq:'Piquet',trip:'Voyage',dog:'Pension',other:'Autre'}
 function parseEvents(doc){
@@ -629,7 +647,9 @@ function parseEvents(doc){
   if(!start||ev.status==='cancelled')continue
   const end=dateOf(ev.end?.dateTime||ev.end?.date||start)
   if(ev.end?.date)end.setDate(end.getDate()-1);else if(ev.end?.dateTime)end.setMilliseconds(end.getMilliseconds()-1)
-  out.push({title:fr(ev.summary)||'Sans titre',start:day(start),end:day(end)<day(start)?day(start):day(end),hour:ev.start.dateTime?time(start):'',until:ev.end?.dateTime?time(ev.end.dateTime):'',place:ev.location})
+  // Identifiant attendu par le script Google : uid@google.com_début (les anciens imports n'ont que l'uid).
+  const id=String(ev.id||''),gid=!id?'':/_\d{12,}$/.test(id)?id:id.replace(/_\d{8}(T\d{6}Z)?$/,'').replace(/^[^@]+$/,'$&@google.com')+'_'+new Date(ev.start.dateTime||ev.start.date+'T00:00:00').getTime()
+  out.push({gid,title:fr(ev.summary)||'Sans titre',start:day(start),end:day(end)<day(start)?day(start):day(end),hour:ev.start.dateTime?time(start):'',until:ev.end?.dateTime?time(ev.end.dateTime):'',place:ev.location})
  }
  return out.sort((a,b)=>(a.start+a.hour).localeCompare(b.start+b.hour))
 }
@@ -644,28 +664,46 @@ const wkDays=['LUN','MAR','MER','JEU','VEN','SAM','DIM'].map(label=>{
  $('weekDays').append(b)
  return b
 })
-let wkStatus="Chargement…",wkFrame=0,wkPosition=null,wkWeek=false,wkMonth=false
-// Mois : semaines complètes ; un point de couleur par événement (3 au plus), un appui montre le jour dessous.
+let wkStatus="Chargement…",wkFrame=0,wkPosition=null,wkWeek=true,wkMonth=false
+// Mois : semaines complètes ; un point par rendez-vous (3 au plus), un trait pour les vacances ou le piquet, un appui montre le jour dessous.
 function monthView(k,today){
  const first=new Date(chosen.getFullYear(),chosen.getMonth(),1,12),lead=(first.getDay()+6)%7,days=new Date(chosen.getFullYear(),chosen.getMonth()+1,0).getDate()
  $('monthGrid').innerHTML=['Lu','Ma','Me','Je','Ve','Sa','Di'].map(x=>'<small>'+x+'</small>').join('')+'<b></b>'.repeat(lead)+[...Array(days)].map((_,i)=>{
-  const d=new Date(first);d.setDate(i+1);const key=day(d),ev=events.filter(e=>e.start<=key&&key<=e.end)
-  return '<button type="button" data-k="'+key+'" aria-pressed="'+(key===k)+'" aria-current="'+(key===today?'date':'false')+'" aria-label="'+esc(d.toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long'})+(ev.length?' : '+ev.map(e=>e.title).join(', '):''))+'"><span>'+(i+1)+'</span><i>'+ev.slice(0,3).map(e=>'<u style="background:'+KC[kind(e)]+'"></u>').join('')+'</i></button>'
+  const d=new Date(first);d.setDate(i+1);const key=day(d),all=events.filter(e=>e.start<=key&&key<=e.end),ev=all.filter(e=>!period(e)),per=all.find(period)
+  return '<button type="button" data-k="'+key+'"'+(per?' style="--p:'+KC[kind(per)]+'"':'')+' aria-pressed="'+(key===k)+'" aria-current="'+(key===today?'date':'false')+'" aria-label="'+esc(d.toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long'})+(all.length?' : '+all.map(e=>e.title).join(', '):''))+'"><span>'+(i+1)+'</span><i>'+ev.slice(0,3).map(e=>'<u style="background:'+KC[kind(e)]+'"></u>').join('')+'</i></button>'
  }).join('')
 }
 $('monthGrid').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;closeAdd(true);const k=b.dataset.k;chosen=dateOf(k);calendar(true);$('monthGrid').querySelector('[data-k="'+k+'"]')?.focus({preventScroll:true})}
+// Une ligne par période ; le trait couvre ses jours, de from à from + n jours.
+function bars(from,n){
+ const last=dateOf(from);last.setDate(last.getDate()+n-1);const to=day(last),at=k=>Math.round((dateOf(k)-dateOf(from))/864e5)
+ const list=events.filter(e=>period(e)&&e.start<=to&&from<=e.end)
+ $('wkBars').hidden=!list.length
+ $('wkBars').innerHTML=list.map(e=>{
+  const a=Math.max(0,at(e.start)),b=Math.min(n-1,at(e.end))
+  return '<div role="listitem" style="--k:'+KC[kind(e)]+'"><p><span>'+esc(e.title)+'</span><small>'+esc(state(e)||(e.end>e.start?short(e.start)+' → '+short(e.end):short(e.start)))+'</small></p><i class="'+(e.start<from?'fromBefore ':'')+(e.end>to?'goesOn':'')+'" style="margin-left:'+a*100/n+'%;width:'+(b-a+1)*100/n+'%"></i></div>'
+ }).join('')
+}
+const state=e=>!e.state?'':e.failed?'Refusé par Google':{add:'En route vers Google',update:'Changement en route',delete:'Suppression en route'}[e.state]
+function eventRow(e,date){
+ const sub=state(e)?[typeof date==='string'&&date,state(e)].filter(Boolean).join(' · '):[typeof date==='string'&&date,e.end>e.start?short(e.start)+' → '+short(e.end):'',e.place].filter(Boolean).join(' · ')
+ return '<div class="wk-event'+(e.state?' wait':'')+(e.state==='delete'&&!e.failed?' gone':'')+'" style="--k:'+KC[kind(e)]+'"><i></i><div>'+esc(e.title)+(sub?'<small>'+esc(sub)+'</small>':'')+'</div><time>'+esc(e.hour||'Journée')+(e.hour&&e.until?'<br>'+esc(e.until):'')+'</time></div>'
+}
+// Rendez-vous groupés par jour : la date à gauche.
+function byDay(list,from,today){
+ const days=new Map();for(const e of list){const k=e.start<from?from:e.start;days.set(k,(days.get(k)||[]).concat(e))}
+ return [...days].map(([k,ev])=>{const d=dateOf(k);return '<section class="wk-d" aria-label="'+esc(d.toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long'}))+'"><div class="wk-when'+(k===today?' now':'')+'" aria-hidden="true"><small>'+['DIM','LUN','MAR','MER','JEU','VEN','SAM'][d.getDay()]+'</small><b>'+d.getDate()+'</b></div><div class="wk-day">'+ev.map(eventRow).join('')+'</div></section>'}).join('')
+}
 function calendar(animate=false){
- const target=wkWeek?0:(chosen.getDay()+6)%7,k=day(chosen),today=day(Date.now()),end=day(wkShift(6))
+ const target=(chosen.getDay()+6)%7,k=day(chosen),today=day(Date.now()),mon=day(wkShift(-target)),sun=day(wkShift(6-target))
  $('todayBtn').setAttribute('aria-pressed',!wkWeek&&!wkMonth&&k===today)
  $('monthBtn').setAttribute('aria-pressed',wkMonth)
  $('weekDays').hidden=wkMonth;$('monthGrid').hidden=!wkMonth
  $('prev').setAttribute('aria-label',wkMonth?'Mois précédent':'Semaine précédente');$('nextMonth').setAttribute('aria-label',wkMonth?'Mois suivant':'Semaine suivante')
- if(wkMonth)monthView(k,today)
+ if(wkMonth){monthView(k,today);bars(k.slice(0,8)+'01',new Date(chosen.getFullYear(),chosen.getMonth()+1,0).getDate())}else bars(mon,7)
  $('weekBtn').setAttribute('aria-pressed',wkWeek)
  $('weekDays').toggleAttribute('data-week',wkWeek)
- $('wkRange').hidden=!wkWeek
- $('wkRange').textContent=short(k)+' – '+short(end)
- $('month').textContent=chosen.toLocaleDateString('fr-CH',{month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase())
+ $('month').textContent=wkWeek?(mon.slice(0,7)===sun.slice(0,7)?dateOf(mon).getDate()+' – '+dateOf(sun).toLocaleDateString('fr-CH',{day:'numeric',month:'long'}):short(mon)+' – '+short(sun)):chosen.toLocaleDateString('fr-CH',{month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase())
  wkDays.forEach((b,i)=>{
   const d=wkShift(i-target),key=day(d)
   b.dataset.k=key
@@ -674,23 +712,18 @@ function calendar(animate=false){
   b.setAttribute('aria-label',d.toLocaleDateString('fr-CH',{dateStyle:'full'}))
   b.setAttribute('aria-pressed',!wkWeek&&i===target)
   b.setAttribute('aria-current',key===today?'date':'false')
-  b.toggleAttribute('data-busy',events.some(e=>e.start<=key&&key<=e.end))
+  b.toggleAttribute('data-busy',events.some(e=>!period(e)&&e.start<=key&&key<=e.end))
  })
  const tray=$('wkTray'),old=tray.lastElementChild,h=tray.getBoundingClientRect().height
  cancelAnimationFrame(wkFrame)
  const list=document.createElement('div')
  list.className='wk-list'
- const matches=events.filter(e=>e.start<=(wkWeek?end:k)&&k<=e.end)
- let previousGroup=''
- const titled=g=>'<h3 class="wk-group">'+esc(dateOf(g).toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long'}))+'</h3>'
- list.innerHTML=matches.map(e=>{
-  const group=e.start<k?k:e.start
-  const heading=(wkWeek||wkMonth)&&group!==previousGroup?titled(group):''
-  previousGroup=group
-  const sub=[e.end>e.start?short(e.start)+' → '+short(e.end):'',e.place].filter(Boolean).join(' · ')||KN[kind(e)]
-  if(e.queue)return heading+'<div class="wk-event wait" style="--k:'+KC[kind(e)]+'"><i></i><div>'+esc(e.title)+'<small>'+(e.failed?'Refusé par Google. Modifie-le ou retire-le.':'En route vers Google')+'</small></div><time>'+esc(e.hour||'Journée')+'</time><button type="button" data-edit="'+esc(e.queue)+'" aria-label="Modifier '+esc(e.title).replace(/"/g,'&quot;')+'">Modifier</button><button type="button" data-drop="'+esc(e.queue)+'" aria-label="Retirer '+esc(e.title).replace(/"/g,'&quot;')+'">Retirer</button></div>'
-  return heading+'<div class="wk-event" style="--k:'+KC[kind(e)]+'"><i></i><div>'+esc(e.title)+'<small>'+esc(sub)+'</small></div><time>'+esc(e.hour||'Journée')+(e.until?'<br>'+esc(e.until):'')+'</time></div>'
- }).join('')||(wkMonth?titled(k):'')+'<div class="wk-empty">'+(wkStatus||"Rien de prévu")+'</div>'
+ const plans=events.filter(e=>!period(e)),group=t=>'<h3 class="wk-group">'+esc(t)+'</h3>',none='<div class="wk-empty">'+(wkStatus||"Rien de prévu")+'</div>'
+ if(wkWeek){
+  // Semaine en cours : à partir d'aujourd'hui. Puis les 3 rendez-vous suivants.
+  const from=mon<=today&&today<=sun?today:mon,next=plans.filter(e=>e.start>sun).slice(0,3)
+  list.innerHTML=group('À venir')+(byDay(plans.filter(e=>e.start<=sun&&from<=e.end),from,today)||none)+(next.length?group('Ensuite')+next.map(e=>eventRow(e,e.end>e.start?'':short(e.start))).join(''):'')
+ }else list.innerHTML=group(chosen.toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase()))+(plans.filter(e=>e.start<=k&&k<=e.end).map(eventRow).join('')||none)
  tray.replaceChildren(list)
  const to=list.offsetHeight
  const from=wkPosition??target
@@ -749,20 +782,23 @@ $('nextMonth').onclick=()=>shiftWeek(1)
 $('todayBtn').onclick=()=>pickDay(day(Date.now()))
 $('weekBtn').onclick=()=>{closeAdd(true);chosen=new Date();wkWeek=true;wkMonth=false;calendar(true)}
 $('monthBtn').onclick=()=>{closeAdd(true);wkMonth=true;wkWeek=false;calendar(true)}
-// Événements confirmés dans le chat, pas encore écrits dans Google (household / agenda_queue).
+// Changements confirmés dans le chat, pas encore écrits dans Google (household / agenda_queue) : montrés par-dessus l'agenda.
 let queued=[],famEvents=[]
 function mergeEvents(){
- events=famEvents.concat(queued.filter(r=>r.data?.action==='add'&&r.data.date&&['pending','error'].includes(r.data.status)).map(r=>({title:r.data.title,start:r.data.date,end:r.data.end_date||r.data.date,hour:r.data.start||'',until:r.data.end||'',queue:r.id,failed:r.data.status==='error'}))).sort((a,b)=>(a.start+a.hour).localeCompare(b.start+b.hour))
+ const wait=queued.filter(r=>['pending','error'].includes(r.data?.status)),shown=c=>({title:c.title,start:c.date,end:c.end_date||c.date,hour:c.start||'',until:c.end||''})
+ events=famEvents.map(e=>{
+  const r=e.gid&&wait.find(r=>r.data.event_id===e.gid&&r.data.action!=='add');if(!r)return e
+  const failed=r.data.status==='error'
+  return{...e,...(r.data.action==='update'&&!failed&&r.data.view?shown(r.data.view):{}),orig:e,state:r.data.action,failed}
+ }).concat(wait.filter(r=>r.data.action==='add'&&r.data.date).map(r=>({...shown(r.data),queue:r.id,state:'add',failed:r.data.status==='error'}))).sort((a,b)=>(a.start+a.hour).localeCompare(b.start+b.hour))
 }
-$('wkTray').onclick=async e=>{
- const ed=e.target.closest('[data-edit]');if(ed){const row=queued.find(x=>x.id===ed.dataset.edit);if(row)agendaChat.edit(row);return}
- const b=e.target.closest('[data-drop]');if(!b)return
- b.disabled=true;b.textContent='…'
- const r=await client.from('docs').delete().eq('app','household').eq('coll','agenda_queue').eq('id',b.dataset.drop)
- if(r.error){b.disabled=false;b.textContent='Réessayer';return}
- agendaChat.drop(b.dataset.drop);queued=queued.filter(x=>x.id!==b.dataset.drop);mergeEvents();calendar(true)
-}
-const agendaChat=AgendaChat.mount($('agendaChat'),{client:()=>maClient(),onSaved:row=>{queued=queued.filter(x=>x.id!==row.id).concat(row);mergeEvents();calendar(true)},onSee:k=>pickDay(k,true)})
+const chatEvent=e=>({title:e.title,date:e.start,end_date:e.end>e.start?e.end:'',start:e.hour,end:e.hour?e.until:'',all_day:!e.hour})
+AgendaChat.mount($('agendaChat'),{client:()=>maClient(),
+ // Ce que le chat peut changer ou supprimer : les événements d'aujourd'hui et après.
+ events:()=>events.filter(e=>e.end>=day(Date.now())&&(e.gid||e.queue)&&!(e.state==='delete'&&!e.failed)).slice(0,40).map(e=>({c:chatEvent(e),was:chatEvent(e.orig||e),gid:e.queue?'':e.gid,id:e.queue||'ev-'+e.gid})),
+ onSaved:row=>{queued=queued.filter(x=>x.id!==row.id).concat(row);mergeEvents();calendar(true)},
+ onDropped:id=>{queued=queued.filter(x=>x.id!==id);mergeEvents();calendar(true)},
+ onSee:k=>pickDay(k,true)})
 // Initialiser aussi le calendrier avant le chargement du flux.
 calendar()
 // Phrases-résumés des vues : chiffres en pastilles (sauge = normal, corail = demande attention)
