@@ -81,7 +81,7 @@ Le bouton Brainstorm du Dashboard perso ouvre le micro, transcrit en direct et e
 1. Lis les idées `statut = 'à trier'` et la table `projets`.
 2. Rattache chaque idée à un projet (ou propose un nouveau projet), et dis si c'est une étape de la première version ou une mise à jour (voir Versions).
 3. Range directement dans les bonnes cases, sans attendre : travail que l'IA peut faire seule → `prochaine_etape` (IA · en autonomie) ; validations, tests ou décisions de Damien → `en_attente` (À toi). Sans doublons, garde les attentes des autres IA. Un nouveau projet ou un choix qui ne se défait pas va dans `en_attente`.
-4. Passe l'idée à `statut = 'trié'` avec `tri` = liste de `{projet, version, case: 'IA' | 'Damien', texte}` (où chaque morceau est allé), relis pour vérifier, puis résume le tri à Damien.
+4. Passe l'idée à `statut = 'trié'` avec `titre` (2 à 5 mots, affiché dans Cockpit › Idées ; exemple « Retouches de l’Agenda ») et `tri` = liste de `{projet, version, case: 'IA' | 'Damien', texte}` (où chaque morceau est allé), relis pour vérifier, puis résume le tri à Damien.
 
 Pages : le Dashboard perso (`moi/`) et le cockpit des projets (`cockpit/`, onglets Cockpit et Projets) lisent tout ça en direct.
 
