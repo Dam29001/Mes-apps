@@ -84,11 +84,20 @@ const dashboardIA=(()=>{
   row.classList.toggle('open',on)
   row.firstElementChild.setAttribute('aria-expanded',String(on))
  }
+ const told=new Set()
  const syncAll=()=>{
   const all=elements.jobs.body.querySelector('.ia-all')
   if(all)all.setAttribute('aria-checked',String([...elements.jobs.body.querySelectorAll('.ia-line')].every(row=>row.classList.contains('open'))))
  }
  content.addEventListener('click',event=>{
+  const say=event.target.closest('.ia-say')
+  if(say){
+   const on=!told.has(say.dataset.say)
+   on?told.add(say.dataset.say):told.delete(say.dataset.say)
+   say.setAttribute('aria-expanded',String(on))
+   say.closest('.ia-line').querySelector('.ia-text').hidden=!on
+   return
+  }
   const all=event.target.closest('.ia-all')
   if(all){
    const on=all.getAttribute('aria-checked')!=='true'
@@ -108,6 +117,45 @@ const dashboardIA=(()=>{
  }
  // Qui : les logos des IA citées, sinon le nom.
  const by=name=>'<span>'+(AGENTS.filter(agent=>String(name||'').includes(agent)).map(logo).join('')||safe(name))+'</span>'
+ // Schéma d’une automatisation (champ « trajet ») : des étapes reliées, chaque lien dit s’il marche. Icônes Tabler (MIT).
+ const ICONS={
+  agenda:'<path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12"/><path d="M16 3l0 4"/><path d="M8 3l0 4"/><path d="M4 11l16 0"/><path d="M8 15h2v2h-2l0 -2"/>',
+  dashboard:'<path d="M5 4h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1"/><path d="M5 16h4a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1"/><path d="M15 12h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1"/><path d="M15 4h4a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1"/>',
+  vault:'<path d="M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-11a1 1 0 0 1 -1 -1v-14a1 1 0 0 1 1 -1m3 0v18"/><path d="M13 8l2 0"/><path d="M13 12l2 0"/>',
+  drive:'<path d="M6.657 18c-2.572 0 -4.657 -2.007 -4.657 -4.483c0 -2.475 2.085 -4.482 4.657 -4.482c.393 -1.762 1.794 -3.2 3.675 -3.773c1.88 -.572 3.956 -.193 5.444 1c1.488 1.19 2.162 3.007 1.77 4.769h.99c1.913 0 3.464 1.56 3.464 3.486c0 1.927 -1.551 3.487 -3.465 3.487h-11.878"/>',
+  doc:'<path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2"/><path d="M9 9l1 0"/><path d="M9 13l6 0"/><path d="M9 17l6 0"/>',
+  base:'<path d="M4 6a8 3 0 1 0 16 0a8 3 0 1 0 -16 0"/><path d="M4 6v6a8 3 0 0 0 16 0v-6"/><path d="M4 12v6a8 3 0 0 0 16 0v-6"/>',
+  github:'<path d="M9 19c-4.3 1.4 -4.3 -2.5 -6 -3m12 5v-3.5c0 -1 .1 -1.4 -.5 -2c2.8 -.3 5.5 -1.4 5.5 -6a4.6 4.6 0 0 0 -1.3 -3.2a4.2 4.2 0 0 0 -.1 -3.2s-1.1 -.3 -3.5 1.3a12.3 12.3 0 0 0 -6.2 0c-2.4 -1.6 -3.5 -1.3 -3.5 -1.3a4.2 4.2 0 0 0 -.1 3.2a4.6 4.6 0 0 0 -1.3 3.2c0 4.6 2.7 5.7 5.5 6c-.6 .6 -.6 1.2 -.5 2v3.5"/>',
+  web:'<path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M3.6 9h16.8"/><path d="M3.6 15h16.8"/><path d="M11.5 3a17 17 0 0 0 0 18"/><path d="M12.5 3a17 17 0 0 1 0 18"/>',
+  recette:'<path d="M19 3v12h-5c-.023 -3.681 .184 -7.406 5 -12m0 12v6h-1v-3m-10 -14v17m-3 -17v3a3 3 0 1 0 6 0v-3"/>',
+  pixel:'<path d="M6 5a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-14"/><path d="M11 4h2"/><path d="M12 17v.01"/>',
+  avatar:'<path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M9 10a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M6.168 18.849a4 4 0 0 1 3.832 -2.849h4a4 4 0 0 1 3.834 2.855"/>',
+  protege:'<path d="M11.46 20.846a12 12 0 0 1 -7.96 -14.846a12 12 0 0 0 8.5 -3a12 12 0 0 0 8.5 3a12 12 0 0 1 -.09 7.06"/><path d="M15 19l2 2l4 -4"/>',
+  micro:'<path d="M9 5a3 3 0 0 1 3 -3a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3a3 3 0 0 1 -3 -3l0 -5"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M8 21l8 0"/><path d="M12 17l0 4"/>',
+  code:'<path d="M7 8l-4 4l4 4"/><path d="M17 8l4 4l-4 4"/><path d="M14 4l-4 16"/>',
+  cycle:'<path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/>',
+  lit:'<path d="M5 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M22 17v-3h-20"/><path d="M2 8v9"/><path d="M12 14h10v-2a3 3 0 0 0 -3 -3h-7v5"/>',
+  regles:'<path d="M3.5 5.5l1.5 1.5l2.5 -2.5"/><path d="M3.5 11.5l1.5 1.5l2.5 -2.5"/><path d="M3.5 17.5l1.5 1.5l2.5 -2.5"/><path d="M11 6l9 0"/><path d="M11 12l9 0"/><path d="M11 18l9 0"/>',
+  ok:'<path d="M5 12l5 5l10 -10"/>',
+  ko:'<path d="M18 6l-12 12"/><path d="M6 6l12 12"/>',
+  test:'<path d="M8 8a3.5 3 0 0 1 3.5 -3h1a3.5 3 0 0 1 3.5 3a3 3 0 0 1 -2 3a3 4 0 0 0 -2 4"/><path d="M12 19l0 .01"/>',
+  main:'<path d="M8 13v-8.5a1.5 1.5 0 0 1 3 0v7.5"/><path d="M11 11.5v-2a1.5 1.5 0 1 1 3 0v2.5"/><path d="M14 10.5a1.5 1.5 0 0 1 3 0v1.5"/><path d="M17 11.5a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1 -6 6h-2h.208a6 6 0 0 1 -5.012 -2.7a69.74 69.74 0 0 1 -.196 -.3c-.312 -.479 -1.407 -2.388 -3.286 -5.728a1.5 1.5 0 0 1 .536 -2.022a1.867 1.867 0 0 1 2.28 .28l1.47 1.47"/>',
+  toi:'<path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/>'
+ }
+ const icon=name=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+(ICONS[name]||ICONS.code)+'</svg>'
+ const LINKS={ok:'marche',ko:'bloqué',test:'à tester',main:'à la main',neutre:'pas vérifié'}
+ const flow=(steps,usual)=>{
+  const link=step=>LINKS[step.s]?step.s:usual
+  const node=step=>'<span class="ia-node">'+(logo(step.i)||icon(step.i))+'<em>'+safe(step.n)+'</em></span>'
+  const wire=step=>{const s=link(step);return '<i class="ia-wire '+s+'">'+(s==='neutre'?'':icon(s))+'</i>'}
+  const say=step=>step.n+' : '+LINKS[link(step)]
+  const [first,...others]=steps
+  // Une étape en liste = plusieurs branches qui partent du même point.
+  const fan=Array.isArray(others[0])?others[0]:null
+  const label=[first.n,...(fan||others).map(say)].join(', ')
+  return '<div class="ia-flow'+(fan?' fan':'')+'" role="img" aria-label="'+safe(label)+'">'+node(first)
+   +(fan?'<div class="ia-fan">'+fan.map(step=>'<div>'+wire(step)+node(step)+'</div>').join('')+'</div>':others.map(step=>wire(step)+node(step)).join(''))+'</div>'
+ }
  const activity=elements.activity
  const filter=document.createElement('div')
  filter.className='ia-filter'
@@ -193,7 +241,7 @@ const dashboardIA=(()=>{
    const after=state.match(/^[^:]{2,40} : (.+)$/s)
    return after?after[1]:state.toLowerCase()===short.toLowerCase()?'':state
   }
-  const part=(title,text,tone,who='')=>text?'<div class="ia-part '+tone+'"><h4>'+title+(who?'<em>'+who+'</em>':'')+'</h4>'+text.split(/ ?; /).map(item=>'<p>'+safe(capital(item))+'</p>').join('')+'</div>':''
+  const part=text=>text?text.split(/ ?; /).map(item=>'<p>'+safe(capital(item))+'</p>').join(''):''
   function showJobs(run){
    const items=jobs.map(job=>{
     let last=job.derniere_execution
@@ -214,14 +262,17 @@ const dashboardIA=(()=>{
     const head=i&&items[i-1].kind===kind?'':'<h3 class="ia-group">'+GROUPS[kind]+'</h3>'
     const short=brief(state)
     const meta='<span class="'+(kind===0?'todo':/^(ok|terminé|contrôle)/i.test(short)?'ok':'')+'">'+safe(short)+'</span>'+by(job.par)
-    // Détail : ce que ça fait, puis où ça en est (ou le résultat), puis qui agit ensuite.
+    // Détail : le schéma, puis qui agit. Le texte reste derrière « Détails ».
     const next=String(job.suite||'').match(/^([^:]{2,20}?) ?: (.+)$/s)
-    const detail=(job.fait?'<p class="ia-role">'+safe(job.fait)+'</p>':'')
-     +part(kind===0?'Où ça en est':'Résultat',rest(state,short),'')
-     +(next?part('Ensuite',next[2],/^à toi$/i.test(next[1])?'todo':'',/^à toi$/i.test(next[1])?'À toi':logo(next[1])+safe(next[1])):'')
+    const mine=next&&/^à toi$/i.test(next[1])
+    const usual=kind===0?'ko':/^(ok|terminé)/i.test(short)?'ok':'neutre'
+    const drawn=Array.isArray(job.trajet)&&job.trajet.length>1
+    const act=next?'<span class="ia-act'+(mine?' todo':'')+'">'+(mine?icon('toi'):logo(next[1]))+safe(capital(next[2]))+'</span>':'<span></span>'
     const when=[job.quand,last?'dernière fois le '+date(last).replace(' '+new Date().getFullYear(),''):''].filter(Boolean).join(' · ')
     const proof=/^https:\/\//.test(job.preuve||'')?'<a href="'+safe(job.preuve)+'" target="_blank" rel="noreferrer">Voir la preuve</a>':''
-    return head+line('job¦'+job.id,job.nom,meta,detail+'<div class="ia-when"><span>'+safe(capital(when))+'</span>'+proof+'</div>')
+    return head+line('job¦'+job.id,job.nom,meta,(drawn?flow(job.trajet,usual):'')
+     +'<div class="ia-foot">'+act+(drawn?'<button type="button" class="ia-say" aria-expanded="'+told.has(job.id)+'" data-say="'+safe(job.id)+'">Détails</button>':'')+'</div>'
+     +'<div class="ia-text"'+(drawn&&!told.has(job.id)?' hidden':'')+'>'+(job.fait?'<p>'+safe(job.fait)+'</p>':'')+part(rest(state,short))+'<div class="ia-when"><span>'+safe(capital(when))+'</span>'+proof+'</div></div>')
    })
    if(list.length)list[0]='<button type="button" class="ia-all" role="switch" aria-checked="false">Tout agrandir<i></i></button>'+list[0]
    rows('jobs',list,fallback,99)
