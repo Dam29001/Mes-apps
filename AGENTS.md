@@ -133,6 +133,22 @@ Les fichiers `pages/*.js` sont chargés avant le script principal et utilisent s
 - Dépôt public : la copie reste hors de git, et les captures ne vont que dans le chat.
 - Une réponse d’IA ou un envoi simulé se dit à Damien : « simulé, à vérifier en vrai ».
 
+## CRITÈRES avant de rendre (toutes les IA)
+
+Pour chaque modification d'une app, réponds oui ou non à chacun avant de rendre, et montre le résultat à Damien :
+
+1. La demande est faite en entier ?
+2. Le reste de l'app est identique à `main` ?
+3. Rien ne déborde à 390 px ?
+4. La capture avant/après est jointe ?
+5. Les données affichées sont vraies, rien d'inventé ?
+6. Le geste modifié marche, sans erreur dans la console ?
+7. Le style est respecté : sombre, sans bulles, plus de visuel que de texte (Olympe garde le sien) ?
+8. Le Dashboard est synchronisé et relu ?
+
+Un « non » : corrige et revérifie, 3 essais max. Encore « non » après 3 essais : arrête-toi, montre ce qui bloque et ne dis pas que c'est fini.
+Ne publie rien sans l'accord de Damien.
+
 ## Bouton « Update » (toutes les pages)
 
 Le bouton commun `shared/update.js` ouvre Claude ou ChatGPT. Sur les deux dashboards, l’en-tête tient sur une ligne et les 4 logos, toujours visibles, n’existent qu’une fois : appui = modifier la page, appui long = page d’utilisation de l’IA (`shared/usage-shortcuts.js`).
