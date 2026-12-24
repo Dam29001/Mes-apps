@@ -40,7 +40,7 @@
 .wk-event small{display:block;font-size:12px;color:var(--muted);font-weight:500;margin-top:2px}
 .wk-event time{font-size:13px;text-align:right;white-space:nowrap}
 .wk-footer{margin-top:4px;justify-content:flex-end}
-#weekPanel .wk-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--outer);padding:4px;border-radius:18px;margin-bottom:8px}
+#weekPanel .wk-tabs{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;background:var(--outer);padding:4px;border-radius:18px;margin-bottom:8px}
 #weekPanel .wk-tabs button{min-height:44px;font-size:13px;font-weight:600;border-radius:14px;color:var(--text);white-space:nowrap;transition:background .18s ease,transform .18s ease}
 #weekPanel .wk-tabs button[aria-pressed=true]{background:var(--sel);box-shadow:inset 0 1px var(--hl)}
 #weekDays[data-week] #wkMark{visibility:hidden}
@@ -62,6 +62,14 @@
 .wk-day{display:grid;gap:4px}
 .wk-event.gone div{text-decoration:line-through;text-decoration-thickness:1px;opacity:.75}
 .wk-event.gone small{text-decoration:none;display:inline-block;width:100%}
+/* Glisser à droite : le trait suit le doigt (--g de 0 à 1), puis reste */
+.wk-event[role=checkbox],#todo .task{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.wk-event[role=checkbox]:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+.wk-event .tt{background:linear-gradient(var(--clair,#f2f4f3),var(--clair,#f2f4f3)) left 58%/calc(var(--g,0)*100%) 1.5px no-repeat}
+#todo .task:not(.done) b{background-size:calc(var(--g,0)*100%) 1.5px}
+.wk-event.fait .tt{--g:1;color:var(--mute)}
+.wk-event.fait :is(i,time){opacity:.45}
+.wk-list>.wk-rien{margin:0;padding:6px 12px 8px;color:var(--mute);font-size:14px;line-height:1.4}
 #monthGrid button[style]{box-shadow:inset 0 -3px var(--p)!important;border-radius:0!important}
 #weekPanel .wk-footer button{background:var(--btn);border-radius:14px}
 @media(prefers-reduced-motion:reduce){#weekPanel .wk-tabs button{transition:none}}
@@ -139,7 +147,7 @@ html.tablet .app{zoom:.8}
 .card,.kpi{box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 1px 2px rgba(0,0,0,.35)}
 .calcard,#projets .plan>.card:first-child{border:1.5px solid transparent;background:var(--bevel-face) padding-box,var(--bevel-edge) border-box;box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 6px 14px -8px rgba(0,0,0,.85)}
 /* Boutons secondaires : appui net ; petites cibles agrandies à 44 px sans changer le visuel */
-:is(.cal-tools button,.head .reload,.prmore,.view,.addpop .seg button){transition:transform var(--dur-press) var(--ease-press)}
+:is(.cal-tools button,.head .reload,.prmore,.view){transition:transform var(--dur-press) var(--ease-press)}
 :is(.cal-tools button,.head .reload,.prmore,.view):active{transform:scale(.97)}
 .cal-tools button{position:relative}.cal-tools button::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
 .card .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
@@ -237,21 +245,6 @@ html.tablet .app{zoom:.8}
 .addbtn{flex:none;display:flex;align-items:center;gap:6px;height:38px;padding:0 14px 0 10px;border-radius:999px;color:#0e1013;font:600 14px Figtree,system-ui,sans-serif;--cta:#dfe4ea}
 .addbtn svg.i{width:18px;height:18px;stroke-width:2.6}
 .addbtn[aria-expanded=true]{--cta:#2c3035;color:var(--ink)}.addbtn[aria-expanded=true] svg{transform:rotate(45deg)}.addbtn svg{transition:transform .2s}
-.addpop{position:relative;margin:4px 0 10px;padding:14px;border-radius:16px;background:var(--card);border:1px solid #33333a;box-shadow:0 18px 40px -20px #000;transform-origin:top right}
-.addpop:before{content:'';position:absolute;top:-7px;right:34px;width:12px;height:12px;background:var(--card);border:1px solid #33333a;border-right:0;border-bottom:0;transform:rotate(45deg)}
-.addpop .k{margin:0 0 10px;color:var(--mute);font-size:12.5px;font-weight:600;letter-spacing:.02em;text-transform:uppercase}
-.addpop input{font:inherit;color:var(--ink);background:var(--tile);border:1px solid var(--line);border-radius:12px;padding:10px 12px;outline:none;min-width:0}
-.addpop input:focus{border-color:#cfd5dc;outline:2px solid #cfd5dc;outline-offset:2px}
-.addpop #addT{width:100%;font-size:16px}
-.addpop .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:10px 0;padding:3px;border-radius:12px;background:#0b0c0f;box-shadow:inset 0 2px 4px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.05);--pad:3px;--gap:4px;--pill-r:9px}
-.addpop .seg button{height:34px;border-radius:9px;color:var(--mute);font:600 13.5px Figtree,system-ui,sans-serif}
-.addpop .seg button[aria-pressed=true]{color:var(--ink)}
-.addpop .seg button:active{transform:scale(.97)}
-.addpop .tm{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.addpop .tm[hidden]{display:none}
-.addpop .tm label{display:grid;gap:4px;color:var(--mute);font-size:12px}
-.addpop .go{--cta:var(--ink);display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:44px;border-radius:12px;color:#0e1013;font:600 15px Figtree,system-ui,sans-serif}
-.addpop .go svg.i{width:18px;height:18px}
-.addpop .hint{margin:8px 0 0;color:var(--mute);font-size:12px;text-align:center}
 .dayc h3{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 4px;font-size:16px;font-weight:600}
 .dayc h3 span{color:var(--mute);font-size:12.5px;font-weight:500}
 .dayc .row+.row{border-top:1px solid var(--line)}
@@ -493,9 +486,8 @@ html.tablet .app{zoom:.8}
   <div class="body">
   <article class="card calcard" aria-labelledby="month">
    <section id="weekPanel" class="midnight-widget" aria-labelledby="month">
-    <div class="wk-tabs" role="group" aria-label="Période de l’agenda" data-slide style="--i:0;--n:3">
+    <div class="wk-tabs" role="group" aria-label="Période de l’agenda" data-slide style="--i:0;--n:2">
      <button id="weekBtn" aria-pressed="true">Semaine</button>
-     <button id="todayBtn" aria-pressed="false">Aujourd’hui</button>
      <button id="monthBtn" aria-pressed="false">Mois</button>
     </div>
     <div class="wk-shell">
@@ -512,10 +504,9 @@ html.tablet .app{zoom:.8}
      <div id="wkTray" aria-live="polite"></div>
     </div>
     <div class="wk-footer">
-     <span id="sync"></span><button id="addBtn" aria-expanded="false" aria-controls="addPop">+ À la main</button>
+     <span id="sync"></span>
     </div>
    </section>
-   <div id="dayc"></div>
   </article>
   </div>
  </section>
@@ -548,7 +539,7 @@ html.tablet .app{zoom:.8}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="shared/shim.js?v=orange1"></script>
 <script src="household/linen.js?v=braise1"></script>
-<script src="shared/agenda-chat.js?v=semaine1"></script>
+<script src="shared/agenda-chat.js?v=pour1"></script>
 <script src="shared/maison.js?v=2"></script>
 <script src="moi/pages/ia.js?v=groupes1"></script>
 <script>
@@ -654,7 +645,7 @@ function monthView(k,today){
   return '<button type="button" data-k="'+key+'"'+(per?' style="--p:'+KC[kind(per)]+'"':'')+' aria-pressed="'+(key===k)+'" aria-current="'+(key===today?'date':'false')+'" aria-label="'+esc(d.toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long'})+(all.length?' : '+all.map(e=>e.title).join(', '):''))+'"><span>'+(i+1)+'</span><i>'+ev.slice(0,3).map(e=>'<u style="background:'+KC[kind(e)]+'"></u>').join('')+'</i></button>'
  }).join('')
 }
-$('monthGrid').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;closeAdd(true);const k=b.dataset.k;chosen=dateOf(k);calendar(true);$('monthGrid').querySelector('[data-k="'+k+'"]')?.focus({preventScroll:true})}
+$('monthGrid').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;chosen=dateOf(k);calendar(true);$('monthGrid').querySelector('[data-k="'+k+'"]')?.focus({preventScroll:true})}
 // Une ligne par période ; le trait couvre ses jours, de from à from + n jours.
 function bars(from,n){
  const last=dateOf(from);last.setDate(last.getDate()+n-1);const to=day(last),at=k=>Math.round((dateOf(k)-dateOf(from))/864e5)
@@ -666,9 +657,12 @@ function bars(from,n){
  }).join('')
 }
 const state=e=>!e.state?'':e.failed?'Refusé par Google':{add:'En route vers Google',update:'Changement en route',delete:'Suppression en route'}[e.state]
+// Barré = fait. Gardé dans docs (household / agenda_fait), Google n'est pas touché. Clé stable avant et après l'envoi à Google.
+const faits=new Set(),eventKey=e=>[e.start,e.hour,fr(e.title)].join('|')
 function eventRow(e,date){
- const sub=state(e)?[typeof date==='string'&&date,state(e)].filter(Boolean).join(' · '):[typeof date==='string'&&date,e.end>e.start?short(e.start)+' → '+short(e.end):'',e.place].filter(Boolean).join(' · ')
- return '<div class="wk-event'+(e.state?' wait':'')+(e.state==='delete'&&!e.failed?' gone':'')+'" style="--k:'+KC[kind(e)]+'"><i></i><div>'+esc(e.title)+(sub?'<small>'+esc(sub)+'</small>':'')+'</div><time>'+esc(e.hour||'Journée')+(e.hour&&e.until?'<br>'+esc(e.until):'')+'</time></div>'
+ const sub=state(e)?[typeof date==='string'&&date,e.perso&&'Perso',state(e)].filter(Boolean).join(' · '):[typeof date==='string'&&date,e.perso&&'Perso',e.end>e.start?short(e.start)+' → '+short(e.end):'',e.place].filter(Boolean).join(' · ')
+ const on=faits.has(eventKey(e))
+ return '<div class="wk-event'+(e.state?' wait':'')+(e.state==='delete'&&!e.failed?' gone':'')+(on?' fait':'')+'" role="checkbox" tabindex="0" aria-checked="'+on+'" data-f="'+esc(eventKey(e))+'" style="--k:'+KC[kind(e)]+'"><i></i><div><span class="tt">'+esc(e.title)+'</span>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</div><time>'+esc(e.hour||'Journée')+(e.hour&&e.until?'<br>'+esc(e.until):'')+'</time></div>'
 }
 // Rendez-vous groupés par jour : la date à gauche.
 function byDay(list,from,today){
@@ -677,7 +671,6 @@ function byDay(list,from,today){
 }
 function calendar(animate=false){
  const target=(chosen.getDay()+6)%7,k=day(chosen),today=day(Date.now()),mon=day(wkShift(-target)),sun=day(wkShift(6-target))
- $('todayBtn').setAttribute('aria-pressed',!wkWeek&&!wkMonth&&k===today)
  $('monthBtn').setAttribute('aria-pressed',wkMonth)
  $('weekDays').hidden=wkMonth;$('monthGrid').hidden=!wkMonth
  $('prev').setAttribute('aria-label',wkMonth?'Mois précédent':'Semaine précédente');$('nextMonth').setAttribute('aria-label',wkMonth?'Mois suivant':'Semaine suivante')
@@ -702,8 +695,9 @@ function calendar(animate=false){
  const plans=events.filter(e=>!period(e)),group=t=>'<h3 class="wk-group">'+esc(t)+'</h3>',none='<div class="wk-empty">'+(wkStatus||"Rien de prévu")+'</div>'
  if(wkWeek){
   // Semaine en cours : à partir d'aujourd'hui. Puis les 3 rendez-vous suivants.
-  const from=mon<=today&&today<=sun?today:mon,next=plans.filter(e=>e.start>sun).slice(0,3)
-  list.innerHTML=group('À venir')+(byDay(plans.filter(e=>e.start<=sun&&from<=e.end),from,today)||none)+(next.length?group('Ensuite')+next.map(e=>eventRow(e,e.end>e.start?'':short(e.start))).join(''):'')
+  const now=mon<=today&&today<=sun,from=now?today:mon,next=plans.filter(e=>e.start>sun).slice(0,3)
+  const rest=plans.filter(e=>e.start<=sun&&from<=e.end),rien=t=>'<p class="wk-rien">'+t+'</p>'
+  list.innerHTML=(!now||wkStatus?group('À venir')+(byDay(rest,from,today)||none):group('Aujourd’hui')+(byDay(rest.filter(e=>e.start<=today),from,today)||rien('Rien aujourd’hui'))+group('À venir')+(byDay(rest.filter(e=>e.start>today),from,today)||rien('Rien d’autre cette semaine')))+(next.length?group('Ensuite')+next.map(e=>eventRow(e,e.end>e.start?'':short(e.start))).join(''):'')
  }else list.innerHTML=group(chosen.toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase()))+(plans.filter(e=>e.start<=k&&k<=e.end).map(eventRow).join('')||none)
  tray.replaceChildren(list)
  const to=list.offsetHeight
@@ -728,55 +722,33 @@ function calendar(animate=false){
  }
  paint(begin)
 }
-// Ajouter un événement : petite bulle sous le bouton, ouvre Google Agenda pré-rempli à la date choisie.
-let addAllDay=false
-const gDate=k=>k.replaceAll('-','')
-function closeAdd(now){const p=$('addPop');if(!p)return;$('addBtn')?.setAttribute('aria-expanded','false');if(now||still.matches)return p.remove();p.animate([{opacity:1,transform:'none'},{opacity:0,transform:'perspective(900px) rotateX(-12deg) translateY(-4px) scale(.96)'}],{duration:160,easing:'ease-in'}).onfinish=()=>p.remove()}
-function openAdd(){
- if($('addPop'))return closeAdd()
- const k=day(chosen),label=chosen.toLocaleDateString('fr-CH',{weekday:'short',day:'numeric',month:'long'})
- const p=document.createElement('div');p.className='addpop';p.id='addPop';p.setAttribute('role','dialog');p.setAttribute('aria-label','Nouvel événement')
- p.innerHTML='<p class="k">Nouvel événement · '+esc(label)+'</p><input id="addT" type="text" aria-label="Titre de l’événement" placeholder="Titre (ex. Dentiste)" enterkeyhint="go" autocomplete="off"><div class="seg" role="group" data-slide style="--i:'+(addAllDay?1:0)+'"><button type="button" data-ad="0" aria-pressed="'+!addAllDay+'">À une heure</button><button type="button" data-ad="1" aria-pressed="'+addAllDay+'">Journée</button></div><div class="tm"'+(addAllDay?' hidden':'')+'><label>Début <input id="addS" type="time" value="09:00"></label><label>Fin <input id="addE" type="time" value="10:00"></label></div><button type="button" class="go cta3d" id="addGo">Continuer dans Google Agenda <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></button><p class="hint">Choisis l’agenda « Family » dans Google, puis Enregistrer.</p>'
- $('dayc').append(p);$('addBtn').setAttribute('aria-expanded','true')
- if(!still.matches)p.animate([{opacity:0,transform:'perspective(900px) rotateX(-16deg) translateY(-6px) scale(.95)'},{opacity:1,transform:'none'}],{duration:300,easing:'cubic-bezier(.2,.9,.25,1.15)'})
- setTimeout(()=>$('addT')?.focus({preventScroll:true}),60)
- p.onclick=e=>{const b=e.target.closest('[data-ad]');if(b){addAllDay=b.dataset.ad==='1';p.querySelectorAll('[data-ad]').forEach(x=>x.setAttribute('aria-pressed',x===b));p.querySelector('.tm').hidden=addAllDay}}
- $('addS').onchange=()=>{const [h,m]=$('addS').value.split(':').map(Number);if(!isNaN(h))$('addE').value=String(Math.min(23,h+1)).padStart(2,'0')+':'+String(m).padStart(2,'0')}
- const go=()=>{const t=$('addT').value.trim(),s=$('addS').value,e=$('addE').value
-  let dates;if(addAllDay||!s){const n=new Date(chosen);n.setDate(n.getDate()+1);dates=gDate(k)+'/'+gDate(day(n))}else{dates=gDate(k)+'T'+s.replace(':','')+'00/'+gDate(k)+'T'+((e&&e>s)?e:s).replace(':','')+'00'}
-  open('https://calendar.google.com/calendar/render?action=TEMPLATE&ctz=Europe/Zurich&dates='+dates+(t?'&text='+encodeURIComponent(t):''),'_blank','noopener');closeAdd()}
- $('addGo').onclick=go;$('addT').onkeydown=e=>{if(e.key==='Enter')go()}
-}
-$('addBtn').onclick=openAdd
-document.addEventListener('click',e=>{if($('addPop')&&!e.target.closest('#addPop,#addBtn'))closeAdd()})
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('addPop'))closeAdd()})
 function pickDay(k,scroll){
- closeAdd(true)
  chosen=dateOf(k)
  wkWeek=wkMonth=false
  calendar(true)
  if(scroll)$('weekPanel').scrollIntoView({behavior:still.matches?'auto':'smooth',block:'center'})
 }
-function shiftWeek(n){closeAdd(true);chosen=wkMonth?new Date(chosen.getFullYear(),chosen.getMonth()+n,1,12):wkShift(n*7);calendar(true)}
+function shiftWeek(n){chosen=wkMonth?new Date(chosen.getFullYear(),chosen.getMonth()+n,1,12):wkShift(n*7);calendar(true)}
 $('prev').onclick=()=>shiftWeek(-1)
 $('nextMonth').onclick=()=>shiftWeek(1)
-$('todayBtn').onclick=()=>pickDay(day(Date.now()))
-$('weekBtn').onclick=()=>{closeAdd(true);chosen=new Date();wkWeek=true;wkMonth=false;calendar(true)}
-$('monthBtn').onclick=()=>{closeAdd(true);wkMonth=true;wkWeek=false;calendar(true)}
+$('weekBtn').onclick=()=>{chosen=new Date();wkWeek=true;wkMonth=false;calendar(true)}
+$('monthBtn').onclick=()=>{wkMonth=true;wkWeek=false;calendar(true)}
 // Changements confirmés dans le chat, pas encore écrits dans Google (household / agenda_queue) : montrés par-dessus l'agenda.
-let queued=[],famEvents=[]
+let queued=[],famEvents=[],persoEvents=[],prive=false
 function mergeEvents(){
  const wait=queued.filter(r=>['pending','error'].includes(r.data?.status)),shown=c=>({title:c.title,start:c.date,end:c.end_date||c.date,hour:c.start||'',until:c.end||''})
- events=famEvents.map(e=>{
+ // Perso : visible par Damien seul. Une fois dans Google, l'événement est relu dans son agenda personnel.
+ const mien=prive?persoEvents.filter(e=>queued.some(r=>r.data?.pour==='perso'&&r.data.status==='done'&&r.data.date===e.start&&fr(r.data.title)===e.title)).map(e=>({...e,gid:'',perso:true})):[]
+ events=famEvents.concat(mien).map(e=>{
   const r=e.gid&&wait.find(r=>r.data.event_id===e.gid&&r.data.action!=='add');if(!r)return e
   const failed=r.data.status==='error'
   return{...e,...(r.data.action==='update'&&!failed&&r.data.view?shown(r.data.view):{}),orig:e,state:r.data.action,failed}
- }).concat(wait.filter(r=>r.data.action==='add'&&r.data.date).map(r=>({...shown(r.data),queue:r.id,state:'add',failed:r.data.status==='error'}))).sort((a,b)=>(a.start+a.hour).localeCompare(b.start+b.hour))
+ }).concat(wait.filter(r=>r.data.action==='add'&&r.data.date&&(prive||r.data.pour!=='perso')).map(r=>({...shown(r.data),perso:r.data.pour==='perso',queue:r.id,state:'add',failed:r.data.status==='error'}))).sort((a,b)=>(a.start+a.hour).localeCompare(b.start+b.hour))
 }
 const chatEvent=e=>({title:e.title,date:e.start,end_date:e.end>e.start?e.end:'',start:e.hour,end:e.hour?e.until:'',all_day:!e.hour})
-AgendaChat.mount($('agendaChat'),{client:()=>maClient(),
+AgendaChat.mount($('agendaChat'),{client:()=>maClient(),perso:()=>prive,
  // Ce que le chat peut changer ou supprimer : les événements d'aujourd'hui et après.
- events:()=>events.filter(e=>e.end>=day(Date.now())&&(e.gid||e.queue)&&!(e.state==='delete'&&!e.failed)).slice(0,40).map(e=>({c:chatEvent(e),was:chatEvent(e.orig||e),gid:e.queue?'':e.gid,id:e.queue||'ev-'+e.gid})),
+ events:()=>events.filter(e=>e.end>=day(Date.now())&&(e.gid||e.queue)&&!(e.state==='delete'&&!e.failed)).slice(0,40).map(e=>({c:chatEvent(e),was:chatEvent(e.orig||e),gid:e.queue?'':e.gid,id:e.queue||'ev-'+e.gid,pour:e.perso?'perso':'famille'})),
  onSaved:row=>{queued=queued.filter(x=>x.id!==row.id).concat(row);mergeEvents();calendar(true)},
  onDropped:id=>{queued=queued.filter(x=>x.id!==id);mergeEvents();calendar(true)},
  onSee:k=>pickDay(k,true)})
@@ -810,8 +782,38 @@ async function saveTask(t){
 function paint(t){const row=$('todo').querySelector('[data-i="'+tasks.indexOf(t)+'"]');if(!row)return;row.classList.toggle('done',!!t.checked);row.querySelector('.chk').setAttribute('aria-checked',String(!!t.checked))}
 $('todo').addEventListener('click',e=>{const ed=e.target.closest('[data-edit-task]');if(ed){const x=tasks[+ed.closest('.task').dataset.i];if(x)maison.editTask(x.doc.data);return}const b=e.target.closest('.chk');if(!b||!client)return;const t=tasks[+b.closest('.task').dataset.i];if(!t)return;t.checked=!t.checked;paint(t);taskCount();$('status').textContent='';try{t.checked&&navigator.vibrate&&navigator.vibrate(12)}catch{};saveTask(t)})
 
+// Glisser à droite pour barrer, glisser encore pour annuler. Un défilement vertical ou un petit geste ne compte pas.
+function slide(box,sel,done){
+ let s=null,stop=0
+ box.addEventListener('pointerdown',e=>{const el=e.target.closest(sel);if(el&&e.isPrimary&&!e.button)s={el,x:e.clientX,y:e.clientY,on:false}})
+ box.addEventListener('pointermove',e=>{
+  if(!s)return;const x=e.clientX-s.x,y=e.clientY-s.y
+  if(!s.on){if(Math.abs(y)>10||x<-10){s=null;return}if(x<10)return;s.on=true;s.el.setPointerCapture(e.pointerId)}
+  s.go=Math.min(1,Math.max(0,x-10)/80)
+  if(!still.matches)s.el.style.transform='translateX('+s.go*28+'px)'
+  s.el.style.setProperty('--g',s.go)
+ })
+ const end=ok=>{const t=s;s=null;if(!t?.on)return;stop=Date.now()
+  const from=t.el.style.transform;t.el.style.transform='';t.el.style.removeProperty('--g')
+  if(from&&!still.matches)t.el.animate([{transform:from},{transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'})
+  if(ok&&t.go>=1){try{navigator.vibrate?.(12)}catch{}done(t.el)}}
+ box.addEventListener('pointerup',()=>end(true));box.addEventListener('pointercancel',()=>end(false))
+ box.addEventListener('click',e=>{if(e.isTrusted&&Date.now()-stop<350){e.preventDefault();e.stopPropagation()}},true)
+}
+slide($('todo'),'.task',el=>el.querySelector('.chk').click())
+async function barre(el){
+ const id=el.dataset.f,on=!faits.has(id),put=v=>{v?faits.add(id):faits.delete(id);document.querySelectorAll('#wkTray .wk-event').forEach(r=>{if(r.dataset.f===id){r.classList.toggle('fait',v);r.setAttribute('aria-checked',v)}})}
+ if(!client||el.busy)return
+ el.busy=true;put(on);$('status').textContent=''
+ try{const q=client.from('docs'),r=await(on?q.upsert({app:'household',coll:'agenda_fait',id,data:{at:Date.now()},updated_at:new Date().toISOString()}):q.delete().eq('app','household').eq('coll','agenda_fait').eq('id',id));if(r.error)throw r.error}
+ catch{put(!on);$('status').textContent='Pas enregistré. Vérifie ta connexion et réessaie.'}
+ el.busy=false
+}
+slide($('wkTray'),'.wk-event',barre)
+$('wkTray').addEventListener('keydown',e=>{const el=e.target.closest('.wk-event');if(el&&(e.key===' '||e.key==='Enter')){e.preventDefault();barre(el)}})
+
 // Ajout, modification et projets de la maison (shared/maison.js), repris de Household.
-const maison=Maison.mount({client:()=>client,projects:$('maison'),add:$('taskAdd'),onChange:()=>load()})
+const maison=Maison.mount({client:()=>client,perso:()=>prive,projects:$('maison'),add:$('taskAdd'),onChange:()=>load()})
 // Onglet IA : lu à l’ouverture seulement.
 $('iaOpen').addEventListener('click',async()=>{if(!client)return;const r=await dashboardIA.docs(client);dashboardIA.refresh(r.error?null:r.data,[],famDoc)})
 let famDoc=null
@@ -883,20 +885,23 @@ async function load(first){
  if(busy)return;busy=true
  try{
   client=await maClient()
-  const [cal,tk,lin,moi,qu,hp]=await Promise.all([
+  const [cal,tk,lin,moi,qu,hp,ft]=await Promise.all([
    client.from('docs').select('app,coll,id,data,updated_at').eq('app','household').eq('coll','calendar').in('id',['family','personal']),
    client.from('docs').select('app,coll,id,data').in('app',['household','carnet']).eq('coll','tasks'),
    client.from('docs').select('data').eq('app','household').eq('coll','linge').eq('id','etat').maybeSingle(),
    client.rpc('is_member',{a:'moi'}),
    client.from('docs').select('id,data').eq('app','household').eq('coll','agenda_queue'),
-   client.from('docs').select('id,data').eq('app','household').eq('coll','projects')
+   client.from('docs').select('id,data').eq('app','household').eq('coll','projects'),
+   client.from('docs').select('id').eq('app','household').eq('coll','agenda_fait')
   ])
   if(cal.error||tk.error)throw cal.error||tk.error
   const cals=cal.data||[],fam=cals.find(d=>d.id==='family')
+  prive=moi.data===true;if(!ft.error){faits.clear();for(const f of ft.data||[])faits.add(f.id)}
+  persoEvents=parseEvents(cals.find(d=>d.id==='personal')).filter(e=>!/^piquet/i.test(e.title))
   famDoc=fam||null;famEvents=withPiquet(parseEvents(fam),cals.find(d=>d.id==='personal'));if(!qu.error)queued=qu.data||[];mergeEvents()
   wkStatus=fam?"":"Agenda indisponible"
   $('sync').textContent=fam?'mis à jour '+short(fam.updated_at):'agenda indisponible'
-  tasks=[];for(const doc of tk.data||[]){const t=doc.data||{};if(doc.app==='household'&&!t.done)tasks.push({doc:{...doc,data:{...t,id:doc.id}},home:true,title:t.t||t.title,due:t.due,rec:t.rec,prio:t.prio,color:'#b8c0ca',app:'Maison'});if(doc.app==='carnet'&&!t.fait)tasks.push({doc,key:'fait',title:t.texte,color:'#a78bfa',href:'carnet/',app:'Carnet voiture'})}
+  tasks=[];for(const doc of tk.data||[]){const t=doc.data||{};if(doc.app==='household'&&!t.done&&(prive||t.pour!=='perso'))tasks.push({doc:{...doc,data:{...t,id:doc.id}},home:true,title:t.t||t.title,due:t.due,rec:t.rec,prio:t.prio,color:'#b8c0ca',app:t.pour==='perso'?'Perso':'Maison'});if(doc.app==='carnet'&&!t.fait)tasks.push({doc,key:'fait',title:t.texte,color:'#a78bfa',href:'carnet/',app:'Carnet voiture'})}
   tasks.sort((a,b)=>(b.prio==='h')-(a.prio==='h')||String(a.due||'9').localeCompare(String(b.due||'9')))
   maison.show(hp.error?[]:hp.data)
   $('bsOpen').hidden=$('bsTop').hidden=$('dockAct').hidden=moi.data!==true

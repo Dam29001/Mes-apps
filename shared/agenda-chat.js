@@ -114,6 +114,9 @@ const CSS=`
 .ac-p .was{display:block;margin-top:2px;color:#9da3ab;font-size:13px;text-decoration:line-through}
 .ac-p .ac-act{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .ac-act .go{grid-column:1/-1}
+.ac-who{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:12px;padding:4px;border-radius:16px;background:#0e1013}
+.ac .ac-p .ac-who button{border-radius:12px;background:none!important;box-shadow:none!important;color:#b4bac3!important}
+.ac .ac-p .ac-who button[aria-pressed=true]{background:#8a3a14!important;color:#f2f4f3!important}
 .ac-p button{min-height:44px;border-radius:14px;background:#2c3035;color:#f2f4f3;font-weight:600}
 .ac-p button.go{background:#8a3a14}
 .ac-p button:disabled{opacity:.5}
@@ -131,7 +134,7 @@ const I=d=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>'
 const MIC=I('<path d="M9 5a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 10a7 7 0 0 0 14 0M8 21h8M12 17v4"/>'),STOP=I('<rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/>'),SEND=I('<path d="M12 19V5M6 11l6-6 6 6"/>')
 const HINT='Ajoute, supprime…'
 
-function mount(box,{client,onSaved,onSee,onDropped=()=>{},events=()=>[]}){
+function mount(box,{client,onSaved,onSee,onDropped=()=>{},events=()=>[],perso=()=>false}){
  const st=document.createElement('style');st.textContent=CSS;document.head.append(st)
  box.className='ac'
  box.innerHTML='<div class="ac-log" aria-live="polite"></div><div class="ac-row"><button type="button" class="ac-mic" aria-label="Dicter un événement" aria-pressed="false">'+MIC+'</button><input type="text" aria-label="Ajouter, changer ou supprimer un événement" placeholder="'+HINT+'" autocomplete="off" enterkeyhint="send"><button type="button" class="ac-send" aria-label="Envoyer">'+SEND+'</button></div>'
@@ -145,7 +148,7 @@ function mount(box,{client,onSaved,onSee,onDropped=()=>{},events=()=>[]}){
  // ev = événement déjà dans l'agenda : {c, was: tel que Google le connaît, gid: identifiant Google (vide s'il attend encore), id}.
  function card(c,ev){
   const d=document.createElement('div');d.className='ac-p'
-  const k={ref:cards.length+1,c,id:ev?.id||Date.now()+'-'+Math.random().toString(36).slice(2,7),base:null,ev,del:false,el:d}
+  const k={ref:cards.length+1,c,id:ev?.id||Date.now()+'-'+Math.random().toString(36).slice(2,7),base:null,ev,del:false,el:d,pour:ev?.pour||'famille'}
   cards.push(k);return k
  }
  const show=k=>{log.append(k.el);down()}
@@ -162,7 +165,13 @@ function mount(box,{client,onSaved,onSee,onDropped=()=>{},events=()=>[]}){
    a.append(btn(note?'Réessayer':k.del?'Supprimer':'Confirmer','go',ev=>save(k,ev.currentTarget)),btn('Annuler','',()=>{k.del=false;if(k.base){k.c=k.base;view(k)}else k.el.remove()}))
    if(k.del)a.lastChild.style.gridColumn='1/-1';else a.append(btn('Modifier','',()=>form(k)))
   }else if(!k.del){const b=btn('Voir le jour','',()=>onSee(k.c.date));b.style.gridColumn='1/-1';a.append(b)}
-  k.el.replaceChildren(...[e,t,w,was.textContent&&was,a.childElementCount&&a].filter(Boolean))
+  // Famille ou Perso : seulement à la création, plus jamais ensuite.
+  let who=null
+  if(!done&&!k.del&&!k.ev&&!k.base&&perso()){
+   who=document.createElement('div');who.className='ac-who';who.setAttribute('role','group');who.setAttribute('aria-label','Pour qui')
+   for(const [v,n] of [['famille','Famille'],['perso','Perso']]){const b=btn(n,'',()=>{k.pour=v;who.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});b.setAttribute('aria-pressed',k.pour===v);who.append(b)}
+  }else if(k.pour==='perso')w.textContent+=' · Perso'
+  k.el.replaceChildren(...[e,t,w,was.textContent&&was,who,a.childElementCount&&a].filter(Boolean))
  }
  function form(k){
   const f=document.createElement('form'),c=k.c;f.className='ac-f';f.noValidate=true
@@ -199,7 +208,7 @@ function mount(box,{client,onSaved,onSee,onDropped=()=>{},events=()=>[]}){
     if(!r.data?.length){view(k,GONE);return}
     k.del='done';view(k);onDropped(k.id);return
    }
-   const now=Date.now(),row={app:'household',coll:'agenda_queue',id:k.id,updated_at:new Date(now).toISOString(),data:{action:'add',event_id:null,...c,status:'pending',at:now,src:'agenda'}}
+   const now=Date.now(),row={app:'household',coll:'agenda_queue',id:k.id,updated_at:new Date(now).toISOString(),data:{action:'add',event_id:null,...c,pour:k.pour,status:'pending',at:now,src:'agenda'}}
    if(gid){
     // Google ne reçoit que ce qui change ; view sert à l'affichage en attendant.
     const w=k.ev.was,moved=when(w)!==when(c)||w.end!==c.end

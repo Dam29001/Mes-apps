@@ -1,5 +1,5 @@
 // Google Apps Script : envoie l'agenda Family + l'agenda perso vers Household,
-// et écrit dans l'agenda Family les changements confirmés dans le chat Agenda ou le Brainstorm.
+// et écrit dans l'agenda Family (ou perso si pour = 'perso') les changements confirmés dans le chat Agenda ou le Brainstorm.
 // Réglages (Paramètres du projet > Propriétés du script) : SYNC_URL, SYNC_TOKEN. Rien de secret dans ce fichier.
 function sync() {
   var p = PropertiesService.getScriptProperties();
@@ -22,7 +22,7 @@ function sync() {
   if (fam) {
     var queue = post({ pull: true }).queue || [];
     queue.forEach(function (c) {
-      try { apply(fam, c); done.push({ id: c.id, ok: true }); }
+      try { apply(c.pour === 'perso' ? CalendarApp.getDefaultCalendar() : fam, c); done.push({ id: c.id, ok: true }); }
       catch (e) { done.push({ id: c.id, ok: false, error: String(e && e.message || e) }); }
     });
   }
