@@ -58,12 +58,38 @@
   .btns .ok{background:#8a3a14;border-color:#8a3a14;color:#f2f4f3}
   a{color:#f2f4f3}
   .cnt{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:#8a3a14;color:#f2f4f3;font-size:11px}
-  .del{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--mute);font-size:18px;cursor:pointer}
   .pj{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.pj button{display:flex;align-items:center;gap:6px;max-width:100%;min-height:40px;padding:3px 10px 3px 3px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 12px Inter,system-ui,sans-serif;cursor:pointer}.pj img,.pj i{flex:none;width:34px;height:34px;border-radius:9px;object-fit:cover;background:var(--soft);display:grid;place-items:center;font-style:normal}.pj span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px}
-  .dest{margin-top:6px;display:grid;gap:4px;font-size:12px}.dest b{font-weight:600}
-  .to{display:inline-block;margin-right:6px;padding:1px 7px;border-radius:9px;font-size:10px;font-weight:700}
-  .to.me{background:#3a2516;color:#ffb37a}.to.ia{background:#8a3a14;color:#f2f4f3}
   .vb{display:inline-block;padding:0 5px;border-radius:9px;border:1.5px solid #F08C1E;color:#ff9a4d;font-size:10px;line-height:13px}
+  /* Idées : version fine (24.12.26), traits et texte, sans cartes ni pastilles */
+  body.on-idees main>h1,body.on-idees main>.sub{display:none}
+  #v-idees{--trait:#ffffff1f;--gris:#b3b8c0;--clair:#e9ebea;font-size:15px}
+  #v-idees button{border:0;border-radius:0;padding:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #v-idees button:focus-visible{outline:2px solid var(--o);outline-offset:3px}
+  #v-idees img[alt=ChatGPT]{filter:invert(1)}
+  .id-top{display:flex;justify-content:space-between;align-items:flex-start}.id-top h2{margin:0;font-size:24px;line-height:1.25;font-weight:500;letter-spacing:-.01em}.id-top p{margin:0;font-size:14px;color:var(--gris)}
+  #v-idees .id-mic{display:flex;align-items:center;gap:7px;min-height:44px;margin-top:-6px;color:var(--o);font-weight:500}.id-mic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+  #v-idees .id-all{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:50px;margin-top:6px;color:var(--gris);border-bottom:1px solid var(--trait)}
+  .id-all i{position:relative;width:36px;height:20px;border-radius:10px;box-shadow:inset 0 0 0 1.25px #858b95;transition:box-shadow .25s}.id-all i::after{content:"";position:absolute;left:4px;top:4px;width:12px;height:12px;border-radius:50%;background:#c9cdd2;transition:transform .3s cubic-bezier(.22,1,.36,1),background .25s}
+  .id-all[aria-checked=true] i{box-shadow:inset 0 0 0 1.25px var(--o)}.id-all[aria-checked=true] i::after{transform:translateX(16px);background:var(--o)}
+  .id-h{margin:26px 0 2px;font-size:14px;font-weight:400;color:var(--gris)}
+  .id{border-bottom:1px solid var(--trait)}
+  #v-idees .id-row{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;padding:13px 0}
+  .id-n{flex:1;min-width:0}.id-n b{display:block;font-size:17px;line-height:1.25;font-weight:500;overflow-wrap:anywhere}
+  .id-m{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:5px;font-size:14px;color:var(--gris)}.id-m span{display:flex;align-items:center;gap:5px}.id-m .me{color:var(--o)}
+  .id-pm{flex:none;position:relative;width:16px;height:16px}.id-pm::before,.id-pm::after{content:"";position:absolute;left:1px;right:1px;top:7px;height:1.5px;background:var(--gris)}.id-pm::after{transform:rotate(90deg);transition:transform .32s cubic-bezier(.22,1,.36,1)}.id.open .id-pm::after{transform:none}
+  .id-bd{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .36s cubic-bezier(.22,1,.36,1),visibility 0s .36s}.id-bd>div{overflow:hidden;min-height:0}.id.open .id-bd{grid-template-rows:1fr;visibility:visible;transition-delay:0s}
+  .id-w{position:relative;height:26px}.id-w i{position:absolute;transition:transform .4s .06s ease-out}
+  .id-w .a{left:3px;top:0;width:1.25px;height:22px;background:var(--o);transform:scaleY(0);transform-origin:top}.id-w .b{left:3px;top:9px;right:calc(100% - var(--x) - 4px);height:13px;border:solid #858b95;border-width:1.25px 1.25px 0 0;border-radius:0 7px 0 0;clip-path:inset(-4px 100% -4px 0);transition:clip-path .4s .06s ease-out}
+  .id.open .id-w .a{transform:none}.id.open .id-w .b{clip-path:inset(-4px)}
+  .id-w .a::after,.id-w .b::after{content:"";position:absolute;bottom:-3px;width:5px;height:5px;border-radius:50%}.id-w .a::after{left:-1.9px;background:var(--o)}.id-w .b::after{right:-3px;background:var(--gris)}
+  .id-ln{display:grid;gap:20px;padding:6px 0 2px}.id-co{min-width:0;opacity:0;transform:translateY(-6px);transition:opacity .3s .16s,transform .36s .16s cubic-bezier(.22,1,.36,1)}.id.open .id-co{opacity:1;transform:none}
+  .id-g{display:flex;align-items:center;gap:6px;padding-bottom:3px;font-size:14px;font-weight:500}.id-g em{margin-left:auto;font-style:normal;font-weight:400;color:var(--gris)}.id-co.me .id-g,.id-co.me em{color:var(--o)}.id-co p+.id-g{margin-top:14px}
+  .id-co p{margin:0;padding:9px 0;font-size:14.5px;line-height:1.35;color:var(--clair);overflow-wrap:break-word}.id-co p+p{border-top:1px solid #ffffff14}
+  #v-idees .id-say{min-height:44px;margin:2px 0 6px;font-size:14px;color:var(--gris)}.id-raw{margin:0 0 14px;font-size:14.5px;line-height:1.45;color:var(--clair);white-space:pre-wrap;overflow-wrap:anywhere}.id .pj{margin:0 0 12px}
+  .id-new{display:flex;gap:8px;padding:13px 0;border-bottom:1px solid var(--trait)}.id-new>div{flex:1;min-width:0;line-height:1.4;overflow-wrap:anywhere}.id-new small{display:block;margin-top:4px;font-size:14px;color:var(--gris)}
+  #v-idees .id-x{flex:none;width:44px;height:44px;margin:-10px -14px 0 0;text-align:center;font-size:20px;color:var(--gris)}
+  .id-ask{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px;color:var(--gris)}#v-idees .id-ask button{display:flex;align-items:center;gap:7px;min-height:48px;color:var(--ink);font-weight:500}
+  @media(prefers-reduced-motion:reduce){#v-idees *,#v-idees *::before,#v-idees *::after{transition:none!important}}
   .foot{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;margin-top:16px}
   .foot button{border:0;background:none;color:#f2f4f3;font:inherit;text-decoration:underline;cursor:pointer;min-height:40px}
 </style>
@@ -121,6 +147,7 @@
 
   var tab = function(t){
     ["cockpit","projets","idees"].forEach(function(n){ $("v-"+n).hidden = n !== t; $("tb-"+n).setAttribute("aria-selected", n === t); });
+    document.body.classList.toggle("on-idees", t === "idees");
     try { localStorage.setItem("cockpit-tab", t); } catch(e) {}
   };
   $("tb-cockpit").onclick = function(){ location.href="../"; };
@@ -282,26 +309,83 @@
     IDEES = r.data;
     renderIdees();
   }
+  // Espaces insécables : un guillemet ne reste jamais seul en fin de ligne.
+  function insec(t){ return String(t).replace(/« /g, "«\u00a0").replace(/ »/g, "\u00a0»"); }
+  // Titre court écrit par l'IA qui trie (data.titre) ; sinon, le début de la dictée.
+  function titre(x){
+    if (x.data.titre) return insec(x.data.titre);
+    var m = String(x.data.texte || "").trim().split(/\s+/).filter(Boolean);
+    return m.length ? m.slice(0, 6).join(" ") + (m.length > 6 ? "…" : "") : "Photo ou fichier";
+  }
+  function jour(x){ var d = new Date(+x.data.at || x.updated_at); return d.toDateString() === new Date().toDateString() ? "Aujourd’hui" : fd(d.toISOString()); }
+  // Tâches encore dans les listes des projets : une idée « en cours » en a au moins une.
+  function restantes(){
+    var set = {}; PROJ.forEach(function(p){ [p.en_attente, p.prochaine_etape].forEach(function(l){ String(l || "").split(" · ").forEach(function(t){ set[TS.plain(t).trim()] = 1; }); }); });
+    return function(d){ return !!set[TS.plain(d.texte || "").trim()]; };
+  }
+  // « Agenda : … » répété sur plusieurs tâches d'une même idée : le début commun est retiré.
+  function courtes(tri){
+    var pre = function(t){ return (t.match(/^([^:«(]{2,24}) : /) || [])[1]; }, n = {};
+    tri.forEach(function(d){ var k = pre(TS.plain(d.texte || "")); if (k) n[k] = (n[k] || 0) + 1; });
+    return function(d){ var t = TS.plain(d.texte || "").trim(), k = pre(t); if (k && k !== "Pixel" && n[k] > 1) t = t.slice(k.length + 3); return insec(t.charAt(0).toUpperCase() + t.slice(1)); };
+  }
+  var TS = window.taskSheet, OUVERTES = {}, RELUES = {};
+  var MIC = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 10a7 7 0 0 0 14 0M8 21h8M12 17v4"/></svg>';
+  var logo = function(a, s){ return '<img alt="' + a + '" width="' + s + '" height="' + s + '" src="' + TS.LOGO[a] + '">'; };
+  // Fenêtre Brainstorm du Dashboard qui affiche cette page (absente si la page est ouverte seule).
+  function dictee(){ try { return window.parent !== window ? window.parent.document.getElementById("bsOpen") : null; } catch(e) { return null; } }
+  function ligneIdee(x, reste){
+    var tri = [].concat(x.data.tri || []), court = courtes(tri), moi = [], ia = {}, attend = false, lon = [0, 0];
+    tri.forEach(function(d){
+      var t = court(d);
+      if (d.case === "Damien") { moi.push(t); lon[0] += t.length; if (reste(d)) attend = true; }
+      else { var a = TS.tagOf(d.texte || "") || (TS.LOGO[x.data.ia] ? x.data.ia : "Claude"); (ia[a] = ia[a] || []).push(t); lon[1] += t.length; }
+    });
+    var noms = Object.keys(ia), deux = moi.length && noms.length, id = esc(x.id), open = !!OUVERTES[x.id];
+    var r = Math.min(.52, Math.max(.38, lon[0] / (lon[0] + lon[1] || 1)));
+    var ps = function(l){ return l.map(function(t){ return '<p>' + esc(t) + '</p>'; }).join(""); };
+    var cols = (moi.length ? '<div class="id-co me"><div class="id-g">À toi<em>' + moi.length + '</em></div>' + ps(moi) + '</div>' : '') +
+      (noms.length ? '<div class="id-co">' + noms.map(function(a){ return '<div class="id-g">' + logo(a, 16) + a + '<em>' + ia[a].length + '</em></div>' + ps(ia[a]); }).join("") + '</div>' : '');
+    return '<div class="id' + (open ? ' open' : '') + '" data-idee="' + id + '"><button type="button" class="id-row" aria-expanded="' + open + '" aria-controls="id-' + id + '"><span class="id-n"><b>' + esc(titre(x)) + '</b><span class="id-m"><span>' + jour(x) + '</span>' +
+      (moi.length ? '<span' + (attend ? ' class="me"' : '') + '>' + moi.length + ' à toi</span>' : '') + noms.map(function(a){ return '<span>' + logo(a, 15) + ia[a].length + '</span>'; }).join("") + '</span></span><i class="id-pm"></i></button>' +
+      '<div class="id-bd" id="id-' + id + '"><div>' + (deux ? '<div class="id-w" style="--x:calc((100% - 20px)*' + r.toFixed(3) + ' + 20px)"><i class="b"></i><i class="a"></i></div>' : '') +
+      '<div class="id-ln"' + (deux ? ' style="grid-template-columns:' + r.toFixed(3) + 'fr ' + (1 - r).toFixed(3) + 'fr"' : '') + '>' + cols + '</div>' + pj(x) +
+      (x.data.texte ? '<button type="button" class="id-say" aria-expanded="' + !!RELUES[x.id] + '">' + (RELUES[x.id] ? 'Masquer' : 'Relire') + ' ma dictée</button><p class="id-raw"' + (RELUES[x.id] ? '' : ' hidden') + '>' + esc(x.data.texte) + '</p>' : '') + '</div></div></div>';
+  }
   function renderIdees(){
     var todo = IDEES.filter(function(x){ return x.data.statut !== "trié"; }), done = IDEES.filter(function(x){ return x.data.statut === "trié"; });
     $("ideesN").hidden = !todo.length; $("ideesN").textContent = todo.length;
-    var line = function(x){ return '<small>' + esc(x.data.ia || "") + ' · ' + fd(new Date(x.data.at || x.updated_at).toISOString()) + '</small>'; };
-    var h = '<div class="kpis">' + kpi("À trier", todo.length) + kpi("Triées", done.length) + '</div>';
-    h += '<div class="card" style="margin-bottom:10px"><h2>À trier</h2>' + (todo.length ? todo.map(function(x){
-      return '<div class="row"><div class="t">' + esc(x.data.texte || (pieces(x).length ? "(photo ou fichier seul)" : "")) + line(x) + pj(x) + '</div><button type="button" class="del" data-del="' + esc(x.id) + '" aria-label="Supprimer cette idée">×</button></div>';
-    }).join("") + '<div class="btns">' + Object.keys(ASK).map(function(a){ return '<button type="button" data-ask="' + a + '">Trier avec ' + a + '</button>'; }).join("") + '</div>' : '<p class="meta">Rien à trier. Dicte une idée avec le bouton Brainstorm du Dashboard perso.</p>') + '</div>';
-    h += '<div class="card"><h2>Triées · où elles sont allées</h2>' + (done.length ? done.map(function(x){
-      var tri = [].concat(x.data.tri || []);
-      return '<div class="row" style="align-items:flex-start"><div class="t">' + esc(x.data.texte || (pieces(x).length ? "(photo ou fichier seul)" : "")) + line(x) + pj(x) +
-        (tri.length ? '<div class="dest">' + tri.map(function(d){
-          var who = d.case === "Damien" ? '<span class="to me">À toi</span>' : '<span class="to ia">IA</span>';
-          return '<div>' + who + '<b>' + esc(d.projet || "") + (d.version ? ' <span class="vb">' + esc(d.version) + '</span>' : '') + '</b> ' + esc(d.texte || "") + '</div>';
-        }).join("") + '</div>' : '') + '</div></div>';
-    }).join("") : '<p class="meta">Aucune idée triée pour l’instant.</p>') + '</div>';
+    var reste = restantes(), encours = done.filter(function(x){ return [].concat(x.data.tri || []).some(reste); }), rangees = done.filter(function(x){ return encours.indexOf(x) < 0; });
+    var liste = function(l){ return l.map(function(x){ return ligneIdee(x, reste); }).join(""); };
+    var h = '<div class="id-top"><div><h2>Idées</h2><p>' + (todo.length ? todo.length + ' à trier' : 'Rien à trier') + '</p></div>' + (dictee() ? '<button type="button" class="id-mic">' + MIC + 'Dicter</button>' : '') + '</div>';
+    if (todo.length) h += '<h3 class="id-h">À trier</h3>' + todo.map(function(x){
+      return '<div class="id-new"><div>' + esc(x.data.texte || "Photo ou fichier") + '<small>' + jour(x) + '</small>' + pj(x) + '</div><button type="button" class="id-x" data-del="' + esc(x.id) + '" aria-label="Supprimer cette idée">×</button></div>';
+    }).join("") + '<div class="id-ask">Trier avec' + Object.keys(ASK).map(function(a){ return '<button type="button" data-ask="' + a + '">' + logo(a, 18) + a + '</button>'; }).join("") + '</div>';
+    if (done.length) h += '<button type="button" class="id-all" role="switch" aria-checked="false">Tout agrandir<i></i></button>';
+    if (encours.length) h += (todo.length ? '<h3 class="id-h">En cours</h3>' : '') + liste(encours);
+    if (rangees.length) h += '<h3 class="id-h">Déjà rangées</h3>' + liste(rangees);
     $("v-idees").innerHTML = h;
+    var lignes = [].slice.call($("v-idees").querySelectorAll(".id")), all = $("v-idees").querySelector(".id-all"), mic = $("v-idees").querySelector(".id-mic");
+    var maj = function(){ if (all) all.setAttribute("aria-checked", lignes.every(function(l){ return OUVERTES[l.dataset.idee]; })); };
+    var ouvrir = function(l, on){ OUVERTES[l.dataset.idee] = on; l.classList.toggle("open", on); l.querySelector(".id-row").setAttribute("aria-expanded", on); };
+    lignes.forEach(function(l){
+      l.querySelector(".id-row").onclick = function(){ ouvrir(l, !OUVERTES[l.dataset.idee]); maj(); };
+      var say = l.querySelector(".id-say"); if (say) say.onclick = function(){
+        var on = RELUES[l.dataset.idee] = !RELUES[l.dataset.idee];
+        l.querySelector(".id-raw").hidden = !on; say.setAttribute("aria-expanded", on); say.textContent = (on ? "Masquer" : "Relire") + " ma dictée";
+      };
+    });
+    if (all) all.onclick = function(){ var on = all.getAttribute("aria-checked") !== "true"; lignes.forEach(function(l){ ouvrir(l, on); }); maj(); };
+    maj();
+    // Appel direct du bouton du Dashboard : un clic simulé fermerait cette page (shared/modules.js).
+    if (mic) mic.onclick = function(){
+      var b = dictee(), box = window.parent.document.getElementById("brainstorm"); if (!b || !b.onclick) return;
+      if (box) box.addEventListener("close", function(){ loadIdees().catch(function(){}); }, { once: true });
+      b.onclick(new Event("click"));
+    };
     $("v-idees").querySelectorAll("[data-ask]").forEach(function(b){ b.onclick = function(){
       var ai = b.dataset.ask, list = todo.map(function(x, i){ return (i + 1) + '. ' + (x.data.texte || "(sans texte)") + pieces(x).map(function(f){ return "\n   pièce jointe : " + f.name + " → " + BUCKET + "/" + f.path; }).join(""); }).join("\n");
-      var msg = ['Brainstorm · tri des idées en attente', 'Dépôt GitHub : Dam29001/mes-apps (branche main). Lis AGENTS.md, section « Brainstorm », puis la table Supabase « projets » (projet pktyosdnzdxybnsdzhle).', 'Idées à trier (docs · moi · brainstorm, statut « à trier ») :', list, '', 'Range-les directement dans les bonnes cases (IA · en autonomie / À toi), note le champ tri de chaque idée, passe-les en « trié », relis pour vérifier, puis résume-moi le tri.', 'Tu es ' + ai + '.'].join("\n");
+      var msg = ['Brainstorm · tri des idées en attente', 'Dépôt GitHub : Dam29001/mes-apps (branche main). Lis AGENTS.md, section « Brainstorm », puis la table Supabase « projets » (projet pktyosdnzdxybnsdzhle).', 'Idées à trier (docs · moi · brainstorm, statut « à trier ») :', list, '', 'Range-les directement dans les bonnes cases (IA · en autonomie / À toi), note les champs titre (2 à 5 mots) et tri de chaque idée, passe-les en « trié », relis pour vérifier, puis résume-moi le tri.', 'Tu es ' + ai + '.'].join("\n");
       window.open(ASK[ai] + encodeURIComponent(msg), "_blank", "noopener");
     }; });
     $("v-idees").querySelectorAll("[data-pj]").forEach(function(b){ b.onclick = async function(){
