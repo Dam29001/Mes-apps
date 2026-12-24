@@ -1,188 +1,407 @@
-// Onglet « Flux » du Dashboard perso : ce que Damien fait à gauche débloque la tâche IA à droite.
-// Lit projets.liens (voir AGENTS.md, « Liens entre tâches »). Blanc argenté = à Damien, orange = à l'IA, rouge = erreur ;
-// contour = à faire, carte remplie = fini ou erreur.
+// Onglet « Flux » du Dashboard perso : un atelier de parcours. Chaque tâche est une carte, chaque câble dit ce qu'elle débloque.
+// Câbles : projets.liens (AGENTS.md, « Liens entre tâches ») + activite.debloque (Historique). Rien à écrire de plus.
+// Blanc argenté = à Damien, orange = à l'IA, pastille verte = fait, rouge = erreur, pointillés = pas encore débloqué.
 ;(()=>{
 const CSS=`
-#flux{--moi:#e4e9ec;--moi-plein:linear-gradient(145deg,#f4f6f7,#c3cad0 55%,#dde2e5);--ia:#ff8a4a;--ia-plein:#8a3a14;--ko:#ff7b72;--ko-plein:#8c1d22;color:#f2f4f3;font-family:Figtree,system-ui,sans-serif}
-#flux{max-width:560px}
-#flux[hidden]{display:none}
-#flux button{font:inherit;color:inherit;border:0;background:none;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
-#flux button:focus-visible{outline:2px solid #f2f4f3;outline-offset:2px}
-#flux .fx-apps{display:flex;gap:8px;margin:0 0 12px;padding:2px;overflow-x:auto;scrollbar-width:none}
-#flux .fx-apps button{flex:none;min-height:44px;padding:0 15px;border-radius:14px;background:#181a1e;box-shadow:inset 0 0 0 1px #2e3138;font-size:14.5px;font-weight:600;color:#a9afb6}
-#flux .fx-apps [aria-pressed=true]{color:#f2f4f3;box-shadow:inset 0 0 0 1.5px #d5dad7}
-#flux .fx-apps b{margin-left:7px;font-weight:600;color:#a9afb6;font-variant-numeric:tabular-nums}
-#flux .fx-stage{overflow:hidden;border-radius:20px;background:#0b0d0f;box-shadow:inset 0 0 0 1px #2e3138}
-#flux .fx-world{padding:14px 14px 16px;transform-origin:50% 0;background:radial-gradient(#ffffff14 1px,transparent 1.3px) 0 0/16px 16px}
-#flux .fx-hd{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 2px}
-#flux h2{margin:0;font-size:20px;font-weight:600}
-#flux .fx-hd span{font-size:14px;color:#a9afb6;font-variant-numeric:tabular-nums}
-#flux .fx-seg{display:flex;gap:5px;margin:10px 2px 18px}
-#flux .fx-seg i{flex:1;height:5px;border-radius:3px;background:#2a2e33}
-#flux .fx-seg .on{background:var(--ia)}#flux .fx-seg .ko{background:var(--ko)}
-#flux .fx-pair{position:relative;padding-bottom:20px}
-#flux .fx-pair svg.w{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
-#flux .w path{fill:none;stroke:#6b737b;stroke-width:1.8}
-#flux .w .bus{stroke:#353b41}
-#flux .w .lit{stroke:var(--ia);stroke-width:2;stroke-dasharray:1;stroke-dashoffset:0;opacity:0}
-#flux .w .pul{stroke:#fff1e8;stroke-width:4.5;stroke-linecap:round;stroke-dasharray:.16 3;stroke-dashoffset:.16;opacity:0}
-#flux .w circle{fill:#0b0d0f;stroke:#7c848c;stroke-width:1.8}
-#flux .open .w .lit{opacity:1}
-#flux .open .w .pa{fill:var(--moi);stroke:var(--moi)}#flux .open .w .pb{fill:var(--ia);stroke:var(--ia)}
-#flux .fx-n{--c:#3f464d;position:relative;display:block;box-sizing:border-box;width:min(74%,340px);padding:12px 13px;border-radius:16px;overflow:hidden;background:linear-gradient(160deg,#24282c,#15181b);box-shadow:inset 0 0 0 1px var(--c),0 10px 20px -10px #000}
-#flux .fx-n.ia{margin:16px 12px 0 auto}
-#flux .todo{box-shadow:inset 0 0 0 2px var(--c),0 10px 20px -10px #000}
-#flux .me{--c:var(--moi);--p:var(--moi-plein)}#flux .ia.todo,#flux .ia.full{--c:var(--ia);--p:var(--ia-plein)}
-#flux .fx-n.ko{--c:var(--ko);--p:var(--ko-plein)}
-#flux .full:before,#flux .ko:before{content:"";position:absolute;inset:0;background:var(--p);transform-origin:0 50%}
-#flux .fx-n>*{position:relative}
-#flux button.fx-n{transition:transform .16s cubic-bezier(.2,.8,.2,1)}
-#flux button.fx-n:active{transform:scale(.97)}
-#flux button.fx-n[aria-busy=true]{opacity:.7}
-#flux .fx-k{display:flex;align-items:center;gap:7px;min-height:24px;font-size:13px;font-weight:600;color:#b9bfc5}
-#flux .fx-k img{width:17px;height:17px}#flux .fx-k img[data-ai=ChatGPT]{filter:invert(1)}
-#flux .full .fx-k,#flux .ko .fx-k{color:#f2f4f3}
-#flux .fx-k em{margin-left:auto;padding:3px 9px;border-radius:99px;background:#2b2f34;color:#b9bfc5;font-size:12px;font-style:normal;white-space:nowrap}
-#flux .todo em{background:none;color:var(--c);box-shadow:inset 0 0 0 1.5px var(--c)}
-#flux .full em,#flux .ko em{background:#f2f4f3;color:#0e1013}
-#flux .fx-ck{flex:none;display:grid;place-items:center;box-sizing:border-box;width:20px;height:20px;border-radius:50%;border:2px solid var(--moi)}
-#flux .fx-ck svg{width:13px;height:13px;fill:none;stroke:#eef1f3;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;opacity:0}
-#flux .full .fx-ck{border-color:#1b2024;background:#1b2024}#flux .full .fx-ck svg{opacity:1}
-#flux .fx-t{display:block;margin-top:5px;font-size:15px;line-height:1.34;font-weight:500;overflow-wrap:anywhere}
-#flux .me.full,#flux .me.full .fx-k{color:#14181b}
-#flux .me.full .fx-t{text-decoration:line-through;text-decoration-color:#14181b80}
-#flux .fx-e{display:block;margin-top:8px;font-size:14px;line-height:1.35;font-weight:600;overflow-wrap:anywhere}
-#flux .fx-go{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-#flux .fx-go button{flex:1 1 auto;min-height:44px;padding:0 12px;border-radius:12px;background:#8a3a14;font-size:14.5px;font-weight:600;text-align:center;transition:transform .16s cubic-bezier(.2,.8,.2,1)}
-#flux .ko .fx-go button{background:#0e1013}
-#flux .fx-go button:active{transform:scale(.97)}
+#flux{--moi:#e4e9ec;--ia:#ff8a4a;--ok:#7fd1a6;--ko:#ff7b72;--gris:#a9afb6;--trait:#2b2e34;--carte:#1b1e22;color:#f2f4f3;font-family:Figtree,system-ui,sans-serif}
+#flux[hidden],#flux [hidden]{display:none!important}
+#flux button,#flux a{font:inherit;color:inherit;border:0;background:none;text-align:left;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#flux :is(button,a):focus-visible{outline:2px solid #f2f4f3;outline-offset:2px}
+#flux svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#flux img[data-ai=ChatGPT]{filter:invert(1)}
+/* En-tête : projet à gauche, Rejouer à droite */
+#flux .fx-hd{position:relative;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#flux .fx-pick,#flux .fx-run{display:flex;align-items:center;gap:8px;min-height:48px;white-space:nowrap}
+#flux .fx-pick{min-width:0;padding:0 4px 0 2px;font-size:18px;font-weight:600}
+#flux .fx-pick small{overflow:hidden;text-overflow:ellipsis;color:var(--gris);font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
+#flux .fx-pick svg{flex:none;width:16px;height:16px;color:var(--gris);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+#flux .fx-pick[aria-expanded=true] svg{transform:rotate(180deg)}
+#flux .fx-run{flex:none;padding:0 2px 0 8px;font-size:15px;font-weight:600}
+#flux .fx-run svg{width:18px;height:18px;color:var(--ia)}
+#flux .fx-menu{position:absolute;left:0;right:0;top:50px;max-height:min(60vh,420px);overflow:auto;padding:4px 14px;border-radius:14px;background:#22262b;box-shadow:inset 0 0 0 1px #3a4046,0 18px 40px #000b;transform-origin:20% 0}
+#flux .fx-menu button{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;font-size:15.5px;font-weight:600}
+#flux .fx-menu button+button{border-top:1px solid #ffffff14}
+#flux .fx-menu span{margin-left:auto;display:flex;gap:10px;color:var(--gris);font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
+#flux .fx-menu .m{color:var(--moi)}#flux .fx-menu .i{color:var(--ia)}
+#flux .fx-menu [aria-checked=true]:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ia)}
+/* Toile */
+#flux .fx-stage{position:relative;height:clamp(400px,calc(100dvh - 306px),720px);overflow:clip;border-top:1px solid var(--trait)!important;border-bottom:1px solid var(--trait)!important}
+#flux .fx-cv{position:absolute;inset:0;touch-action:none;cursor:grab;background:radial-gradient(#ffffff17 1px,transparent 1.4px) 0 0/18px 18px;-webkit-user-select:none;user-select:none}
+#flux .fx-cv.drag{cursor:grabbing}
+#flux .fx-world{position:absolute;left:0;top:0;transform-origin:0 0}
+#flux .fx-world>svg{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+#flux .fx-e path{stroke:#5b636b;stroke-width:1.8}
+#flux .fx-e.wait .b{stroke-dasharray:3 6}
+#flux .fx-e .l{stroke:var(--ia);stroke-width:2.2;stroke-dasharray:1;stroke-dashoffset:1;stroke-linecap:butt}
+#flux .fx-e.on .l{stroke-dashoffset:0}
+#flux .fx-e circle{fill:#0e1013;stroke:#6b737b;stroke-width:1.8}
+#flux .fx-e.on circle{stroke:var(--ia)}
+#flux .fx-n{--c:#343a40;position:absolute;box-sizing:border-box;width:188px;height:84px;padding:10px 11px;border-radius:12px;background:var(--carte);box-shadow:inset 0 0 0 1px var(--c),0 10px 22px -12px #000;transition:box-shadow .2s,opacity .25s}
+#flux .fx-n.toi{--c:var(--moi)}#flux .fx-n.go,#flux .fx-n.sent{--c:var(--ia)}#flux .fx-n.ko{--c:var(--ko)}
+#flux .fx-n.toi,#flux .fx-n.go,#flux .fx-n.ko{box-shadow:inset 0 0 0 1.75px var(--c),0 10px 22px -12px #000}
+#flux .fx-n.sel{box-shadow:inset 0 0 0 1.75px var(--c),0 0 0 4px #ffffff24,0 10px 22px -12px #000}
+#flux .fx-in{display:grid;grid-template-columns:26px 1fr;gap:5px 9px;align-items:start}
+#flux .fx-ic{display:grid;place-items:center;width:26px;height:26px;border-radius:7px;background:#2c3137;color:var(--moi)}
+#flux .fx-ic svg,#flux .fx-ic img{width:17px;height:17px}
+#flux .fx-tt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:14px;line-height:1.32;font-weight:600;overflow-wrap:anywhere}
+#flux .fx-st{grid-column:2;color:var(--gris);font-size:13px;line-height:1.3;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
+#flux .toi .fx-st{color:var(--moi)}#flux :is(.go,.sent) .fx-st{color:var(--ia)}#flux .ko .fx-st{color:var(--ko)}
+#flux .wait .fx-tt{color:#b9bfc5}
+#flux .fx-ok{position:absolute;right:-7px;top:-7px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#1d4a37;color:#b9f0d3;box-shadow:0 0 0 2px #0e1013}
+#flux .fx-ok svg{width:12px;height:12px;stroke-width:3}
+/* De loin : l’icône seule */
+#flux .far .fx-tt,#flux .far .fx-st{visibility:hidden}
+#flux .fx-ic{transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+#flux .far .fx-ic{transform:translate(70px,19px) scale(2)}
+#flux .far .fx-ok{transform:scale(1.7)}
+/* Relecture : seul le chemin rejoué reste clair */
+#flux .replay .fx-n{opacity:.32}#flux .replay .fx-n.in{opacity:.6}#flux .replay .fx-n.lit,#flux .replay .fx-n.run{opacity:1}
+#flux .replay .fx-n.in:not(.lit) .fx-ok{opacity:0}
+#flux .replay .fx-e{opacity:.25}#flux .replay .fx-e.in{opacity:1}
+#flux .replay .fx-n.run{box-shadow:inset 0 0 0 2px var(--ia),0 0 0 4px #ff8a4a2e}
+/* Outils */
+#flux .fx-tools{position:absolute;z-index:2;left:50%;bottom:62px;display:flex;border-radius:13px;background:#22262b;box-shadow:inset 0 0 0 1px #3a4046,0 10px 24px #000a;transform:translateX(-50%)}
+#flux .fx-tools button{display:grid;place-items:center;min-width:44px;height:44px;font-size:14px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums}
+#flux .fx-tools button[data-z="1"]{min-width:52px}
+#flux .fx-tools svg{width:19px;height:19px}
+#flux :is(.fx-tools,.fx-go,.fx-hd,.fx-tabs) button:active{opacity:.6}
+/* Barre du parcours et volet */
+#flux .fx-bar{position:absolute;z-index:2;inset:auto 0 0;display:flex;align-items:center;gap:10px;width:100%;height:50px;padding:0 2px;background:#0e1013;border-top:1px solid var(--trait)!important;font-size:14.5px;font-weight:600}
+#flux .fx-bar span{color:var(--gris);font-weight:500}
+#flux .fx-bar .toi{color:var(--moi)}#flux .fx-bar .go,#flux .fx-bar .sent{color:var(--ia)}#flux .fx-bar .ko{color:var(--ko)}
+#flux .fx-bar svg{width:16px;height:16px;margin-left:auto;color:var(--gris)}
+#flux .fx-sheet{position:absolute;z-index:3;inset:auto 0 0;max-height:74%;overflow:auto;overscroll-behavior:contain;padding:0 2px 12px;background:#0e1013;box-shadow:0 -1px 0 #3a4046,0 -22px 40px #000b;transform:translateY(102%);visibility:hidden;transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility 0s .32s}
+#flux .fx-sheet.up{transform:none;visibility:visible;transition-delay:0s}
+#flux .fx-sh{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:9px;min-height:50px;background:#0e1013;font-size:14.5px;font-weight:600}
+#flux .fx-sh .x{display:grid;place-items:center;width:44px;height:48px;margin-left:auto}
+#flux .fx-sh .x svg{width:20px;height:20px;color:var(--gris)}
+#flux .fx-sh small{color:var(--gris);font-size:14px;font-weight:500}
+#flux .fx-full{margin:2px 0 12px;font-size:16.5px;line-height:1.36;font-weight:600;overflow-wrap:anywhere}
+#flux .fx-say{margin:0 0 12px;color:#cfd4d8;font-size:14.5px;line-height:1.42;overflow-wrap:anywhere}
+#flux .fx-say.ko{color:var(--ko);font-weight:600}
+#flux .fx-rel{display:grid;grid-template-columns:74px 26px 1fr;align-items:center;gap:9px;width:100%;min-height:50px;padding:6px 0;border-top:1px solid var(--trait)!important;font-size:14.5px;line-height:1.3}
+#flux .fx-rel>small{color:var(--gris);font-size:14px}
+#flux .fx-rel>b{font-weight:500;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#flux .fx-go{display:flex;gap:8px;padding-top:12px;border-top:1px solid var(--trait)}
+#flux .fx-go>*{display:grid;place-items:center;flex:1;min-height:48px;padding:0 12px;border-radius:12px;background:#2a2f35;font-size:15px;font-weight:600;text-align:center}
+#flux .fx-go .p{background:#8a3a14}
 #flux .fx-go button:disabled{opacity:.6}
-#flux .fx-end{display:flex;align-items:center;gap:10px;padding:13px;border-radius:16px;background:linear-gradient(160deg,#202428,#131619);box-shadow:inset 0 0 0 1px #3a4046;font-size:15px;font-weight:600}
-#flux .fx-end small{margin-left:auto;color:#a9afb6;font-size:13px;font-weight:500}
-#flux .fx-end svg{flex:none;width:18px;height:18px;fill:none;stroke:#f2f4f3;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
-#flux .fx-leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin:12px 4px 0;font-size:13px;color:#a9afb6}
-#flux .fx-leg span{display:flex;align-items:center;gap:6px}
-#flux .fx-leg i{box-sizing:border-box;width:13px;height:13px;border-radius:4px;border:2px solid var(--c)}#flux .fx-leg .p{background:var(--c)}
-#flux .fx-rest{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:50px;margin-top:12px;padding:0 16px;border-radius:16px;background:#181a1e;box-shadow:inset 0 0 0 1px #2e3138;font-size:14.5px;font-weight:600}
-#flux .fx-rest span{color:#a9afb6;font-weight:500}
-#flux .fx-none{padding:18px 16px;border-radius:20px;background:#181a1e;box-shadow:inset 0 0 0 1px #2e3138;font-size:15px;color:#a9afb6}
+#flux .fx-tabs{display:flex;gap:20px}
+#flux .fx-tabs button{position:relative;min-height:50px;color:var(--gris);font-size:15px;font-weight:500}
+#flux .fx-tabs [aria-selected=true]{color:#f2f4f3;font-weight:600}
+#flux .fx-tabs [aria-selected=true]:after{content:"";position:absolute;inset:auto 0 6px;height:2px;background:var(--ia)}
+#flux .fx-row{display:grid;grid-template-columns:26px minmax(0,1.8fr) minmax(0,1fr) auto;align-items:center;gap:9px;width:100%;min-height:52px;padding:6px 0;border-top:1px solid var(--trait)!important;font-size:14px}
+#flux .fx-row b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-weight:500;line-height:1.3}
+#flux .fx-row small{min-width:42px;color:var(--gris);font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+#flux .fx-row em{position:relative;height:8px}
+#flux .fx-row i{position:absolute;top:0;height:8px;min-width:6px;border-radius:3px;background:var(--c,#7c848c)}
+#flux .fx-row.toi{--c:var(--moi)}#flux .fx-row.go,#flux .fx-row.sent{--c:var(--ia)}#flux .fx-row.ko{--c:var(--ko)}#flux .fx-row.done{--c:#4f9c78}
+#flux .fx-log{display:grid;grid-template-columns:26px 1fr;gap:3px 9px;width:100%;padding:11px 0;border-top:1px solid var(--trait)!important;font-size:14.5px;line-height:1.4}
+#flux .fx-log small{align-self:center;color:var(--gris);font-size:13px;font-variant-numeric:tabular-nums}
+#flux .fx-log p{grid-column:2;margin:0}
+#flux .fx-rest{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:50px;font-size:14.5px;font-weight:600;border-top:0!important}
+#flux .fx-rest span{color:var(--gris);font-weight:500}
+#flux .fx-none{padding:18px 2px;font-size:15px;color:var(--gris)}
 @media (prefers-reduced-motion:no-preference){
-#flux .play .me:before{animation:fxFill .4s cubic-bezier(.2,.8,.2,1) both}
-#flux .play .w .lit{animation:fxLit .8s .3s cubic-bezier(.4,0,.3,1) both}
-#flux .play .w .pul{animation:fxPul .8s .3s cubic-bezier(.4,0,.3,1) both}
-#flux .play .w .pb{animation:fxIn .2s 1s both}
-#flux .play .ia{animation:fxTurn .3s 1.05s both}
-#flux .play .ia em,#flux .play .fx-go{animation:fxIn .25s 1.05s both}
-#flux .play-ia .ia:before{animation:fxFill .4s cubic-bezier(.2,.8,.2,1) both}
-@keyframes fxFill{from{transform:scaleX(0)}}
-@keyframes fxLit{from{stroke-dashoffset:1}}
-@keyframes fxPul{0%{stroke-dashoffset:.16;opacity:1}90%{opacity:1}100%{stroke-dashoffset:-1;opacity:0}}
-@keyframes fxIn{from{opacity:0}}
-@keyframes fxTurn{from{box-shadow:inset 0 0 0 1px #3f464d,0 10px 20px -10px #000}}
+#flux .fx-menu{animation:fxMenu .2s cubic-bezier(.2,.8,.2,1)}
+#flux .fx-n:active{transform:scale(.97)}
+@keyframes fxMenu{from{opacity:0;transform:scale(.96)}}
 }
 @media (prefers-reduced-motion:reduce){#flux *{transition:none!important}}`
 const SHORT={'Household · Linge':'Linge','Mes-apps · Supabase':'Supabase','Second cerveau Obsidian':'Obsidian','Core Memory Meals':'Recettes','Household · appli':'Household','Nos courses · Lidl':'Lidl'}
-const PIXEL=/^Pixel\s*:\s*/i,DAYS14=14*864e5
-const CHECK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+const PIXEL=/^Pixel\s*:\s*/i
+const W=188,H=84,GX=58,GY=26,LANE=40,BACK=3 // BACK : étapes finies gardées avant une tâche ouverte
+const svg=d=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>'
+const I={
+ check:svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),down:svg('<path d="M6 9l6 6 6-6"/>'),up:svg('<path d="M6 15l6-6 6 6"/>'),x:svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+ play:svg('<path d="M7 4.500v15l12-7.500z"/>'),stop:svg('<rect x="6" y="6" width="12" height="12" rx="1.500"/>'),
+ fit:svg('<path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/>'),
+ aim:svg('<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.500"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'),
+ pixel:svg('<rect x="6.500" y="2.500" width="11" height="19" rx="2.500"/><path d="M11 18.500h2"/>'),
+ choix:svg('<circle cx="6" cy="6" r="2.200"/><circle cx="6" cy="18" r="2.200"/><circle cx="18" cy="7" r="2.200"/><path d="M6 8.200v7.600M18 9.200c0 4-6 3-10 7"/>'),
+ valide:svg('<path d="M12 3l7.500 3v5.500c0 4.500-3 7.800-7.500 9.500-4.500-1.700-7.500-5-7.500-9.500V6z"/><path d="M8.800 12l2.300 2.300 4.200-4.600"/>'),
+ outil:svg('<path d="M14.500 6.500a4 4 0 0 1 5-1l-2.700 2.700 1 2 2 1L22 8.700a4 4 0 0 1-5.700 4.600L9 20.500a2.100 2.100 0 0 1-3-3l7.300-7.300a4 4 0 0 1 1.200-3.700z" transform="translate(-1)"/>'),
+ toi:svg('<circle cx="12" cy="8" r="4"/><path d="M4.500 21c1.300-4 4.200-6 7.500-6s6.200 2 7.500 6"/>')
+}
 const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 const name=p=>SHORT[p.nom]||p.nom,ai=n=>n==='Grok'?'Grok Bot':n
 const up=s=>s.charAt(0).toUpperCase()+s.slice(1)
 const clean=t=>up(taskSheet.plain(t).replace(PIXEL,''))
+const brief=t=>clean(t).replace(/\s*\([^)]*\)/g,'').replace(/« /g,'«\u00a0').replace(/ »/g,'\u00a0»').trim()||clean(t)
+const pctOf=p=>+((p.maj_version?p.maj_pct:p.pct)??0)
+const ease=t=>1-(1-t)**3,clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
+function span(ms){const m=Math.max(0,Math.round(ms/6e4));return m<60?m+' min':m<2880?Math.round(m/60)+' h':Math.round(m/1440)+' j'}
+function at(iso){const d=new Date(iso);return isNaN(d)?'':day(d)===day(Date.now())?time(d):short(d)}
 document.head.append(Object.assign(document.createElement('style'),{textContent:CSS}))
 const view=document.createElement('div')
 view.id='flux';view.hidden=true;view.setAttribute('role','tabpanel');view.setAttribute('aria-labelledby','afTab2')
 $('board').before(view)
-let chosen='',play='',seen=new Map()
-const failed=new Map(),busyKeys=new Set()
+let chosen='',selected='',panel='',tab='steps',graph=null,play='',menu=false,placed=''
+const failed=new Map(),busyKeys=new Set(),sentHere=new Set()
 
-// État de chaque lien. Un lien dont une tâche a disparu sans trace est ignoré : pas de faux câble.
-function pairsOf(p){
- const mine=splitTasks(p.en_attente),ia=splitTasks(p.prochaine_etape)
- return (Array.isArray(p.liens)?p.liens:[]).flatMap(l=>{
-  if(!l?.de||!l?.vers)return []
-  const me=mine.find(t=>taskSheet.sameTask(t,l.de)),job=ia.find(t=>taskSheet.sameTask(t,l.vers))
-  if(!me&&!l.fait)return []
-  if(me&&!job)return []
-  if(!job&&Date.now()-Date.parse(l.fait)>DAYS14)return []
-  const key=p.id+'¦'+l.de+'¦'+l.vers
-  const state=!job?'fini':l.erreur?'erreur':me?'bloquee':l.envoi?'envoyee':'prete'
-  return [{p,l,key,me,job,state,who:taskSheet.route(job||l.vers)}]
- })
-}
-function sentAt(iso){const d=new Date(iso);return isNaN(d)?'':day(d)===day(Date.now())?time(d):short(d)}
-// Appui long sur une carte : choisir l’IA (shared/task-sheet.js).
-const hold=(x,kind,t)=>' data-pk="'+esc(x.p.id+'¦'+kind+'¦'+t)+'" data-kind="'+kind+'" data-item="'+esc(t)+'"'
-function meCard(x){
- const err=failed.get(x.key),kind=PIXEL.test(x.l.de)?'À toi · Pixel':'À toi'
- const cls=x.me?(err?'ko':'todo'):'full'
- const body='<span class="fx-k"><span class="fx-ck">'+CHECK+'</span>'+(x.me?kind+taskSheet.withAI(x.me):'Fait')+(err?'<em>Erreur</em>':'')+'</span><span class="fx-t">'+esc(clean(x.l.de))+'</span>'+(err?'<span class="fx-e">'+esc(err)+'</span>':'')
- return x.me?'<button type="button" class="fx-n me '+cls+'" data-do="fait"'+hold(x,'toi',x.me)+(busyKeys.has(x.key)?' aria-busy="true"':'')+' aria-label="'+esc('Marquer comme fait : '+clean(x.l.de))+'">'+body+'</button>':'<div class="fx-n me full">'+body+'</div>'
-}
-function iaCard(x){
- const word={bloquee:'Bloquée',prete:'Prête',envoyee:x.l.envoi_mode==='app'?'Ouverte':'Envoyée',erreur:'Erreur',fini:'Fini ✓'}[x.state]
- const cls={bloquee:'',prete:'todo',envoyee:'todo',erreur:'ko',fini:'full'}[x.state]
- const off=busyKeys.has(x.key)?' disabled':'',n=ai(x.who)
- const old=x.state==='envoyee'&&Date.now()-Date.parse(x.l.envoi)>864e5
- let go=''
- if(x.state==='prete')go='<button type="button" data-do="envoyer"'+off+'>'+(off?'Envoi…':'Envoyer à '+n)+'</button>'
- if(x.state==='erreur'&&!x.me)go='<button type="button" data-do="envoyer"'+off+'>'+(off?'Envoi…':'Réessayer')+'</button>'+(x.who==='Grok'?'':'<button type="button" data-do="ouvrir"'+off+'>Ouvrir '+n+'</button>')
- if(old)go='<button type="button" data-do="envoyer"'+off+'>'+(off?'Envoi…':'Relancer '+n)+'</button>'
- return '<div class="fx-n ia '+cls+'"'+(x.job?hold(x,'ia',x.job):'')+'><span class="fx-k"><img alt="" data-ai="'+x.who+'" src="'+taskSheet.LOGO[x.who]+'">'+n+'<em>'+word+(x.state==='envoyee'?' '+esc(sentAt(x.l.envoi)):'')+'</em></span><span class="fx-t">'+esc(clean(x.job||x.l.vers))+'</span>'
-  +(x.state==='erreur'?'<span class="fx-e">'+esc(x.l.erreur)+'</span>':'')+(go?'<div class="fx-go">'+go+'</div>':'')+'</div>'
-}
-function render(){
- if(!window.taskSheet)return
- const all=allProjects.map(p=>({p,list:pairsOf(p)})).filter(x=>x.list.length)
-  .sort((a,b)=>String(a.p.fin||'9999').localeCompare(String(b.p.fin||'9999')))
- const cur=all.find(x=>x.p.id===chosen)||all[0]
- if(!cur){view.innerHTML='<p class="fx-none">Aucune tâche reliée pour le moment. Tout est dans « À faire ».</p>';return}
- const {p,list}=cur,open=list.filter(x=>!x.me).length
- // L'IA a fini depuis le dernier affichage : sa carte se remplit une fois.
- const news=new Set(list.filter(x=>x.state==='fini'&&seen.has(x.key)&&seen.get(x.key)!=='fini').map(x=>x.key))
- const linked=(k,t)=>list.some(x=>x[k]===t)
- const restMe=splitTasks(p.en_attente).filter(t=>!linked('me',t)).length,restIa=splitTasks(p.prochaine_etape).filter(t=>!linked('job',t)).length
- const focus=view.contains(document.activeElement)?document.activeElement.closest('[data-key]')?.dataset.key:null
- const scroll=view.querySelector('.fx-apps')?.scrollLeft||0
- view.innerHTML='<div class="fx-apps" role="group" aria-label="Projets avec des tâches reliées">'+all.map(x=>'<button type="button" data-projet="'+esc(x.p.id)+'" aria-pressed="'+(x.p===p)+'">'+esc(name(x.p))+'<b>'+x.list.filter(y=>y.state!=='fini').length+'</b></button>').join('')+'</div>'
-  +'<div class="fx-stage"><div class="fx-world"><div class="fx-hd"><h2>'+esc(name(p))+'</h2><span>'+open+' sur '+list.length+' débloquée'+(open>1?'s':'')+'</span></div>'
-  +'<div class="fx-seg" aria-hidden="true">'+list.map(x=>'<i class="'+(x.state==='erreur'?'ko':x.me?'':'on')+'"></i>').join('')+'</div>'
-  +list.map(x=>'<div class="fx-pair'+(x.me?'':' open')+(play===x.key&&!x.me?' play':'')+(news.has(x.key)?' play-ia':'')+'" data-key="'+esc(x.key)+'"><svg class="w" aria-hidden="true"><path class="bus"/><path class="cab"/><path class="lit" pathLength="1"/><path class="pul" pathLength="1"/><circle class="pa" r="4.5"/><circle class="pb" r="4.5"/></svg>'+meCard(x)+iaCard(x)+'</div>').join('')
-  +'<div class="fx-end"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-2.5 4.5L18 13H5"/></svg>'+esc(name(p))+'<small>'+[p.fin?short(p.fin):'',(+p.pct||0)+' %'].filter(Boolean).join(' · ')+'</small></div></div></div>'
-  +'<div class="fx-leg"><span><i style="--c:var(--moi)"></i>À toi</span><span><i style="--c:var(--ia)"></i>À l’IA</span><span><i class="p" style="border:0;background:linear-gradient(90deg,var(--moi) 50%,var(--ia) 50%)"></i>Rempli : fini</span><span><i class="p" style="--c:var(--ko)"></i>Erreur</span></div>'
-  +(restMe+restIa?'<button type="button" class="fx-rest" data-rest>Sans lien<span>'+restMe+' à toi · '+restIa+' IA ›</span></button>':'')
- view.querySelector('.fx-apps').scrollLeft=scroll
- taskSheet.sync(view)
- list.forEach(x=>seen.set(x.key,x.state))
- if(!view.hidden){
-  wires()
-  if(play&&list.some(x=>x.key===play&&!x.me)){camera();play=''}
+// ---------- Le parcours d'un projet : cartes, câbles et places ----------
+function build(p){
+ const mine=splitTasks(p.en_attente),ia=splitTasks(p.prochaine_etape),rows=window.Historique?.of?.(p.id)||[]
+ const nodes=new Map(),edges=new Map(),key=t=>taskSheet.plain(t).trim()
+ const row=t=>rows.find(r=>r.tache&&taskSheet.sameTask(r.tache,t))
+ const live=t=>{const me=mine.find(x=>taskSheet.sameTask(x,t));if(me)return {kind:'toi',t:me};const job=ia.find(x=>taskSheet.sameTask(x,t));return job?{kind:'ia',t:job}:null}
+ // kind et when servent seulement à une tâche finie : une tâche encore ouverte dit elle-même à qui elle est.
+ function node(t,kind,when,r=row(t)){
+  const id=key(t);let n=nodes.get(id)
+  if(!n){const l=live(t),by=r&&window.Historique?.who?.(r);n={id,p,t:l?l.t:r&&!r.tache&&window.Historique?.title?.(r)||t,open:!!l,kind:l?l.kind:by?(by==='Damien'?'toi':'ia'):kind,when:l?'':r?.quand||when||'',row:r,to:[],from:[],by};nodes.set(id,n)}
+  return n
  }
- if(focus)[...view.querySelectorAll('[data-key]')].find(e=>e.dataset.key===focus)?.querySelector('button')?.focus({preventScroll:true})
+ const join=(a,b,l)=>{if(a===b)return;const k=a.id+'→'+b.id,e=edges.get(k)||{a,b};if(l)e.l=l;if(!edges.has(k)){edges.set(k,e);a.to.push(b);b.from.push(a)}}
+ // Un lien dont une tâche a disparu sans trace est ignoré : pas de faux câble.
+ for(const l of Array.isArray(p.liens)?p.liens:[]){
+  if(!l?.de||!l?.vers)continue
+  const me=live(l.de),job=live(l.vers)
+  if(!me&&!l.fait||me&&!job)continue
+  const b=node(l.vers,'ia',l.fait);join(node(l.de,'toi',l.fait),b,l);b.l=l
+ }
+ for(const r of rows){
+  const next=(r.debloque||[]).filter(t=>live(t)||row(t));if(!next.length)continue
+  const a=node(r.tache||r.titre,'ia',r.quand,r)
+  if(!a.open)next.forEach(t=>{const b=node(t,'ia');if(!b.to.includes(a))join(a,b)})
+ }
+ // On garde les tâches ouvertes reliées et ce qui les a amenées ; le reste est dans l'Historique.
+ const keep=new Set(),far=new Map()
+ const back=(n,d)=>{if(d>BACK||far.get(n)<=d)return;far.set(n,d);keep.add(n);n.from.forEach(m=>back(m,m.open?0:d+1))}
+ nodes.forEach(n=>{if(n.open&&(n.to.length||n.from.length))back(n,0)})
+ const list=[...keep],wires=[...edges.values()].filter(e=>keep.has(e.a)&&keep.has(e.b))
+ list.forEach(n=>{n.to=n.to.filter(m=>keep.has(m));n.from=n.from.filter(m=>keep.has(m))})
+ list.forEach(n=>{
+  n.key=p.id+'¦'+n.id
+  n.state=!n.open?'done':failed.has(n.key)||n.kind==='ia'&&n.l?.erreur?'ko':n.kind==='toi'?'toi':n.from.some(m=>m.open)?'wait':n.l?.envoi||sentHere.has(n.key)?'sent':'go'
+  n.who=n.kind==='ia'?(!n.open&&n.by&&taskSheet.LOGO[n.by]?n.by:taskSheet.route(n.t)):'toi'
+ })
+ // Groupes reliés, puis colonnes (ordre des étapes) et lignes.
+ const lanes=[],seen=new Set()
+ for(const n of list){
+  if(seen.has(n))continue
+  const lane=[],todo=[n];seen.add(n)
+  while(todo.length){const m=todo.pop();lane.push(m);[...m.to,...m.from].forEach(o=>{if(!seen.has(o)){seen.add(o);todo.push(o)}})}
+  const col=(m,path=new Set())=>{if(m.col!=null)return m.col;if(path.has(m))return 0;path.add(m);return m.col=Math.max(-1,...m.from.map(o=>col(o,path)))+1}
+  lane.forEach(m=>col(m))
+  const open=lane.filter(m=>m.open),rank=m=>taskSheet.level(m.t)*10+{ko:0,toi:1,go:2,sent:3,wait:4}[m.state]
+  lanes.push({list:lane,now:open.sort((a,b)=>rank(a)-rank(b))[0],rank:Math.min(...open.map(rank))})
+ }
+ lanes.sort((a,b)=>a.rank-b.rank||String(b.now.from[0]?.when||'').localeCompare(String(a.now.from[0]?.when||'')))
+ let y=0,wide=0
+ lanes.forEach((lane,i)=>{
+  const cols=[];lane.list.forEach(m=>{(cols[m.col]||=[]).push(m);m.lane=i})
+  const tall=Math.max(...cols.map(c=>c?.length||0))*(H+GY)-GY
+  cols.forEach(c=>{
+   if(!c)return
+   const mid=m=>m.from.length?m.from.reduce((s,o)=>s+(o.y??0),0)/m.from.length:0
+   c.sort((a,b)=>mid(a)-mid(b))
+   c.forEach((m,j)=>{m.x=m.col*(W+GX);m.y=y+(tall-(c.length*(H+GY)-GY))/2+j*(H+GY);wide=Math.max(wide,m.x+W)})
+  })
+  y+=tall+LANE
+ })
+ return {p,list,wires,lanes,w:wide,h:Math.max(0,y-LANE),byKey:new Map(list.map(n=>[n.key,n]))}
 }
-// Câbles : mesurés sur les cartes, un dessin par paire.
-function wires(){
- view.querySelectorAll('.fx-pair').forEach(el=>{
-  const a=el.querySelector('.me'),b=el.querySelector('.ia'),q=s=>el.querySelector(s)
-  const x1=a.offsetLeft+a.offsetWidth,y1=a.offsetTop+a.offsetHeight/2,bx=b.offsetLeft+b.offsetWidth,y2=b.offsetTop
-  const x2=Math.max(x1+18,bx-40),d='M'+x1+' '+y1+'C'+(x1+(x2-x1)*.9)+' '+y1+' '+x2+' '+(y2-(y2-y1)*.7)+' '+x2+' '+y2
-  for(const s of ['.cab','.lit','.pul'])q(s).setAttribute('d',d)
-  const by=b.offsetTop+b.offsetHeight/2,tx=bx+8
-  q('.bus').setAttribute('d','M'+bx+' '+by+'Q'+tx+' '+by+' '+tx+' '+(by+12)+'V'+el.offsetHeight+(el.previousElementSibling?.classList.contains('fx-pair')?'M'+tx+' 0V'+(by+12):''))
-  for(const [s,x,y] of [['.pa',x1,y1],['.pb',x2,y2]]){q(s).setAttribute('cx',x);q(s).setAttribute('cy',y)}
+const graphs=()=>allProjects.map(build).filter(g=>g.list.length).sort((a,b)=>String(a.p.fin||'9999').localeCompare(String(b.p.fin||'9999')))
+
+// ---------- Dessin ----------
+function icon(n){
+ if(n.kind==='ia')return '<img alt="" data-ai="'+n.who+'" src="'+(taskSheet.LOGO[n.who]||taskSheet.LOGO.Claude)+'">'
+ return PIXEL.test(taskSheet.plain(n.t))?I.pixel:/^(choisir|décider)/i.test(clean(n.t))?I.choix:/^(valider|autoriser|relire)/i.test(clean(n.t))||/ : valider/i.test(n.t)?I.valide:/^(installer|configurer|coller|recoller)/i.test(clean(n.t))?I.outil:I.toi
+}
+const ic=n=>'<span class="fx-ic">'+icon(n)+'</span>'
+function status(n){
+ if(n.state==='done')return n.when?'Fait '+at(n.when):'Fait'
+ if(n.state==='sent')return (n.l?.envoi_mode==='app'?'Ouverte ':'Envoyée ')+(n.l?.envoi?at(n.l.envoi):'')
+ return {toi:'À toi',go:'Prête',wait:'Attend',ko:'Erreur'}[n.state]
+}
+const card=n=>'<button type="button" class="fx-n '+n.state+(n.key===selected?' sel':'')+'" data-key="'+esc(n.key)+'" style="left:'+n.x+'px;top:'+n.y+'px"'+(n.open?' data-pk="'+esc(n.p.id+'¦'+n.kind+'¦'+n.t)+'" data-kind="'+n.kind+'" data-item="'+esc(n.t)+'"':'')+' aria-label="'+esc((n.kind==='ia'?ai(n.who):'Toi')+', '+status(n)+' : '+clean(n.t))+'"><span class="fx-in">'+ic(n)+'<span class="fx-tt">'+esc(brief(n.t))+'</span><span class="fx-st">'+esc(status(n))+'</span></span>'+(n.state==='done'?'<span class="fx-ok">'+I.check+'</span>':'')+'</button>'
+function wire(e,i){
+ const x1=e.a.x+W,y1=e.a.y+H/2,x2=e.b.x,y2=e.b.y+H/2,m=Math.max(26,(x2-x1)/2)
+ const d='M'+x1+' '+y1+'C'+(x1+m)+' '+y1+' '+(x2-m)+' '+y2+' '+x2+' '+y2
+ return '<g class="fx-e '+(e.a.open?'wait':'on')+'" data-e="'+i+'"><path class="b" d="'+d+'"/><path class="l" pathLength="1" d="'+d+'"/><circle cx="'+x1+'" cy="'+y1+'" r="4"/><circle cx="'+x2+'" cy="'+y2+'" r="4"/></g>'
+}
+view.innerHTML='<p class="fx-none" hidden>Aucune tâche reliée pour le moment. Tout est dans « À faire ».</p><div class="fx-all"><div class="fx-hd"><button type="button" class="fx-pick" aria-haspopup="menu" aria-expanded="false"></button><button type="button" class="fx-run"></button><div class="fx-menu" role="menu" aria-label="Choisir un projet" hidden></div></div>'
+ +'<div class="fx-stage"><div class="fx-cv" role="group" aria-label="Parcours des tâches"><div class="fx-world"></div></div>'
+ +'<div class="fx-tools" role="toolbar" aria-label="Vue"><button type="button" data-z="-" aria-label="Dézoomer">−</button><button type="button" data-z="1" aria-label="Taille normale">100 %</button><button type="button" data-z="+" aria-label="Zoomer">+</button><button type="button" data-z="fit" aria-label="Vue large">'+I.fit+'</button><button type="button" data-z="aim" aria-label="Aller à l’étape en cours">'+I.aim+'</button></div>'
+ +'<button type="button" class="fx-bar" aria-expanded="false"></button><div class="fx-sheet" role="region" aria-label="Détail"></div></div><button type="button" class="fx-rest" data-rest></button></div>'
+const q=s=>view.querySelector(s),stage=q('.fx-stage'),cv=q('.fx-cv'),world=q('.fx-world'),sheet=q('.fx-sheet')
+const nodeEl=n=>[...world.querySelectorAll('.fx-n')].find(e=>e.dataset.key===n.key)
+const current=()=>graph.byKey.get(selected)||graph.lanes[0].now
+const lane=()=>graph.lanes[current().lane]
+
+function render(){
+ if(!window.taskSheet||view.hidden)return
+ const all=graphs(),was=graph?.p.id
+ graph=all.find(g=>g.p.id===chosen)||all[0]||null
+ q('.fx-none').hidden=!!graph;q('.fx-all').hidden=!graph
+ if(!graph)return
+ const {p,list,wires}=graph
+ if(was!==p.id||selected&&!graph.byKey.has(selected)){selected='';if(panel==='node')panel=''}
+ stopReplay()
+ const n=k=>g=>g.list.filter(x=>x.open&&x.kind===k).length,mine=n('toi'),ias=n('ia'),both=(m,i)=>[m?'<b class="m">'+m+' à toi</b>':'',i?'<b class="i">'+i+' IA</b>':''].filter(Boolean)
+ q('.fx-pick').innerHTML=esc(name(p))+I.down+'<small>'+pctOf(p)+' %</small>'
+ q('.fx-menu').innerHTML=all.map(g=>'<button type="button" role="menuitemradio" aria-checked="'+(g===graph)+'" data-projet="'+esc(g.p.id)+'">'+esc(name(g.p))+'<span>'+both(mine(g),ias(g)).join('')+'</span></button>').join('')
+ const focus=document.activeElement?.closest?.('#flux .fx-n')?.dataset.key
+ world.innerHTML='<svg aria-hidden="true">'+wires.map(wire).join('')+'</svg>'+graph.lanes.flatMap(l=>l.list.slice().sort((a,b)=>a.col-b.col||a.y-b.y)).map(card).join('')
+ const linked=t=>list.some(x=>x.open&&x.t===t)
+ const restMe=splitTasks(p.en_attente).filter(t=>!linked(t)).length,restIa=splitTasks(p.prochaine_etape).filter(t=>!linked(t)).length
+ q('.fx-rest').hidden=!(restMe+restIa)
+ q('.fx-rest').innerHTML='Sans lien<span>'+[restMe?restMe+' à toi':'',restIa?restIa+' IA':''].filter(Boolean).join(' · ')+' ›</span>'
+ paintRun();paintBar();paintSheet()
+ taskSheet.sync(view)
+ if(placed!==p.id){placed=p.id;aim(graph.lanes[0].now,0)}else apply()
+ if(focus)[...world.querySelectorAll('.fx-n')].find(e=>e.dataset.key===focus)?.focus({preventScroll:true})
+ if(play){const from=graph.byKey.get(play);play='';if(from&&!from.open)unlock(from)}
+}
+const paintRun=()=>{q('.fx-run').innerHTML=(replay?I.stop+'Arrêter':I.play+'Rejouer')}
+function paintBar(){
+ const n=current(),l=path(n)
+ q('.fx-bar').innerHTML='Étape '+l.length+' sur '+(l.length+after(n))+'<span class="'+n.state+'">'+esc(status(n))+'</span>'+I.up
+}
+// Le chemin qui mène à une carte, dans l'ordre des étapes ; et le nombre d'étapes qui suivent.
+function path(n){const s=new Set();(function go(m){if(s.has(m))return;s.add(m);m.from.forEach(go)})(n);return [...s].sort((a,b)=>a.col-b.col||a.y-b.y)}
+function after(n){const s=new Set();(function go(m){m.to.forEach(o=>{if(!s.has(o)){s.add(o);go(o)}})})(n);return s.size}
+const chain=()=>{const n=current(),s=new Set(path(n));(function go(m){m.to.forEach(o=>{if(!s.has(o)){s.add(o);go(o)}})})(n);return [...s].sort((a,b)=>a.col-b.col||a.y-b.y)}
+const begun=n=>Math.max(...n.from.map(m=>Date.parse(m.when)||0),0)
+
+function paintSheet(){
+ const keep=sheet.scrollTop,inside=sheet.contains(document.activeElement)
+ if(panel==='node'&&graph.byKey.has(selected)){
+  const n=graph.byKey.get(selected),off=busyKeys.has(n.key)?' disabled':'',who=n.kind==='ia'?ai(n.who):PIXEL.test(taskSheet.plain(n.t))?'À toi · Pixel':'À toi'
+  const rel=(word,m)=>'<button type="button" class="fx-rel" data-go="'+esc(m.key)+'"><small>'+word+'</small>'+ic(m)+'<b>'+esc(brief(m.t))+'</b></button>'
+  const err=failed.get(n.key)||n.state==='ko'&&n.l?.erreur,proof=/^https:\/\//.test(n.row?.preuve||'')?n.row.preuve:''
+  const old=n.state==='sent'&&n.l?.envoi&&Date.now()-Date.parse(n.l.envoi)>864e5
+  const btn=(what,word,main)=>'<button type="button" data-do="'+what+'"'+(main?' class="p"':'')+off+'>'+(off&&main?(what==='fait'?'Enregistrement…':'Envoi…'):word)+'</button>'
+  let go=''
+  if(n.open&&n.kind==='toi')go=btn('fait',err?'Réessayer':'C’est fait',1)
+  else if(n.state==='go')go=btn('envoyer','Envoyer à '+ai(n.who),1)
+  else if(old)go=btn('envoyer','Relancer '+ai(n.who),1)
+  else if(n.state==='ko')go=btn('envoyer','Réessayer',1)+(n.who==='Grok'?'':btn('ouvrir','Ouvrir '+n.who))
+  else if(proof)go='<a href="'+esc(proof)+'"'+external+'>'+(/\/pull\/(\d+)/.test(proof)?'Voir la PR '+proof.match(/\/pull\/(\d+)/)[1]:'Voir la preuve')+'</a>'
+  sheet.innerHTML='<div class="fx-sh">'+ic(n)+esc(who)+'<small>'+esc(n.state==='toi'?'':status(n))+'</small><button type="button" class="x" data-close aria-label="Fermer">'+I.x+'</button></div><p class="fx-full">'+esc(clean(n.t))+'</p>'
+   +(err?'<p class="fx-say ko">'+esc(err)+'</p>':n.state==='done'&&n.row?.detail&&n.row.agent===n.row.par?'<p class="fx-say">'+esc(n.row.detail)+'</p>':'')
+   +n.from.map(m=>rel(m.open?'Attend':'Vient de',m)).join('')+n.to.map(m=>rel('Débloque',m)).join('')+(go?'<div class="fx-go">'+go+'</div>':'')
+ }else if(panel==='run'){
+  const l=chain(),now=Date.now(),known=l.flatMap(n=>[begun(n),Date.parse(n.when)||0]).filter(Boolean),t0=Math.min(now-6e4,...known),x=t=>clamp((t-t0)/(now-t0)*100,0,100)
+  const steps=l.map(n=>{
+   const end=n.open?now:Date.parse(n.when),from=begun(n),bar=n.state==='wait'||!from&&n.open?'':'<i style="left:min('+x(from||end)+'%,calc(100% - 6px));width:'+Math.max(0,x(end)-x(from||end))+'%"></i>'
+   return '<button type="button" class="fx-row '+n.state+'" data-go="'+esc(n.key)+'">'+ic(n)+'<b>'+esc(brief(n.t))+'</b><em aria-hidden="true">'+bar+'</em><small>'+(n.state==='wait'?'Attend':n.open?(from?span(now-from):'À faire'):at(n.when))+'</small></button>'
+  }).join('')
+  const log=l.filter(n=>!n.open).sort((a,b)=>String(b.when).localeCompare(String(a.when))).map(n=>'<div class="fx-log">'+ic(n)+'<small>'+esc((n.kind==='ia'?ai(n.who):'Toi')+' · '+at(n.when))+'</small><p>'+esc(n.row?.detail&&n.row.agent===n.row.par?n.row.detail:clean(n.t))+'</p></div>').join('')
+  sheet.innerHTML='<div class="fx-sh"><div class="fx-tabs" role="tablist" aria-label="Parcours"><button type="button" role="tab" data-tab="steps" aria-selected="'+(tab==='steps')+'">Étapes</button><button type="button" role="tab" data-tab="log" aria-selected="'+(tab==='log')+'">Journal</button></div><button type="button" class="x" data-close aria-label="Fermer">'+I.x+'</button></div>'
+   +(tab==='steps'?steps:log||'<p class="fx-say">Rien de terminé sur ce parcours.</p>')
+ }
+ sheet.scrollTop=keep
+ if(inside&&panel)(sheet.querySelector('[data-do]:not(:disabled)')||sheet.querySelector('[data-close]'))?.focus({preventScroll:true})
+ sheet.classList.toggle('up',!!panel);q('.fx-bar').setAttribute('aria-expanded',String(panel==='run'))
+}
+
+// ---------- Caméra ----------
+const cam={x:0,y:0,k:1};let anim=0,replay=null
+const box=()=>({w:cv.clientWidth,h:cv.clientHeight-(panel?Math.min(sheet.offsetHeight,cv.clientHeight*.74):50)})
+function apply(){
+ const w=cv.clientWidth,h=cv.clientHeight,m=70
+ cam.x=clamp(cam.x,m-graph.w*cam.k,w-m);cam.y=clamp(cam.y,m-graph.h*cam.k,h-m-50)
+ world.style.transform='translate('+cam.x+'px,'+cam.y+'px) scale('+cam.k+')'
+ cv.style.backgroundPosition=cam.x+'px '+cam.y+'px';const s=18*cam.k*(cam.k<.6?2:1);cv.style.backgroundSize=s+'px '+s+'px'
+ world.classList.toggle('far',cam.k<.55)
+ q('[data-z="1"]').textContent=Math.round(cam.k*100)+' %'
+}
+const halt=()=>{cancelAnimationFrame(anim);anim=0}
+function fly(to,ms=420){
+ halt();const a={...cam}
+ if(!ms||still()){Object.assign(cam,to);apply();return}
+ const t0=performance.now();anim=requestAnimationFrame(function f(now){
+  const t=clamp((now-t0)/ms,0,1),e=ease(t);for(const c of ['x','y','k'])cam[c]=a[c]+(to[c]-a[c])*e
+  apply();anim=t<1?requestAnimationFrame(f):0
  })
 }
-new ResizeObserver(()=>{if(!view.hidden)wires()}).observe(view)
-// Petit mouvement de caméra pendant que la lumière court, puis retour.
-function camera(){
- if(still())return
- view.querySelector('.fx-world')?.animate([{transform:'none'},{transform:'scale(1.035)',offset:.35},{transform:'scale(1.035)',offset:.7},{transform:'none'}],{duration:1700,easing:'ease-out'})
+// Place une carte à gauche, le câble qui sort et la carte suivante restent visibles.
+const spot=(n,k=1)=>{const b=box();return {k,x:(b.w>520?b.w/2-W*k/2:n.to.length?26:Math.max(26,b.w-W*k-26))-n.x*k,y:Math.min(b.h/2-(n.y+H/2)*k,Math.max(34,(b.h-60-graph.h*k)/2))}}
+const aim=(n,ms)=>fly(spot(n,clamp(cam.k,.9,1)),ms)
+// Vue large : toute la longueur des parcours ; s'il y en a beaucoup, on glisse vers le bas.
+function fit(){const b=box(),k=clamp((b.w-36)/graph.w,.22,.9);fly({k,x:(b.w-graph.w*k)/2,y:Math.max(20,(b.h-60-graph.h*k)/2)})}
+function zoom(k,cx=cv.clientWidth/2,cy=box().h/2,ms=220){k=clamp(k,.22,1.6);const r=k/cam.k;fly({k,x:cx-(cx-cam.x)*r,y:cy-(cy-cam.y)*r},ms)}
+const fingers=new Map();let drag=null,moved=0
+cv.addEventListener('pointerdown',e=>{
+ if(e.button)return
+ halt();stopReplay();closeMenu();fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})
+ moved=fingers.size>1?99:0;drag={vx:0,vy:0,at:e.timeStamp}
+})
+cv.addEventListener('pointermove',e=>{
+ const f=fingers.get(e.pointerId);if(!f||!drag)return
+ const dx=e.clientX-f.x,dy=e.clientY-f.y
+ if(fingers.size===1){
+  if(moved<7){moved=Math.max(moved,Math.hypot(dx,dy));if(moved<7)return;cv.setPointerCapture(e.pointerId);cv.classList.add('drag')}
+  const dt=Math.max(1,e.timeStamp-drag.at);drag.vx=dx/dt;drag.vy=dy/dt;drag.at=e.timeStamp
+  cam.x+=dx;cam.y+=dy;apply()
+ }else{
+  const o=[...fingers].find(([id])=>id!==e.pointerId)[1],r=cv.getBoundingClientRect()
+  const was=Math.hypot(f.x-o.x,f.y-o.y)||1,now=Math.hypot(e.clientX-o.x,e.clientY-o.y),k=clamp(cam.k*now/was,.22,1.6),z=k/cam.k
+  const mx=(f.x+o.x)/2-r.left,my=(f.y+o.y)/2-r.top
+  cam.x=mx-(mx-cam.x)*z+dx/2;cam.y=my-(my-cam.y)*z+dy/2;cam.k=k;apply()
+ }
+ f.x=e.clientX;f.y=e.clientY
+})
+const lift=e=>{
+ if(!fingers.delete(e.pointerId)||fingers.size)return
+ cv.classList.remove('drag')
+ let {vx,vy,at:last}=drag||{};drag=null
+ if(moved<7||moved===99||e.timeStamp-last>60||still())return
+ let t0=performance.now();anim=requestAnimationFrame(function f(now){const dt=Math.min(40,now-t0);t0=now;cam.x+=vx*dt;cam.y+=vy*dt;const s=Math.exp(-dt/170);vx*=s;vy*=s;apply();anim=Math.hypot(vx,vy)>.02?requestAnimationFrame(f):0})
 }
+cv.addEventListener('pointerup',lift);cv.addEventListener('pointercancel',lift)
+cv.addEventListener('click',e=>{if(moved>=7&&e.detail){e.stopPropagation();e.preventDefault()}moved=0},true)
+cv.addEventListener('wheel',e=>{e.preventDefault();stopReplay();const r=cv.getBoundingClientRect();if(e.ctrlKey)zoom(cam.k*Math.exp(-e.deltaY/200),e.clientX-r.left,e.clientY-r.top,0);else{halt();cam.x-=e.deltaX;cam.y-=e.deltaY;apply()}},{passive:false})
+cv.addEventListener('focusin',e=>{const n=e.target.matches?.('.fx-n:focus-visible')&&graph.byKey.get(e.target.dataset.key);if(n&&!drag&&!panel)aim(n)})
+new ResizeObserver(()=>{if(!view.hidden&&graph)apply()}).observe(cv)
+
+// ---------- Rejouer : les étapes déjà faites s'allument une par une, jusqu'à celle qui attend ----------
+function stopReplay(){
+ if(!replay)return
+ cancelAnimationFrame(replay.raf);replay=null
+ world.classList.remove('replay')
+ world.querySelectorAll('.in,.lit,.run').forEach(e=>e.classList.remove('in','lit','run'))
+ world.querySelectorAll('.fx-e .l').forEach(e=>e.style.strokeDashoffset='')
+ paintRun()
+}
+function start(){
+ const l=path(current()),D=950,k=.92,els=l.map(nodeEl),order=new Map(l.map((n,i)=>[n,i]))
+ panel='';paintSheet();halt()
+ const lines=graph.wires.map((e,i)=>({i:order.get(e.b),ok:order.has(e.a)&&order.has(e.b),el:world.querySelector('[data-e="'+i+'"]')})).filter(x=>x.ok)
+ if(still()){aim(l.at(-1),0);panel='run';paintSheet();return}
+ world.classList.add('replay');els.forEach(e=>e.classList.add('in'));lines.forEach(x=>x.el.classList.add('in'))
+ const from={...cam},t0=performance.now(),total=(l.length-1)*D+500
+ const mid=n=>{const b=box();return {x:b.w/2-(n.x+W/2)*k,y:b.h/2-(n.y+H/2)*k}},first=mid(l[0])
+ replay={raf:requestAnimationFrame(function f(now){
+  const t=now-t0-380,s=clamp(Math.floor(t/D),0,l.length-1),u=clamp(t/D-s,0,1)
+  if(t<0){const e=ease(clamp(1+t/380,0,1));cam.x=from.x+(first.x-from.x)*e;cam.y=from.y+(first.y-from.y)*e;cam.k=from.k+(k-from.k)*e}
+  else{const a=mid(l[s]),b=mid(l[Math.min(s+1,l.length-1)]),g=clamp((u-.4)/.6,0,1),e=g*g*(3-2*g);cam.k=k;cam.x=a.x+(b.x-a.x)*e;cam.y=a.y+(b.y-a.y)*e}
+  apply()
+  els.forEach((el,i)=>{const run=t>=0&&i===s&&(u<.45||i===l.length-1);el.classList.toggle('run',run);el.classList.toggle('lit',t>=0&&(i<s||i===s&&!run))})
+  lines.forEach(x=>x.el.querySelector('.l').style.strokeDashoffset=l[x.i].from.some(m=>m.open)&&l[x.i]===l.at(-1)&&t<0?1:1-clamp(((t/D)-(x.i-1)-.4)/.6,0,1))
+  if(t<total)replay.raf=requestAnimationFrame(f)
+  else{const n=l.at(-1);stopReplay();selected=n.key;panel='run';tab='steps';paint();aim(n)}
+ })}
+ paintRun()
+}
+// Une tâche vient d'être faite : la lumière part vers ce qu'elle débloque, la caméra suit.
+function unlock(n){
+ const next=n.to.find(m=>m.open)||n
+ selected=next.key;panel='node';paint();aim(next,700)
+ if(still())return
+ graph.wires.forEach((e,i)=>{if(e.a===n)world.querySelector('[data-e="'+i+'"] .l').animate([{strokeDashoffset:1},{strokeDashoffset:0}],{duration:700,easing:'cubic-bezier(.4,0,.3,1)'})})
+}
+function paint(){world.querySelectorAll('.fx-n').forEach(e=>e.classList.toggle('sel',!!panel&&e.dataset.key===selected));paintBar();paintSheet()}
+function openNode(n){selected=n.key;panel='node';paint();aim(n)}
+const closeMenu=()=>{menu=false;q('.fx-menu').hidden=true;q('.fx-pick').setAttribute('aria-expanded','false')}
 function show(on){
  if(on===!view.hidden)return
- view.hidden=!on;if(!on)return
- render()
- if(!still())view.querySelector('.fx-world')?.animate([{transform:'perspective(1100px) rotateX(14deg) scale(.95)',opacity:.4},{transform:'perspective(1100px) rotateX(0) scale(1)',opacity:1}],{duration:480,easing:'cubic-bezier(.2,.8,.2,1)'})
+ view.hidden=!on;if(!on){stopReplay();halt();closeMenu();return}
+ placed='';render()
 }
+
+// ---------- Actions ----------
 // Relit les liens puis change seulement celui-ci, pour ne pas écraser le travail d'une IA.
 async function saveLink(x,change){
  const client=await maClient()
@@ -195,36 +414,44 @@ async function saveLink(x,change){
  if(upd.error||!upd.data?.length)throw upd.error||Error('denied')
  const live=allProjects.find(p=>p.id===x.p.id);if(live)live.liens=liens
 }
-const taskOf=(x,kind)=>({projectId:x.p.id,projectName:x.p.nom,status:x.p.statut+' · '+(+x.p.pct||0)+' %',kind,item:kind==='toi'?x.me:x.job,onChange:()=>load()})
-async function act(x,what){
- if(busyKeys.has(x.key))return
- busyKeys.add(x.key);failed.delete(x.key)
+const taskOf=n=>({projectId:n.p.id,projectName:n.p.nom,status:n.p.statut+' · '+(+n.p.pct||0)+' %',kind:n.kind,item:n.t,onChange:()=>load()})
+async function act(n,what){
+ if(busyKeys.has(n.key))return
+ busyKeys.add(n.key);failed.delete(n.key);paintSheet()
+ // Sans lien écrit dans projets.liens (câble venu de l'Historique), l'envoi est seulement gardé à l'écran.
+ const save=async(change,ok)=>{if(n.l)await saveLink({p:n.p,l:n.l},change);else if(ok)sentHere.add(n.key);else failed.set(n.key,change.erreur)}
  try{
   if(what==='fait'){
-   play=x.key;render()
    let fresh
-   const ok=await taskSheet.doneTask({...taskOf(x,'toi'),onChange:()=>fresh=load()})
+   play=n.key
+   const ok=await taskSheet.doneTask({...taskOf(n),onChange:()=>fresh=load()})
+   if(!ok){play='';failed.set(n.key,'Pas enregistré. Réessaie.')}
    await fresh
-   if(!ok){play='';failed.set(x.key,'Pas enregistré. Touche pour réessayer.')}
-  }else if(what==='ouvrir'||x.who==='ChatGPT'){
-   const t=taskOf(x,'ia')
-   if(await taskSheet.openAI(x.who,taskSheet.context(t)))await saveLink(x,{envoi:new Date().toISOString(),envoi_mode:'app',erreur:null})
+  }else if(what==='ouvrir'||n.who==='ChatGPT'){
+   if(await taskSheet.openAI(n.who,taskSheet.context(taskOf(n))))await save({envoi:new Date().toISOString(),envoi_mode:'app',erreur:null},true)
   }else{
-   render()
-   const ok=await taskSheet.auto(x.who,taskOf(x,'ia'))
-   await saveLink(x,ok?{envoi:new Date().toISOString(),envoi_mode:null,erreur:null}:{envoi:null,envoi_mode:null,erreur:ai(x.who)+' n’a pas reçu la tâche.'})
+   const ok=await taskSheet.auto(n.who,taskOf(n))
+   await save(ok?{envoi:new Date().toISOString(),envoi_mode:null,erreur:null}:{envoi:null,envoi_mode:null,erreur:ai(n.who)+' n’a pas reçu la tâche.'},ok)
   }
  }catch{play='';taskSheet.toast('Pas enregistré : actualise puis réessaie')}
- finally{busyKeys.delete(x.key);render()}
+ finally{busyKeys.delete(n.key);render()}
 }
 view.onclick=e=>{
- const app=e.target.closest('[data-projet]')
- if(app){chosen=app.dataset.projet;render();view.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});return}
- if(e.target.closest('[data-rest]')){aFaire.show(1);scrollTo({top:0});return}
- const b=e.target.closest('[data-do]');if(!b)return
- const key=b.closest('[data-key]').dataset.key,x=allProjects.flatMap(pairsOf).find(y=>y.key===key)
- if(x)act(x,b.dataset.do)
+ const on=s=>e.target.closest(s),pick=on('[data-projet]'),z=on('[data-z]'),card=on('.fx-n'),go=on('[data-go]'),t=on('[data-tab]'),b=on('[data-do]')
+ if(on('.fx-pick')){menu=!menu;q('.fx-menu').hidden=!menu;q('.fx-pick').setAttribute('aria-expanded',String(menu));if(menu)q('.fx-menu [aria-checked=true]')?.focus();return}
+ if(pick){chosen=pick.dataset.projet;selected='';panel='';closeMenu();render();q('.fx-pick').focus({preventScroll:true});return}
+ closeMenu()
+ if(on('[data-rest]')){aFaire.show(1);scrollTo({top:0});return}
+ if(on('.fx-run')){replay?stopReplay():start();return}
+ if(z){stopReplay();const k=z.dataset.z;if(k==='fit')fit();else if(k==='aim')aim(lane().now);else zoom(k==='1'?1:cam.k*(k==='+'?1.3:1/1.3));return}
+ if(card){openNode(graph.byKey.get(card.dataset.key));return}
+ if(go){openNode(graph.byKey.get(go.dataset.go));sheet.scrollTop=0;return}
+ if(t){tab=t.dataset.tab;paintSheet();sheet.scrollTop=0;q('[data-tab="'+tab+'"]').focus({preventScroll:true});return}
+ if(on('.fx-bar')){stopReplay();selected=current().key;panel='run';paint();aim(current());return}
+ if(on('[data-close]')||on('.fx-cv')){if(panel){panel='';paint()}return}
+ if(b){const n=graph.byKey.get(selected);if(n)act(n,b.dataset.do)}
 }
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||view.hidden||!graph||document.querySelector('dialog[open],.tsk.on'))return;if(menu){closeMenu();q('.fx-pick').focus()}else if(panel){const n=graph.byKey.get(selected);panel='';paint();n&&nodeEl(n)?.focus({preventScroll:true})}})
 window.fluxTab={render,show}
 if(allProjects.length)render()
 })()

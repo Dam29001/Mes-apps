@@ -73,7 +73,8 @@ Grok Bot lit la table `projets` pour ses routines. À chaque intervention, garde
 - Damien a validé dans le chat : `finir_tache` avec `p_par => 'Damien'` retire sa tâche et marque le lien `fait`.
 - Tu es bloqué par une erreur : ajoute `"erreur": "<une phrase simple>"` au lien, retire-la une fois corrigée.
 - Tâche IA finie : `finir_tache` la retire de `prochaine_etape`, le lien reste (carte orange) ; supprime les liens finis depuis plus de 14 jours.
-- Couleurs : blanc argenté = à Damien, orange = à l'IA, contour = à faire, carte remplie = fini, rouge = erreur.
+- Remplis aussi `p_debloque` dans `finir_tache` : c'est ce qui relie les étapes finies à la suivante dans le Flux. Un parcours sans tâche ouverte n'est plus affiché ici (il reste dans l'Historique).
+- Couleurs : blanc argenté = à Damien, orange = à l'IA, pastille verte = fait, pointillés = pas encore débloqué, rouge = erreur.
 
 ## Brainstorm
 
@@ -99,7 +100,7 @@ Ouvre seulement le fichier de la page concernée. `cockpit/` tient dans un seul 
 | Mes-apps | Ancien Dashboard famille (onglet IA, vue agrandie) | `classique.html` + `shared/dashboard-family.js` |
 | Mes-apps | Dashboard perso | `moi/index.html` + `moi/pages/dashboard.js` |
 | Mes-apps | Onglet À faire du Dashboard perso (tests, décisions, tâches IA) | `moi/pages/a-faire.js` |
-| Mes-apps | Onglet Flux du Dashboard perso (câbles entre tâches, colonne `liens`) | `moi/pages/flux.js` |
+| Mes-apps | Onglet Flux du Dashboard perso : atelier de parcours (toile à glisser et zoomer, Rejouer, Étapes, Journal ; câbles = `liens` + `activite.debloque`) | `moi/pages/flux.js` |
 | Mes-apps | Onglet Historique du Dashboard perso (terminé, ce que ça débloque, % ; table `activite`) | `moi/pages/historique.js` ; SQL : `supabase/migrations/20261223130000_historique_taches.sql` |
 | Mes-apps | Onglet IA (famille et perso) : onglets texte, une ligne par élément, détail au toucher (même style que Cockpit › Idées) | `moi/pages/ia.js` + `shared/ia.css` (chargé en dernier) |
 | Mes-apps | Brainstorm (perso) | `moi/pages/brainstorm.js` |
