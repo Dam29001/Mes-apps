@@ -540,7 +540,7 @@ html.tablet .app{zoom:.8}
 <script src="shared/shim.js?v=orange1"></script>
 <script src="household/linen.js?v=braise1"></script>
 <script src="shared/agenda-chat.js?v=pour1"></script>
-<script src="shared/maison.js?v=volet1"></script>
+<script src="shared/maison.js?v=pop1"></script>
 <script src="moi/pages/ia.js?v=groupes1"></script>
 <script>
 ;(()=>{
@@ -780,7 +780,7 @@ async function saveTask(t){
  if(!ok){t.checked=!want;paint(t);taskCount();$('status').textContent='« '+t.title+' » n’a pas été enregistrée. Réessaie.'}
 }
 function paint(t){const row=$('todo').querySelector('[data-i="'+tasks.indexOf(t)+'"]');if(!row)return;row.classList.toggle('done',!!t.checked);row.querySelector('.chk').setAttribute('aria-checked',String(!!t.checked))}
-$('todo').addEventListener('click',e=>{const ed=e.target.closest('[data-edit-task]');if(ed){const x=tasks[+ed.closest('.task').dataset.i];if(x)maison.editTask(x.doc.data);return}const b=e.target.closest('.chk');if(!b||!client)return;const t=tasks[+b.closest('.task').dataset.i];if(!t)return;t.checked=!t.checked;paint(t);taskCount();$('status').textContent='';try{t.checked&&navigator.vibrate&&navigator.vibrate(12)}catch{};saveTask(t)})
+$('todo').addEventListener('click',e=>{const ed=e.target.closest('[data-edit-task]');if(ed){const x=tasks[+ed.closest('.task').dataset.i];if(x)maison.editTask(x.doc.data,ed);return}const b=e.target.closest('.chk');if(!b||!client)return;const t=tasks[+b.closest('.task').dataset.i];if(!t)return;t.checked=!t.checked;paint(t);taskCount();$('status').textContent='';try{t.checked&&navigator.vibrate&&navigator.vibrate(12)}catch{};saveTask(t)})
 
 // Glisser à droite pour barrer, glisser encore pour annuler. Un défilement vertical ou un petit geste ne compte pas.
 function slide(box,sel,done){
