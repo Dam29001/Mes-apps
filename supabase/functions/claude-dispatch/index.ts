@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
     }
     const fired = await fetch(url, {
       method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "anthropic-version": "2026-10-21", "Content-Type": "application/json" },
+      headers: { Authorization: `Bearer ${token}`, "anthropic-version": "2023-06-01", "anthropic-beta": "experimental-cc-routine-2026-04-01", "Content-Type": "application/json" },
       body: JSON.stringify({ text }),
     });
     if (!fired.ok) return json({ error: "upstream", status: fired.status }, 502);
