@@ -1,6 +1,6 @@
 /* Règle « sans bulles » (24.12.26, demande de Damien) : une liste ou une section se pose sur le fond, séparée par un trait fin.
    Pas de cadre arrondi autour d'une ligne ni d'une section. Chargé en dernier par les deux Dashboards et le Cockpit.
-   Gardent leur forme : boutons, onglets, champs, volets, cartes du Flux (la couleur dit l'état) et tableau du Linge (on y glisse). */
+   Gardent leur forme : boutons, onglets, champs, volets, cartes du Flux (la couleur dit l'état), cartes superposées de Cockpit › Projets (choix de Damien) et tableau du Linge (on y glisse). */
 :root{--trait:#2b2e34}
 
 /* Sections : plus de cadre, un trait entre deux */
@@ -55,12 +55,6 @@ html[data-space=perso] #flux .fx-rest{padding:0 2px;border-top:1px solid var(--t
 :is(#v-cockpit,#v-projets,#v-idees) .kpis .card{padding:10px 0;border-top:0!important}
 :is(#v-cockpit,#v-projets,#v-idees) .kpis{grid-template-columns:1fr 1fr}
 
-/* Cockpit › Projets : les cartes superposées deviennent des lignes, l'arc lumineux reste */
-#pc-list.pc-grid.pile{max-width:none;padding:0}
-#pc-list.pile .pc.pc{width:100%;align-self:stretch;margin:0;border:0;border-top:1px solid var(--trait);border-radius:0;background:none;box-shadow:none}
-#pc-list.pile .pc.pc .pc-head{flex-direction:row;padding:12px 0;border-radius:0;text-align:left}
-#pc-list.pile .pc.pc .px-d{justify-content:flex-start}
-#pc-list.pile .pc.pc .pc-tasks{padding:0 0 18px}
 /* Frise : le fond des textes suit la page (il coupe le trait « aujourd'hui ») */
 html[data-space=perso] #frise :is(.fr-h>.st,.fr-h>b,.fr-h>small,.fr-n){background:var(--bg,#0e1013)}
 
