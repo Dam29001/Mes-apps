@@ -24,8 +24,7 @@ html[data-space=famille] #weekPanel #monthGrid [aria-pressed=true] span{backgrou
 html[data-space=famille] .ac-b.u{background:var(--ag-steel)}
 html[data-space=famille] .ac-p.ok{border-color:var(--ag-mark)}
 html[data-space=famille] .ac-p.ok em{color:var(--ag)}
-/* Barre du haut et envoi Brainstorm */
-html[data-space=famille] #bsPick button[aria-checked=true]{background:var(--ag-steel);border-color:#8d949e}
+/* Barre du haut */
 html[data-space=famille] .topbar .pill.liq[aria-pressed=true]{background:var(--ag-steel);box-shadow:inset 0 0 0 1px #eef1f540}
 html[data-space=famille] .space-tabs.space-tabs a:focus-visible,
 html[data-space=famille] :is(#usageLinks a,.tsk button,.tsk-bar button,.pc :is(button,[role=button])):focus-visible{outline-color:var(--ag-mark)}
@@ -40,8 +39,7 @@ html[data-space=famille] .tsk-bar .go{background:var(--ag-fill);color:var(--ag-o
 html[data-space=famille] .mi-toast i{background:var(--ag-mark)}
 html[data-space=famille] #claudePanel .cq-filters [aria-pressed=true]{background:var(--ag-steel);color:var(--ag);box-shadow:inset 0 0 0 1px #8d949e}
 html[data-space=famille] #claudePanel li::marker{color:var(--ag-mark)}
-html[data-space=famille] #brainstorm .bs-pick [aria-checked=true]{outline-color:var(--ag-mark)}
 /* Restes : bouton Modifier, liens des fenêtres */
 html[data-space=famille] .upd .pen{background:var(--ag-steel)}
-html[data-space=famille] :is(#moduleView button,#bsAgent){color:#c6ccd4!important}
+html[data-space=famille] #moduleView button{color:#c6ccd4!important}
 html[data-space=famille] :is(#claudePanel,#iaPanel) summary{color:#c6ccd4}

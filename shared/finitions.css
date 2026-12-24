@@ -48,11 +48,6 @@ html[data-space=famille] #weekPanel{margin-top:0}
 /* Barre latérale : couleurs d'origine, à ne pas changer sans l'accord de Damien */
 html[data-space=perso] nav.flow-side{--pink:initial;--red:#a94b52}
 
-/* Le blanc remplace le rouge : texte foncé dessus */
-html[data-space] #brainstorm :is(.bs-count,.bs-send,.bs-mic.live){color:#0e1013}
-html[data-space] .bs-pick button[aria-checked=true]{border-color:var(--clair);background:#dfe3e1}
-
-
 /* Famille · Tâches */
 html[data-space=famille] .task{padding:10px 0}
 html[data-space=famille] .task .vb{margin:4px 0}

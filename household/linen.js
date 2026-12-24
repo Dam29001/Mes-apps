@@ -113,7 +113,7 @@ section:first-child.accepts.target:after{content:attr(data-release);position:abs
 /* ---------- Vues « Catégorie » et « Étape » (Dashboard famille) : une ligne fine par tournée ---------- */
 #bar{display:none}
 :host(:not([full])) #bar{--mint:#eef1f5;position:sticky;top:8px;z-index:5;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:center;margin-bottom:10px;color:#f2f4f3}
-#bar:before{content:'';position:absolute;z-index:-1;inset:-9px -4px -5px;background:linear-gradient(#0e1013 88%,transparent)}
+#bar:before{content:'';position:absolute;z-index:-1;inset:-9px -4px -5px;background:var(--bar-fond,linear-gradient(#0e1013 88%,transparent))}
 #modes{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px;border-radius:18px;background:linear-gradient(155deg,#ffffff17,transparent 48%),linear-gradient(#1d2025,#0c0e11);box-shadow:inset 0 0 0 1px #ffffff24,inset 0 1px #ffffff38}
 #modes:before{content:'';position:absolute;z-index:-1;inset:4px auto 4px 4px;width:calc((100% - 8px)/3);border-radius:14px;background:linear-gradient(var(--mint),var(--mint)) 50% 100%/24px 3px no-repeat,linear-gradient(105deg,#eef1f530,#eef1f50b);box-shadow:inset 0 0 0 1px #eef1f550,inset 0 1px #ffffff55;transform:translateX(calc(var(--i,0)*100%));transition:transform .45s cubic-bezier(.22,1,.36,1)}
 #modes button{height:44px;font-size:13.5px;font-weight:600;color:#b4bac3;transition:color .35s}
