@@ -62,7 +62,7 @@ Les projets sont seulement dans l’espace Perso (23.12.26 : retirés du Dashboa
 - **Tag** : une tâche IA commence par `[Claude]`, `[ChatGPT]` ou `[Grok]`. Sans tag, l’IA est devinée avec les rôles ci-dessus. Mets toujours le tag quand tu écris une tâche.
 - **Priorité** : range les tâches par importance. Termine par `(priorité haute)` pour l’urgent (rare) ou `(priorité basse)` ; l’affichage trie et pose un fanion devant l’urgent (`shared/priority.js` ; `level` et `plain` dans `shared/task-sheet.js`).
 - L’envoi : Grok Bot via `grok-dispatch`, Claude via `claude-dispatch` (routine Claude Code « Mes-apps · tâche du Dashboard », secrets `CLAUDE_ROUTINE_URL` et `CLAUDE_ROUTINE_TOKEN` ; sans eux, Claude s’ouvre avec la demande préremplie). ChatGPT s’ouvre avec la demande préremplie et copiée.
-- Le prompt de l’orchestrateur est dans `docs/grok-bot-orchestrateur.md`.
+- **Orchestrateur (21.12.26)** : OpenBot (app Android) lit et range `projets` chaque matin ; prompt et branchement dans `docs/openbot-orchestrateur.md`. Grok Bot garde la veille ; son ancien prompt reste dans `docs/grok-bot-orchestrateur.md`.
 
 Grok Bot lit la table `projets` pour ses routines. À chaque intervention, garde donc à jour `pct`, `statut`, `fin` et surtout `prochaine_etape` : une tâche future par ligne d’environ 12 mots, séparées par ` · `, commençant par le tag de l’IA puis un verbe d’action (« [Grok] Vérifier… », « [Claude] Corriger… »), pour qu’elle soit attribuable sans contexte.
 
