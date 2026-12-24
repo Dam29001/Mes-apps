@@ -1,0 +1,168 @@
+/* Page Brainstorm (24.12.26) : tout son style est ici, pour le Dashboard perso et le Dashboard famille.
+   Inspirée du studio vidéo montré par Damien : fond de braise floue, grand titre, zone de dictée en verre,
+   raccourcis, idées en vignettes, chiffre et barres. Construite par moi/pages/brainstorm.js et brainstorm-idees.js.
+   Images d'origine (dessinées pour l'app) : brainstorm-fond.webp, brainstorm-idees.webp (6 scènes côte à côte). */
+html #brainstorm#brainstorm{
+ --ink:#f6f2ef;--mute:#c4b8b0;--hair:#ffffff24;--glass:#ffffff0d;--orange:#ff8a4a;--ok:#5fd39b;--ease:cubic-bezier(.22,1,.36,1);
+ color-scheme:dark;box-sizing:border-box;border:0;color:var(--ink);background:#0b0b0d!important;
+ font:400 15px/1.4 Figtree,system-ui,sans-serif;padding:0;overflow-y:auto;overscroll-behavior:contain}
+html[data-space] #brainstorm#brainstorm.safe-page[open]{width:100%!important}
+#brainstorm *{box-sizing:border-box}
+#brainstorm [hidden]{display:none!important}
+#brainstorm :is(p,h2,h3){margin:0;font-family:inherit}
+#brainstorm :where(.bs-page button){border:0;padding:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#brainstorm .bs-page :is(button,a):focus-visible{outline:2px solid #ffb78a;outline-offset:2px}
+.bs-page svg{flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#brainstorm :is([data-ai=ChatGPT],[data-ai=Grok]) img,#brainstorm img:is([data-ai=ChatGPT],[data-ai=Grok]){filter:brightness(0) invert(1)}
+
+/* Fond : la braise s'éclaire quand le micro écoute */
+.bs-fond{position:fixed;inset:0;pointer-events:none;background:url(brainstorm-fond.webp) 50% 0/cover no-repeat;opacity:.86;transition:opacity .5s ease-out}
+.bs-page:has(.bs-state.on) .bs-fond{opacity:1}
+.bs-page{position:relative;min-height:100%;padding:calc(10px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom)) 8px}
+.bs-page>:not(.bs-fond){position:relative}
+
+/* Haut */
+.bs-top{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+.bs-top>span{font-size:15px;color:var(--mute)}
+#brainstorm .bs-page #bsClose{display:grid;place-items:center;width:44px;height:44px;margin-right:-6px;border-radius:14px}
+#bsClose svg{width:22px;height:22px}
+.bs-state{display:flex;align-items:center;gap:8px;min-height:20px;margin-top:18px!important;font-size:14px;color:var(--mute)}
+.bs-state i{flex:none;width:7px;height:7px;border-radius:50%;background:#8b7f78;transition:background .2s}
+.bs-state.on{color:var(--ink)}.bs-state.on i{background:var(--orange)}
+#brainstorm #bsTitle{margin:8px 0 18px;font-size:36px;line-height:1.08;font-weight:400;letter-spacing:-.03em;color:#fff;outline:0}
+#bsTitle span{display:block}
+
+/* Zone de dictée */
+.bs-box{border:1px solid var(--hair);border-radius:20px;background:linear-gradient(160deg,#ffffff14,#ffffff08 60%),#12090652;box-shadow:inset 0 1px #ffffff1a}
+.bs-talk{min-height:118px;max-height:34dvh;overflow:auto;padding:14px 14px 6px;cursor:text}
+#brainstorm :is(#bsText,.bs-show){display:block;width:100%;margin:0;padding:0;border:0;background:none;color:#fff;font:400 17px/1.5 Figtree,system-ui,sans-serif;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere}
+#bsText:focus{outline:0}
+.bs-box:focus-within{border-color:#ffffff4d}
+#bsText::placeholder{color:#c4b8b0}
+#bsLive{color:#d3c3b9}
+.bs-caret{display:inline-block;width:2px;height:1.1em;margin-left:2px;vertical-align:-.15em;border-radius:1px;background:var(--orange);animation:bsCaret 1s steps(1) infinite}
+.bs-bar{display:flex;align-items:center;gap:8px;padding:8px}
+#brainstorm .bs-bar>button{display:flex;align-items:center;justify-content:center;height:44px;border-radius:13px;background:#ffffff14;box-shadow:inset 0 0 0 1px #ffffff14}
+#brainstorm #bsMic{flex:none;width:44px;transition:background .2s}
+#bsMic svg{width:21px;height:21px}
+#brainstorm #bsMic.live{background:linear-gradient(180deg,#ff9550,#d94c12);color:#1a0702}
+.bs-wave{display:none;align-items:center;gap:3px;height:20px}
+.bs-wave b{width:3px;height:16px;border-radius:2px;background:currentColor;transform:scaleY(.35);animation:bsWave .9s ease-in-out infinite}
+.bs-wave b:nth-child(2){animation-delay:.15s}.bs-wave b:nth-child(3){animation-delay:.3s}.bs-wave b:nth-child(4){animation-delay:.45s}
+.live .bs-wave{display:flex}.live .bs-wave+svg{display:none}
+#brainstorm #bsAgent{gap:7px;padding:0 10px;font-size:14.5px}
+#bsAgent img{width:17px;height:17px}#bsAgent svg{width:14px;height:14px;opacity:.75}
+.bs-sendwrap{position:relative;flex:1;display:flex;justify-content:flex-end;min-width:0}
+#brainstorm #bsSend{display:flex;align-items:center;justify-content:center;gap:7px;height:44px;padding:0 15px;border-radius:13px;background:linear-gradient(180deg,#fff,#d9d3cf);color:#160b07;font-size:15px;font-weight:600;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#bsSend svg{width:17px;height:17px;fill:currentColor;stroke:none}
+#brainstorm #bsSend[aria-busy]{opacity:.6}
+#brainstorm .bs-pick{position:absolute;right:0;bottom:54px;z-index:3;display:flex;gap:4px;padding:6px;border-radius:18px;background:#241b17;box-shadow:inset 0 0 0 1px #ffffff2e,0 14px 34px #000a}
+#brainstorm .bs-pick button{display:grid;place-items:center;width:48px;height:48px;border-radius:13px;background:#ffffff0d}
+.bs-pick img{width:22px;height:22px;pointer-events:none}
+.bs-files{display:flex;gap:10px;overflow-x:auto;padding:8px 12px 4px}
+.bs-file{position:relative;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:64px;height:64px;border-radius:13px;background:#ffffff1a}
+.bs-file img{width:100%;height:100%;object-fit:cover;border-radius:13px}
+.bs-file svg{width:22px;height:22px}
+.bs-file span{max-width:58px;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#brainstorm .bs-file button{position:absolute;top:-8px;right:-8px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#0b0b0d;box-shadow:inset 0 0 0 1px #ffffff4d}
+.bs-file button svg{width:13px;height:13px}
+#bsError{color:#ffb9a6;font-size:14px}#bsNote{font-size:14px;color:var(--ink)}
+:is(#bsError,#bsNote):not(:empty){margin-top:10px!important}
+#bsNote a{color:var(--orange)}
+
+/* Raccourcis : deux gestes, sans menu */
+.bs-quick{display:grid;grid-template-columns:1fr 1fr;margin-top:10px}
+#brainstorm .bs-quick button{display:flex;align-items:center;gap:10px;min-height:52px;font-size:15px}
+#brainstorm .bs-quick button+button{padding-left:14px;border-left:1px solid var(--hair)}
+.bs-quick svg{width:21px;height:21px;color:#ffc8a6}
+.bs-quick small{display:block;font-size:13px;line-height:1.25;color:var(--mute)}
+
+/* Idées en vignettes */
+.bi-h{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin-top:20px}
+#brainstorm .bi-h h3{font-size:19px;font-weight:500;letter-spacing:-.01em;color:#fff}
+#brainstorm .bi-h a{display:flex;align-items:center;min-height:44px;font-size:14px;color:var(--mute);text-decoration:none}
+.bi-f{display:flex;gap:2px;margin:-2px 0 8px;overflow-x:auto;scrollbar-width:none}
+#brainstorm .bi-f button{flex:none;min-height:44px;padding:6px 0;font-size:14px;color:var(--mute)}
+.bi-f span{display:block;padding:5px 9px;border-radius:9px;transition:background .2s,color .2s}
+.bi-f [aria-pressed=true] span{background:#f4efec;color:#160b07;font-weight:500}
+.bi-s{display:flex;gap:10px;margin-right:-14px;padding:2px 14px 2px 0;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity}
+.bi-s::-webkit-scrollbar,.bi-f::-webkit-scrollbar{display:none}
+#brainstorm .bi{position:relative;isolation:isolate;flex:none;display:flex;flex-direction:column;justify-content:space-between;width:134px;height:182px;padding:10px;border-radius:14px;overflow:hidden;scroll-snap-align:start;background:#241b17;color:#fff;transition:transform .16s var(--ease)}
+.bi::before,.bi::after{content:"";position:absolute;inset:0;z-index:-1}
+.bi::before{background:url(brainstorm-idees.webp) calc(var(--s)*20%) 0/600% 100%}
+.bi::after{background:linear-gradient(#0a0504a6,#0a05041f 32%,#0a0504d9 78%);box-shadow:inset 0 0 0 1px #ffffff26;border-radius:inherit;transition:box-shadow .2s}
+.bi[aria-expanded=true]::after{box-shadow:inset 0 0 0 2px #fff}
+#brainstorm .bi:active{transform:scale(.97)}
+.bi-e{display:flex;align-items:center;justify-content:space-between;font-size:13px;line-height:1.2;font-weight:500;text-shadow:0 1px 3px #0009}
+.bi-e span{display:flex;align-items:center;gap:6px}
+.bi-e i{width:7px;height:7px;border-radius:50%;background:var(--e,#fff)}
+.bi-e img{width:16px;height:16px}
+.bi b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:15px;line-height:1.2;font-weight:500;overflow-wrap:break-word}
+.bi small{display:block;margin-top:4px;font-size:13px;line-height:1.2;color:#eadfd8}
+.bi u{display:block;height:2px;margin-top:8px;border-radius:1px;background:#ffffff40;overflow:hidden;text-decoration:none}
+.bi u::before{content:"";display:block;height:100%;background:#fff;transform:scaleX(var(--p,0));transform-origin:0 50%;transition:transform .6s var(--ease)}
+.bi.envoi u::before{width:40%;transform:none;animation:bsEnvoi 1s ease-in-out infinite alternate}
+.bi-0{padding:14px 0;color:var(--mute)}
+
+/* Détail d'une idée : lignes fines, sans cadre */
+.bd{padding-top:16px}
+#brainstorm .bd h3{font-size:18px;line-height:1.25;font-weight:500;color:#fff}
+.bd>p{color:var(--mute);font-size:14px}
+.bd-g{display:flex;align-items:center;gap:7px;margin-top:16px;padding-bottom:6px;font-size:14.5px;font-weight:500}
+.bd-g img,.bd-g svg{width:17px;height:17px}.bd-g em{margin-left:auto;font-style:normal;font-weight:400;color:var(--mute)}
+.bd ul{margin:0;padding:0;list-style:none}
+.bd li{display:flex;gap:10px;padding:10px 0;border-top:1px solid #ffffff1c;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.bd li svg{width:17px;height:17px;margin-top:2px;color:var(--ok);stroke-width:2.2}
+.bd li i{flex:none;width:5px;height:5px;margin:8px 6px 0;border-radius:50%;background:#a99b92}
+.bd li i.o{width:9px;height:9px;margin:6px 4px 0;background:none;box-shadow:inset 0 0 0 1.5px var(--orange)}
+.bd li.fait{color:#d8ccc4}
+#brainstorm .bd .bd-r{display:flex;align-items:center;min-height:44px;margin-top:4px;color:var(--mute)}
+.bd-t{padding-bottom:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* Chiffre et barres */
+.bn{margin-top:26px;padding-top:16px;border-top:1px solid var(--hair)}
+.bn-h{display:flex;justify-content:space-between;font-size:14px;color:var(--mute)}
+#brainstorm .bn-h h3{font-size:15px;font-weight:400;color:var(--ink)}
+.bn-n{display:flex;align-items:baseline;gap:8px;margin-top:4px;font-size:14px;color:var(--mute)}
+.bn-n b{font-size:44px;line-height:1.1;font-weight:300;letter-spacing:-.03em;color:#fff;font-variant-numeric:tabular-nums}
+.bn-b{position:relative;display:grid;grid-template-columns:repeat(14,1fr);height:112px;margin-top:4px}
+#brainstorm .bn-b button{position:relative;display:flex;align-items:flex-end;padding:0 2px}
+.bn-b i{display:block;width:100%;height:max(4px,calc(var(--v)*76px));border-radius:4px 4px 0 0;background:linear-gradient(#a18f85,#6c5d55);transform-origin:50% 100%;transition:background .2s}
+.bn-b .z i{height:3px;border-radius:1px;background:#ffffff26}
+.bn-b [aria-pressed=true]:not(.z) i{background:linear-gradient(#ffab70,#e2541a)}
+.bn-b em{position:absolute;z-index:1;bottom:calc(max(4px,var(--v)*76px) + 7px);left:50%;padding:3px 8px;border-radius:8px;background:#f4efec;color:#160b07;font-size:13px;font-style:normal;font-weight:500;white-space:nowrap;transform:translateX(var(--d,-50%));opacity:0;pointer-events:none}
+.bn-b [aria-pressed=true] em{opacity:1}
+.bn-x{display:flex;justify-content:space-between;padding-top:8px;border-top:1px solid var(--hair);font-size:13px;color:var(--mute)}
+.bn-q{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:12px;font-size:15px}
+.bn-q span{display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+.bn-q :is(img,svg){width:17px;height:17px}
+
+/* Ordinateur et tablette : dictée et idées à gauche, détail et chiffres à droite */
+@media(min-width:900px){
+ .bs-page{padding:14px 32px 40px 20px}
+ .bs-cols{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:44px;max-width:1180px}
+ #brainstorm #bsTitle{font-size:52px}
+ .bs-state{margin-top:26px!important}
+ .bs-side{padding-top:26px}
+ .bs-quick{max-width:460px}
+ .bs-side .bn{margin-top:0;padding-top:0;border:0}.bs-side .bd:not([hidden])+.bn{margin-top:30px;padding-top:18px;border-top:1px solid var(--hair)}
+ #brainstorm .bi{width:168px;height:228px}
+}
+
+/* Mouvement : l'ouverture se lit de haut en bas, une fois */
+@media(prefers-reduced-motion:no-preference){
+ .bs-page.entre .bs-fond{animation:bsFond .7s ease-out both}
+ .bs-page.entre .pas{animation:bsPas .42s var(--ease) both;animation-delay:calc(var(--i)*50ms + 60ms)}
+ .bi.neuf{animation:bsNeuf .42s var(--ease) both}
+ .bd>*{animation:bsPas .28s var(--ease) both}
+ .bn-b.monte i{animation:bsMonte .6s var(--ease) both;animation-delay:calc(var(--k)*18ms)}
+ #brainstorm .bs-pick{animation:bsPop .16s ease-out}
+}
+@keyframes bsFond{from{opacity:0}}
+@keyframes bsPas{from{opacity:0;transform:translateY(8px)}}
+@keyframes bsNeuf{from{opacity:0;transform:translateX(-24px) scale(.94)}}
+@keyframes bsMonte{from{transform:scaleY(0)}}
+@keyframes bsPop{from{opacity:0;transform:translateY(6px) scale(.96)}}
+@keyframes bsWave{50%{transform:scaleY(1)}}
+@keyframes bsCaret{50%{opacity:0}}
+@keyframes bsEnvoi{from{transform:translateX(0)}to{transform:translateX(150%)}}

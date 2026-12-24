@@ -1,0 +1,13 @@
+/* Fond de braise des deux Dashboards : la même image que la page Brainstorm, plus sombre car il y a du texte partout.
+   Posé derrière la page et immobile au défilement. Chargé en dernier. */
+html[data-space]{color-scheme:dark;background:#0b0b0d!important}
+html[data-space] body{background:transparent!important}
+html[data-space]::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url(brainstorm-fond.webp) 50% 0/cover no-repeat;opacity:var(--braise,.5)}
+
+/* Ce qui était peint à la couleur de l'ancien fond uni laisse voir la braise */
+html[data-space=famille] .hero .cap{display:none}
+html[data-space=famille] #linen{--bar-fond:none}
+html[data-space=perso] #frise :is(.fr-h>.st,.fr-h>b,.fr-h>small,.fr-n){background:none}
+/* Trait « aujourd'hui » : dessiné sur chaque barre, il ne passe plus derrière les textes */
+html[data-space=perso] #frise .fr-in::before{content:none}
+html[data-space=perso] #frise .fr-l::after{content:"";position:absolute;z-index:1;left:var(--now);top:-4px;bottom:-14px;width:2px;margin-left:-1px;background:#fff;pointer-events:none}

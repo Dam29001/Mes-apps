@@ -104,13 +104,14 @@ Ouvre seulement le fichier de la page concernée. `cockpit/` tient dans un seul 
 | Mes-apps | Onglet Flux du Dashboard perso : atelier de parcours (toutes les tâches ouvertes, filtre par catégorie `CATS`, toile à glisser et zoomer, Rejouer, Étapes, Journal ; câbles = `liens` + `activite.debloque`) | `moi/pages/flux.js` |
 | Mes-apps | Onglet Historique du Dashboard perso (terminé, ce que ça débloque, % ; table `activite`) | `moi/pages/historique.js` ; SQL : `supabase/migrations/20261223130000_historique_taches.sql` |
 | Mes-apps | Onglet IA (famille et perso) : onglets texte, une ligne par élément, détail au toucher (même style que Cockpit › Idées) | `moi/pages/ia.js` + `shared/ia.css` (chargé en dernier) |
-| Mes-apps | Brainstorm (perso) | `moi/pages/brainstorm.js` |
+| Mes-apps | Page Brainstorm (les deux Dashboards) : dictée et envoi · idées en vignettes, détail, barres · style | `moi/pages/brainstorm.js` · `moi/pages/brainstorm-idees.js` · `shared/brainstorm.css` (seul fichier de style ; images `shared/brainstorm-*.webp`). Vignettes en image voulues par Damien (24.12.26), le reste sans cadres |
 | Mes-apps | Volet tâche (C’est fait / envoi à l’IA, les deux Dashboards) | `shared/task-sheet.js` |
 | Mes-apps | Cartes Projets superposées (arc lumineux, logo, thème, échéance, priorité ; nouveau projet : ajouter son logo et son thème) | `shared/project-space.js` |
 | Mes-apps | Tâches dans les cartes Projets (groupes par IA) | `shared/project-cards.js` |
 | Mes-apps | Thème sombre, accent orange partout (23.12.26 ; vert réservé à « terminé, publié, OK » ; Olympe garde le sien) | `shared/theme-dashboard.css` |
 | Mes-apps | Finitions communes Famille et Perso (titres, contrastes, police ; chargé en dernier) | `shared/finitions.css` |
 | Mes-apps | Règle « sans bulles » (24.12.26) : listes et sections posées sur le fond, séparées par un trait fin ; pas de cadre arrondi autour d’une ligne ou d’une section. Dashboards, Cockpit (sauf les cartes Projets superposées, à garder) et Carnet ; AI Learning : fin du style de `ai-learning.js` | `shared/fin.css` (chargé en dernier) |
+| Mes-apps | Fond de braise des Dashboards Famille et Perso (24.12.26) : image fixe derrière la page, force réglée par `--braise`. Ne peins plus un bloc à la couleur du fond pour cacher ce qui est dessous : ça ferait une tache | `shared/fond.css` (chargé en dernier) ; image `shared/brainstorm-fond.webp` |
 | Mes-apps | Agenda Famille : calendrier (Semaine d’abord, vacances et piquet à part) | `index.html` (`calendar`, `bars`, `byDay`) |
 | Mes-apps | Agenda Famille : chat et micro (ajouter, changer, supprimer), file `household/agenda_queue` écrite dans Google par `apps-script/agenda-sync.gs` | `shared/agenda-chat.js` ; Gemini : `supabase/functions/agenda-ask/` (secret `GEMINI_API_KEY`, modèles gratuits essayés l’un après l’autre, sinon lecture simple) |
 | Mes-apps | Barre latérale (Dashboards et apps) : liste des icônes | `shared/flow.js` |

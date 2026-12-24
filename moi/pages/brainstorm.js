@@ -7,8 +7,8 @@
 // Le même fichier sert le Dashboard perso (moi/) et le Dashboard famille (index.html) :
 // il crée lui-même la fenêtre, la page n'a besoin que d'un bouton #bsOpen.
 // L'idée est gardée dans Supabase (docs · app moi · coll brainstorm) avant l'envoi, pour ne rien perdre.
-// L'IA range chaque idée dans les projets (voir « Brainstorm » dans AGENTS.md).
-// Pièces jointes (trombone) : photo ou fichier, 4 max. Les photos sont réduites (1600 px, JPEG 0,80)
+// L'IA range chaque idée dans les projets (voir « Brainstorm » dans AGENTS.md). Idées et chiffres : brainstorm-idees.js. Style : shared/brainstorm.css.
+// Pièces jointes (Caméra, Galerie) : photo ou fichier, 4 max. Les photos sont réduites (1600 px, JPEG 0,80)
 // puis rangées dans le stockage privé Supabase « brainstorm-files » ; docs ne garde que {path, name, mime, size}.
 ;(()=>{
 const ROOT=(document.currentScript&&document.currentScript.src||'').replace(/moi\/pages\/brainstorm\.js.*$/,'')
@@ -17,52 +17,36 @@ const SVG={"Claude": "<svg height=\"1em\" style=\"flex:none;line-height:1\" view
 const logo=n=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(SVG[n])
 const OPEN={Claude:'https://claude.ai/new?q=',ChatGPT:'https://chatgpt.com/?q='}
 const NAMES=['Claude','ChatGPT','Gemini','Grok']
-const CLIP='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5 5 0 0 1-7.1-7.1l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/></svg>'
 const CAM='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'
-const GAL='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>'
+const GAL='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-9 9"/></svg>'
+const FIN='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>'
 const DOC='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>'
 const MIC='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>'
 if(!$('brainstorm')){
  const d=document.createElement('dialog');d.id='brainstorm';d.setAttribute('aria-labelledby','bsTitle')
- d.innerHTML='<div class="flex"><h2 id="bsTitle">Brainstorm</h2><button type="button" class="close" id="bsClose" aria-label="Fermer">×</button></div>'
- +'<p id="bsState" class="bs-state" role="status"><i></i><span>Appuie sur le micro pour parler</span></p>'
- +'<div class="bs-talk"><textarea id="bsText" rows="1" aria-label="Tes idées" placeholder="Dicte ou écris ton idée…"></textarea><div id="bsShow" class="bs-show" hidden><span id="bsFinal"></span><span id="bsLive"></span><i class="bs-caret" aria-hidden="true"></i></div></div>'
+ // La page se lit de haut en bas : titre, dictée, raccourcis, idées, détail, chiffres. « pas » + --i = ordre d'arrivée à l'ouverture.
+ d.innerHTML='<div class="bs-page"><div class="bs-fond" aria-hidden="true"></div>'
+ +'<div class="bs-top"><span>Brainstorm</span><button type="button" id="bsClose" aria-label="Fermer">'+FIN+'</button></div>'
+ +'<div class="bs-cols"><div>'
+ +'<p id="bsState" class="bs-state pas" role="status" style="--i:0"><i></i><span>Appuie sur le micro pour parler</span></p>'
+ +'<h2 id="bsTitle" tabindex="-1" autofocus><span class="pas" style="--i:1">Quelle idée</span> <span class="pas" style="--i:2">aujourd’hui ?</span></h2>'
+ +'<div class="bs-box pas" style="--i:3"><div class="bs-talk"><textarea id="bsText" rows="1" aria-label="Tes idées" placeholder="Dicte ou écris ton idée…"></textarea><div id="bsShow" class="bs-show" hidden><span id="bsFinal"></span><span id="bsLive"></span><i class="bs-caret" aria-hidden="true"></i></div></div>'
  +'<div id="bsFiles" class="bs-files" aria-label="Pièces jointes" hidden></div>'
- +'<p id="bsError" role="alert"></p>'
- +'<button type="button" id="bsAgent" aria-haspopup="menu" aria-controls="bsPick"></button><div class="bs-bar"><div class="bs-clipwrap"><button type="button" id="bsClip" class="bs-clip" aria-label="Joindre une photo ou un fichier" aria-haspopup="menu" aria-expanded="false">'+CLIP+'<span id="bsCount" class="bs-count" hidden></span></button>'
- +'<div id="bsAttach" class="bs-attach" role="menu" aria-label="Joindre" hidden><button type="button" role="menuitem" id="bsCamBtn">'+CAM+'<span>Caméra</span></button><button type="button" role="menuitem" id="bsGalBtn">'+GAL+'<span>Galerie / fichier</span></button></div>'
- +'<input type="file" id="bsCam" accept="image/*" capture="environment" hidden><input type="file" id="bsGal" accept="image/*,application/pdf,.txt,.md" multiple hidden></div>'
- +'<button type="button" id="bsMic" class="bs-mic" aria-label="Démarrer la dictée"><span class="bs-wave"><b></b><b></b><b></b><b></b><b></b></span>'+MIC+'</button>'
- +'<div class="bs-sendwrap"><button type="button" id="bsSend" class="bs-send"><span class="bs-logo"><img alt="" draggable="false"></span><span>Envoyer</span></button>'
- +'<div id="bsPick" class="bs-pick" role="menu" aria-label="Envoyer cette idée à" hidden>'+NAMES.map(n=>'<button type="button" role="menuitem" data-ai="'+n+'" aria-label="'+n+'"><img alt="" draggable="false" src="'+logo(n)+'"></button>').join('')+'</div></div></div>'
- +'<p id="bsNote" role="status"></p><a class="bs-manage" href="'+ROOT+'cockpit/#idees">Gérer les idées ›</a>'
+ +'<div class="bs-bar"><button type="button" id="bsMic" aria-label="Démarrer la dictée"><span class="bs-wave"><b></b><b></b><b></b><b></b></span>'+MIC+'</button>'
+ +'<button type="button" id="bsAgent" aria-haspopup="menu" aria-controls="bsPick"></button>'
+ +'<div class="bs-sendwrap"><button type="button" id="bsSend"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.9 5.6 3.9 8.6 9.5 9.5-5.6.9-8.6 3.9-9.5 9.5-.9-5.6-3.9-8.6-9.5-9.5 5.6-.9 8.6-3.9 9.5-9.5Z"/></svg><span>Envoyer</span></button>'
+ +'<div id="bsPick" class="bs-pick" role="menu" aria-label="Envoyer cette idée à" hidden>'+NAMES.map(n=>'<button type="button" role="menuitem" data-ai="'+n+'" aria-label="'+n+'"><img alt="" draggable="false" src="'+logo(n)+'"></button>').join('')+'</div></div></div></div>'
+ +'<p id="bsError" role="alert"></p><p id="bsNote" role="status"></p>'
+ +'<div class="bs-quick pas" style="--i:4"><button type="button" id="bsCamBtn">'+CAM+'<span>Caméra<small>Prendre une photo</small></span></button><button type="button" id="bsGalBtn">'+GAL+'<span>Galerie<small>Photo ou fichier</small></span></button></div>'
+ +'<input type="file" id="bsCam" accept="image/*" capture="environment" hidden><input type="file" id="bsGal" accept="image/*,application/pdf,.txt,.md" multiple hidden>'
+ +'<div id="bsIdees" class="pas" style="--i:5" role="region" aria-label="Idées récentes"></div></div>'
+ +'<div class="bs-side"><div id="bsDetail" class="bd" role="region" aria-label="Détail de l’idée" hidden></div><div id="bsChiffres" class="bn" role="region" aria-label="Tâches créées" hidden></div></div></div></div>'
  document.body.appendChild(d)
 }
-// Le Dashboard famille n'a pas shared/dashboard.css : on y ajoute les styles des pièces jointes (copie de ce fichier).
-if(!document.querySelector('link[href*="dashboard.css"]')&&!$('bsAttachCss')){const st=document.createElement('style');st.id='bsAttachCss';st.textContent=`.bs-bar{gap:12px}
-.bs-clipwrap{position:relative;flex:none}
-.bs-clip{position:relative;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;border:1.5px solid var(--line,#ecece9);background:var(--tile,#fff);color:var(--ink,#181917);padding:0}
-.bs-clip svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.bs-clip[aria-expanded=true]{border-color:var(--pink,#e52d27);color:var(--pink,#e52d27)}
-.bs-count{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--pink,#e52d27);color:#fff;font:700 12px/20px Manrope,Inter,sans-serif;text-align:center}
-.bs-count[hidden]{display:none}
-.bs-attach{position:absolute;left:0;bottom:58px;z-index:2;display:flex;flex-direction:column;gap:6px;width:max-content;padding:8px;background:var(--card,#fff);border:1.5px solid var(--pink,#e52d27);border-radius:18px;box-shadow:0 8px 24px #0000001f;animation:bsPop .16s ease-out}
-.bs-attach[hidden]{display:none}
-.bs-attach button{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 16px 0 12px;border-radius:14px;border:1px solid var(--line,#ecece9);background:var(--tile,#fff);color:var(--ink,#181917);font:600 15px Manrope,Inter,sans-serif;text-align:left}
-.bs-attach svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--pink,#e52d27);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.bs-files{display:flex;gap:8px;margin-top:10px;overflow-x:auto;padding:6px 2px 2px}
-.bs-files[hidden]{display:none}
-.bs-file{position:relative;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:72px;height:72px;border-radius:14px;border:1px solid var(--line,#ecece9);background:var(--tile,#f4f4f1);color:var(--ink,#181917)}
-.bs-file img{width:100%;height:100%;object-fit:cover;border-radius:13px;display:block}
-.bs-file svg{width:22px;height:22px;fill:none;stroke:var(--pink,#e52d27);stroke-width:2;stroke-linejoin:round}
-.bs-file span{max-width:64px;font-size:10px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bs-file button{position:absolute;top:-6px;right:-6px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:2px solid var(--card,#fff);background:#181917;color:#fff;font-size:16px;line-height:1;padding:0}
-@media(prefers-reduced-motion:reduce){.bs-attach{animation:none}}`;document.head.appendChild(st)}
-const box=$('brainstorm'), filesBox=$('bsFiles'), clip=$('bsClip'), attach=$('bsAttach'), count=$('bsCount'), text=$('bsText'), live=$('bsLive'), show=$('bsShow'), fin=$('bsFinal'), mic=$('bsMic'), state=$('bsState'), note=$('bsNote'), err=$('bsError'), send=$('bsSend'), pick=$('bsPick')
+const box=$('brainstorm'), filesBox=$('bsFiles'), text=$('bsText'), live=$('bsLive'), show=$('bsShow'), fin=$('bsFinal'), mic=$('bsMic'), state=$('bsState'), note=$('bsNote'), err=$('bsError'), send=$('bsSend'), pick=$('bsPick')
 const DRAFT='brainstorm-draft', MAIN='Grok'
-$('bsAgent').textContent='Envoyer à '+MAIN+'  ▾'
-send.querySelector('img').src=logo(MAIN)
-send.dataset.ai=MAIN
+$('bsAgent').innerHTML='<img alt="" data-ai="'+MAIN+'" draggable="false" src="'+logo(MAIN)+'"><span>'+MAIN+'</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>'
+$('bsAgent').setAttribute('aria-label','Envoyer à une autre IA que '+MAIN)
 send.setAttribute('aria-label','Envoyer à '+MAIN+' · appui long pour une autre IA')
 try{text.value=localStorage.getItem(DRAFT)||''}catch{}
 const fit=()=>{text.style.height='auto';text.style.height=text.scrollHeight+'px';const t=text.parentNode;t.scrollTop=t.scrollHeight}
@@ -130,22 +114,16 @@ async function add(list){
 function drawFiles(){
  filesBox.querySelectorAll('img').forEach(i=>URL.revokeObjectURL(i.src))
  filesBox.hidden=!files.length
- count.hidden=!files.length;count.textContent=files.length
- clip.setAttribute('aria-label',files.length?'Joindre · '+files.length+' pièce'+(files.length>1?'s':'')+' sur '+MAXN:'Joindre une photo ou un fichier')
  filesBox.innerHTML=files.map((f,i)=>'<div class="bs-file'+(f.mime.startsWith('image/')?' img':'')+'">'
   +(f.mime.startsWith('image/')?'<img alt="" src="'+URL.createObjectURL(f.blob)+'">':DOC+'<span>'+f.name.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';')+'</span>')
-  +'<button type="button" data-i="'+i+'" aria-label="Retirer '+f.name.replace(/"/g,'')+'">×</button></div>').join('')
+  +'<button type="button" data-i="'+i+'" aria-label="Retirer '+f.name.replace(/"/g,'')+'">'+FIN+'</button></div>').join('')
  filesBox.querySelectorAll('button').forEach(b=>b.onclick=()=>{files.splice(+b.dataset.i,1);err.textContent='';drawFiles()})
 }
 function freeFiles(){filesBox.querySelectorAll('img').forEach(i=>{URL.revokeObjectURL(i.src);i.removeAttribute('src')})}
-const menu=on=>{attach.hidden=!on;clip.setAttribute('aria-expanded',on)}
-clip.onclick=()=>{if(!attach.hidden){menu(false);return}stop();pick.hidden=true
- if(files.length>=MAXN){err.textContent=MAXN+' pièces maximum par idée. Retire-en une avec ×.';return}
- menu(true);$('bsCamBtn').focus()}
-$('bsCamBtn').onclick=()=>{menu(false);$('bsCam').click()}
-$('bsGalBtn').onclick=()=>{menu(false);$('bsGal').click()}
+const joindre=inp=>{stop();pick.hidden=true;if(files.length>=MAXN){err.textContent=MAXN+' pièces maximum par idée. Retire-en une avec la croix.';return}inp.click()}
+$('bsCamBtn').onclick=()=>joindre($('bsCam'))
+$('bsGalBtn').onclick=()=>joindre($('bsGal'))
 ;[$('bsCam'),$('bsGal')].forEach(inp=>inp.onchange=()=>{const l=[...inp.files];inp.value='';if(l.length)add(l)})
-attach.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();menu(false);clip.focus()}})
 async function save(ideas,ai,at,list){
  const client=await maClient(), store=client.storage.from(BUCKET), done=[]
  const pieces=list.map((f,i)=>({path:pathOf(at,i,f),name:f.name,mime:f.mime,size:f.size}))
@@ -258,19 +236,19 @@ async function geminiSend(ideas,at){
  if(r.error||r.data.length!==1)throw r.error||new Error('idée non marquée')
  return [...by.values()].map(x=>x.p.nom)
 }
-const KO='trie-la dans « Gérer les idées »'
+const KO='touche « Tout voir » pour la trier'
 async function launch(who,ideas,pieces,at){
  if(who==='Grok')return await grokSend(ideas,pieces,at).catch(()=>false)?'✓ Envoyé à Grok Bot · rien d’autre à faire':'Idée gardée, mais Grok Bot ne répond pas · '+KO
  if(who==='Gemini'){
   if(pieces.length)return 'Idée gardée, mais Gemini ne lit pas les pièces jointes · '+KO
   try{const noms=await geminiSend(ideas,at);return noms.length?'✓ Rangé par Gemini dans '+noms.join(', '):'Idée gardée, mais Gemini n’a rien su ranger · '+KO}
-  catch{return 'Idée gardée, mais Gemini n’a pas fini · vérifie dans « Gérer les idées »'}
+  catch{return 'Idée gardée, mais Gemini n’a pas fini · vérifie dans « Tout voir »'}
  }
  // Claude : la routine travaille en arrière-plan. Pas reliée : on ouvre Claude, ou un lien si le navigateur bloque l'ouverture.
  if(await invoke('claude-dispatch',{text:prompt(ideas,pieces,at)}).then(d=>d?.ok===true,()=>false))return '✓ Lancé dans Claude · rien d’autre à faire'
  const url=link(who,ideas,pieces,at), w=window.open(url,'_blank')
  if(w){try{w.opener=null}catch{};return 'Claude pas encore relié · il s’ouvre, appuie sur envoyer'}
- const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.className='bs-manage';a.textContent='Claude pas encore relié · ouvrir Claude ›'
+ const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent='Claude pas encore relié · ouvrir Claude ›'
  return a
 }
 let busy=false
@@ -280,7 +258,7 @@ async function go(who){
  if(!ideas&&!files.length){err.textContent='Dis ou écris au moins une idée, ou joins une photo.';return}
  const at=Date.now(), list=files.slice(), web=who==='ChatGPT'
  const pieces=list.map((f,i)=>({path:pathOf(at,i,f),name:f.name}))
- busy=true;send.setAttribute('aria-busy','true');err.textContent='';stop();menu(false)
+ busy=true;send.setAttribute('aria-busy','true');err.textContent='';stop()
  try{
   // ChatGPT : l'ouverture doit suivre l'appui tout de suite, sinon le navigateur la bloque.
   if(web)window.open(link(who,ideas,pieces,at),'_blank','noopener')
@@ -290,26 +268,30 @@ async function go(who){
   files=files.filter(f=>!list.includes(f));drawFiles()
   text.value='';fit();try{localStorage.removeItem(DRAFT)}catch{}
   idle()
+  bsIdees.ajoute(String(at),{texte:ideas,at,ia:who,statut:'à trier',pieces})
   if(web){note.textContent='✓ Idée gardée · ChatGPT la trie dans sa page';return}
   note.textContent=who==='Gemini'?'Gemini range ton idée…':'Idée gardée · envoi à '+who+'…'
   note.replaceChildren(await launch(who,ideas,pieces,at))
- }finally{busy=false;send.removeAttribute('aria-busy')}
+ }finally{bsIdees.fini();busy=false;send.removeAttribute('aria-busy')}
 }
 // Appui court : Grok Bot. Appui long (0,5 s) : les logos, un appui envoie cette idée à l'IA choisie.
 let timer=null, long=false
-const openPick=()=>{long=true;note.textContent='';pick.hidden=false;send.classList.remove('press');try{navigator.vibrate&&navigator.vibrate(15)}catch{};pick.querySelector('[data-ai='+MAIN+']').focus()}
-$('bsAgent').onclick=()=>{menu(false);openPick();long=false}
-send.addEventListener('pointerdown',e=>{if(e.button)return;long=false;send.classList.add('press');clearTimeout(timer);timer=setTimeout(openPick,500)})
-const cancel=()=>{clearTimeout(timer);send.classList.remove('press')}
+const openPick=()=>{long=true;note.textContent='';pick.hidden=false;try{navigator.vibrate&&navigator.vibrate(15)}catch{};pick.querySelector('[data-ai='+MAIN+']').focus()}
+$('bsAgent').onclick=()=>{if(!pick.hidden){pick.hidden=true;return}openPick();long=false}
+send.addEventListener('pointerdown',e=>{if(e.button)return;long=false;clearTimeout(timer);timer=setTimeout(openPick,500)})
+const cancel=()=>clearTimeout(timer)
 send.addEventListener('pointerup',cancel);send.addEventListener('pointerleave',cancel);send.addEventListener('pointercancel',cancel)
 send.addEventListener('contextmenu',e=>e.preventDefault())
 send.addEventListener('click',e=>{if(long){e.preventDefault();long=false;return}if(!pick.hidden){pick.hidden=true;return}go(MAIN)})
 send.addEventListener('keydown',e=>{if(e.key==='ArrowUp'){e.preventDefault();openPick()}})
 pick.querySelectorAll('button').forEach(b=>b.onclick=()=>{pick.hidden=true;send.focus();go(b.dataset.ai)})
-box.addEventListener('pointerdown',e=>{if(!pick.hidden&&!pick.contains(e.target)&&!send.contains(e.target)&&!$('bsAgent').contains(e.target))pick.hidden=true;if(!attach.hidden&&!attach.contains(e.target)&&!clip.contains(e.target))menu(false)})
+box.addEventListener('pointerdown',e=>{if(!pick.hidden&&!pick.contains(e.target)&&!send.contains(e.target)&&!$('bsAgent').contains(e.target))pick.hidden=true})
 pick.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();pick.hidden=true;send.focus()}})
 document.querySelector('.bs-talk').onclick=e=>{if(e.target===text)return;if(rec)stop();text.focus();const n=text.value.length;try{text.setSelectionRange(n,n)}catch{}}
-$('bsOpen').onclick=e=>{e.preventDefault();note.textContent='';err.textContent='';pick.hidden=true;menu(false);box.showModal();drawFiles();fit();listen()}
+$('bsOpen').onclick=e=>{e.preventDefault();note.textContent='';err.textContent='';pick.hidden=true;box.showModal();box.scrollTop=0;drawFiles();fit();entrer();listen();bsIdees.ouvre(ROOT)}
+// Une seule arrivée par ouverture : la classe part après l'animation, sinon elle rejouerait à chaque changement.
+const page=box.querySelector('.bs-page');let entree=0
+function entrer(){page.classList.add('entre');clearTimeout(entree);entree=setTimeout(()=>page.classList.remove('entre'),900)}
 $('bsClose').onclick=()=>box.close()
-box.addEventListener('close',()=>{stop();menu(false);freeFiles()})
+box.addEventListener('close',()=>{stop();freeFiles();bsIdees.ferme()})
 })()

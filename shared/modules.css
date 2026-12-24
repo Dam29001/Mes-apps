@@ -7,7 +7,7 @@ html:has(#moduleView[open]){overflow:hidden}
 #moduleView{padding:0;margin:auto;width:min(1280px,100%);height:100dvh;max-height:100dvh;max-width:100%;border:0;overflow:hidden}
 #moduleView[open]{display:flex;flex-direction:column}
 #moduleView header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:calc(6px + env(safe-area-inset-top)) 12px 6px;background:#181a1e;border-bottom:1px solid #30333b}
-#moduleView button,#bsAgent{justify-self:start;min-height:44px;background:transparent!important;color:#d4c3bb!important;border:0;font:600 15px Figtree,system-ui,sans-serif;padding:0 6px}
+#moduleView button{justify-self:start;min-height:44px;background:transparent!important;color:#d4c3bb!important;border:0;font:600 15px Figtree,system-ui,sans-serif;padding:0 6px}
 #moduleView iframe{width:100%;flex:1;min-height:0;border:0;background:#0e1013}
 .in-dashboard body{font-family:Figtree,system-ui,sans-serif!important;background:#0e1013!important;color:#f2f4f3}
 .in-dashboard .dashboard-tab,.in-dashboard .homebar a[href="../"]{display:none!important}
@@ -15,9 +15,9 @@ html:has(#moduleView[open]){overflow:hidden}
 .in-dashboard :is(button,input,select,textarea){font-family:inherit}
 .in-dashboard :is(.nav a,.nav button,.tabs button){min-height:44px}
 :is(#claudePanel,#iaPanel) .ia-heading{background:#0e1013!important;border:0;padding:16px 18px 6px}
-:is(#claudePanel,#iaPanel) h2,#bsTitle{font-size:22px;letter-spacing:-.03em;color:#f2f4f3}
-:is(#claudePanel,#iaPanel,#brainstorm,#assist,#modal) :is(.light,.close,input,textarea,.bs-clip,.bs-attach,.bs-attach button,.bs-pick,.bs-pick button,.bs-logo,.bs-file,.cq-quiet,.cq-branch code){background:#24272c!important;color:#eef1f3!important;border-color:#383d45!important}
-#claudePanel button,#iaPanel button,#bsClose{min-height:44px}
+:is(#claudePanel,#iaPanel) h2{font-size:22px;letter-spacing:-.03em;color:#f2f4f3}
+:is(#claudePanel,#iaPanel,#assist,#modal) :is(.light,.close,input,textarea,.cq-quiet,.cq-branch code){background:#24272c!important;color:#eef1f3!important;border-color:#383d45!important}
+#claudePanel button,#iaPanel button{min-height:44px}
 #claudePanel .cq-filters{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:8px 14px}
 #claudePanel .cq-filters button{display:flex;align-items:center;justify-content:space-between;font-size:14px;border:0;border-radius:10px;background:#181a1e;color:#b9bec6}
 #claudePanel .cq-filters [aria-pressed=true]{background:#382e29;color:#eadbd4;box-shadow:inset 0 0 0 1px #8b7265}
@@ -36,19 +36,9 @@ html:has(#moduleView[open]){overflow:hidden}
 #claudePanel .cq-prompt p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
 #claudePanel .cq-actions{gap:8px;margin-top:14px}
 #claudePanel .cq-actions button{border-radius:13px;padding:0 15px;font-size:15px}
-#claudePanel .cq-actions .cq-claude,#brainstorm .bs-send{flex:1;background:#913941!important;color:#fff!important;border:0!important}
+#claudePanel .cq-actions .cq-claude{flex:1;background:#913941!important;color:#fff!important;border:0!important}
 #claudePanel .cq-status-edit summary{color:#abb1ba;padding-bottom:0}
 #claudePanel .cq-quiet{margin:4px;border-style:solid}
-#brainstorm{padding:18px;box-sizing:border-box;width:min(540px,calc(100% - 16px));border-radius:22px}
-#brainstorm .bs-talk{background:#181a1e!important;border:1px solid #343840!important;min-height:clamp(128px,29dvh,310px);padding:16px}
-#brainstorm :is(#bsText,.bs-show,#bsFinal){color:#f2f4f3!important;background:transparent!important;font:400 18px/1.55 Figtree,system-ui,sans-serif}
-#brainstorm :is(.bs-state,#bsLive,#bsNote,.bs-manage),#bsText::placeholder{color:#b4bac4!important}
-#brainstorm .bs-mic{width:48px;height:48px;background:#24272c!important;border-color:#97464e;color:#ffb6bc}
-#brainstorm .bs-mic.live{background:#913941!important;color:white;box-shadow:none}
-#brainstorm .bs-logo{width:32px;height:32px}
-#brainstorm .bs-send{height:50px;border-radius:15px}
-#brainstorm .bs-pick [aria-checked=true]{outline:2px solid #ffb78a}
-#brainstorm :is(#bsError,.bs-state.on){color:#ffacb3!important}
 .pc.open .pc-txt{font-size:15px;line-height:1.45;padding:11px 0}
 .pc.open .pc-sec{font-size:14px;font-weight:600;color:#ccd4dd;margin:16px 0 6px}
 .pc.open .pc-t.tsk-on{box-shadow:inset 0 0 0 2px #aa9387!important}
@@ -59,12 +49,9 @@ html:has(#moduleView[open]){overflow:hidden}
  :is(.in-dashboard,#moduleView,#claudePanel,#iaPanel,#brainstorm,.pc) button:active{transform:scale(.97)}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-#brainstorm #bsTitle{color:#f2f4f3!important}
 #claudePanel .cq-status-edit{border:0;background:transparent}
 #claudePanel .cq-status-edit summary{font-size:13px}
 #claudePanel #claudeClose{width:44px}
-#brainstorm .bs-pick button[data-ai="ChatGPT"] img,#brainstorm .bs-pick button[data-ai="Grok"] img{filter:brightness(0) invert(1)}
-#bsSend:is([data-ai="ChatGPT"],[data-ai="Grok"]) img{filter:brightness(0) invert(1)}
 #askPop,#askPop::after,#assist #choices .choice,#assist #choices .choice a{background:#24272c!important;color:#f2f4f3!important;border-color:#393c42!important}
 .pc .pc-txt .tsk-state{display:block;color:#aab1bb;font:500 12px/1.5 Figtree,system-ui,sans-serif;margin-top:3px}
 .pc .tsk-state[data-state=confirmed]{color:#dbc1b4}
