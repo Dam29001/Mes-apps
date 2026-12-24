@@ -155,7 +155,7 @@ const dashboardIA=(()=>{
   rows('activity',visible.map(entry=>{
    const day=dayName(entry.at),head=day===last?'':'<h3 class="ia-group">'+safe(day)+'</h3>'
    last=day
-   return head+line('journal¦'+entry.at+'¦'+entry.title,entry.title,by(entry.agent),'<p>'+safe(entry.body||'Pas de détail.')+'</p>')
+   return head+line('journal¦'+entry.at+'¦'+entry.title,entry.title,by(entry.agent),'<p class="ia-role">'+safe(entry.body||'Pas de détail.')+'</p>')
   }),journalUnavailable?'Journal indisponible pour le moment.':'Aucune activité pour ce filtre.',12)
  }
  const open=(section)=>{
@@ -180,13 +180,20 @@ const dashboardIA=(()=>{
   const jobs=personal?[...current('automatisations_perso'),...current('automatisations')]:current('automatisations')
   // Trois groupes : ce qui attend quelque chose d’abord, puis ce qui tourne seul, puis ce qui se lance à la main.
   const GROUPS=['À régler','En marche','À la demande']
-  const group=(job,state)=>/aucun|jamais|non activée|manquant|partiel|attente|attendu/i.test(state)?0:/demande|changement|jours/i.test(job.quand||'')?2:1
+  const group=(job,state)=>!/^(ok|terminé)/i.test(state)&&/aucun|jamais|non activée|manquant|partiel|attente|attendu/i.test(state)?0:/demande|changement|jours/i.test(job.quand||'')?2:1
   // État court : le début de « etat », sans date ; le texte entier reste dans le détail.
+  const capital=text=>text?text[0].toUpperCase()+text.slice(1):''
   const brief=state=>{
    if(/attendu/i.test(state))return 'Test attendu'
    const text=state.split(/[:,(·]/)[0].replace(/\b\d{1,2}\.\d{1,2}(\.\d{2,4})?/g,'').trim()
-   return text?text[0].toUpperCase()+text.slice(1):'À vérifier'
+   return capital(text)||'À vérifier'
   }
+  // Le reste de « etat », sans répéter l’état court ; « ; » sépare deux lignes.
+  const rest=(state,short)=>{
+   const after=state.match(/^[^:]{2,40} : (.+)$/s)
+   return after?after[1]:state.toLowerCase()===short.toLowerCase()?'':state
+  }
+  const part=(title,text,tone,who='')=>text?'<div class="ia-part '+tone+'"><h4>'+title+(who?'<em>'+who+'</em>':'')+'</h4>'+text.split(/ ?; /).map(item=>'<p>'+safe(capital(item))+'</p>').join('')+'</div>':''
   function showJobs(run){
    const items=jobs.map(job=>{
     let last=job.derniere_execution
@@ -197,7 +204,8 @@ const dashboardIA=(()=>{
     }
     if(job.id==='synchro-agenda'&&familyCalendar){
      last=familyCalendar.updated_at
-     state=Date.now()-Date.parse(last)>172800000?'À vérifier':'OK'
+     // Des données récentes ne prouvent pas que la synchro tourne : un état « à régler » reste affiché.
+     if(group(job,state))state=Date.now()-Date.parse(last)>172800000?'À vérifier':'OK'
     }
     return {job,last,state,kind:group(job,state)}
    }).sort((a,b)=>a.kind-b.kind)
@@ -206,9 +214,14 @@ const dashboardIA=(()=>{
     const head=i&&items[i-1].kind===kind?'':'<h3 class="ia-group">'+GROUPS[kind]+'</h3>'
     const short=brief(state)
     const meta='<span class="'+(kind===0?'todo':/^(ok|terminé|contrôle)/i.test(short)?'ok':'')+'">'+safe(short)+'</span>'+by(job.par)
-    const facts=[['Rôle',job.fait],['État',state===short?'':state],['Quand',job.quand],['Dernière',date(last)]].filter(([,value])=>value)
+    // Détail : ce que ça fait, puis où ça en est (ou le résultat), puis qui agit ensuite.
+    const next=String(job.suite||'').match(/^([^:]{2,20}?) ?: (.+)$/s)
+    const detail=(job.fait?'<p class="ia-role">'+safe(job.fait)+'</p>':'')
+     +part(kind===0?'Où ça en est':'Résultat',rest(state,short),'')
+     +(next?part('Ensuite',next[2],/^à toi$/i.test(next[1])?'todo':'',/^à toi$/i.test(next[1])?'À toi':logo(next[1])+safe(next[1])):'')
+    const when=[job.quand,last?'dernière fois le '+date(last).replace(' '+new Date().getFullYear(),''):''].filter(Boolean).join(' · ')
     const proof=/^https:\/\//.test(job.preuve||'')?'<a href="'+safe(job.preuve)+'" target="_blank" rel="noreferrer">Voir la preuve</a>':''
-    return head+line('job¦'+job.id,job.nom,meta,'<dl>'+facts.map(([name,value])=>'<dt>'+name+'</dt><dd>'+safe(value)+'</dd>').join('')+'</dl>'+proof)
+    return head+line('job¦'+job.id,job.nom,meta,detail+'<div class="ia-when"><span>'+safe(capital(when))+'</span>'+proof+'</div>')
    })
    if(list.length)list[0]='<button type="button" class="ia-all" role="switch" aria-checked="false">Tout agrandir<i></i></button>'+list[0]
    rows('jobs',list,fallback,99)
@@ -228,7 +241,7 @@ const dashboardIA=(()=>{
    github('commits?per_page=60').then(commits=>{
     const byAI=commits.flatMap(({commit})=>{
      const tag=commit.message.match(/^IA:[ \t]*(Claude|ChatGPT|Gemini|Grok)\b/im)
-     return tag?[{agent:tag[1]+' · GitHub',title:commit.message.split('\n')[0],body:commit.message,at:commit.author.date}]:[]
+     return tag?[{agent:tag[1]+' · GitHub',title:commit.message.split('\n')[0],body:commit.message.split('\n').slice(1).filter(row=>!/^(IA|Page|Co-authored-by|Claude-Session):/i.test(row)).join('\n').trim(),at:commit.author.date}]:[]
     })
     entries=[...byAI,...fromDb,...conversations].sort((a,b)=>new Date(b.at)-new Date(a.at))
     journalUnavailable=false

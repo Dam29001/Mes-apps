@@ -43,11 +43,20 @@
 #iaPanel .ia-more-in{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .36s cubic-bezier(.22,1,.36,1),visibility 0s .36s}
 #iaPanel .ia-more-in>div{min-height:0;overflow:hidden}
 #iaPanel .ia-line.open .ia-more-in{grid-template-rows:1fr;visibility:visible;transition-delay:0s}
-#iaPanel .ia-line dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;margin:0 0 14px;font-size:14.5px;line-height:1.4}
-#iaPanel .ia-line dt{color:var(--gris)}
-#iaPanel .ia-line dd{margin:0;color:var(--clair);overflow-wrap:anywhere}
-#iaPanel .ia-line p{margin:0 0 14px;font-size:14.5px;line-height:1.45;color:var(--clair);white-space:pre-wrap;overflow-wrap:anywhere}
-#iaPanel .ia-line a{display:inline-flex;align-items:center;min-height:44px;margin:-8px 0 6px;font-size:14.5px;color:#f2f4f3}
+/* Détail ouvert : un fil relie le détail à sa ligne, orange s’il reste quelque chose à régler */
+#iaPanel .ia-line p{margin:0;font-size:15px;line-height:1.45;color:var(--clair);white-space:pre-wrap;overflow-wrap:anywhere}
+#iaPanel .ia-more-in>div>*{margin-left:3px;padding-left:16px;border-left:1.25px solid #858b95}
+#iaPanel .ia-line:has(small .todo) .ia-more-in>div>*{border-color:var(--ora)}
+#iaPanel .ia-more-in>div::after{content:"";display:block;height:22px}
+#iaPanel .ia-part{padding-top:14px}
+#iaPanel .ia-part h4{display:flex;align-items:center;gap:10px;margin:0 0 3px;font-size:14px;line-height:1.4;font-weight:400;color:var(--gris)}
+#iaPanel .ia-part em{display:flex;align-items:center;gap:5px;font-style:normal;color:#f2f4f3}
+#iaPanel .ia-part.todo :is(h4,em){color:var(--ora)}
+#iaPanel .ia-part em::before{content:"→"}
+#iaPanel .ia-part p+p{margin-top:6px;padding-top:6px;border-top:1px solid #ffffff14}
+#iaPanel .ia-when{padding-top:14px;font-size:14px;line-height:1.4;color:var(--gris)}
+#iaPanel .ia-when span{display:block}
+#iaPanel .ia-line a{display:inline-flex;align-items:center;min-height:44px;margin-bottom:-10px;font-size:14.5px;color:#f2f4f3}
 /* Lignes simples : À faire, Erreurs, Scans, Nouveautés */
 #iaPanel .ia-row{padding:13px 0;border:0;border-bottom:1px solid var(--trait)}
 #iaPanel .ia-row strong{font-size:16px;line-height:1.3;font-weight:500}
