@@ -1,0 +1,70 @@
+/* Règle « sans bulles » (24.12.26, demande de Damien) : une liste ou une section se pose sur le fond, séparée par un trait fin.
+   Pas de cadre arrondi autour d'une ligne ni d'une section. Chargé en dernier par les deux Dashboards et le Cockpit.
+   Gardent leur forme : boutons, onglets, champs, volets, cartes du Flux (la couleur dit l'état) et tableau du Linge (on y glisse). */
+:root{--trait:#2b2e34}
+
+/* Sections : plus de cadre, un trait entre deux */
+html[data-space=famille] .page .card,
+html[data-space=famille] .hero,
+html[data-space=famille] #agendaChat.ac,
+html[data-space=famille] #weekPanel :is(.wk-shell,.wk-face),
+html[data-space=perso] :is(#afaire .af,#histo .hi-card,#histo .hi-none,.fr-box,#flux .fx-stage,#flux .fx-rest,#frise .fr-tiles button),
+html[data-space=perso] #board #threads,
+#iaPanel .ia-section,#claudePanel .cq-card,
+:is(#v-cockpit,#v-projets,#v-idees) .card{background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+
+/* Famille */
+html[data-space=famille] .page .card{padding:0!important}
+html[data-space=famille] .page .card+.card{margin-top:18px;padding-top:18px!important;border-top:1px solid var(--trait)!important}
+html[data-space=famille] .hero{padding:2px 2px 12px!important}
+html[data-space=famille] #agendaChat.ac{padding:0!important}
+html[data-space=famille] #weekPanel .wk-shell{padding:0;overflow:visible}
+html[data-space=famille] #weekPanel .wk-face{padding:14px 0 18px}
+html[data-space=famille] :is(#weekDays,#wkBars){margin-inline:0}
+
+/* Agenda : une ligne par rendez-vous */
+html[data-space=famille] #weekPanel .wk-list{gap:0;padding-top:0}
+html[data-space=famille] #weekPanel .wk-group{margin:0;padding:16px 2px 8px;border-top:1px solid var(--trait);color:var(--mute)}
+html[data-space=famille] #weekPanel .wk-event{min-height:52px;padding:8px 2px;border-radius:0;background:none;box-shadow:none}
+html[data-space=famille] #weekPanel .wk-event+.wk-event,
+html[data-space=famille] #weekPanel .wk-d+.wk-d{border-top:1px solid var(--trait)}
+html[data-space=famille] #weekPanel .wk-event i{height:28px}
+html[data-space=famille] #weekPanel .wk-event.wait i{background:none;box-shadow:inset 0 0 0 1px var(--clair,#f2f4f3)}
+html[data-space=famille] #weekPanel .wk-day{gap:0}
+html[data-space=famille] #weekPanel .wk-when{padding-top:8px}
+html[data-space=famille] #weekPanel .wk-rien{padding:4px 2px 14px}
+html[data-space=famille] #sync{padding-left:2px}
+
+/* Perso */
+html[data-space=perso] #afaire .af,html[data-space=perso] #histo .hi-card{padding:18px 2px!important}
+html[data-space=perso] :is(#afaire .af+.af,#histo .hi-card+.hi-card,#histo .hi-none){border-top:1px solid var(--trait)!important}
+html[data-space=perso] #afaire .af.first{padding-top:6px!important}
+html[data-space=perso] #histo .hi-none{padding:16px 2px!important}
+html[data-space=perso] .fr-tiles{gap:0;border-bottom:1px solid var(--trait)}
+html[data-space=perso] #frise .fr-tiles button{padding:0 2px}
+html[data-space=perso] #frise .fr-tiles button+button{padding-left:14px;border-left:1px solid var(--trait)!important}
+html[data-space=perso] .fr-box{padding:12px 2px 6px}
+html[data-space=perso] #board #threads{padding:18px 2px!important;border-top:1px solid var(--trait)!important}
+html[data-space=perso] #flux .fx-rest{padding:0 2px;border-top:1px solid var(--trait)!important}
+#iaPanel .ia-section,#claudePanel .cq-card{margin:0!important;padding:14px 2px!important;border-bottom:1px solid var(--trait)!important}
+
+/* Cockpit */
+:is(#v-cockpit,#v-projets,#v-idees) .card{padding:16px 0}
+:is(#v-cockpit,#v-projets,#v-idees) .card+.card{border-top:1px solid var(--trait)!important}
+:is(#v-cockpit,#v-projets,#v-idees) .kpis{gap:0 16px;border-bottom:1px solid var(--trait)}
+:is(#v-cockpit,#v-projets,#v-idees) .kpis .card{padding:10px 0;border-top:0!important}
+:is(#v-cockpit,#v-projets,#v-idees) .kpis{grid-template-columns:1fr 1fr}
+
+/* Cockpit › Projets : les cartes superposées deviennent des lignes, l'arc lumineux reste */
+#pc-list.pc-grid.pile{max-width:none;padding:0}
+#pc-list.pile .pc.pc{width:100%;align-self:stretch;margin:0;border:0;border-top:1px solid var(--trait);border-radius:0;background:none;box-shadow:none}
+#pc-list.pile .pc.pc .pc-head{flex-direction:row;padding:12px 0;border-radius:0;text-align:left}
+#pc-list.pile .pc.pc .px-d{justify-content:flex-start}
+#pc-list.pile .pc.pc .pc-tasks{padding:0 0 18px}
+/* Frise : le fond des textes suit la page (il coupe le trait « aujourd'hui ») */
+html[data-space=perso] #frise :is(.fr-h>.st,.fr-h>b,.fr-h>small,.fr-n){background:var(--bg,#0e1013)}
+
+/* Carnet voiture */
+:is(#v-pleins,#v-voyages,#v-entretien,#v-stats) .card{margin:0;padding:16px 2px;border:0!important;border-top:1px solid var(--trait)!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+#v-pleins .duo>*{padding:8px 2px!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+#v-pleins .duo>*+*{padding-left:14px!important;border-left:1px solid var(--trait)!important}
