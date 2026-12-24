@@ -8,7 +8,7 @@ html[data-space=famille] .page .card,
 html[data-space=famille] .hero,
 html[data-space=famille] #agendaChat.ac,
 html[data-space=famille] #weekPanel :is(.wk-shell,.wk-face),
-html[data-space=perso] :is(#afaire .af,#histo .hi-card,#histo .hi-none,.fr-box,#flux .fx-stage,#flux .fx-rest,#frise .fr-tiles button),
+html[data-space=perso] :is(#afaire .af,#histo .hi-card,#histo .hi-none,.fr-box,#flux .fx-stage,#frise .fr-tiles button),
 html[data-space=perso] #board #threads,
 #iaPanel .ia-section,#claudePanel .cq-card,
 :is(#v-cockpit,#v-projets,#v-idees) .card{background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}
@@ -45,7 +45,6 @@ html[data-space=perso] #frise .fr-tiles button{padding:0 2px}
 html[data-space=perso] #frise .fr-tiles button+button{padding-left:14px;border-left:1px solid var(--trait)!important}
 html[data-space=perso] .fr-box{padding:12px 2px 6px}
 html[data-space=perso] #board #threads{padding:18px 2px!important;border-top:1px solid var(--trait)!important}
-html[data-space=perso] #flux .fx-rest{padding:0 2px;border-top:1px solid var(--trait)!important}
 #iaPanel .ia-section,#claudePanel .cq-card{margin:0!important;padding:14px 2px!important;border-bottom:1px solid var(--trait)!important}
 
 /* Cockpit */

@@ -1,4 +1,5 @@
 // Onglet « Flux » du Dashboard perso : un atelier de parcours. Chaque tâche est une carte, chaque câble dit ce qu'elle débloque.
+// Toutes les tâches ouvertes du projet y sont : reliées d'abord, puis sans lien, rangées par catégorie (CATS). Un filtre par catégorie.
 // Câbles : projets.liens (AGENTS.md, « Liens entre tâches ») + activite.debloque (Historique). Rien à écrire de plus.
 // Blanc argenté = à Damien, orange = à l'IA, pastille verte = fait, rouge = erreur, pointillés = pas encore débloqué.
 ;(()=>{
@@ -17,6 +18,7 @@ const CSS=`
 #flux .fx-pick svg{flex:none;width:16px;height:16px;color:var(--gris);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
 #flux .fx-pick[aria-expanded=true] svg{transform:rotate(180deg)}
 #flux .fx-run{flex:none;padding:0 2px 0 8px;font-size:15px;font-weight:600}
+#flux .fx-run:disabled{opacity:.4;cursor:default}
 #flux .fx-run svg{width:18px;height:18px;color:var(--ia)}
 #flux .fx-menu{position:absolute;left:0;right:0;top:50px;max-height:min(60vh,420px);overflow:auto;padding:4px 14px;border-radius:14px;background:#22262b;box-shadow:inset 0 0 0 1px #3a4046,0 18px 40px #000b;transform-origin:20% 0}
 #flux .fx-menu button{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;font-size:15.5px;font-weight:600}
@@ -24,6 +26,16 @@ const CSS=`
 #flux .fx-menu span{margin-left:auto;display:flex;gap:10px;color:var(--gris);font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
 #flux .fx-menu .m{color:var(--moi)}#flux .fx-menu .i{color:var(--ia)}
 #flux .fx-menu [aria-checked=true]:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ia)}
+/* Catégories : une ligne à glisser, le trait orange dit laquelle est choisie */
+#flux .fx-cats{display:flex;gap:20px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:0 26px 0 2px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 30px),#0000);mask:linear-gradient(90deg,#000 calc(100% - 30px),#0000)}
+#flux .fx-cats::-webkit-scrollbar{display:none}
+#flux .fx-cats button{position:relative;flex:none;display:flex;align-items:center;gap:7px;min-height:48px;color:var(--gris);font-size:14.5px;font-weight:500;white-space:nowrap}
+#flux .fx-cats button:focus-visible{outline-offset:-3px}
+#flux .fx-cats :is(svg,img){width:17px;height:17px}
+#flux .fx-cats small{font-size:13px;font-weight:500;color:var(--gris);font-variant-numeric:tabular-nums}
+#flux .fx-cats [aria-pressed=true]{color:#f2f4f3;font-weight:600}
+#flux .fx-cats [aria-pressed=true]:after{content:"";position:absolute;inset:auto 0 5px;height:2px;background:var(--ia)}
+#flux .fx-cats button:disabled{opacity:.4;cursor:default}
 /* Toile */
 #flux .fx-stage{position:relative;height:clamp(400px,calc(100dvh - 306px),720px);overflow:clip;border-top:1px solid var(--trait)!important;border-bottom:1px solid var(--trait)!important}
 #flux .fx-cv{position:absolute;inset:0;touch-action:none;cursor:grab;background:radial-gradient(#ffffff17 1px,transparent 1.4px) 0 0/18px 18px;-webkit-user-select:none;user-select:none}
@@ -49,6 +61,11 @@ const CSS=`
 #flux .wait .fx-tt{color:#b9bfc5}
 #flux .fx-ok{position:absolute;right:-7px;top:-7px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#1d4a37;color:#b9f0d3;box-shadow:0 0 0 2px #0e1013}
 #flux .fx-ok svg{width:12px;height:12px;stroke-width:3}
+#flux .fx-n.dim:not(.sel){box-shadow:inset 0 0 0 1px #343a40}#flux .dim .fx-in{opacity:.5}
+#flux .fx-sec{position:absolute;display:flex;align-items:center;gap:8px;height:30px;font-size:15px;font-weight:600;white-space:nowrap}
+#flux .fx-sec :is(svg,img){width:18px;height:18px}
+#flux .fx-sec small{color:var(--gris);font-size:14px;font-weight:500}
+#flux .far .fx-sec{font-size:26px}#flux .far .fx-sec :is(svg,img){width:28px;height:28px}
 /* De loin : l’icône seule */
 #flux .far .fx-tt,#flux .far .fx-st{visibility:hidden}
 #flux .fx-ic{transition:transform .2s cubic-bezier(.2,.8,.2,1)}
@@ -64,7 +81,7 @@ const CSS=`
 #flux .fx-tools button{display:grid;place-items:center;min-width:44px;height:44px;font-size:14px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums}
 #flux .fx-tools button[data-z="1"]{min-width:52px}
 #flux .fx-tools svg{width:19px;height:19px}
-#flux :is(.fx-tools,.fx-go,.fx-hd,.fx-tabs) button:active{opacity:.6}
+#flux :is(.fx-tools,.fx-go,.fx-hd,.fx-tabs,.fx-cats) button:active{opacity:.6}
 /* Barre du parcours et volet */
 #flux .fx-bar{position:absolute;z-index:2;inset:auto 0 0;display:flex;align-items:center;gap:10px;width:100%;height:50px;padding:0 2px;background:#0e1013;border-top:1px solid var(--trait)!important;font-size:14.5px;font-weight:600}
 #flux .fx-bar span{color:var(--gris);font-weight:500}
@@ -99,8 +116,6 @@ const CSS=`
 #flux .fx-log{display:grid;grid-template-columns:26px 1fr;gap:3px 9px;width:100%;padding:11px 0;border-top:1px solid var(--trait)!important;font-size:14.5px;line-height:1.4}
 #flux .fx-log small{align-self:center;color:var(--gris);font-size:13px;font-variant-numeric:tabular-nums}
 #flux .fx-log p{grid-column:2;margin:0}
-#flux .fx-rest{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:50px;font-size:14.5px;font-weight:600;border-top:0!important}
-#flux .fx-rest span{color:var(--gris);font-weight:500}
 #flux .fx-none{padding:18px 2px;font-size:15px;color:var(--gris)}
 @media (prefers-reduced-motion:no-preference){
 #flux .fx-menu{animation:fxMenu .2s cubic-bezier(.2,.8,.2,1)}
@@ -110,7 +125,7 @@ const CSS=`
 @media (prefers-reduced-motion:reduce){#flux *{transition:none!important}}`
 const SHORT={'Household · Linge':'Linge','Mes-apps · Supabase':'Supabase','Second cerveau Obsidian':'Obsidian','Core Memory Meals':'Recettes','Household · appli':'Household','Nos courses · Lidl':'Lidl'}
 const PIXEL=/^Pixel\s*:\s*/i
-const W=188,H=84,GX=58,GY=26,LANE=40,BACK=3 // BACK : étapes finies gardées avant une tâche ouverte
+const W=188,H=84,GX=58,GY=26,LANE=40,HEAD=42,BACK=3 // BACK : étapes finies gardées avant une tâche ouverte
 const svg=d=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>'
 const I={
  check:svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),down:svg('<path d="M6 9l6 6 6-6"/>'),up:svg('<path d="M6 15l6-6 6 6"/>'),x:svg('<path d="M6 6l12 12M18 6L6 18"/>'),
@@ -123,6 +138,8 @@ const I={
  outil:svg('<path d="M14.500 6.500a4 4 0 0 1 5-1l-2.700 2.700 1 2 2 1L22 8.700a4 4 0 0 1-5.700 4.600L9 20.500a2.100 2.100 0 0 1-3-3l7.300-7.300a4 4 0 0 1 1.200-3.700z" transform="translate(-1)"/>'),
  toi:svg('<circle cx="12" cy="8" r="4"/><path d="M4.500 21c1.300-4 4.200-6 7.500-6s6.200 2 7.500 6"/>')
 }
+// Catégories : ce que Damien doit faire (même logique que « À faire »), puis l'IA qui travaille. « Autre » n'apparaît que si besoin.
+const CATS=[['tester','Tester',I.pixel],['valider','Valider',I.valide],['choisir','Choisir',I.choix],['installer','Installer',I.outil],['autre','Autre',I.toi],['Claude','Claude'],['ChatGPT','ChatGPT'],['Grok','Grok Bot']]
 const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 const name=p=>SHORT[p.nom]||p.nom,ai=n=>n==='Grok'?'Grok Bot':n
 const up=s=>s.charAt(0).toUpperCase()+s.slice(1)
@@ -136,11 +153,19 @@ document.head.append(Object.assign(document.createElement('style'),{textContent:
 const view=document.createElement('div')
 view.id='flux';view.hidden=true;view.setAttribute('role','tabpanel');view.setAttribute('aria-labelledby','afTab2')
 $('board').before(view)
-let chosen='',selected='',panel='',tab='steps',graph=null,play='',menu=false,placed=''
+let chosen='',selected='',panel='',tab='steps',cat='',graph=null,play='',menu=false,placed=''
 const failed=new Map(),busyKeys=new Set(),sentHere=new Set()
 
+function catOf(n){
+ if(n.kind==='ia')return n.who
+ const t=clean(n.t)
+ return PIXEL.test(taskSheet.plain(n.t))?'tester':/^(choisir|décider)/i.test(t)?'choisir':/^(valider|autoriser|relire)/i.test(t)||/ : valider/i.test(n.t)?'valider':/^(installer|configurer|coller|recoller)/i.test(t)?'installer':'autre'
+}
+const logo=who=>'<img alt="" data-ai="'+who+'" src="'+(taskSheet.LOGO[who]||taskSheet.LOGO.Claude)+'">'
+const catIcon=([k,,i])=>i||logo(k)
+
 // ---------- Le parcours d'un projet : cartes, câbles et places ----------
-function build(p){
+function build(p,only=''){
  const mine=splitTasks(p.en_attente),ia=splitTasks(p.prochaine_etape),rows=window.Historique?.of?.(p.id)||[]
  const nodes=new Map(),edges=new Map(),key=t=>taskSheet.plain(t).trim()
  const row=t=>rows.find(r=>r.tache&&taskSheet.sameTask(r.tache,t))
@@ -164,31 +189,44 @@ function build(p){
   const a=node(r.tache||r.titre,'ia',r.quand,r)
   if(!a.open)next.forEach(t=>{const b=node(t,'ia');if(!b.to.includes(a))join(a,b)})
  }
- // On garde les tâches ouvertes reliées et ce qui les a amenées ; le reste est dans l'Historique.
+ mine.forEach(t=>node(t,'toi'));ia.forEach(t=>node(t,'ia'))
+ // On garde toutes les tâches ouvertes et ce qui les a amenées ; le reste est dans l'Historique.
  const keep=new Set(),far=new Map()
  const back=(n,d)=>{if(d>BACK||far.get(n)<=d)return;far.set(n,d);keep.add(n);n.from.forEach(m=>back(m,m.open?0:d+1))}
- nodes.forEach(n=>{if(n.open&&(n.to.length||n.from.length))back(n,0)})
+ nodes.forEach(n=>{if(n.open)back(n,0)})
  const list=[...keep],wires=[...edges.values()].filter(e=>keep.has(e.a)&&keep.has(e.b))
  list.forEach(n=>{n.to=n.to.filter(m=>keep.has(m));n.from=n.from.filter(m=>keep.has(m))})
  list.forEach(n=>{
   n.key=p.id+'¦'+n.id
   n.state=!n.open?'done':failed.has(n.key)||n.kind==='ia'&&n.l?.erreur?'ko':n.kind==='toi'?'toi':n.from.some(m=>m.open)?'wait':n.l?.envoi||sentHere.has(n.key)?'sent':'go'
   n.who=n.kind==='ia'?(!n.open&&n.by&&taskSheet.LOGO[n.by]?n.by:taskSheet.route(n.t)):'toi'
+  n.cat=catOf(n)
  })
+ const count={};list.forEach(n=>{if(n.open)count[n.cat]=(count[n.cat]||0)+1})
  // Groupes reliés, puis colonnes (ordre des étapes) et lignes.
- const lanes=[],seen=new Set()
+ let lanes=[];const seen=new Set()
  for(const n of list){
   if(seen.has(n))continue
   const lane=[],todo=[n];seen.add(n)
   while(todo.length){const m=todo.pop();lane.push(m);[...m.to,...m.from].forEach(o=>{if(!seen.has(o)){seen.add(o);todo.push(o)}})}
   const col=(m,path=new Set())=>{if(m.col!=null)return m.col;if(path.has(m))return 0;path.add(m);return m.col=Math.max(-1,...m.from.map(o=>col(o,path)))+1}
   lane.forEach(m=>col(m))
-  const open=lane.filter(m=>m.open),rank=m=>taskSheet.level(m.t)*10+{ko:0,toi:1,go:2,sent:3,wait:4}[m.state]
-  lanes.push({list:lane,now:open.sort((a,b)=>rank(a)-rank(b))[0],rank:Math.min(...open.map(rank))})
+  const open=lane.filter(m=>m.open&&(!only||m.cat===only)),rank=m=>taskSheet.level(m.t)*10+{ko:0,toi:1,go:2,sent:3,wait:4}[m.state]
+  lanes.push({list:lane,solo:lane.length<2,now:open.sort((a,b)=>rank(a)-rank(b))[0],rank:Math.min(...open.map(rank))})
  }
- lanes.sort((a,b)=>a.rank-b.rank||String(b.now.from[0]?.when||'').localeCompare(String(a.now.from[0]?.when||'')))
+ if(only)lanes=lanes.filter(l=>l.now) // now : l'étape en cours, dans la catégorie choisie
+ const order=l=>l.solo?1+CATS.findIndex(c=>c[0]===l.now.cat):0
+ lanes.sort((a,b)=>order(a)-order(b)||a.rank-b.rank||String(b.now.from[0]?.when||'').localeCompare(String(a.now.from[0]?.when||'')))
  let y=0,wide=0
+ const heads=[];let group='',slot=0
  lanes.forEach((lane,i)=>{
+  if(lane.solo){ // Sans lien : deux cartes par ligne, sous le titre de leur catégorie
+   const n=lane.now
+   if(group!==n.cat){if(slot%2)y+=H+GY;if(group)y+=LANE-GY;group=n.cat;slot=0;heads.push({cat:n.cat,y,n:lanes.filter(l=>l.solo&&l.now.cat===n.cat).length});y+=HEAD}
+   n.lane=i;n.x=slot%2*(W+GY);n.y=y;wide=Math.max(wide,n.x+W);if(slot++%2)y+=H+GY
+   if(i===lanes.length-1)y=n.y+H+LANE
+   return
+  }
   const cols=[];lane.list.forEach(m=>{(cols[m.col]||=[]).push(m);m.lane=i})
   const tall=Math.max(...cols.map(c=>c?.length||0))*(H+GY)-GY
   cols.forEach(c=>{
@@ -199,14 +237,15 @@ function build(p){
   })
   y+=tall+LANE
  })
- return {p,list,wires,lanes,w:wide,h:Math.max(0,y-LANE),byKey:new Map(list.map(n=>[n.key,n]))}
+ const shown=new Set(lanes.flatMap(l=>l.list))
+ return {p,count,heads,list:[...shown],wires:wires.filter(e=>shown.has(e.a)),lanes,w:wide,h:Math.max(0,y-LANE),byKey:new Map([...shown].map(n=>[n.key,n]))}
 }
-const graphs=()=>allProjects.map(build).filter(g=>g.list.length).sort((a,b)=>String(a.p.fin||'9999').localeCompare(String(b.p.fin||'9999')))
+// Tous les projets qui ont une tâche ouverte ; ceux qui ont des parcours d'abord.
+const graphs=()=>allProjects.map(p=>build(p)).filter(g=>g.list.length).sort((a,b)=>!a.wires.length-!b.wires.length||String(a.p.fin||'9999').localeCompare(String(b.p.fin||'9999')))
 
 // ---------- Dessin ----------
 function icon(n){
- if(n.kind==='ia')return '<img alt="" data-ai="'+n.who+'" src="'+(taskSheet.LOGO[n.who]||taskSheet.LOGO.Claude)+'">'
- return PIXEL.test(taskSheet.plain(n.t))?I.pixel:/^(choisir|décider)/i.test(clean(n.t))?I.choix:/^(valider|autoriser|relire)/i.test(clean(n.t))||/ : valider/i.test(n.t)?I.valide:/^(installer|configurer|coller|recoller)/i.test(clean(n.t))?I.outil:I.toi
+ return n.kind==='ia'?logo(n.who):CATS.find(c=>c[0]===n.cat)[2]
 }
 const ic=n=>'<span class="fx-ic">'+icon(n)+'</span>'
 function status(n){
@@ -214,16 +253,16 @@ function status(n){
  if(n.state==='sent')return (n.l?.envoi_mode==='app'?'Ouverte ':'Envoyée ')+(n.l?.envoi?at(n.l.envoi):'')
  return {toi:'À toi',go:'Prête',wait:'Attend',ko:'Erreur'}[n.state]
 }
-const card=n=>'<button type="button" class="fx-n '+n.state+(n.key===selected?' sel':'')+'" data-key="'+esc(n.key)+'" style="left:'+n.x+'px;top:'+n.y+'px"'+(n.open?' data-pk="'+esc(n.p.id+'¦'+n.kind+'¦'+n.t)+'" data-kind="'+n.kind+'" data-item="'+esc(n.t)+'"':'')+' aria-label="'+esc((n.kind==='ia'?ai(n.who):'Toi')+', '+status(n)+' : '+clean(n.t))+'"><span class="fx-in">'+ic(n)+'<span class="fx-tt">'+esc(brief(n.t))+'</span><span class="fx-st">'+esc(status(n))+'</span></span>'+(n.state==='done'?'<span class="fx-ok">'+I.check+'</span>':'')+'</button>'
+const card=n=>'<button type="button" class="fx-n '+n.state+(n.key===selected?' sel':'')+(cat&&n.cat!==cat?' dim':'')+'" data-key="'+esc(n.key)+'" style="left:'+n.x+'px;top:'+n.y+'px"'+(n.open?' data-pk="'+esc(n.p.id+'¦'+n.kind+'¦'+n.t)+'" data-kind="'+n.kind+'" data-item="'+esc(n.t)+'"':'')+' aria-label="'+esc((n.kind==='ia'?ai(n.who):'Toi')+', '+status(n)+' : '+clean(n.t))+'"><span class="fx-in">'+ic(n)+'<span class="fx-tt">'+esc(brief(n.t))+'</span><span class="fx-st">'+esc(status(n))+'</span></span>'+(n.state==='done'?'<span class="fx-ok">'+I.check+'</span>':'')+'</button>'
 function wire(e,i){
  const x1=e.a.x+W,y1=e.a.y+H/2,x2=e.b.x,y2=e.b.y+H/2,m=Math.max(26,(x2-x1)/2)
  const d='M'+x1+' '+y1+'C'+(x1+m)+' '+y1+' '+(x2-m)+' '+y2+' '+x2+' '+y2
  return '<g class="fx-e '+(e.a.open?'wait':'on')+'" data-e="'+i+'"><path class="b" d="'+d+'"/><path class="l" pathLength="1" d="'+d+'"/><circle cx="'+x1+'" cy="'+y1+'" r="4"/><circle cx="'+x2+'" cy="'+y2+'" r="4"/></g>'
 }
-view.innerHTML='<p class="fx-none" hidden>Aucune tâche reliée pour le moment. Tout est dans « À faire ».</p><div class="fx-all"><div class="fx-hd"><button type="button" class="fx-pick" aria-haspopup="menu" aria-expanded="false"></button><button type="button" class="fx-run"></button><div class="fx-menu" role="menu" aria-label="Choisir un projet" hidden></div></div>'
- +'<div class="fx-stage"><div class="fx-cv" role="group" aria-label="Parcours des tâches"><div class="fx-world"></div></div>'
+view.innerHTML='<p class="fx-none" hidden>Aucune tâche ouverte.</p><div class="fx-all"><div class="fx-hd"><button type="button" class="fx-pick" aria-haspopup="menu" aria-expanded="false"></button><button type="button" class="fx-run"></button><div class="fx-menu" role="menu" aria-label="Choisir un projet" hidden></div></div>'
+ +'<div class="fx-cats" role="group" aria-label="Filtrer par catégorie"></div><div class="fx-stage"><div class="fx-cv" role="group" aria-label="Parcours des tâches"><div class="fx-world"></div></div>'
  +'<div class="fx-tools" role="toolbar" aria-label="Vue"><button type="button" data-z="-" aria-label="Dézoomer">−</button><button type="button" data-z="1" aria-label="Taille normale">100 %</button><button type="button" data-z="+" aria-label="Zoomer">+</button><button type="button" data-z="fit" aria-label="Vue large">'+I.fit+'</button><button type="button" data-z="aim" aria-label="Aller à l’étape en cours">'+I.aim+'</button></div>'
- +'<button type="button" class="fx-bar" aria-expanded="false"></button><div class="fx-sheet" role="region" aria-label="Détail"></div></div><button type="button" class="fx-rest" data-rest></button></div>'
+ +'<button type="button" class="fx-bar" aria-expanded="false"></button><div class="fx-sheet" role="region" aria-label="Détail"></div></div></div>'
 const q=s=>view.querySelector(s),stage=q('.fx-stage'),cv=q('.fx-cv'),world=q('.fx-world'),sheet=q('.fx-sheet')
 const nodeEl=n=>[...world.querySelectorAll('.fx-n')].find(e=>e.dataset.key===n.key)
 const current=()=>graph.byKey.get(selected)||graph.lanes[0].now
@@ -231,32 +270,47 @@ const lane=()=>graph.lanes[current().lane]
 
 function render(){
  if(!window.taskSheet||view.hidden)return
- const all=graphs(),was=graph?.p.id
+ const all=graphs(),old=graph,was=old?.p.id,ref=old&&anchor()
  graph=all.find(g=>g.p.id===chosen)||all[0]||null
+ const full=graph
+ if(graph&&cat){
+  // Dernière tâche de la catégorie faite : on montre tout, avec ce qu'elle vient de débloquer.
+  if(!graph.count[cat]||play&&graph.byKey.has(play)&&!build(graph.p,cat).byKey.has(play))cat=''
+  else graph=build(graph.p,cat)
+ }
  q('.fx-none').hidden=!!graph;q('.fx-all').hidden=!graph
  if(!graph)return
- const {p,list,wires}=graph
+ const {p,wires}=graph
  if(was!==p.id||selected&&!graph.byKey.has(selected)){selected='';if(panel==='node')panel=''}
  stopReplay()
  const n=k=>g=>g.list.filter(x=>x.open&&x.kind===k).length,mine=n('toi'),ias=n('ia'),both=(m,i)=>[m?'<b class="m">'+m+' à toi</b>':'',i?'<b class="i">'+i+' IA</b>':''].filter(Boolean)
  q('.fx-pick').innerHTML=esc(name(p))+I.down+'<small>'+pctOf(p)+' %</small>'
  q('.fx-menu').innerHTML=all.map(g=>'<button type="button" role="menuitemradio" aria-checked="'+(g===graph)+'" data-projet="'+esc(g.p.id)+'">'+esc(name(g.p))+'<span>'+both(mine(g),ias(g)).join('')+'</span></button>').join('')
  const focus=document.activeElement?.closest?.('#flux .fx-n')?.dataset.key
- world.innerHTML='<svg aria-hidden="true">'+wires.map(wire).join('')+'</svg>'+graph.lanes.flatMap(l=>l.list.slice().sort((a,b)=>a.col-b.col||a.y-b.y)).map(card).join('')
- const linked=t=>list.some(x=>x.open&&x.t===t)
- const restMe=splitTasks(p.en_attente).filter(t=>!linked(t)).length,restIa=splitTasks(p.prochaine_etape).filter(t=>!linked(t)).length
- q('.fx-rest').hidden=!(restMe+restIa)
- q('.fx-rest').innerHTML='Sans lien<span>'+[restMe?restMe+' à toi':'',restIa?restIa+' IA':''].filter(Boolean).join(' · ')+' ›</span>'
+ paintCats(full.count)
+ world.innerHTML='<svg aria-hidden="true">'+wires.map(wire).join('')+'</svg>'+graph.heads.map(h=>{const c=CATS.find(x=>x[0]===h.cat);return '<div class="fx-sec" style="top:'+h.y+'px">'+catIcon(c)+c[1]+'<small>'+h.n+' sans lien</small></div>'}).join('')+graph.lanes.flatMap(l=>l.list.slice().sort((a,b)=>a.col-b.col||a.y-b.y)).map(card).join('')
  paintRun();paintBar();paintSheet()
  taskSheet.sync(view)
- if(placed!==p.id){placed=p.id;aim(graph.lanes[0].now,0)}else apply()
+ const view0=p.id+'¦'+cat,now=ref&&graph.byKey.get(ref.key)
+ if(placed!==view0){placed=view0;aim(graph.lanes[0].now,0)}
+ else{if(now){cam.x+=(ref.x-now.x)*cam.k;cam.y+=(ref.y-now.y)*cam.k}apply()} // une carte a changé de place : la vue la suit
  if(focus)[...world.querySelectorAll('.fx-n')].find(e=>e.dataset.key===focus)?.focus({preventScroll:true})
  if(play){const from=graph.byKey.get(play);play='';if(from&&!from.open)unlock(from)}
 }
-const paintRun=()=>{q('.fx-run').innerHTML=(replay?I.stop+'Arrêter':I.play+'Rejouer')}
+const paintRun=()=>{const b=q('.fx-run');b.disabled=!replay&&path(current()).length<2;b.innerHTML=replay?I.stop+'Arrêter':I.play+'Rejouer'}
+function paintCats(count){
+ const row=q('.fx-cats'),all=Object.values(count).reduce((a,b)=>a+b,0),btn=(k,word,n,i='')=>'<button type="button" data-cat="'+k+'" aria-pressed="'+(cat===k)+'"'+(n?'':' disabled')+'>'+i+word+'<small>'+n+'</small></button>'
+ row.innerHTML=btn('','Tout',all)+CATS.filter(c=>c[0]!=='autre'||count.autre).map(c=>btn(c[0],c[1],count[c[0]]||0,catIcon(c))).join('')
+}
+// Repère de la vue : la carte ouverte, sinon la plus proche du centre.
+function anchor(){
+ if(graph.byKey.has(selected)&&panel)return graph.byKey.get(selected)
+ const b=box(),x=(b.w/2-cam.x)/cam.k-W/2,y=(b.h/2-cam.y)/cam.k-H/2
+ return graph.list.reduce((m,n)=>Math.hypot(n.x-x,n.y-y)<Math.hypot(m.x-x,m.y-y)?n:m)
+}
 function paintBar(){
  const n=current(),l=path(n)
- q('.fx-bar').innerHTML='Étape '+l.length+' sur '+(l.length+after(n))+'<span class="'+n.state+'">'+esc(status(n))+'</span>'+I.up
+ q('.fx-bar').innerHTML=(graph.lanes[n.lane].solo?'Sans lien':'Étape '+l.length+' sur '+(l.length+after(n)))+'<span class="'+n.state+'">'+esc(status(n))+'</span>'+I.up
 }
 // Le chemin qui mène à une carte, dans l'ordre des étapes ; et le nombre d'étapes qui suivent.
 function path(n){const s=new Set();(function go(m){if(s.has(m))return;s.add(m);m.from.forEach(go)})(n);return [...s].sort((a,b)=>a.col-b.col||a.y-b.y)}
@@ -317,7 +371,7 @@ function fly(to,ms=420){
  })
 }
 // Place une carte à gauche, le câble qui sort et la carte suivante restent visibles.
-const spot=(n,k=1)=>{const b=box();return {k,x:(b.w>520?b.w/2-W*k/2:n.to.length?26:Math.max(26,b.w-W*k-26))-n.x*k,y:Math.min(b.h/2-(n.y+H/2)*k,Math.max(34,(b.h-60-graph.h*k)/2))}}
+const spot=(n,k=1)=>{const b=box();return {k,x:(b.w>520?b.w/2-W*k/2:n.to.length||graph.lanes[n.lane].solo&&!n.x?26:Math.max(26,b.w-W*k-26))-n.x*k,y:Math.min(b.h/2-(n.y+H/2)*k,Math.max(34,(b.h-60-graph.h*k)/2))}}
 const aim=(n,ms)=>fly(spot(n,clamp(cam.k,.9,1)),ms)
 // Vue large : toute la longueur des parcours ; s'il y en a beaucoup, on glisse vers le bas.
 function fit(){const b=box(),k=clamp((b.w-36)/graph.w,.22,.9);fly({k,x:(b.w-graph.w*k)/2,y:Math.max(20,(b.h-60-graph.h*k)/2)})}
@@ -392,7 +446,7 @@ function unlock(n){
  if(still())return
  graph.wires.forEach((e,i)=>{if(e.a===n)world.querySelector('[data-e="'+i+'"] .l').animate([{strokeDashoffset:1},{strokeDashoffset:0}],{duration:700,easing:'cubic-bezier(.4,0,.3,1)'})})
 }
-function paint(){world.querySelectorAll('.fx-n').forEach(e=>e.classList.toggle('sel',!!panel&&e.dataset.key===selected));paintBar();paintSheet()}
+function paint(){world.querySelectorAll('.fx-n').forEach(e=>e.classList.toggle('sel',!!panel&&e.dataset.key===selected));paintRun();paintBar();paintSheet()}
 function openNode(n){selected=n.key;panel='node';paint();aim(n)}
 const closeMenu=()=>{menu=false;q('.fx-menu').hidden=true;q('.fx-pick').setAttribute('aria-expanded','false')}
 function show(on){
@@ -431,17 +485,19 @@ async function act(n,what){
    if(await taskSheet.openAI(n.who,taskSheet.context(taskOf(n))))await save({envoi:new Date().toISOString(),envoi_mode:'app',erreur:null},true)
   }else{
    const ok=await taskSheet.auto(n.who,taskOf(n))
-   await save(ok?{envoi:new Date().toISOString(),envoi_mode:null,erreur:null}:{envoi:null,envoi_mode:null,erreur:ai(n.who)+' n’a pas reçu la tâche.'},ok)
+   // Routine Claude pas encore configurée : Claude s'ouvre avec la demande, comme partout ailleurs (AGENTS.md).
+   if(!ok&&n.who==='Claude'&&await taskSheet.openAI('Claude',taskSheet.context(taskOf(n))))await save({envoi:new Date().toISOString(),envoi_mode:'app',erreur:null},true)
+   else await save(ok?{envoi:new Date().toISOString(),envoi_mode:null,erreur:null}:{envoi:null,envoi_mode:null,erreur:ai(n.who)+' n’a pas reçu la tâche.'},ok)
   }
  }catch{play='';taskSheet.toast('Pas enregistré : actualise puis réessaie')}
- finally{busyKeys.delete(n.key);render()}
+ finally{busyKeys.delete(n.key);render();const now=graph?.byKey.get(selected);if(panel==='node'&&now)aim(now)}
 }
 view.onclick=e=>{
- const on=s=>e.target.closest(s),pick=on('[data-projet]'),z=on('[data-z]'),card=on('.fx-n'),go=on('[data-go]'),t=on('[data-tab]'),b=on('[data-do]')
+ const on=s=>e.target.closest(s),pick=on('[data-projet]'),z=on('[data-z]'),card=on('.fx-n'),go=on('[data-go]'),t=on('[data-tab]'),b=on('[data-do]'),c=on('[data-cat]')
  if(on('.fx-pick')){menu=!menu;q('.fx-menu').hidden=!menu;q('.fx-pick').setAttribute('aria-expanded',String(menu));if(menu)q('.fx-menu [aria-checked=true]')?.focus();return}
  if(pick){chosen=pick.dataset.projet;selected='';panel='';closeMenu();render();q('.fx-pick').focus({preventScroll:true});return}
+ if(c){cat=c.dataset.cat;selected='';panel='';render();const b=q('.fx-cats [aria-pressed=true]');b.focus({preventScroll:true});b.parentNode.scrollTo({left:b.offsetLeft-b.parentNode.offsetLeft-60,behavior:still()?'auto':'smooth'});return}
  closeMenu()
- if(on('[data-rest]')){aFaire.show(1);scrollTo({top:0});return}
  if(on('.fx-run')){replay?stopReplay():start();return}
  if(z){stopReplay();const k=z.dataset.z;if(k==='fit')fit();else if(k==='aim')aim(lane().now);else zoom(k==='1'?1:cam.k*(k==='+'?1.3:1/1.3));return}
  if(card){openNode(graph.byKey.get(card.dataset.key));return}
