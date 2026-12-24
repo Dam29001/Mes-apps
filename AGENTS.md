@@ -101,7 +101,7 @@ Ouvre seulement le fichier de la page concernée. `cockpit/` tient dans un seul 
 | Mes-apps | Ancien Dashboard famille (onglet IA, vue agrandie) | `classique.html` + `shared/dashboard-family.js` |
 | Mes-apps | Dashboard perso | `moi/index.html` + `moi/pages/dashboard.js` |
 | Mes-apps | Onglet À faire du Dashboard perso (tests, décisions, tâches IA) | `moi/pages/a-faire.js` |
-| Mes-apps | Onglet Flux du Dashboard perso : atelier de parcours (toutes les tâches ouvertes, filtre par catégorie `CATS`, toile à glisser et zoomer, Rejouer, Étapes, Journal ; câbles = `liens` + `activite.debloque`) | `moi/pages/flux.js` |
+| Mes-apps | Onglet Flux du Dashboard perso : atelier de parcours (toutes les tâches ouvertes, filtre par catégorie `CATS`, toile à glisser et zoomer, plein écran, Rejouer, Étapes, Journal ; câbles = `liens` + `activite.debloque`) | `moi/pages/flux.js` |
 | Mes-apps | Onglet Historique du Dashboard perso (terminé, ce que ça débloque, % ; table `activite`) | `moi/pages/historique.js` ; SQL : `supabase/migrations/20261223130000_historique_taches.sql` |
 | Mes-apps | Onglet IA (famille et perso) : onglets texte, une ligne par élément, détail au toucher (même style que Cockpit › Idées) | `moi/pages/ia.js` + `shared/ia.css` (chargé en dernier) |
 | Mes-apps | Brainstorm (perso) | `moi/pages/brainstorm.js` |

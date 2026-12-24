@@ -82,6 +82,12 @@ const CSS=`
 #flux .fx-tools button[data-z="1"]{min-width:52px}
 #flux .fx-tools svg{width:19px;height:19px}
 #flux :is(.fx-tools,.fx-go,.fx-hd,.fx-tabs,.fx-cats) button:active{opacity:.6}
+/* Plein écran : au-dessus de la barre latérale (45), sous les menus des IA et les messages (60 et plus) */
+html.fx-lock{overflow:hidden}
+#flux.full{position:fixed;inset:0;z-index:57;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom);background:#0e1013}
+#flux.full .fx-all{display:flex;flex-direction:column;height:100%}
+#flux.full .fx-stage{flex:1;height:auto;min-height:0}
+#flux.full :is(.fx-hd,.fx-cats){flex:none}
 /* Barre du parcours et volet */
 #flux .fx-bar{position:absolute;z-index:2;inset:auto 0 0;display:flex;align-items:center;gap:10px;width:100%;height:50px;padding:0 2px;background:#0e1013;border-top:1px solid var(--trait)!important;font-size:14.5px;font-weight:600}
 #flux .fx-bar span{color:var(--gris);font-weight:500}
@@ -130,7 +136,8 @@ const svg=d=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>'
 const I={
  check:svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),down:svg('<path d="M6 9l6 6 6-6"/>'),up:svg('<path d="M6 15l6-6 6 6"/>'),x:svg('<path d="M6 6l12 12M18 6L6 18"/>'),
  play:svg('<path d="M7 4.500v15l12-7.500z"/>'),stop:svg('<rect x="6" y="6" width="12" height="12" rx="1.500"/>'),
- fit:svg('<path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/>'),
+ fit:svg('<rect x="3" y="4" width="6.500" height="5" rx="1.200"/><rect x="14.500" y="4" width="6.500" height="5" rx="1.200"/><rect x="14.500" y="15" width="6.500" height="5" rx="1.200"/><path d="M9.500 6.500h5M12 6.500v11h2.500"/>'),
+ full:svg('<path d="M14 4h6v6M20 4l-6.500 6.500M10 20H4v-6M4 20l6.500-6.500"/>'),less:svg('<path d="M20 10h-6V4M14 10l6.500-6.500M4 14h6v6M10 14l-6.500 6.500"/>'),
  aim:svg('<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.500"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'),
  pixel:svg('<rect x="6.500" y="2.500" width="11" height="19" rx="2.500"/><path d="M11 18.500h2"/>'),
  choix:svg('<circle cx="6" cy="6" r="2.200"/><circle cx="6" cy="18" r="2.200"/><circle cx="18" cy="7" r="2.200"/><path d="M6 8.200v7.600M18 9.200c0 4-6 3-10 7"/>'),
@@ -261,7 +268,7 @@ function wire(e,i){
 }
 view.innerHTML='<p class="fx-none" hidden>Aucune tâche ouverte.</p><div class="fx-all"><div class="fx-hd"><button type="button" class="fx-pick" aria-haspopup="menu" aria-expanded="false"></button><button type="button" class="fx-run"></button><div class="fx-menu" role="menu" aria-label="Choisir un projet" hidden></div></div>'
  +'<div class="fx-cats" role="group" aria-label="Filtrer par catégorie"></div><div class="fx-stage"><div class="fx-cv" role="group" aria-label="Parcours des tâches"><div class="fx-world"></div></div>'
- +'<div class="fx-tools" role="toolbar" aria-label="Vue"><button type="button" data-z="-" aria-label="Dézoomer">−</button><button type="button" data-z="1" aria-label="Taille normale">100 %</button><button type="button" data-z="+" aria-label="Zoomer">+</button><button type="button" data-z="fit" aria-label="Vue large">'+I.fit+'</button><button type="button" data-z="aim" aria-label="Aller à l’étape en cours">'+I.aim+'</button></div>'
+ +'<div class="fx-tools" role="toolbar" aria-label="Vue"><button type="button" data-z="-" aria-label="Dézoomer">−</button><button type="button" data-z="1" aria-label="Taille normale">100 %</button><button type="button" data-z="+" aria-label="Zoomer">+</button><button type="button" data-z="fit" aria-label="Vue large">'+I.fit+'</button><button type="button" data-z="aim" aria-label="Aller à l’étape en cours">'+I.aim+'</button><button type="button" class="fx-full-b" aria-pressed="false" aria-label="Plein écran">'+I.full+'</button></div>'
  +'<button type="button" class="fx-bar" aria-expanded="false"></button><div class="fx-sheet" role="region" aria-label="Détail"></div></div></div>'
 const q=s=>view.querySelector(s),stage=q('.fx-stage'),cv=q('.fx-cv'),world=q('.fx-world'),sheet=q('.fx-sheet')
 const nodeEl=n=>[...world.querySelectorAll('.fx-n')].find(e=>e.dataset.key===n.key)
@@ -374,7 +381,7 @@ function fly(to,ms=420){
 const spot=(n,k=1)=>{const b=box();return {k,x:(b.w>520?b.w/2-W*k/2:n.to.length||graph.lanes[n.lane].solo&&!n.x?26:Math.max(26,b.w-W*k-26))-n.x*k,y:Math.min(b.h/2-(n.y+H/2)*k,Math.max(34,(b.h-60-graph.h*k)/2))}}
 const aim=(n,ms)=>fly(spot(n,clamp(cam.k,.9,1)),ms)
 // Vue large : toute la longueur des parcours ; s'il y en a beaucoup, on glisse vers le bas.
-function fit(){const b=box(),k=clamp((b.w-36)/graph.w,.22,.9);fly({k,x:(b.w-graph.w*k)/2,y:Math.max(20,(b.h-60-graph.h*k)/2)})}
+function fit(ms){const b=box(),k=clamp((b.w-36)/graph.w,.22,.9);fly({k,x:(b.w-graph.w*k)/2,y:Math.max(20,(b.h-60-graph.h*k)/2)},ms)}
 function zoom(k,cx=cv.clientWidth/2,cy=box().h/2,ms=220){k=clamp(k,.22,1.6);const r=k/cam.k;fly({k,x:cx-(cx-cam.x)*r,y:cy-(cy-cam.y)*r},ms)}
 const fingers=new Map();let drag=null,moved=0
 cv.addEventListener('pointerdown',e=>{
@@ -449,9 +456,24 @@ function unlock(n){
 function paint(){world.querySelectorAll('.fx-n').forEach(e=>e.classList.toggle('sel',!!panel&&e.dataset.key===selected));paintRun();paintBar();paintSheet()}
 function openNode(n){selected=n.key;panel='node';paint();aim(n)}
 const closeMenu=()=>{menu=false;q('.fx-menu').hidden=true;q('.fx-pick').setAttribute('aria-expanded','false')}
+// ---------- Plein écran : la page passe devant tout et le navigateur cache sa barre. Retour Android, Échap ou le même bouton pour sortir ----------
+const isFull=()=>view.classList.contains('full')
+function setFull(on){
+ if(on===isFull())return
+ stopReplay();halt();closeMenu()
+ view.classList.toggle('full',on);document.documentElement.classList.toggle('fx-lock',on)
+ const b=q('.fx-full-b');b.innerHTML=on?I.less:I.full;b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',on?'Quitter le plein écran':'Plein écran')
+ // Tout le document, pas seulement le Flux : sinon les menus et messages, posés sur la page, seraient cachés.
+ if(on)document.documentElement.requestFullscreen?.({navigationUI:'hide'}).catch(()=>{})
+ else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})
+ if(graph)frame()
+}
+// Cadre la vue : la carte ouverte, sinon toute la largeur en plein écran, sinon l'étape en cours.
+const frame=()=>panel||!isFull()?aim(current(),0):fit(0)
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)setFull(false);else if(isFull()&&graph)requestAnimationFrame(frame)})
 function show(on){
  if(on===!view.hidden)return
- view.hidden=!on;if(!on){stopReplay();halt();closeMenu();return}
+ view.hidden=!on;if(!on){setFull(false);stopReplay();halt();closeMenu();return}
  placed='';render()
 }
 
@@ -498,6 +520,7 @@ view.onclick=e=>{
  if(pick){chosen=pick.dataset.projet;selected='';panel='';closeMenu();render();q('.fx-pick').focus({preventScroll:true});return}
  if(c){cat=c.dataset.cat;selected='';panel='';render();const b=q('.fx-cats [aria-pressed=true]');b.focus({preventScroll:true});b.parentNode.scrollTo({left:b.offsetLeft-b.parentNode.offsetLeft-60,behavior:still()?'auto':'smooth'});return}
  closeMenu()
+ if(on('.fx-full-b')){setFull(!isFull());return}
  if(on('.fx-run')){replay?stopReplay():start();return}
  if(z){stopReplay();const k=z.dataset.z;if(k==='fit')fit();else if(k==='aim')aim(lane().now);else zoom(k==='1'?1:cam.k*(k==='+'?1.3:1/1.3));return}
  if(card){openNode(graph.byKey.get(card.dataset.key));return}
@@ -507,7 +530,7 @@ view.onclick=e=>{
  if(on('[data-close]')||on('.fx-cv')){if(panel){panel='';paint()}return}
  if(b){const n=graph.byKey.get(selected);if(n)act(n,b.dataset.do)}
 }
-document.addEventListener('keydown',e=>{if(e.key!=='Escape'||view.hidden||!graph||document.querySelector('dialog[open],.tsk.on'))return;if(menu){closeMenu();q('.fx-pick').focus()}else if(panel){const n=graph.byKey.get(selected);panel='';paint();n&&nodeEl(n)?.focus({preventScroll:true})}})
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||view.hidden||!graph||document.querySelector('dialog[open],.tsk.on'))return;if(menu){closeMenu();q('.fx-pick').focus()}else if(panel){const n=graph.byKey.get(selected);panel='';paint();n&&nodeEl(n)?.focus({preventScroll:true})}else setFull(false)})
 window.fluxTab={render,show}
 if(allProjects.length)render()
 })()
