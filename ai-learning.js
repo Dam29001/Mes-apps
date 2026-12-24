@@ -79,6 +79,12 @@ nav{justify-content:start;gap:5px;overflow:auto}nav button{font-size:13px;white-
 .news-more{width:100%;margin-top:8px;font-size:13px;background:color-mix(in srgb,var(--red) 16%,var(--paper));color:var(--red);border-radius:12px;padding:11px 12px}
 :host([data-safe]) dialog[open]{width:min(860px,100%);height:100dvh;max-height:100dvh;padding-left:var(--rail-space);margin:auto;border:0;border-radius:0;overflow-x:hidden}
 :host([data-safe]) main{min-width:0;overflow-wrap:anywhere}
+/* Règle « sans bulles » (24.12.26), comme shared/fin.css */
+article,details,.row,.box,.metrics button,.hub .next,.news-card,.news-list,.lex aside{background:none;border:0;border-radius:0;box-shadow:none}
+article,.lex aside{padding:12px 0}details,.row,.box,.news-card{margin:0;padding:13px 0;border-bottom:1px solid var(--line)}
+.metrics button{padding:12px 0}.metrics button+button{padding-left:14px;border-left:1px solid var(--line)}
+.hub .next{padding:16px 0;border-block:1px solid var(--line)}.hub .next span{right:0}
+.news-list li{padding:11px 0}
 </style><dialog aria-label="AI Learning"><slot name="navigation"></slot><header><h1>AI Learning</h1><button aria-label="Fermer">×</button></header><nav></nav><div role="status" id="msg"></div><main></main></dialog>`
 const el=s=>root.querySelector(s),d=el('dialog'),m=el('main'),tabs=['Parcours','Skills','Automatismes','Journal','Comparer','Usage']
 let data,k,tab=0

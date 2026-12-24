@@ -454,6 +454,7 @@ html.tablet .app{zoom:.8}
 <link rel="stylesheet" href="shared/safelight.css?v=argent1">
 <link rel="stylesheet" href="shared/argent.css?v=lot1">
 <link rel="stylesheet" href="shared/braise.css?v=1">
+<link rel="stylesheet" href="shared/fin.css?v=1">
 <body>
 <div class="topwrap">
 <header class="topbar">
@@ -699,6 +700,14 @@ function calendar(animate=false){
   const rest=plans.filter(e=>e.start<=sun&&from<=e.end),rien=t=>'<p class="wk-rien">'+t+'</p>'
   list.innerHTML=(!now||wkStatus?group('À venir')+(byDay(rest,from,today)||none):group('Aujourd’hui')+(byDay(rest.filter(e=>e.start<=today),from,today)||rien('Rien aujourd’hui'))+group('À venir')+(byDay(rest.filter(e=>e.start>today),from,today)||rien('Rien d’autre cette semaine')))+(next.length?group('Ensuite')+next.map(e=>eventRow(e,e.end>e.start?'':short(e.start))).join(''):'')
  }else list.innerHTML=group(chosen.toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase()))+(plans.filter(e=>e.start<=k&&k<=e.end).map(eventRow).join('')||none)
+ if(wkMonth&&!wkStatus){
+  // Mois : sous le jour choisi, le reste du mois à partir d'aujourd'hui, puis les 3 rendez-vous suivants. Rien pour un mois passé.
+  const last=day(new Date(chosen.getFullYear(),chosen.getMonth()+1,0,12)),first=k.slice(0,8)+'01',from=first<today?today:first
+  if(today<=last){
+   const rest=plans.filter(e=>e.start<=last&&from<=e.end&&!(e.start<=k&&k<=e.end)),next=plans.filter(e=>e.start>last).slice(0,3)
+   list.innerHTML+=group('À venir')+(byDay(rest,from,today)||'<p class="wk-rien">Rien d’autre ce mois-ci</p>')+(next.length?group('Ensuite')+next.map(e=>eventRow(e,e.end>e.start?'':short(e.start))).join(''):'')
+  }
+ }
  tray.replaceChildren(list)
  const to=list.offsetHeight
  const from=wkPosition??target
