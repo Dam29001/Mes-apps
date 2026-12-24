@@ -8,7 +8,7 @@ Lis d'abord les données, pas le code.
 2. **Données des apps** : table `docs` (colonnes `app`, `coll`, `id`, `data` jsonb, `updated_at`).
    - `carnet` : `fills` (pleins), `vehicles`, `tasks`, `config`
    - `household` : `tasks`, `projects`, `linge/etat`, `calendar/family` et `calendar/personal` (`data->'events'`)
-   - `ia` : `automatisations` (et `automatisations_perso` sur le Dashboard perso), `scans`, `erreurs`, `nouveautes`, lus par l'onglet IA (`moi/pages/ia.js`). Une automatisation = `nom`, `fait`, `quand`, `par`, `etat`, `derniere_execution` : ajouter une ligne suffit, sans toucher au code.
+   - `ia` : `automatisations` (et `automatisations_perso` sur le Dashboard perso), `scans`, `erreurs`, `nouveautes`, lus par l'onglet IA (`moi/pages/ia.js`). Une automatisation = `nom`, `fait`, `quand`, `par`, `etat`, `derniere_execution` : ajouter une ligne suffit, sans toucher au code. Commence `etat` par 1 à 4 mots (« Partiel : … ») : seul ce début est affiché, le reste est dans le détail. « aucun, jamais, manquant, partiel, attente, attendu » rangent la ligne dans « À régler » : mets `etat` à jour dès que c’est réglé.
 3. **Accès** : table `members` (email, app) + fonction `is_member(app)` utilisée par les règles RLS.
 4. **Tâche terminée** : appelle `finir_tache` (voir « Terminer une tâche »). Ne supprime jamais une tâche finie à la main : elle manquerait dans l’historique.
 5. **En fin de session** : mets à jour la ligne du projet (`pct`, `statut`, `prochaine_etape`, `en_attente`, `maj = now()`).
@@ -101,7 +101,7 @@ Ouvre seulement le fichier de la page concernée. `cockpit/` tient dans un seul 
 | Mes-apps | Onglet À faire du Dashboard perso (tests, décisions, tâches IA) | `moi/pages/a-faire.js` |
 | Mes-apps | Onglet Flux du Dashboard perso (câbles entre tâches, colonne `liens`) | `moi/pages/flux.js` |
 | Mes-apps | Onglet Historique du Dashboard perso (terminé, ce que ça débloque, % ; table `activite`) | `moi/pages/historique.js` ; SQL : `supabase/migrations/20261223130000_historique_taches.sql` |
-| Mes-apps | Onglet IA (famille et perso) | `moi/pages/ia.js` |
+| Mes-apps | Onglet IA (famille et perso) : onglets texte, une ligne par élément, détail au toucher (même style que Cockpit › Idées) | `moi/pages/ia.js` + `shared/ia.css` (chargé en dernier) |
 | Mes-apps | Brainstorm (perso) | `moi/pages/brainstorm.js` |
 | Mes-apps | Volet tâche (C’est fait / envoi à l’IA, les deux Dashboards) | `shared/task-sheet.js` |
 | Mes-apps | Cartes Projets superposées (arc lumineux, logo, thème, échéance, priorité ; nouveau projet : ajouter son logo et son thème) | `shared/project-space.js` |

@@ -1,0 +1,63 @@
+/* Activité IA (moi/pages/ia.js) : même style que le tri des idées (Cockpit › Idées). Traits fins, une ligne par élément, détail au toucher.
+   Chargé après les autres feuilles : les anciens cadres de #iaPanel sont annulés ici. */
+#iaPanel{--trait:#ffffff1f;--gris:#b3b8c0;--clair:#e9ebea;--ora:#ff9a4d}
+#iaPanel .ia-heading{align-items:center;padding-bottom:0!important}
+#iaPanel .ia-heading h2{font-size:24px;line-height:1.25;font-weight:500;letter-spacing:-.01em}
+#iaPanel :is(.ia-tabs button,.ia-filter button,.ia-line>button,.ia-all,.ia-more){border:0!important;border-radius:0;padding:0;background:none!important;box-shadow:none;color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#iaPanel .ia-heading .light{border:0!important;padding:0;background:none!important;font:400 15px Figtree,system-ui,sans-serif;color:var(--gris)!important;}
+#iaPanel button:focus-visible{outline:2px solid var(--ora);outline-offset:-2px}
+#iaPanel .ia-heading .light:focus-visible{outline-offset:4px;border-radius:4px}
+#iaPanel img[data-ai]{width:16px;height:16px}
+#iaPanel img[data-ai=ChatGPT]{filter:invert(1)}
+/* Onglets */
+#iaPanel .ia-tabs{flex:none;display:flex;gap:22px;margin:0 18px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--trait)}
+#iaPanel .ia-tabs::-webkit-scrollbar{display:none}
+#iaPanel .ia-tabs button{position:relative;flex:none;min-height:48px;font-size:15px;color:var(--gris);white-space:nowrap}
+#iaPanel .ia-tabs button::after{content:"";position:absolute;inset:auto 0 0;height:2px;background:var(--ora);transform:scaleX(0);transition:transform .25s cubic-bezier(.22,1,.36,1)}
+#iaPanel .ia-tabs [aria-selected=true]{color:#f2f4f3;font-weight:500}
+#iaPanel .ia-tabs [aria-selected=true]::after{transform:none}
+#iaPanel .ia-tabs span{margin-left:6px;font-size:14px;font-weight:400;color:var(--gris)}
+#iaPanel .ia-tabs span:empty{display:none}
+#iaPanel .ia-tabs .todo{color:var(--ora)}
+/* Listes */
+#iaPanel #iaSections{padding:0 18px 28px;font-size:15px}
+#iaPanel .ia-section{margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important}
+#iaPanel .ia-group{margin:24px 0 2px;font-size:14px;line-height:1.4;font-weight:400;color:var(--gris)}
+#iaPanel .ia-all{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:50px;color:var(--gris);border-bottom:1px solid var(--trait)!important}
+#iaPanel .ia-all i{position:relative;width:36px;height:20px;border-radius:10px;box-shadow:inset 0 0 0 1.25px #858b95;transition:box-shadow .25s}
+#iaPanel .ia-all i::after{content:"";position:absolute;left:4px;top:4px;width:12px;height:12px;border-radius:50%;background:#c9cdd2;transition:transform .3s cubic-bezier(.22,1,.36,1),background .25s}
+#iaPanel .ia-all[aria-checked=true] i{box-shadow:inset 0 0 0 1.25px var(--ora)}
+#iaPanel .ia-all[aria-checked=true] i::after{transform:translateX(16px);background:var(--ora)}
+#iaPanel .ia-line{border-bottom:1px solid var(--trait)}
+#iaPanel .ia-line>button{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:12px 0}
+#iaPanel .ia-line>button>span{flex:1;min-width:0}
+#iaPanel .ia-line b{display:block;font-size:17px;line-height:1.25;font-weight:500;overflow-wrap:anywhere}
+#iaPanel .ia-line small{display:flex;flex-wrap:wrap;align-items:center;gap:3px 12px;margin-top:5px;font-size:14px;line-height:1.35;color:var(--gris)}
+#iaPanel .ia-line small span{display:flex;align-items:center;gap:5px}
+#iaPanel .ia-line .todo{color:var(--ora)}
+#iaPanel .ia-line .ok{color:#7fd1a6}
+#iaPanel .ia-line>button>i{flex:none;position:relative;width:16px;height:16px}
+#iaPanel .ia-line>button>i::before,#iaPanel .ia-line>button>i::after{content:"";position:absolute;left:1px;right:1px;top:7px;height:1.5px;background:var(--gris)}
+#iaPanel .ia-line>button>i::after{transform:rotate(90deg);transition:transform .32s cubic-bezier(.22,1,.36,1)}
+#iaPanel .ia-line.open>button>i::after{transform:none}
+#iaPanel .ia-more-in{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .36s cubic-bezier(.22,1,.36,1),visibility 0s .36s}
+#iaPanel .ia-more-in>div{min-height:0;overflow:hidden}
+#iaPanel .ia-line.open .ia-more-in{grid-template-rows:1fr;visibility:visible;transition-delay:0s}
+#iaPanel .ia-line dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;margin:0 0 14px;font-size:14.5px;line-height:1.4}
+#iaPanel .ia-line dt{color:var(--gris)}
+#iaPanel .ia-line dd{margin:0;color:var(--clair);overflow-wrap:anywhere}
+#iaPanel .ia-line p{margin:0 0 14px;font-size:14.5px;line-height:1.45;color:var(--clair);white-space:pre-wrap;overflow-wrap:anywhere}
+#iaPanel .ia-line a{display:inline-flex;align-items:center;min-height:44px;margin:-8px 0 6px;font-size:14.5px;color:#f2f4f3}
+/* Lignes simples : À faire, Erreurs, Scans, Nouveautés */
+#iaPanel .ia-row{padding:13px 0;border:0;border-bottom:1px solid var(--trait)}
+#iaPanel .ia-row strong{font-size:16px;line-height:1.3;font-weight:500}
+#iaPanel .ia-row p{margin:4px 0 0!important;font-size:14.5px;line-height:1.4;color:var(--clair)}
+#iaPanel .ia-row p:empty{display:none}
+#iaPanel .ia-row small{margin-top:5px;font-size:14px;color:var(--gris)}
+#iaPanel .ia-more{width:100%;min-height:48px;margin:0;color:var(--gris)}
+/* Filtre du journal */
+#iaPanel .ia-filter{display:flex;gap:4px;margin-left:-2px}
+#iaPanel .ia-filter button{display:grid;place-items:center;min-width:44px;min-height:48px;font-size:15px;color:var(--gris);opacity:.55}
+#iaPanel .ia-filter [aria-pressed=true]{color:#f2f4f3;opacity:1;box-shadow:inset 0 -2px var(--ora)}
+#iaPanel .ia-filter img{width:20px;height:20px}
+@media(prefers-reduced-motion:reduce){#iaPanel *,#iaPanel *::before,#iaPanel *::after{transition:none!important}}
