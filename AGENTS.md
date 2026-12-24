@@ -77,7 +77,7 @@ Grok Bot lit la table `projets` pour ses routines. À chaque intervention, garde
 
 ## Brainstorm
 
-Le bouton Brainstorm du Dashboard perso ouvre le micro, transcrit en direct et enregistre chaque idée dans `docs` (`app` = `moi`, `coll` = `brainstorm`, `data` = `{texte, at, ia, statut}`) avant d'ouvrir Claude ou ChatGPT. Les idées se gèrent dans Cockpit › Idées (`cockpit/#idees`).
+Le bouton Brainstorm du Dashboard perso ouvre le micro, transcrit en direct et enregistre chaque idée dans `docs` (`app` = `moi`, `coll` = `brainstorm`, `data` = `{texte, at, ia, statut}`) avant l'envoi. Appui court sur Envoyer : Grok Bot reçoit l'idée en arrière-plan (`grok-dispatch`), rien ne s'ouvre. Appui long : un autre logo (Claude, ChatGPT, Gemini) s'ouvre avec cette idée ; Grok reste le choix par défaut. Les idées se gèrent dans Cockpit › Idées (`cockpit/#idees`).
 1. Lis les idées `statut = 'à trier'` et la table `projets`.
 2. Rattache chaque idée à un projet (ou propose un nouveau projet), et dis si c'est une étape de la première version ou une mise à jour (voir Versions).
 3. Range directement dans les bonnes cases, sans attendre : travail que l'IA peut faire seule → `prochaine_etape` (IA · en autonomie) ; validations, tests ou décisions de Damien → `en_attente` (À toi). Sans doublons, garde les attentes des autres IA. Un nouveau projet ou un choix qui ne se défait pas va dans `en_attente`.
