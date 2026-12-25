@@ -3,6 +3,7 @@
 const D = Deno.args[0], lire = (f: string) => Deno.readTextFileSync(D + "/" + f);
 const reel = JSON.parse(lire("reels.json")); // { code: { legende, auteur, commentaires[], site? } } ; site.html et site-recherche.json : la recette sur le site d'un créateur
 const vues: string[] = [];
+const notes: any[] = []; // ce que le suivi enregistre
 const envois: any[] = []; // chaque appel à Gemini, pour compter ce qui part
 let gem: (corps: any) => any = () => ({});
 Deno.env.set("SUPABASE_URL", "https://projet.test"); Deno.env.set("GEMINI_API_KEY", "x");
@@ -13,6 +14,7 @@ globalThis.fetch = (async (q: any, o: any = {}) => {
   if (u.startsWith("http://127.0.0.1")) return vrai(q, o);
   if (u.includes("/auth/v1/user")) return rep({ id: "essai" + n });
   if (u.includes("is_member")) return rep("true");
+  if (u.includes("/rest/v1/docs")) { if (o.method === "POST") notes.push(JSON.parse(o.body)); return new Response(null, { status: 204 }); }
   if (u.includes("generativelanguage")) envois.push(JSON.parse(o.body));
   if (u.includes("generativelanguage")) return rep({ candidates: [{ content: { parts: [{ text: JSON.stringify(gem(JSON.parse(o.body))) }] } }] });
   if (u.includes("api.firecrawl.dev")) {
@@ -106,4 +108,14 @@ ok(/remplacer/.test(r.error || ""), "combo : demande incomplète refusée", r);
 gem = () => ({ isRecipe: false, title: "", ingredients: [], steps: [] });
 r = await appel({ adapter: { ...base, enlever: "polenta", mettre: "gravier" } });
 ok(/ne marche pas/.test(r.error || ""), "combo : remplacement absurde refusé", r);
+// Suivi : le téléphone quitte l'app dès la première vérification, la lecture va au bout et le résultat est noté.
+Deno.env.set("FIRECRAWL_API_KEY", "fc-essai1234"); notes.length = 0; n++;
+gem = film({ recette: false, note: "aucun texte", ingredients: [], steps: [] }, { recette: true, note: "", ingredients: ["300 g d'avoine"], steps: ["Enfourne."] });
+let lecture: Promise<unknown> | undefined; (globalThis as any).EdgeRuntime = { waitUntil: (x: Promise<unknown>) => { lecture = x; } };
+const coupee = await traiter(new Request("http://127.0.0.1/", { method: "POST", headers: { Authorization: "Bearer a.b.c" }, body: JSON.stringify({ url: "https://www.instagram.com/reel/DgnQDrIOgyB/", v: 2, flux: true, suivi: "essai-suivi-1" }) }));
+const lu = coupee.body!.getReader(); await lu.read(); await lu.cancel(); await lecture;
+const der = notes.at(-1);
+ok(der?.coll === "recettes_imports" && der.id === "essai-suivi-1" && der.data.checks.length > 2 && der.data.reponse?.ingredients?.length === 1 && der.data.auteur.includes("fitmum"), "app quittée : la lecture finit et le résultat est gardé", notes);
+notes.length = 0; await appel({ url: "https://www.instagram.com/reel/DgnQDrIOgyB/", v: 2, flux: true });
+ok(!notes.length, "sans suivi : rien n'est noté", notes);
 Deno.exit(Deno.exitCode || 0);

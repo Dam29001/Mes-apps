@@ -13,7 +13,7 @@ Barre : Pour toi, Découvrir, Parler, Bibliothèque, Ma table. L’app s’ouvre
 - **Cœur** : sur chaque carte et chaque fiche. Une recette aimée hors du carnet garde sa carte (titre, lien, photo) dans la Bibliothèque ; mise sur la table, elle garde son cœur.
 - **En cuisine** : une action par écran, ingrédients de l’étape, minuteur tiré du texte (il continue à l’étape suivante), glisser à gauche ou à droite.
 - **Parler** : la dictée est rangée en ingrédients et étapes. Une quantité qui n’a pas été dite reste « combien ? », jamais inventée (`quantiteDite`).
-- **Importer** : lien, plusieurs liens d’un coup (réponse de Muse), texte, captures, PDF ou courte vidéo. Partage Android : `./?text=…`. La lecture continue si tu quittes la page : une aura tourne autour du logo, il devient vert quand c’est prêt, le toucher ouvre la recette. Plusieurs liens attendent leur tour.
+- **Importer** : lien, plusieurs liens d’un coup (réponse de Muse), texte, captures, PDF ou courte vidéo. Partage Android : `./?text=…`. Chaque lien a sa ligne dans « Tes imports » (en attente, étape en cours, prête, ce qui manque) et un rond dans la barre au-dessus des onglets. Deux lectures à la fois. Le suivi est gardé sur le téléphone : app fermée ou nouveau partage, rien n’est perdu, la lecture reprend à la réouverture. Une aura tourne autour du logo, il devient vert quand c’est prêt.
 - **Pour toi** (code `createurs`) : les recettes des créateurs de ta liste, avec leur nom, et rien d’autre. Filtre par catégorie en haut (devinée d’après le titre tant que la recette n’est pas importée). Puis 5 suggestions du jour : pas encore gardées, proches de ce que tu gardes ou aimes. Leurs recettes sont relues deux fois par jour, les anciennes restent (48 au plus).
 - **Bouton +** : un seul champ. Un lien de recette la lit ; un profil Instagram, un @nom ou la page d’accueil d’un site ajoute le créateur, sans quitter la page. En cas d’échec, le logo ouvre l’explication.
 - **Pour toi** : deux filtres qui se croisent, Catégorie et Créateur. Chacun ouvre une petite bulle sous son bouton (`bulle()` dans `noyau.js`), comme le bouton + (lien de recette, créateur, photo ou PDF).
@@ -31,6 +31,7 @@ Barre : Pour toi, Découvrir, Parler, Bibliothèque, Ma table. L’app s’ouvre
 | `table/createurs.js` | créateurs : suivre, relire, partager la liste, écrans |
 | `table/combo.js`, `table/plan.js` | combo : écran, remplacer · ordre des étapes (calcul seul, testé) |
 | `table/parler.js`, `table/importer.js` | dictée, import et ses vérifications |
+| `table/suivi.js` | suivi des imports : lignes gardées (`mijote.suivi.v1`, 40 au plus ; finies : 1 jour, à voir : 7 jours) et barre au-dessus des onglets |
 | `table/noyau.js` | carnet, photos (IndexedDB), partage en famille, doublons, dépôt Muse |
 | `table/nuage.js` | session Supabase, table `docs`, fonction `recipe-import` |
 | `table/recette.js` | quantités, durées, liens, contrôle de la dictée |
@@ -54,6 +55,8 @@ Du moins cher au plus cher en jetons, et on s’arrête dès que la recette est 
 4. **Vidéo** : texte à l’écran et paroles dans le même appel, avec 1000 caractères de légende au plus. Les gestes vus à l’image sont le dernier recours.
 
 Chaque résultat est envoyé tout de suite à l’app. S’il manque quelque chose : ce qui manque est nommé, et « Joindre le DM » complète la fiche.
+
+Lecture coupée : l’app envoie un numéro `suivi`. La fonction va au bout même si le téléphone est parti et note chaque vérification puis la fiche dans `docs` (`household` / `recettes_imports`). L’app la reprend à la réouverture, sans deuxième lecture, puis efface la ligne ; les lignes oubliées partent après 2 jours.
 
 Secrets : `GEMINI_API_KEY` (obligatoire), `FIRECRAWL_API_KEY` (facultatif : lit la vidéo et les commentaires quand Instagram refuse l’accès sans compte, environ 2 crédits par Reel).
 
