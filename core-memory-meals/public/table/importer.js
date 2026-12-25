@@ -5,7 +5,7 @@ import { cloudImport, fichierPourNuage, categories, guessCategory, smallPhoto } 
 import { enTete, croix } from "./noyau.js";
 import { suivre, suivreEnFond, rouvrirEchec, createur } from "./createurs.js";
 
-const NOMS = { legende: "Légende", ecran: "Texte à l’écran", paroles: "Paroles", commentaires: "Commentaires", site: "Site du créateur", gestes: "Gestes de la vidéo" };
+const NOMS = { legende: "Légende", site: "Site du créateur", commentaires: "Commentaires", ecran: "Texte à l’écran", paroles: "Paroles", gestes: "Gestes de la vidéo" };
 const SOCIAL = /(^|\.)(instagram\.com|youtube\.com|youtu\.be|tiktok\.com)$/i;
 const vide = () => ({ etat: "saisie", lien: "", texte: "", ecrire: false, checks: {}, r: null, manque: [], dm: "", auteur: "", erreur: "", quoi: "", file: [], stop: false });
 let I = vide(), tour = 0;

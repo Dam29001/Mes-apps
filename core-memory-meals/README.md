@@ -46,7 +46,14 @@ Après une modification : changer `?v=` dans `index.html` (feuille de style, `im
 
 ## Lecture d’un Reel ou d’une vidéo (`supabase/functions/recipe-import`)
 
-Dans l’ordre, jusqu’à ce que la recette soit complète : légende, texte à l’écran, paroles, commentaires, site du créateur (lien en bio). Chaque résultat est envoyé tout de suite à l’app. S’il manque quelque chose : ce qui manque est nommé, et « Joindre le DM » complète la fiche.
+Du moins cher au plus cher en jetons, et on s’arrête dès que la recette est complète :
+
+1. **Légende** : si elle renvoie seulement au DM ou à la bio, sans rien qui ressemble à une recette, Gemini n’est pas appelé.
+2. **Site du créateur** (lien en bio) : recette structurée, sans IA. En français et complète, elle est reprise telle quelle, étapes non raccourcies. La recherche Google via Gemini ne part que si la légende parle du blog ou du site. Une page au titre trop peu ressemblant attend en réserve et ne sert que si la suite ne donne rien de complet.
+3. **Commentaires** : seulement ceux qui ressemblent à une recette, 6000 caractères au plus.
+4. **Vidéo** : texte à l’écran et paroles dans le même appel, avec 1000 caractères de légende au plus. Les gestes vus à l’image sont le dernier recours.
+
+Chaque résultat est envoyé tout de suite à l’app. S’il manque quelque chose : ce qui manque est nommé, et « Joindre le DM » complète la fiche.
 
 Secrets : `GEMINI_API_KEY` (obligatoire), `FIRECRAWL_API_KEY` (facultatif : lit la vidéo et les commentaires quand Instagram refuse l’accès sans compte, environ 2 crédits par Reel).
 
@@ -64,7 +71,7 @@ Mêmes secrets que `recipe-import`. Instagram refuse souvent les serveurs : `FIR
 node core-memory-meals/tests/quantites.mjs
 node core-memory-meals/tests/recette.mjs
 node core-memory-meals/tests/plan.mjs
-deno run -A core-memory-meals/tests/import_serveur.ts <dossier avec migusto.html et reels.json>
+deno run -A core-memory-meals/tests/import_serveur.ts <dossier avec migusto.html, reels.json, site.html et site-recherche.json>
 deno run -A core-memory-meals/tests/createurs_serveur.ts <dossier avec createurs-insta.json et createurs-site.json>
 ```
 
