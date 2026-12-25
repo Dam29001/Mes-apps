@@ -224,6 +224,12 @@ export function recevoir(texte) { // lien(s) ou texte partagé depuis Android
 }
 // En revenant sur Importer : le champ et le suivi, sauf si une ligne vient d'être ouverte.
 export function nouvelImport() { if (I.ouvre) I.ouvre = false; else if (L.includes(I) || !cours.has(I)) I = vide(); }
+// Lues par une ancienne version et restées « à garder » : elles rejoignent la Bibliothèque à l’ouverture.
+export async function rattraper() {
+  let n = 0;
+  for (const X of [...L]) if (statut(X) === "pret" && !X.manque.length && !doublon(X.r) && (await garder({ ...X.r, photo: image(X.r) || X.r.photo, horsTable: true }))) n++;
+  if (n) { noter(); peindreLogo(); }
+}
 export const actionsImporter = {
   coller() { I.ecrire = true; if (I.etat === "partiel") { const { r, lien, auteur, dm } = I; I = { ...vide(), r, lien, auteur, dm, ecrire: true, de: I.id || I.de }; } S.rendu(); $("#texte")?.focus(); },
   liretexte() { const t = $("#texte").value.trim(); if (t.length < 20) dire("Colle d’abord le texte de la recette."); else lireTexte(t); },

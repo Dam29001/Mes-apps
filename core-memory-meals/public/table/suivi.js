@@ -38,7 +38,9 @@ const ligne = (x) => {
   const sous = s === "lecture" ? pas(x) + `<small>${n ? NOMS[n] : "Presque fini"}…</small>` : `<small>${esc(s === "partiel" ? (x.manque.length ? "Il manque " + x.manque.join(" et ") : x.erreur || "Recette introuvable") : s === "attente" && x.coupes ? "Reprise dans un instant" : ETAT[s])}</small>`;
   return `<div class="imp ${s}"><button data-a="ouvririmport" data-v="${esc(x.id)}"${s === "attente" ? " disabled" : ""}>${rond(x, s)}<span class="tx"><strong>${esc(nom(x))}</strong>${sous}</span>${{ pret: "<em>À garder</em>", partiel: "<em>Compléter</em>" }[s] || ""}</button><button class="ot" data-a="oterimport" data-v="${esc(x.id)}" aria-label="Retirer ${esc(nom(x))} du suivi">${ic("x", 18)}</button></div>`;
 };
-export function lignes() {
+// `reste` : dans la Bibliothèque, seulement les liens qui n’y sont pas encore.
+export function lignes(reste = false) {
+  if (reste) { const l = L.filter((x) => !["table", "deja"].includes(statut(x))); return l.length ? `<div class="titre"><h3>Liens en attente</h3></div>${l.sort((a, b) => b.t - a.t).map(ligne).join("")}` : ""; }
   if (!L.length) return "";
   const lus = L.filter((x) => !enCours(x)).length, n = L.length;
   return `<div class="titre"><h3>Tes imports</h3><span class="nb" role="status">${lus} sur ${n}</span></div>${lus < n ? `<progress max="${n}" value="${lus}" aria-label="Imports finis"></progress>` : ""}${[...L].sort((a, b) => b.t - a.t).map(ligne).join("")}`;
@@ -49,5 +51,5 @@ export function peindreSuivi() {
   const l = L.filter((x) => enCours(x) || aVoir().includes(x)), el = $("#suivi"), finis = l.filter((x) => !enCours(x)).length;
   el.hidden = !l.length; document.body.toggleAttribute("data-suivi", !!l.length);
   if (l.length) el.innerHTML = `<span class="rds">${l.slice(-6).map((x) => rond(x)).join("")}</span><b>${finis === l.length ? (finis > 1 ? finis + " à voir" : "À voir") : `${finis} sur ${l.length}`}</b>${ic("suite", 20)}`;
-  const s = $("#suivis"); if (s) s.innerHTML = lignes();
+  const s = $("#suivis"); if (s) s.innerHTML = lignes("reste" in s.dataset);
 }

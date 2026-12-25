@@ -6,16 +6,16 @@ import * as V from "./vues.js";
 import { choisirLangue } from "./langue.js";
 import { vueParler, peindre, taire, vider, saisieParler, photoParler, actionsParler } from "./parler.js";
 import { vueCreateurs, vueSuivre, createur, createurs, deja, recettesDe, nouveau, suivre, relireAnciens, synchroniserCreateurs, actionsCreateurs } from "./createurs.js";
-import { vueImporter, recevoir, nouvelImport, actionsImporter, joindre, joindreEnFond, envoyerLien, saisieImporter, lireLien, enFond, ouvrirPret, pendant, peindreLogo, pomper, jeterImport } from "./importer.js";
+import { vueImporter, recevoir, nouvelImport, actionsImporter, joindre, joindreEnFond, envoyerLien, saisieImporter, lireLien, enFond, ouvrirPret, pendant, peindreLogo, pomper, jeterImport, rattraper } from "./importer.js";
 import { lecture, lireEtapes, completee, completer, synchroniserLectures } from "./lectures.js";
 import { vueMixer, saisieMixer, actionsMixer } from "./mixer.js";
 import { vueCombo, recetteCombo, saisieCombo, actionsCombo, creerCombo, revoir } from "./combo.js";
 
 const doux = matchMedia("(prefers-reduced-motion:reduce)");
-let vue = "", id = "", portions = 0, coches = new Set(), etape = 0, idees = [], charge = false, attente = null;
+let vue = "", id = "", portions = 0, coches = new Set(), etape = 0, charge = false, attente = null;
 const LISTES = ["", "decouvrir", "createurs", "createur", "bibliotheque"], hauts = new Map(), otees = new Map();
 Object.assign(S, { choix: null, dq: "", dcherche: false, trouve: null });
-const idee = (i) => [...idees, ...(S.trouve || []), ...createurs().flatMap(recettesDe), ...aimes.map((x) => ({ ...blank(), ...x }))].find((y) => y.id === i) || otees.get(i);
+const idee = (i) => [...(S.trouve || []), ...createurs().flatMap(recettesDe), ...aimes.map((x) => ({ ...blank(), ...x }))].find((y) => y.id === i) || otees.get(i);
 const plat = (i) => (i === "combo" ? recetteCombo() : trouver(i)); // le combo en cours se cuisine sans être gardé
 let film = ""; // la vidéo ouverte
 const minuteurs = new Map(); // étape → { reste, marche, fin, fini }
@@ -33,7 +33,7 @@ function html() {
     case "cuisine": return r?.steps.length ? V.vueCuisine(r, etape, { portions, temps: minuteurs }) : null;
     case "verifier": return S.brouillon ? V.vueFiche(S.brouillon, { portions, coches, neuf: true }) : null;
     case "modifier": { const x = id ? r : S.brouillon; return x ? V.vueModifier((edite = edite?.id === x.id ? edite : structuredClone(x)), !id) : null; }
-    case "decouvrir": return V.vueDecouvrir(idees);
+    case "decouvrir": return V.vueDecouvrir();
     case "idee": { const x = idee(id); return x ? V.vueIdee(x, { charge, film: film === id, ...lecture(x) }) : null; }
     case "createurs": return vueCreateurs(V.cartes);
     case "createur": { const c = createur(id); return c ? vueCreateurs(V.cartes, c) : null; }
@@ -298,7 +298,7 @@ document.addEventListener("input", (e) => {
   const el = e.target;
   if (el.id === "tq") $("#tliste").innerHTML = V.choixTable(el.value);
   if (el.id === "q") { S.q = el.value; $("#table").innerHTML = V.corpsTable(); }
-  else if (el.id === "dq") { S.dq = el.value; S.trouve = null; $("#idees").innerHTML = V.corpsDecouvrir(idees); }
+  else if (el.id === "dq") { S.dq = el.value; S.trouve = null; $("#idees").innerHTML = V.corpsDecouvrir(); }
   else if (el.id === "bq") { S.b.q = el.value; $("#biblio").innerHTML = V.corpsBiblio(); }
   else if (el.id === "parquoi") saisieCombo(el); else if (el.id === "mxq" || el.id === "mxdemande") saisieMixer(el);
   else if (el.id === "ecrit") saisieParler(el); else if (el.id === "texte" || el.id === "lien") saisieImporter(el);
@@ -340,6 +340,6 @@ if (!location.hash) history.replaceState(null, "", location.pathname + location.
 peindreLogo();
 await ouvrirCarnet();
 document.fonts?.load("600 15px Figtree").then(() => vue === "" && garderVue());
-idees = await fetch("./decouvrir.json").then((r) => r.json()).then((l) => l.map((x) => ({ ...blank(), ...x }))).catch(() => []);
+await rattraper().catch(() => {});
 naviguer(); reveil();
 navigator.serviceWorker?.register("./sw.js").catch(() => {});
