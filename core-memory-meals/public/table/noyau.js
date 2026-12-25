@@ -75,7 +75,18 @@ export const lie = (s) => esc(s).replace(/(\d) (?=(?:min|h|s|g|kg|ml|cl|dl|l|cs|
 
 // ---------- Volet du bas : un seul, partagé par toutes les pages ----------
 export const volet = (html) => { const d = $("#volet"); d.innerHTML = html; if (!d.open) d.showModal(); };
-export const fermer = () => { if ($("#volet").open) $("#volet").close(); };
+export const fermer = () => { if ($("#volet").open) $("#volet").close(); if ($("#bulle").matches(":popover-open")) { $("#bulle").hidePopover(); fermeA = 0; } };
+// Petite bulle, posée sous le bouton touché. Un second appui sur ce bouton la referme.
+let dequi = "", fermeA = 0;
+$("#bulle").addEventListener("beforetoggle", (e) => { if (e.newState === "closed") fermeA = performance.now(); });
+// Toucher à côté ferme la bulle, sans ouvrir la recette qui est dessous.
+document.addEventListener("click", (e) => { if (performance.now() - fermeA < 350 && !e.target.closest("#bulle,[data-a=ajouterlien],[aria-haspopup]")) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+export function bulle(b, html, classe = "") {
+  const d = $("#bulle"), qui = b.dataset.a; if (dequi === qui && performance.now() - fermeA < 350) return void (dequi = ""); // le même appui vient de la fermer
+  dequi = qui; d.className = classe; d.innerHTML = html; d.showPopover();
+  const r = b.getBoundingClientRect(), l = document.documentElement.clientWidth, w = d.offsetWidth, x = Math.max(12, Math.min(l - w - 12, r.left + r.width / 2 > l * 0.6 ? r.right - w : r.left));
+  d.style.left = x + "px"; d.style.top = r.bottom + scrollY + 8 + "px"; d.style.setProperty("--x", r.left + r.width / 2 - x + "px");
+}
 
 // Une assiette : la photo recadrée en rond. `cadre` = centre et rayon de l'assiette dans la photo (0 à 1).
 // Un combo montre une part de chacun de ses plats.

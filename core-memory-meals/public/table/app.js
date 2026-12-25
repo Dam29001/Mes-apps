@@ -1,5 +1,5 @@
 // Core Memory Meals V2 « Ma table » : navigation, gestes et minuteurs.
-import { $, S, carnet, illisible, trouver, ouvrirCarnet, garder, aimes, aimer, aimerIdee, supprimer, exporter, restaurer, synchroniser, lireMuse, doublon, dire, aller, lienSur, image, esc, ic, assiette, volet, fermer } from "./noyau.js";
+import { $, S, carnet, illisible, trouver, ouvrirCarnet, garder, aimes, aimer, aimerIdee, supprimer, exporter, restaurer, synchroniser, lireMuse, doublon, dire, aller, lienSur, image, esc, ic, assiette, volet, bulle, fermer } from "./noyau.js";
 import { validRecipe, minuteur, chrono, blank } from "./recette.js";
 import { smallPhoto, cloudCreateur } from "./nuage.js";
 import * as V from "./vues.js";
@@ -180,7 +180,7 @@ const A = {
   supprimer(v) { const r = trouver(v); if (r) volet(`${teteVolet(r)}<p class="aide">La supprimer ? Elle disparaît pour toute la famille.</p><div class="deux"><button class="second" data-a="fermer">Garder</button><button class="go rouge" data-a="ouisupprimer" data-v="${esc(v)}">${ic("corbeille", 20)}Supprimer</button></div>`); },
   ouisupprimer(v) { if (!supprimer(v)) return; fermer(); if (vue === "recette") aller(S.liste); else garderVue(); dire("Recette supprimée."); },
   fermer, versmodifier(v) { aller("#/modifier/" + encodeURIComponent(v)); },
-  ajouterlien() { volet(`<div class="vtete"><h2>Ajouter</h2><button class="rond" data-a="fermer" aria-label="Fermer">${ic("x")}</button></div><form id="fond"><input id="lienfond" class="long" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Lien ou @créateur" aria-label="Lien d’une recette, ou créateur"><p class="alerte" id="fondmot" role="alert" hidden></p><button class="go">Ajouter</button></form><p class="aide">Une recette : colle son lien.<br>Un créateur : son profil Instagram ou son @nom.</p>`); $("#lienfond").focus(); },
+  ajouterlien(_, b) { bulle(b, `<form id="fond"><input id="lienfond" type="text" inputmode="url" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Lien ou @créateur" aria-label="Lien d’une recette, ou créateur"><button aria-label="Ajouter">${ic("plus", 24)}</button><p id="fondmot" role="alert" hidden></p></form>`, "ajout-b"); $("#lienfond")?.focus(); },
   logo() { ouvrirPret(); },
   jeter() { S.brouillon = null; aller("#/"); },
   corriger() { aller("#/modifier"); },
