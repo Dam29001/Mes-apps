@@ -2,7 +2,7 @@
 
 Le carnet de recettes de la famille, ouvert depuis le Dashboard famille (icône couverts). V2 « Ma table » (25.12.2026, design choisi par Damien) : les plats sont des assiettes vues d’en haut, posées sur le fond de braise. Les assiettes ne servent que sur Ma table et sa fiche : les autres onglets montrent de grandes photos (`cartes()` dans `vues.js`).
 
-Barre : Découvrir, Mes chefs, Parler, Bibliothèque, Ma table. Importer : icône lien en haut de Bibliothèque et de Ma table.
+Barre : Découvrir, Pour toi, Parler, Bibliothèque, Ma table. Importer : icône lien en haut de Bibliothèque et de Ma table.
 
 ## Ce que fait l’app
 
@@ -12,7 +12,7 @@ Barre : Découvrir, Mes chefs, Parler, Bibliothèque, Ma table. Importer : icôn
 - **En cuisine** : une action par écran, ingrédients de l’étape, minuteur tiré du texte (il continue à l’étape suivante), glisser à gauche ou à droite.
 - **Parler** : la dictée est rangée en ingrédients et étapes. Une quantité qui n’a pas été dite reste « combien ? », jamais inventée (`quantiteDite`).
 - **Importer** : lien, plusieurs liens d’un coup (réponse de Muse), texte, captures, PDF ou courte vidéo. Partage Android : `./?text=…`.
-- **Mes chefs préférés** (onglet « Mes chefs », code `createurs`) : les recettes des créateurs de ta liste, et rien d’autre. Toucher un visage ne garde que les siennes. Suivre quelqu’un avec le lien de son profil Instagram, un de ses Reels, son @nom ou son site. Un profil partagé depuis Instagram fait pareil. Ses recettes sont relues deux fois par jour, les anciennes restent (48 au plus).
+- **Pour toi** (code `createurs`) : les recettes des créateurs de ta liste, et rien d’autre. Toucher un visage ne garde que les siennes. Suivre quelqu’un avec le lien de son profil Instagram, un de ses Reels, son @nom ou son site. Un profil partagé depuis Instagram fait pareil. Ses recettes sont relues deux fois par jour, les anciennes restent (48 au plus).
 - **Découvrir** : ce qui n’est pas encore dans le carnet, deux recettes de tes créateurs pour une de `public/decouvrir.json`, de vraies recettes simples et saines (600 kcal au plus par personne, 30 min au plus). Ce fichier est public : titre, lien, temps et calories seulement, jamais le texte de la recette. Jamais de recette écrite par une IA.
 - **Ingrédients et quantités** : ceux du créateur, mot pour mot si le site est en français. Étapes raccourcies, bouton vers l’original.
 
