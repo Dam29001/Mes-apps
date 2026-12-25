@@ -10,15 +10,16 @@
 <link rel="icon" href="./assets/icon-192.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="stylesheet" href="../../shared/fonts/figtree.css">
-<link rel="stylesheet" href="./table/style.css?v=t6">
-<script type="importmap">{"imports":{"./table/noyau.js":"./table/noyau.js?v=t6","./table/vues.js":"./table/vues.js?v=t6","./table/plan.js":"./table/plan.js?v=t6","./table/combo.js":"./table/combo.js?v=t6","./table/createurs.js":"./table/createurs.js?v=t6","./table/parler.js":"./table/parler.js?v=t6","./table/importer.js":"./table/importer.js?v=t6","./table/nuage.js":"./table/nuage.js?v=t6","./table/recette.js":"./table/recette.js?v=t6"}}</script>
-<script type="module" src="./table/app.js?v=t6"></script>
+<link rel="stylesheet" href="./table/style.css?v=t7">
+<script type="importmap">{"imports":{"./table/noyau.js":"./table/noyau.js?v=t7","./table/vues.js":"./table/vues.js?v=t7","./table/plan.js":"./table/plan.js?v=t7","./table/combo.js":"./table/combo.js?v=t7","./table/createurs.js":"./table/createurs.js?v=t7","./table/parler.js":"./table/parler.js?v=t7","./table/importer.js":"./table/importer.js?v=t7","./table/nuage.js":"./table/nuage.js?v=t7","./table/recette.js":"./table/recette.js?v=t7"}}</script>
+<script type="module" src="./table/app.js?v=t7"></script>
 </head>
 <body data-vue="table">
 <main id="app"><noscript>Active JavaScript pour ouvrir le carnet.</noscript></main>
 <div id="maj" hidden></div>
 <button id="logo" type="button" data-a="logo" disabled><img src="./assets/icon-192.png" alt="" width="40" height="40"><i></i></button>
 <dialog id="volet" aria-label="Choix"></dialog>
+<div id="bulle" popover role="dialog" aria-label="Choix"></div>
 <div id="notice" role="status" aria-live="polite"></div>
 <script src="../../shared/update.js?v=orange1" data-mount="#maj" data-app="Recettes" data-files="core-memory-meals/public/table/app.js core-memory-meals/public/table/vues.js core-memory-meals/public/table/style.css" data-pages='{"Parler":"core-memory-meals/public/table/parler.js","Importer":"core-memory-meals/public/table/importer.js supabase/functions/recipe-import/index.ts","Combo":"core-memory-meals/public/table/combo.js core-memory-meals/public/table/plan.js","Carnet et partage":"core-memory-meals/public/table/noyau.js core-memory-meals/public/table/nuage.js","Pour toi":"core-memory-meals/public/table/createurs.js supabase/functions/recipe-createurs/index.ts","Découvrir":"core-memory-meals/public/decouvrir.json core-memory-meals/public/table/vues.js","Bibliothèque":"core-memory-meals/public/table/vues.js core-memory-meals/public/table/noyau.js"}'></script>
 </body>

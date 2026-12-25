@@ -200,6 +200,8 @@ export const actionsImporter = {
   ouvrirfile(v) { const x = I.file[+v]; I = { ...vide(), etat: "partiel", lien: x.lien, r: x.r || null, manque: x.y?.manque || [], dm: x.y?.dm || "", auteur: x.y?.auteur || "", erreur: x.erreur || "" }; for (const c of x.checks || []) I.checks[c.id] = c; S.rendu(); },
 };
 export const joindre = (f) => f.length && lireFichiers(f);
+// Depuis le bouton + : une lecture à part, sans toucher à ce qui attend sur la page Importer.
+export function joindreEnFond(f) { const ici = I; I = vide(); lireFichiers(f); I = ici; }
 export function envoyerLien(t) {
   const l = liens(t); if (l.length === 1 && estProfil(l[0])) { aller("#/suivre"); return suivre(l[0]); }
   I.lien = t.trim();
