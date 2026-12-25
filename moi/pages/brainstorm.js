@@ -5,7 +5,8 @@
 // Chaque IA démarre seule : Grok (grok-dispatch), Gemini (fonction Ask, puis rangement ici), Claude (claude-dispatch),
 // ChatGPT (l'adresse ?q= lance la demande). Claude pas encore relié : il s'ouvre avec la demande écrite.
 // Le même fichier sert le Dashboard perso (moi/) et le Dashboard famille (index.html) :
-// il crée lui-même la fenêtre, la page n'a besoin que d'un bouton #bsOpen.
+// il crée lui-même la page, il ne faut qu'un bouton #bsOpen. Famille : fenêtre plein écran. Perso : page principale (24.12.26),
+// posée dans .perso-main ; le micro n'y démarre qu'au toucher, jamais tout seul à l'arrivée. #ensOpen montre la frise.
 // L'idée est gardée dans Supabase (docs · app moi · coll brainstorm) avant l'envoi, pour ne rien perdre.
 // L'IA range chaque idée dans les projets (voir « Brainstorm » dans AGENTS.md). Idées et chiffres : brainstorm-idees.js. Style : shared/brainstorm.css.
 // Pièces jointes (Caméra, Galerie) : photo ou fichier, 4 max. Les photos sont réduites (1600 px, JPEG 0,80)
@@ -22,8 +23,9 @@ const GAL='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="
 const FIN='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>'
 const DOC='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>'
 const MIC='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>'
+const R=document.documentElement, ICI=R.dataset.space==='perso'&&document.querySelector('.perso-main')
 if(!$('brainstorm')){
- const d=document.createElement('dialog');d.id='brainstorm';d.setAttribute('aria-labelledby','bsTitle')
+ const d=document.createElement(ICI?'div':'dialog');d.id='brainstorm';if(ICI){d.className='bs-ici';d.setAttribute('role','region')}d.setAttribute('aria-labelledby','bsTitle')
  // La page se lit de haut en bas : titre, dictée, raccourcis, idées, détail, chiffres. « pas » + --i = ordre d'arrivée à l'ouverture.
  d.innerHTML='<div class="bs-page"><div class="bs-fond" aria-hidden="true"></div>'
  +'<div class="bs-top"><span>Brainstorm</span><button type="button" id="bsClose" aria-label="Fermer">'+FIN+'</button></div>'
@@ -41,7 +43,7 @@ if(!$('brainstorm')){
  +'<input type="file" id="bsCam" accept="image/*" capture="environment" hidden><input type="file" id="bsGal" accept="image/*,application/pdf,.txt,.md" multiple hidden>'
  +'<div id="bsIdees" class="pas" style="--i:5" role="region" aria-label="Idées récentes"></div></div>'
  +'<div class="bs-side"><div id="bsDetail" class="bd" role="region" aria-label="Détail de l’idée" hidden></div><div id="bsChiffres" class="bn" role="region" aria-label="Tâches créées" hidden></div></div></div></div>'
- document.body.appendChild(d)
+ if(ICI)ICI.prepend(d);else document.body.appendChild(d)
 }
 const box=$('brainstorm'), filesBox=$('bsFiles'), text=$('bsText'), live=$('bsLive'), show=$('bsShow'), fin=$('bsFinal'), mic=$('bsMic'), state=$('bsState'), note=$('bsNote'), err=$('bsError'), send=$('bsSend'), pick=$('bsPick')
 const DRAFT='brainstorm-draft', MAIN='Grok'
@@ -174,7 +176,7 @@ function listen(){
   rec.onresult=e=>{const [said,maybe]=heard(e.results);draw(said,maybe);err.textContent=''}
   rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){want=false;say('Micro refusé · autorise-le ou utilise le micro du clavier')}}
   // Chrome coupe l'écoute après un silence : on relance tout de suite, sans perdre le texte.
-  rec.onend=()=>{live.textContent='';if(want&&box.open){start()}else{rec=null;writing(false);idle()}}
+  rec.onend=()=>{live.textContent='';if(want&&visible()){start()}else{rec=null;writing(false);idle()}}
   try{rec.start()}catch{}
  }
  start()
@@ -288,10 +290,34 @@ pick.querySelectorAll('button').forEach(b=>b.onclick=()=>{pick.hidden=true;send.
 box.addEventListener('pointerdown',e=>{if(!pick.hidden&&!pick.contains(e.target)&&!send.contains(e.target)&&!$('bsAgent').contains(e.target))pick.hidden=true})
 pick.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();pick.hidden=true;send.focus()}})
 document.querySelector('.bs-talk').onclick=e=>{if(e.target===text)return;if(rec)stop();text.focus();const n=text.value.length;try{text.setSelectionRange(n,n)}catch{}}
-$('bsOpen').onclick=e=>{e.preventDefault();note.textContent='';err.textContent='';pick.hidden=true;box.showModal();box.scrollTop=0;drawFiles();fit();entrer();listen();bsIdees.ouvre(ROOT)}
+const visible=()=>ICI?R.dataset.page==='brainstorm':box.open
+function montre(micro){note.textContent='';err.textContent='';pick.hidden=true;if(!ICI){box.showModal();box.scrollTop=0}drawFiles();fit();entrer();if(micro)listen();else idle();bsIdees.ouvre(ROOT)}
+function quitte(){stop();freeFiles();bsIdees.ferme()}
 // Une seule arrivée par ouverture : la classe part après l'animation, sinon elle rejouerait à chaque changement.
 const page=box.querySelector('.bs-page');let entree=0
 function entrer(){page.classList.add('entre');clearTimeout(entree);entree=setTimeout(()=>page.classList.remove('entre'),900)}
-$('bsClose').onclick=()=>box.close()
-box.addEventListener('close',()=>{stop();freeFiles();bsIdees.ferme()})
+// Ouvrir autre chose (IA, Carnet, « Tout voir »…) ou quitter l'écran coupe le micro. Le texte dicté reste.
+document.addEventListener('click',e=>{const a=e.target.closest('a[href],nav button');if(rec&&a&&a!==$('bsOpen')&&!a.hasAttribute('data-flow-proxy'))stop()},true)
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&rec)stop()})
+if(!ICI){
+ $('bsOpen').onclick=e=>{e.preventDefault();montre(true)}
+ $('bsClose').onclick=()=>box.close()
+ box.addEventListener('close',quitte)
+}else{
+ // Deux pages dans Perso : Brainstorm (l'adresse sans rien) et Ensemble (#ensemble). Le bouton Retour du téléphone passe de l'une à l'autre.
+ const ens=$('ensOpen'), bs=$('bsOpen')
+ const affiche=(nom,micro)=>{
+  const avant=R.dataset.page;R.dataset.page=nom
+  bs.toggleAttribute('aria-current',false);ens.toggleAttribute('aria-current',false);(nom==='brainstorm'?bs:ens).setAttribute('aria-current','page')
+  if(nom==='brainstorm'){if(avant!==nom||micro===0)montre();if(micro&&!rec)listen()}
+  else if(avant!==nom){quitte();window.flowEnter?.(ICI)}
+  if(avant!==nom)scrollTo(0,0)
+ }
+ const va=(nom,micro)=>{if(R.dataset.page!==nom)history.pushState(null,'',nom==='ensemble'?'#ensemble':location.pathname+location.search);affiche(nom,micro)}
+ bs.onclick=e=>{e.preventDefault();va('brainstorm',1)}
+ ens.onclick=e=>{e.preventDefault();va('ensemble')}
+ addEventListener('popstate',()=>{if(['','#ensemble','#brainstorm'].includes(location.hash))affiche(location.hash==='#ensemble'?'ensemble':'brainstorm')})
+ $('refresh')?.addEventListener('click',()=>bsIdees.relit())
+ affiche(R.dataset.page,0)
+}
 })()

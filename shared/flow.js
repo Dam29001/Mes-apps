@@ -154,7 +154,7 @@ function mount(nav){
  const pill=document.createElement('div')
  pill.className='safe-pill'
  nav.prepend(head,pill)
- const names={'Dashboard perso':'Accueil','Cockpit des projets':'Projets','Idées (Cockpit)':'Idées','AI Learning':'AI Learning','Household':'Maison'}
+ const names={'Ensemble des projets':'Ensemble','Cockpit des projets':'Projets','Idées (Cockpit)':'Idées','AI Learning':'AI Learning','Household':'Maison'}
  let current,lastGroup
  // Reparenting the rail into a dialog cancels CSS transitions. Keep the
  // displayed position across moves, including a tap during an animation.

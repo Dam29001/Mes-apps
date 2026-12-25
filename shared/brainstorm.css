@@ -166,3 +166,18 @@ html[data-space] #brainstorm#brainstorm.safe-page[open]{width:100%!important}
 @keyframes bsWave{50%{transform:scaleY(1)}}
 @keyframes bsCaret{50%{opacity:0}}
 @keyframes bsEnvoi{from{transform:translateX(0)}to{transform:translateX(150%)}}
+
+/* Dashboard perso : Brainstorm est la page principale, posée sous la barre du haut (pas de fenêtre, pas de croix).
+   Son fond est celui de shared/fond.css, plus vif ici ; il s'éclaire encore quand le micro écoute. */
+html[data-page=brainstorm] .perso-main>:not(#brainstorm){display:none!important}
+html[data-page=ensemble] #brainstorm.bs-ici{display:none}
+html #brainstorm#brainstorm.bs-ici{background:none!important;overflow:visible}
+.bs-ici :is(.bs-fond,.bs-top){display:none!important}
+.bs-ici .bs-page{min-height:0;padding:0 0 12px}
+.bs-ici .bs-state{margin-top:8px!important}
+.bs-ici .bi-s{margin-right:-8px;padding-right:8px}
+html[data-space=perso]::before{transition:opacity .5s ease-out}
+html[data-space=perso] body>main{overflow-x:clip} /* rien ne pousse la page de côté pendant un glissement */
+html[data-page=brainstorm]{--braise:.86}
+html[data-page=brainstorm]:has(.bs-state.on){--braise:1}
+@media(min-width:900px){.bs-ici .bs-page{padding:0 20px 24px 0}.bs-ici .bs-state{margin-top:14px!important}}

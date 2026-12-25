@@ -379,6 +379,8 @@
     // Appel direct du bouton du Dashboard : un clic simulé fermerait cette page (shared/modules.js).
     if (mic) mic.onclick = function(){
       var b = dictee(), box = window.parent.document.getElementById("brainstorm"); if (!b || !b.onclick) return;
+      // Dashboard perso : Brainstorm est la page principale, le bouton y ramène.
+      if (box && !box.showModal) { b.click(); return; }
       if (box) box.addEventListener("close", function(){ loadIdees().catch(function(){}); }, { once: true });
       b.onclick(new Event("click"));
     };
