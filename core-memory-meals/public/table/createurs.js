@@ -182,7 +182,7 @@ S.pt = ""; S.retour = "#/createurs";
 export function vueCreateurs(cartes, c) {
   if (c) return vueCreateur(cartes, c);
   const tete = `${enTete(famillelien, "", plusLien + reglageslien)}<h1>Pour toi</h1>`, tout = nouveautes();
-  if (!tout.length) return `${tete}<div class="rien">${ic("toque", 40)}${E.liste.length ? vide(E.liste.find((x) => x.erreur) || E.liste.find((x) => x.vu) || E.liste[0]) : `<p>Ajoute un créateur que tu aimes : ses recettes arrivent ici.</p><button class="go" data-a="ajouterlien">Ajouter un créateur</button>`}</div>${dock("createurs")}`;
+  if (!tout.length) return `${tete}<div class="rien">${ic("toque", 40)}${E.liste.length ? vide(E.liste.find((x) => x.erreur) || E.liste.find((x) => x.vu) || E.liste[0]) : `<p>Ajoute un créateur que tu aimes : ses recettes arrivent ici.</p><button class="go" data-a="ajouterlien" data-v="createur">Ajouter un créateur</button>`}</div>${dock("createurs")}`;
   const { r: vus } = tri(), f = S.pt || S.pc, toi = f || tout.length < 6 ? [] : suggestions(), r = toi.length === 5 ? vus.filter((x) => !toi.some((y) => y.id === x.id)) : vus;
   return `${tete}<div class="filtres">${filtre("ptcat", "Catégorie", S.pt)}${filtre("ptqui", "Créateur", createur(S.pc)?.nom)}</div>
     ${toi.length === 5 ? `<h2 class="sect">Suggestions du jour</h2>${cartes(toi, { une: true, lien })}<h2 class="sect">Toutes les recettes</h2>` : ""}

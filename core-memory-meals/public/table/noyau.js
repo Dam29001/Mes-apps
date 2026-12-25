@@ -82,8 +82,9 @@ $("#bulle").addEventListener("beforetoggle", (e) => { if (e.newState === "closed
 // Toucher à côté ferme la bulle, sans ouvrir la recette qui est dessous.
 document.addEventListener("click", (e) => { if (performance.now() - fermeA < 350 && !e.target.closest("#bulle,[data-a=ajouterlien],[aria-haspopup]")) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 export function bulle(b, html, classe = "") {
-  const d = $("#bulle"), qui = b.dataset.a; if (dequi === qui && performance.now() - fermeA < 350) return void (dequi = ""); // le même appui vient de la fermer
-  dequi = qui; d.className = classe; d.innerHTML = html; d.showPopover();
+  const d = $("#bulle"); b ||= $(`[data-a="${dequi}"]`); // sans bouton : on change le contenu de la bulle ouverte
+  const qui = b.dataset.a; if (dequi === qui && performance.now() - fermeA < 350) return void (dequi = ""); // le même appui vient de la fermer
+  dequi = qui; d.className = classe; d.innerHTML = html; if (!d.matches(":popover-open")) d.showPopover();
   const r = b.getBoundingClientRect(), l = document.documentElement.clientWidth, w = d.offsetWidth, x = Math.max(12, Math.min(l - w - 12, r.left + r.width / 2 > l * 0.6 ? r.right - w : r.left));
   d.style.left = x + "px"; d.style.top = r.bottom + scrollY + 8 + "px"; d.style.setProperty("--x", r.left + r.width / 2 - x + "px");
 }

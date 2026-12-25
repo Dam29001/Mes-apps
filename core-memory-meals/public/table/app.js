@@ -5,7 +5,7 @@ import { smallPhoto, cloudCreateur } from "./nuage.js";
 import * as V from "./vues.js";
 import { vueParler, peindre, taire, vider, saisieParler, photoParler, actionsParler } from "./parler.js";
 import { vueCreateurs, vueSuivre, createur, createurs, deja, recettesDe, nouveau, suivre, relireAnciens, synchroniserCreateurs, actionsCreateurs } from "./createurs.js";
-import { vueImporter, recevoir, nouvelImport, actionsImporter, joindre, envoyerLien, saisieImporter, lireLien, enFond, ouvrirPret, pendant, peindreLogo } from "./importer.js";
+import { vueImporter, recevoir, nouvelImport, actionsImporter, joindre, joindreEnFond, envoyerLien, saisieImporter, lireLien, enFond, ouvrirPret, pendant, peindreLogo } from "./importer.js";
 import { vueCombo, recetteCombo, saisieCombo, actionsCombo, revoir } from "./combo.js";
 
 const doux = matchMedia("(prefers-reduced-motion:reduce)");
@@ -180,7 +180,15 @@ const A = {
   supprimer(v) { const r = trouver(v); if (r) volet(`${teteVolet(r)}<p class="aide">La supprimer ? Elle disparaît pour toute la famille.</p><div class="deux"><button class="second" data-a="fermer">Garder</button><button class="go rouge" data-a="ouisupprimer" data-v="${esc(v)}">${ic("corbeille", 20)}Supprimer</button></div>`); },
   ouisupprimer(v) { if (!supprimer(v)) return; fermer(); if (vue === "recette") aller(S.liste); else garderVue(); dire("Recette supprimée."); },
   fermer, versmodifier(v) { aller("#/modifier/" + encodeURIComponent(v)); },
-  ajouterlien(_, b) { bulle(b, `<form id="fond"><input id="lienfond" type="text" inputmode="url" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Lien ou @créateur" aria-label="Lien d’une recette, ou créateur"><button aria-label="Ajouter">${ic("plus", 24)}</button><p id="fondmot" role="alert" hidden></p></form>`, "ajout-b"); $("#lienfond")?.focus(); },
+  // Bouton + : que veux-tu ajouter ? Puis le champ, dans la même bulle.
+  ajouterlien(v, b) {
+    if (v) return A.champplus(v, b);
+    bulle(b, `${[["recette", "lien", "Lien de recette"], ["createur", "toque", "Créateur"]].map(([k, i, t]) => `<button data-a="champplus" data-v="${k}"><span>${ic(i, 20)}</span><b>${t}</b></button>`).join("")}<label><span>${ic("photo", 20)}</span><b>Photo ou PDF</b><input type="file" id="joindrefond" multiple accept="image/*,application/pdf,video/mp4,video/webm,video/quicktime,text/plain"></label>`);
+  },
+  champplus(v, b) {
+    const c = v === "createur";
+    bulle(b.closest("#bulle") ? null : b, `<form id="fond"><input id="lienfond" type="text" inputmode="url" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${c ? "@nom ou lien Instagram" : "Colle le lien"}" aria-label="${c ? "Créateur : son @nom ou son lien" : "Lien de la recette"}"><button aria-label="Ajouter">${ic("plus", 24)}</button><p id="fondmot" role="alert" hidden></p></form>`, "ajout-b"); $("#lienfond")?.focus();
+  },
   logo() { ouvrirPret(); },
   jeter() { S.brouillon = null; aller("#/"); },
   corriger() { aller("#/modifier"); },
@@ -264,6 +272,7 @@ document.addEventListener("change", async (e) => {
   const el = e.target;
   if (el.dataset.coche !== undefined) return el.checked ? coches.add(+el.dataset.coche) : coches.delete(+el.dataset.coche);
   if (el.id === "joindre") return joindre(el.files);
+  if (el.id === "joindrefond") { const f = [...el.files]; fermer(); if (f.length) { joindreEnFond(f); dire("Lecture lancée. Continue ta visite."); } return; }
   if (el.id === "photoparler" && el.files[0]) return photoParler(el.files[0]);
   if (el.dataset.photo !== undefined && el.files[0]) { try { lireForme(); edite.photo = await smallPhoto(el.files[0], 900); delete edite.cadre; garderVue(); } catch { dire("Photo illisible. Essaie un fichier JPEG ou PNG."); } }
   if (el.id === "restaurer" && el.files[0]) {
