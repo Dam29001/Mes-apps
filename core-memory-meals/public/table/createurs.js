@@ -58,7 +58,7 @@ async function ranger(id, d, avant) {
   if (/^data:image\//.test(d.portrait || "")) { try { portrait = await smallPhoto(d.portrait, 220, 0.82); } catch { /* on garde l'ancien */ } }
   return { id, nom: d.nom || avant?.nom || id, handle: d.handle || avant?.handle || "", site: d.site || avant?.site || "", portrait, cree: avant?.cree || Date.now(), maj: Date.now(), vu: Date.now(), recettes: tout.slice(0, MAX) };
 }
-const partage = (c) => { const { recettes, vu, ...d } = c; return { coll: "recettes_createurs", id: c.id, data: d }; };
+const partage = (c) => { const { recettes, vu, erreur, ...d } = c; return { coll: "recettes_createurs", id: c.id, data: d }; };
 const envoyer = async (l) => { try { if (l.length && (await session())) await docs.ecrire(l); } catch { /* prochaine fois */ } };
 
 // ---------- Suivre, relire, retirer ----------
@@ -94,11 +94,12 @@ async function relire(c) {
   const d = await cloudCreateur({ lien: c.handle ? "@" + c.handle : c.site, site: c.handle ? c.site : "" });
   const n = await ranger(c.id, d, c); if (createur(c.id)) noter(E.liste.map((x) => (x.id === c.id ? n : x)));
 }
+const rater = (c, e) => noter(E.liste.map((x) => (x.id === c.id ? { ...x, erreur: e.message, vu: Date.now() - JOUR + 3600_000 } : x))); // la raison reste à l'écran
 let enCours = false;
 export async function relireAnciens() { // deux fois par jour, sans rien demander
   if (enCours || !navigator.onLine || document.hidden || !(await session().catch(() => null))) return;
   enCours = true;
-  try { for (const c of [...E.liste]) if (Date.now() - (c.vu || 0) > JOUR) { try { await relire(c); dispatchEvent(new Event("carnet")); } catch { noter(E.liste.map((x) => (x.id === c.id ? { ...x, vu: Date.now() - JOUR + 3600_000 } : x))); } } } finally { enCours = false; }
+  try { for (const c of [...E.liste]) if (Date.now() - (c.vu || 0) > JOUR) { try { await relire(c); dispatchEvent(new Event("carnet")); } catch (e) { rater(c, e); dispatchEvent(new Event("carnet")); } } } finally { enCours = false; }
 }
 export async function synchroniserCreateurs() {
   try {
@@ -120,7 +121,7 @@ export const actionsCreateurs = {
   suivre(v) { suivre(v || $("#profil")?.value, $("#sonsite")?.value); },
   resuivre() { suivre(A.lien, $("#sonsite")?.value); },
   recommencer() { A.etat = "saisie"; nouveau(); S.rendu(); },
-  async relirecreateur(id, b) { b.disabled = true; b.lastChild.textContent = "Lecture…"; try { await relire(createur(id)); dire("Recettes à jour."); } catch (e) { dire(e.message); } S.rendu(); },
+  async relirecreateur(id, b) { b.disabled = true; b.lastChild.textContent = "Lecture…"; try { await relire(createur(id)); dire("Recettes à jour."); } catch (e) { rater(createur(id), e); dire(e.message); } S.rendu(); },
   ptcat(v) { S.pt = v; S.rendu(); scrollTo(0, 0); },
   retirer(id) {
     const c = createur(id); if (!c) return;
@@ -162,11 +163,13 @@ function formulaire() {
 const plusLien = `<button class="rond ajout" data-a="ajouterlien" aria-label="Ajouter une recette ou un créateur">${ic("plus", 26)}</button>`;
 const lien = (x) => { const d = deja(x); return d ? "#/recette/" + encodeURIComponent(d.id) : "#/idee/" + encodeURIComponent(x.id); };
 export const rayon = (x) => deja(x)?.category || guessCategory({ title: x.title }); // avant l'import, seul le titre est connu
+// Rien à montrer : la lecture a échoué (raison et bouton), n'a rien trouvé, ou n'est pas finie.
+const vide = (c) => (c.erreur ? `<h2>Lecture impossible</h2><p>${esc(c.erreur)}</p><button class="go" data-a="relirecreateur" data-v="${esc(c.id)}">${ic("tour", 20)}<span>Réessayer</span></button>` : `<p>${c.vu ? "Pas de recette dans les dernières publications." : "Les recettes arrivent…"}</p>`);
 S.pt = ""; S.retour = "#/createurs";
 export function vueCreateurs(cartes, c) {
   if (c) return vueCreateur(cartes, c);
   const tete = `${enTete(famillelien, "", plusLien + reglageslien)}<h1>Pour toi</h1>`, tout = nouveautes();
-  if (!tout.length) return `${tete}<div class="rien">${ic("toque", 40)}<p>${!E.liste.length ? "Ajoute un créateur que tu aimes : ses recettes arrivent ici." : E.liste.some((x) => x.vu) ? "Pas de recette dans les dernières publications." : "Les recettes arrivent…"}</p>${E.liste.length ? "" : `<button class="go" data-a="ajouterlien">Ajouter un créateur</button>`}</div>${dock("createurs")}`;
+  if (!tout.length) return `${tete}<div class="rien">${ic("toque", 40)}${E.liste.length ? vide(E.liste.find((x) => x.erreur) || E.liste.find((x) => x.vu) || E.liste[0]) : `<p>Ajoute un créateur que tu aimes : ses recettes arrivent ici.</p><button class="go" data-a="ajouterlien">Ajouter un créateur</button>`}</div>${dock("createurs")}`;
   const la = new Map(tout.map((x) => [x.id, rayon(x)])), cats = categories.filter((k) => [...la.values()].includes(k)), cat = cats.includes(S.pt) ? S.pt : "";
   const toi = cat || tout.length < 6 ? [] : suggestions(), r = cat ? tout.filter((x) => la.get(x.id) === cat) : toi.length === 5 ? tout.filter((x) => !toi.some((y) => y.id === x.id)) : tout;
   return `${tete}${cats.length > 1 ? `<nav class="onglets" data-rang="p" aria-label="Catégories">${["", ...cats].map((k) => `<button data-a="ptcat" data-v="${esc(k)}" aria-pressed="${k === cat}">${esc(k || "Tout")}</button>`).join("")}</nav>` : ""}
@@ -177,9 +180,9 @@ export function vueCreateurs(cartes, c) {
 function vueCreateur(cartes, c) {
   const r = recettesDe(c), ou = c.handle ? "https://www.instagram.com/" + c.handle + "/" : c.site;
   return `${enTete(croix(S.retour, "Revenir"), "", `<a class="rond" href="${esc(ou)}" target="_blank" rel="noreferrer" aria-label="Ouvrir ${c.handle ? "son Instagram" : "son site"}">${ic("sortie", 20)}</a>`)}<h1>${esc(c.nom)}</h1>
-    ${r.length ? cartes(r, { nom: false, lien }) : `<div class="rien"><p>${c.vu ? "Pas de recette dans les dernières publications." : "Les recettes arrivent…"}</p></div>`}
+    ${r.length ? cartes(r, { nom: false, lien }) : `<div class="rien">${vide(c)}</div>`}
     <div class="actes bas"><button data-a="relirecreateur" data-v="${esc(c.id)}">${ic("tour", 18)}<span>Relire</span></button><button data-a="retirer" data-v="${esc(c.id)}">${ic("corbeille", 18)}<span>Retirer</span></button></div><div class="pied"></div>${dock("createurs")}`;
 }
 // La liste dans Réglages : voir, ajouter, retirer.
-export const listeCreateurs = () => `<div class="titre"><h3>Tes créateurs</h3></div>${E.liste.map((c) => { const n = c.recettes.length; return `<div class="ligne qui"><a href="#/createur/${encodeURIComponent(c.id)}">${portrait(c)}<span><b>${esc(c.nom)}</b><i>${n ? `${n} recette${n > 1 ? "s" : ""}` : c.vu ? "Aucune recette lue" : "Pas encore lu"}</i></span></a><button class="rond" data-a="retirer" data-v="${esc(c.id)}" aria-label="Retirer ${esc(c.nom)}">${ic("corbeille", 20)}</button></div>`; }).join("")}<a class="ligne plus-c" href="#/suivre">${ic("plus", 22)}Ajouter un créateur</a>`;
+export const listeCreateurs = () => `<div class="titre"><h3>Tes créateurs</h3></div>${E.liste.map((c) => { const n = c.recettes.length; return `<div class="ligne qui"><a href="#/createur/${encodeURIComponent(c.id)}">${portrait(c)}<span><b>${esc(c.nom)}</b><i>${n ? `${n} recette${n > 1 ? "s" : ""}` : c.erreur ? "Lecture impossible" : c.vu ? "Aucune recette lue" : "Pas encore lu"}</i></span></a><button class="rond" data-a="retirer" data-v="${esc(c.id)}" aria-label="Retirer ${esc(c.nom)}">${ic("corbeille", 20)}</button></div>`; }).join("")}<a class="ligne plus-c" href="#/suivre">${ic("plus", 22)}Ajouter un créateur</a>`;
 export const vueSuivre = () => `${enTete(croix(S.retour, "Revenir"), "Nouveau créateur")}${formulaire()}`;

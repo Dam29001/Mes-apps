@@ -69,7 +69,7 @@ const nu = (s: string) => entites(String(s || "").replace(/<[^>]+>/g, " ")).repl
 
 // --- Instagram ---
 type Pub = { code: string; legende: string; image: string; date: number; video: boolean };
-type Profil = { handle: string; nom: string; portrait: string; liens: string[]; pubs: Map<string, Pub> };
+type Profil = { handle: string; nom: string; portrait: string; liens: string[]; pubs: Map<string, Pub>; raison?: string };
 // Les pages d'Instagram changent souvent de forme : on cherche les publications où qu'elles soient dans les données.
 function fouiller(v: any, p: Profil, n = 0): void {
   if (!v || typeof v !== "object" || n > 40) return;
@@ -105,14 +105,24 @@ function donnees(html: string) {
   if (c) { try { out.push(JSON.parse(JSON.parse(c))); } catch { /* autre forme */ } }
   return out;
 }
-async function service(capability: string, options: Record<string, unknown>) { // secours facultatif : secret FIRECRAWL_API_KEY
-  const cle = Deno.env.get("FIRECRAWL_API_KEY");
-  if (!cle) return null;
+// Secours facultatif : secret FIRECRAWL_API_KEY. S'il échoue, on dit pourquoi (jamais la clé).
+type Secours = { d: any; raison: string };
+async function service(capability: string, options: Record<string, unknown>): Promise<Secours> {
+  const non = (raison: string, detail = "") => { console.warn("firecrawl", capability, raison, detail); return { d: null, raison }; };
+  const brut = Deno.env.get("FIRECRAWL_API_KEY") || "", cle = brut.match(/fc-[\w-]{8,}/)?.[0]; // une ligne entière collée par erreur marche aussi
+  if (!cle) return non(brut.trim() ? "La valeur FIRECRAWL_API_KEY dans Supabase n’est pas une clé : elle doit commencer par fc-." : "Il manque la clé FIRECRAWL_API_KEY dans Supabase.");
   try {
     const r = await fetch("https://api.firecrawl.dev/v2/scrape", { method: "POST", headers: { Authorization: "Bearer " + cle, "Content-Type": "application/json" },
       body: JSON.stringify({ alexandria: { provider: "scrapecreators", capability, options } }), signal: AbortSignal.timeout(30000) });
-    return r.ok ? (await r.json())?.data?.alexandria?.[0]?.data ?? null : null;
-  } catch { return null; }
+    const t = await r.text(); let j: any = null; try { j = JSON.parse(t); } catch { /* pas du JSON */ }
+    const un = j?.data?.alexandria?.[0], code = String(un?.error?.code || un?.error || j?.code || j?.error || "").slice(0, 160);
+    if (/TERMS_REQUIRED/i.test(t)) return non("Accepte d’abord les conditions « Data sources » dans les réglages Firecrawl.", code);
+    if (r.status === 401 || r.status === 403) return non("Firecrawl refuse la clé : supprimée ou mal copiée.", r.status + " " + code);
+    if (r.status === 402) return non("Plus de crédits Firecrawl.", code);
+    if (r.status === 429) return non("Trop de lectures Firecrawl. Réessaie dans une minute.", code);
+    if (!r.ok) return non("Firecrawl a répondu par une erreur (" + r.status + ").", code);
+    return un?.data ? { d: un.data, raison: "" } : non(/not_found/i.test(code) ? "Compte Instagram privé ou introuvable." : "Firecrawl n’a rien renvoyé.", code);
+  } catch (e) { return non("Firecrawl ne répond pas.", String((e as Error).name)); }
 }
 async function profil(handle: string) {
   const p: Profil = { handle, nom: "", portrait: "", liens: [], pubs: new Map() };
@@ -120,14 +130,14 @@ async function profil(handle: string) {
     texte(`https://www.instagram.com/${handle}/embed/`).then((h) => donnees(h).forEach((d) => fouiller(d, p))).catch(() => {}),
     texte(`https://i.instagram.com/api/v1/users/web_profile_info/?username=${handle}`, { "x-ig-app-id": "936619743392459" }).then((t) => fouiller(JSON.parse(t), p)).catch(() => {}),
   ]);
-  if (!p.pubs.size) fouiller(await service("instagram/user-posts", { handle }), p);
+  if (!p.pubs.size) { const s = await service("instagram/user-posts", { handle }); fouiller(s.d, p); p.raison = s.raison; }
   return p;
 }
 // Un lien de Reel mène aussi à son créateur.
 async function auteur(code: string) {
   const h = await texte(`https://www.instagram.com/p/${code}/embed/captioned/`).catch(() => "");
   const u = nu(h.match(/<a[^>]*class="CaptionUsername"[^>]*>([\s\S]*?)<\/a>/)?.[1] || "") || h.match(/"username\\*"\s*:\s*\\*"([\w.]+)/)?.[1] || "";
-  return u || (await service("instagram/post", { url: `https://www.instagram.com/p/${code}/` }))?.data?.xdt_shortcode_media?.owner?.username || "";
+  return u || (await service("instagram/post", { url: `https://www.instagram.com/p/${code}/` })).d?.data?.xdt_shortcode_media?.owner?.username || "";
 }
 
 // --- Site du créateur ---
@@ -217,7 +227,7 @@ async function lire(corps: any) {
   if (!handle && !origine) throw new Problem("Ce lien ne mène à aucun créateur. Colle le lien de son profil.");
   if (handle && !/^[\w.]{1,30}$/.test(handle)) throw new Problem("Nom Instagram invalide.");
 
-  const p = handle ? await profil(handle) : { handle: "", nom: "", portrait: "", liens: [], pubs: new Map<string, Pub>() };
+  const p: Profil = handle ? await profil(handle) : { handle: "", nom: "", portrait: "", liens: [], pubs: new Map<string, Pub>() };
   const pubs = [...p.pubs.values()].sort((a, b) => b.date - a.date).slice(0, 12);
   origine ||= await site(p);
   let art: Page[] = [], raison = "";
@@ -236,7 +246,7 @@ async function lire(corps: any) {
   }
   checks.push({ id: "site", ok: !!art.length, note: art.length ? hote : origine ? `${hote} ${raison || "sans liste de recettes"}` : "pas de site trouvé" });
   if (handle ? !p.nom && !pubs.length && !art.length : !art.length)
-    return json({ error: handle ? `Instagram ne laisse pas lire @${handle} pour le moment.` : `${hote} ${raison || "ne donne pas de liste de recettes"}.`, checks, handle, site: origine }, 422);
+    return json({ error: handle ? `Instagram ne laisse pas lire @${handle}. ${p.raison || ""}`.trim() : `${hote} ${raison || "ne donne pas de liste de recettes"}.`, checks, handle, site: origine }, 422);
   return json({ kind: "createur", handle, nom: court(p.nom, handle || hote), portrait: await photo(p.portrait, 400_000), site: origine, recettes, checks });
 }
 async function chercher(corps: any) { // un plat, dans les sites des créateurs suivis

@@ -55,7 +55,7 @@ Combo : `{ adapter: { title, servings, ingredients, steps, enlever, mettre } }` 
 
 Profil public Instagram (page d’intégration, puis profil web), puis son site : écrit dans ses légendes, lien en bio, ou `nom.com` s’il porte son nom et parle de recettes. Les concours, publicités et compilations sont écartés. Titre court tiré de la publication. Si Instagram refuse, le site suffit ; si le site filtre les robots, l’app le dit.
 
-Mêmes secrets que `recipe-import`. Sans `FIRECRAWL_API_KEY` : les 6 à 12 dernières publications au plus.
+Mêmes secrets que `recipe-import`. Instagram refuse souvent les serveurs : `FIRECRAWL_API_KEY` est alors nécessaire (1 crédit par lecture). Si la lecture échoue, l’app affiche la raison (clé absente, refusée, plus de crédits) et « Réessayer ».
 
 ## Essais
 
