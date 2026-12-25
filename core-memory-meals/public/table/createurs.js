@@ -1,7 +1,8 @@
 // Créateurs : tu suis quelqu'un avec son lien Instagram, ses recettes arrivent dans Découvrir.
 // La liste est commune à la famille (docs, household/recettes_createurs) ; chaque téléphone lit les recettes lui-même.
-import { $, esc, ic, S, carnet, aimes, image, rangerImage, jeterImages, dire, aller, doublon, enTete, croix, dock, famillelien, reglageslien, volet, bulle, fermer } from "./noyau.js";
-import { blank, mots, legende } from "./recette.js";
+import { $, esc, ic, S, carnet, aimes, image, rangerImage, jeterImages, dire, aller, doublon, trouver, enTete, croix, dock, famillelien, reglageslien, volet, bulle, fermer } from "./noyau.js";
+import { blank, mots, legende, normalize } from "./recette.js";
+import { langue, LANGUES } from "./langue.js";
 import { cloudCreateur, session, docs, smallPhoto, categories, guessCategory } from "./nuage.js";
 
 const CLE = "mijote.createurs.v1", JOUR = 12 * 3600_000, MAX = 48;
@@ -16,7 +17,8 @@ function noter(liste, supprimes = E.supprimes) {
 
 // Une recette de créateur, présentée comme une assiette. `code` sert à montrer la vidéo dans l'app.
 const rangees = new WeakMap(), ranges = (r) => { if (!r.texte) return {}; if (!rangees.has(r)) rangees.set(r, legende(r.texte)); return rangees.get(r); };
-const versIdee = (c, r) => ({ ...blank(), ...ranges(r), id: c.id + "~" + r.id, title: r.titre, url: r.lien, photo: r.photo, date: r.date, createur: c.id, insta: r.src === "instagram" ? r.id : "",
+const enMs = (d) => (d && d < 1e11 ? d * 1000 : d || 0); // le service donne des secondes
+const versIdee = (c, r) => ({ ...blank(), ...ranges(r), id: c.id + "~" + r.id, title: r.titre, url: r.lien, photo: r.photo, date: enMs(r.date), createur: c.id, ...(r.texte ? { vo: { texte: r.texte } } : {}), insta: r.src === "instagram" ? r.id : "",
   source: r.src === "instagram" ? `${c.nom} · Instagram` : `${c.nom} · ${c.site.replace(/^https?:\/\/(www\.)?/, "")}` });
 export const recettesDe = (c) => c.recettes.map((r) => versIdee(c, r));
 // Toutes les nouveautés, une par créateur à tour de rôle, pour que personne ne prenne toute la place.
@@ -26,12 +28,12 @@ export function nouveautes(filtre = "") {
   return out;
 }
 // Suggestions : pas encore gardées, proches de ce que tu gardes ou aimes, récentes, un créateur à la fois. Elles changent chaque jour.
-export function suggestions(n = 5) {
+export function suggestions(n = 5, sauf = []) {
   const gouts = new Map(), jour = Math.floor(Date.now() / 864e5), t = Date.now();
   for (const r of [...carnet, ...aimes]) for (const m of new Set(mots(r.title))) gouts.set(m, (gouts.get(m) || 0) + (r.favorite || r.aime ? 2 : 1));
   const tirage = (s) => { let h = jour; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return (h % 1000) / 1000; };
   const note = (x) => Math.min(4, [...new Set(mots(x.title))].reduce((s, m) => s + (gouts.get(m) || 0), 0)) + (x.date ? Math.max(0, 2 - (t - x.date) / (45 * 864e5)) : 0) + tirage(x.id) * 1.5 + (image(x) ? 2 : 0);
-  const l = E.liste.map((c) => recettesDe(c).filter((x) => !deja(x) && !aimes.some((a) => a.id === x.id)).map((x) => [note(x), x]).sort((a, b) => b[0] - a[0]).map((x) => x[1])).filter((x) => x.length).sort((a, b) => tirage(a[0].createur) - tirage(b[0].createur)), out = [];
+  const l = E.liste.map((c) => recettesDe(c).filter((x) => !sauf.some((y) => y.id === x.id) && !deja(x) && !aimes.some((a) => a.id === x.id)).map((x) => [note(x), x]).sort((a, b) => b[0] - a[0]).map((x) => x[1])).filter((x) => x.length).sort((a, b) => tirage(a[0].createur) - tirage(b[0].createur)), out = [];
   for (let i = 0; out.length < n && l.some((x) => x[i]); i++) for (const x of l) if (x[i] && out.length < n) out.push(x[i]);
   return out;
 }
@@ -125,6 +127,7 @@ export const actionsCreateurs = {
   async relirecreateur(id, b) { b.disabled = true; b.lastChild.textContent = "Lecture…"; try { await relire(createur(id)); dire("Recettes à jour."); } catch (e) { rater(createur(id), e); dire(e.message); } S.rendu(); },
   ptcat(_, b) { bulle(b, choix("ptc", "Toutes", S.pt, tri().cats.map(([k, l]) => [k, k, l]))); },
   ptqui(_, b) { bulle(b, choix("ptq", "Tous", S.pc, tri().quis.map(([c, l]) => [c.id, c.nom, l, c.portrait]))); },
+  ptlangue(_, b) { bulle(b, Object.entries(LANGUES).map(([k, [c, n]]) => `<button data-a="langue" data-v="${k}" aria-pressed="${k === langue()}"><span class="code">${c}</span><b>${n}</b></button>`).join("")); },
   ptc(v) { S.pt = v; fermer(); S.rendu(); scrollTo(0, 0); }, ptq(v) { S.pc = v; fermer(); S.rendu(); scrollTo(0, 0); },
   retirer(id) {
     const c = createur(id); if (!c) return;
@@ -164,30 +167,40 @@ function formulaire() {
 }
 // Pour toi : des recettes et rien d'autre. Un bouton + pour ajouter, les créateurs se rangent dans Réglages.
 const plusLien = `<button class="rond ajout" data-a="ajouterlien" aria-label="Ajouter une recette ou un créateur">${ic("plus", 26)}</button>`;
-const lien = (x) => "#/idee/" + encodeURIComponent(x.id); // toujours ici : description et vidéo, même si la recette est déjà sur ta table
-export const rayon = (x) => deja(x)?.category || guessCategory({ title: x.title }); // avant l'import, seul le titre est connu
+const lien = (x) => (x.createur ? "#/idee/" : "#/recette/") + encodeURIComponent(x.id); // un créateur : description et vidéo, même si la recette est déjà sur ta table
+export const rayon = (x) => (trouver(x.id) || deja(x))?.category || guessCategory({ title: x.title }); // avant l'import, seul le titre est connu
 // Rien à montrer : la lecture a échoué (raison et bouton), n'a rien trouvé, ou n'est pas finie.
 const vide = (c) => (c.erreur ? `<h2>Lecture impossible</h2><p>${esc(c.erreur)}</p><button class="go" data-a="relirecreateur" data-v="${esc(c.id)}">${ic("tour", 20)}<span>Réessayer</span></button>` : `<p>${c.vu ? "Pas de recette dans les dernières publications." : "Les recettes arrivent…"}</p>`);
+// Tes recettes (importées, dictées, Muse) sont mêlées à celles des créateurs, la plus récente d'abord. Une recette présente des deux côtés n'est montrée qu'une fois.
+const MIENNES = { id: "~moi", nom: "Mes recettes" };
+function toutes() {
+  const n = nouveautes(), prises = new Set(n.map((x) => deja(x)?.id)), quand = (x) => x.date || x.cree || 0;
+  return [...n, ...carnet.filter((r) => !r.combo && !prises.has(r.id))].sort((a, b) => quand(b) - quand(a));
+}
+const estDe = (x, c) => (c.id === MIENNES.id ? !x.createur || !!deja(x) : x.createur ? x.createur === c.id : !!c.handle && normalize(x.source).split(/[^a-z0-9._]+/).includes(c.handle.toLowerCase()));
 // Les deux filtres se croisent : chacun ne propose que ce qui existe avec l'autre.
 S.pc = "";
+const choisi = () => [MIENNES, ...E.liste].find((c) => c.id === S.pc);
 function tri() {
-  const tout = nouveautes().map((x) => [x, rayon(x)]);
-  if (!createur(S.pc)?.recettes.length) S.pc = "";
-  if (!tout.some(([x, k]) => k === S.pt && (!S.pc || x.createur === S.pc))) S.pt = "";
-  const de = (c, k) => tout.filter(([x, y]) => (!c || x.createur === c) && (!k || y === k)).map(([x]) => x);
-  return { tout: de(), r: de(S.pc, S.pt), cats: categories.map((k) => [k, de(S.pc, k)]).filter(([, l]) => l.length), quis: E.liste.map((c) => [c, de(c.id, S.pt)]).filter(([, l]) => l.length) };
+  const tout = toutes().map((x) => [x, rayon(x)]), de = (c, k) => tout.filter(([x, y]) => (!c || estDe(x, c)) && (!k || y === k)).map(([x]) => x);
+  if (!choisi() || !de(choisi()).length) S.pc = "";
+  if (S.pt && !de(choisi(), S.pt).length) S.pt = "";
+  return { tout: de(), r: de(choisi(), S.pt), cats: categories.map((k) => [k, de(choisi(), k)]).filter(([, l]) => l.length), quis: [MIENNES, ...E.liste].map((c) => [c, de(c, S.pt)]).filter(([, l]) => l.length) };
 }
 const choix = (a, tous, la, l) => [["", tous, l.flatMap((x) => x[2])], ...l].map(([v, nom, r, img]) => { const p = img || r.map(image).find(Boolean); return `<button data-a="${a}" data-v="${esc(v)}" aria-pressed="${v === la}">${p && v ? `<img src="${esc(p)}" alt="">` : `<span>${ic("toque", 20)}</span>`}<b>${esc(nom)}</b><i>${r.length}</i></button>`; }).join("");
-const filtre = (a, nom, v) => `<button data-a="${a}" aria-haspopup="dialog" class="${v ? "mis" : ""}"${v ? ` aria-label="${esc(nom + " : " + v)}"` : ""}><span>${esc(v || nom)}</span><svg class="ic" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>`;
+const CHEVRON = `<svg class="ic" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
+const filtre = (a, nom, v) => `<button data-a="${a}" aria-haspopup="dialog" class="${v ? "mis" : ""}"${v ? ` aria-label="${esc(nom + " : " + v)}"` : ""}><span>${esc(v || nom)}</span>${CHEVRON}</button>`;
 S.pt = ""; S.retour = "#/createurs";
 export function vueCreateurs(cartes, c) {
   if (c) return vueCreateur(cartes, c);
-  const tete = `${enTete(famillelien, "", plusLien + reglageslien)}<h1>Pour toi</h1>`, tout = nouveautes();
-  if (!tout.length) return `${tete}<div class="rien">${ic("toque", 40)}${E.liste.length ? vide(E.liste.find((x) => x.erreur) || E.liste.find((x) => x.vu) || E.liste[0]) : `<p>Ajoute un créateur que tu aimes : ses recettes arrivent ici.</p><button class="go" data-a="ajouterlien" data-v="createur">Ajouter un créateur</button>`}</div>${dock("createurs")}`;
-  const { r: vus } = tri(), f = S.pt || S.pc, toi = f || tout.length < 6 ? [] : suggestions(), r = toi.length === 5 ? vus.filter((x) => !toi.some((y) => y.id === x.id)) : vus;
-  return `${tete}<div class="filtres">${filtre("ptcat", "Catégorie", S.pt)}${filtre("ptqui", "Créateur", createur(S.pc)?.nom)}</div>
-    ${toi.length === 5 ? `<h2 class="sect">Suggestions du jour</h2>${cartes(toi, { une: true, lien })}<h2 class="sect">Toutes les recettes</h2>` : ""}
-    ${cartes(r, { une: !!f, lien })}<div class="pied"></div>${dock("createurs")}`;
+  const tete = `${enTete(famillelien, "", plusLien + reglageslien)}<h1>Pour toi</h1>`, { tout, r: vus } = tri();
+  const rien = nouveautes().length ? "" : `<div class="rien">${ic("toque", 40)}${E.liste.length ? vide(E.liste.find((x) => x.erreur) || E.liste.find((x) => x.vu) || E.liste[0]) : `<p>Ajoute un créateur que tu aimes : ses recettes arrivent ici.</p><button class="go" data-a="ajouterlien" data-v="createur">Ajouter un créateur</button>`}</div>`;
+  if (!tout.length) return `${tete}${rien}${dock("createurs")}`;
+  // Sans filtre : les 3 dernières arrivées, 5 suggestions, puis le reste. Avec un filtre : tout, la plus récente d'abord.
+  const f = S.pt || S.pc, neuves = f || tout.length < 6 ? [] : tout.slice(0, 3), idees = neuves.length ? suggestions(5, neuves) : [], toi = idees.length === 5 ? idees : [];
+  const pris = new Set([...neuves, ...toi].map((x) => x.id)), r = vus.filter((x) => !pris.has(x.id)), sect = (t, l, o) => (l.length ? `${t ? `<h2 class="sect">${t}</h2>` : ""}${cartes(l, { une: true, lien, ...o })}` : "");
+  return `${tete}<div class="filtres">${filtre("ptcat", "Catégorie", S.pt)}${filtre("ptqui", "Créateur", choisi()?.nom)}<button data-a="ptlangue" class="lg" aria-haspopup="dialog" aria-label="Langue des recettes : ${LANGUES[langue()][1]}"><span>${LANGUES[langue()][0]}</span>${CHEVRON}</button></div>
+    ${rien}${sect("Les plus récentes", neuves)}${sect("Suggestions du jour", toi)}${sect(neuves.length ? "Toutes les recettes" : "", r)}<div class="pied"></div>${dock("createurs")}`;
 }
 // Un seul créateur, ouvert depuis Réglages.
 function vueCreateur(cartes, c) {

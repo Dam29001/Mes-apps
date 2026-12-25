@@ -157,6 +157,18 @@ export async function cloudCreateur(payload) {
   throw Object.assign(new CloudError(res.status === 401 ? "Connecte-toi une fois sur le Dashboard pour suivre un créateur." : d.error || "Lecture des créateurs indisponible.", { login: res.status === 401, checks: d.checks }), { handle: d.handle });
 }
 
+// Des lignes de recettes dans une autre langue. Rend autant de lignes, dans le même ordre.
+export async function cloudTraduire(langue, lignes) {
+  const token = await accessToken();
+  if (!token) throw new CloudError("Connecte-toi une fois sur le Dashboard pour traduire.", { login: true });
+  let res, d = {};
+  try { res = await fetch(SUPA + "/functions/v1/recipe-traduire", { method: "POST", headers: { "Content-Type": "application/json", apikey: KEY, Authorization: "Bearer " + token }, body: JSON.stringify({ langue, lignes }), signal: AbortSignal.timeout(90000) }); }
+  catch { throw new CloudError("Pas de connexion pour traduire."); }
+  try { d = await res.json(); } catch { /* réponse vide */ }
+  if (res.ok && Array.isArray(d.lignes) && d.lignes.length === lignes.length && d.lignes.every((x) => typeof x === "string")) return d.lignes;
+  throw new CloudError(d.error || "Traduction indisponible.");
+}
+
 // Fichiers joints : images réduites, PDF et courtes vidéos tels quels (15 Mo au total).
 export async function fichierPourNuage(f) {
   if (f.type.startsWith("image/")) return captureForCloud(f);

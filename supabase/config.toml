@@ -14,5 +14,8 @@ verify_jwt = true
 [functions.recipe-createurs]
 verify_jwt = true
 
+[functions.recipe-traduire]
+verify_jwt = true
+
 [functions.claude-dispatch]
 verify_jwt = true

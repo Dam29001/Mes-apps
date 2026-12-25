@@ -245,10 +245,10 @@ export const dureeCourte = (min) => (!min ? "" : min < 60 ? min + " min" : Math.
 
 // Première durée d'une étape, en secondes. « 3 à 4 min » → 3 min : mieux vaut regarder trop tôt que trop tard.
 export function minuteur(etape) {
-  const m = String(etape || "").match(/(\d+(?:[.,]\d+)?)(?:\s*(?:à|-|–)\s*\d+(?:[.,]\d+)?)?\s*(heures?|h|minutes?|min|secondes?|sec|s)(?![a-zà-ÿ])(?:\s*(\d{1,2})(?!\s*(?:°|g\b|ml|cl|dl)))?/i);
+  const m = String(etape || "").match(/(\d+(?:[.,]\d+)?)(?:\s*(?:à|to|bis|-|–)\s*\d+(?:[.,]\d+)?)?\s*(heures?|hours?|stunden?|h|minute[ns]?|mins?|sekunden?|secondes?|seconds?|sec|s)(?![a-zà-ÿ])(?:\s*(\d{1,2})(?!\s*(?:°|g\b|ml|cl|dl)))?/i);
   if (!m) return 0;
   const n = +m[1].replace(",", "."), u = m[2].toLowerCase();
-  const s = u[0] === "h" ? n * 3600 + +(m[3] || 0) * 60 : u[0] === "m" ? n * 60 : n;
+  const s = /^(?:h|st)/.test(u) ? n * 3600 + +(m[3] || 0) * 60 : u[0] === "m" ? n * 60 : n;
   return s >= 10 && s <= 3 * 3600 ? Math.round(s) : 0;
 }
 export const chrono = (s) => (s >= 3600 ? Math.floor(s / 3600) + ":" + String(Math.floor((s % 3600) / 60)).padStart(2, "0") : Math.floor(s / 60)) + ":" + String(Math.floor(s % 60)).padStart(2, "0");

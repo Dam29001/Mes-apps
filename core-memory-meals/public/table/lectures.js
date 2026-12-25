@@ -20,7 +20,7 @@ export function lireEtapes(x) {
   const p = pendant(lireLien(x.video || x.url)).then(({ r }) => {
     if (!r.steps.length) throw Error("Étapes non trouvées. Regarde la vidéo.");
     const d = { maj: Date.now() }; for (const c of CHAMPS) if (r[c]?.length) d[c] = r[c];
-    if (!d.ingredients) d.ingredients = [];
+    if (!d.ingredients) d.ingredients = []; if (r.vo) d.vo = r.vo;
     L = Object.fromEntries([[k, d], ...Object.entries(L)].slice(0, MAX)); noter(); envoyer([[k, d]]); return d;
   }).catch((e) => { rates.set(k, e.message); throw e; }).finally(() => cours.delete(k));
   cours.set(k, p); return p;
@@ -41,6 +41,7 @@ export function completee(x, lu = lecture(x).lu) {
   if (!garde && lu.ingredients.length) y.ingredients = lu.ingredients;
   if (!x.steps?.length) { y.steps = lu.steps; if (lu.notes) y.notes = [x.notes, lu.notes].filter(Boolean).join("\n"); }
   for (const c of ["servings", "prep", "cook", "total", "kcal", "proteines"]) if (!x[c] && lu[c]) y[c] = lu[c];
+  if (!x.vo && lu.vo) y.vo = lu.vo;
   return y;
 }
 // Une recette de Ma table à qui il manque les étapes : on les cherche et on les enregistre.

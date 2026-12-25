@@ -4,6 +4,7 @@ import { lecture } from "./lectures.js";
 import { minutes, dureeCourte, scaled, normalize, minuteur, chrono, ingredientsDe, manque, blank } from "./recette.js";
 import { categories } from "./nuage.js";
 import { createurs, nouveautes, deja, listeCreateurs } from "./createurs.js";
+import { titre, titreVu, traduite, choixLangue } from "./langue.js";
 import { etapesCombo, ingredientsCombo, platDe } from "./combo.js";
 export { enTete, croix };
 
@@ -32,7 +33,7 @@ export function table(items, { lien, fin = "", choix = null }) {
     bas = Math.max(bas, y + d / 2 + 34 * k);
     const st = `left:${(x - d / 2).toFixed(1)}px;top:${(y - d / 2).toFixed(1)}px;width:${d.toFixed(1)}px;height:${d.toFixed(1)}px;--a:${mir ? -a : a}deg;--i:${i % 6}`;
     if (vide) { plats += `<a class="plat vide" style="${st}" href="#/parler" data-a="parler" aria-label="Créer une recette en parlant">${ic("plus", 26)}</a>`; continue; }
-    const min = minutes(r), temps = dureeCourte(min), t = r.title || "Sans titre";
+    const min = minutes(r), temps = dureeCourte(min), t = titre(r) || "Sans titre";
     const rang = choix ? choix.indexOf(r.id) : -1, prise = !choix ? "" : (rang >= 0 ? " pris" : "") + (r.steps.length && !r.combo ? "" : " non");
     plats += `<a class="plat${prise}" style="${st}" href="${lien(r, i)}" data-plat="${esc(r.id)}" ${choix ? `data-a="choisir" data-v="${esc(r.id)}" role="checkbox" aria-checked="${rang >= 0}"` : ""} aria-label="${esc(t)}${temps ? ", " + temps : ""}${r.favorite ? ", favori" : ""}">${assiette(r)}${rang >= 0 ? `<i class="num">${rang + 1}</i>` : ""}</a>`;
     const taille = (pd > 150 ? 15 : 14) * Math.min(k, 1.15), ray = d / 2 + taille + 2 * k, max = ray * arc - (temps ? 58 : 0);
@@ -44,7 +45,7 @@ export function table(items, { lien, fin = "", choix = null }) {
 export function filtrer() {
   const q = normalize(S.q.trim());
   return carnet.filter((r) => (!S.fav || r.favorite) && (!S.cat || (r.category || "Plat principal") === S.cat) && (!S.appareil || r.equipment.includes(S.appareil)) &&
-    (!q || normalize([r.title, r.category, r.source, ...r.ingredients].join(" ")).includes(q)));
+    (!q || normalize([r.title, titreVu(r), r.category, r.source, ...r.ingredients].join(" ")).includes(q)));
 }
 export function corpsTable() {
   const l = filtrer(), filtre = S.q || S.cat || S.fav || S.appareil;
@@ -77,10 +78,11 @@ const origine = (r) => { const t = String(r.source || "").split(/\s+sur Instagra
 const heros = (r) => `<div class="heros">${photo(r)}</div>`;
 const lienOrigine = (r) => lienSur(r.url) || lienSur(r.video);
 export function vueFiche(r, { portions, coches, neuf }) {
-  const src = lienOrigine(r), base = Number(r.servings), v = lienSur(r.video), film = r.videoDirect || /\.(?:mp4|webm|m4v)(?:$|[?#])/i.test(v), trou = manque(r), jumelle = neuf && doublon(r);
+  const jumelle = neuf && doublon(r); r = traduite(r);
+  const src = lienOrigine(r), base = Number(r.servings), v = lienSur(r.video), film = r.videoDirect || /\.(?:mp4|webm|m4v)(?:$|[?#])/i.test(v), trou = manque(r);
   return `${enTete(neuf ? `<button class="rond" data-a="jeter" aria-label="Ne pas garder">${ic("x")}</button>` : croix(S.liste, "Revenir"), neuf ? "À garder ?" : "", `${src ? `<a class="rond" href="${esc(src)}" target="_blank" rel="noreferrer" aria-label="Ouvrir l’original">${ic("sortie", 20)}</a>` : ""}${neuf ? "" : `<button class="rond coeur" data-a="aimer" aria-pressed="${!!r.favorite}" aria-label="Favori">${ic("coeur")}</button>`}`)}
   ${neuf || S.liste === "#/" ? `<div class="grande">${assiette(r, "zoom")}</div>` : heros(r)}
-  <section class="fiche"><h2 class="nom">${esc(r.title || "Sans titre")}</h2>${r.source ? `<p class="src">${esc(origine(r))}</p>` : ""}${chiffres(r)}
+  <section class="fiche"><h2 class="nom">${esc(r.title || "Sans titre")}</h2>${r.source ? `<p class="src">${esc(origine(r))}</p>` : ""}${r.combo ? "" : choixLangue()}${chiffres(r)}
   ${neuf ? "" : `<div class="deux gere"><a class="second" href="#/modifier/${encodeURIComponent(r.id)}">${ic("crayon", 20)}Modifier</a><button class="second danger" data-a="supprimer" data-v="${esc(r.id)}">${ic("corbeille", 20)}Supprimer</button></div>`}
   ${jumelle ? `<p class="alerte">Déjà sur ta table : « ${esc(jumelle.title)} ».</p>` : ""}${trou.length ? `<p class="alerte">Il manque ${esc(trou.join(" et "))}.</p>` : ""}${!neuf && !r.steps.length && lecture(r).erreur ? `<p class="alerte" role="status">${esc(lecture(r).erreur)}</p>` : ""}
   ${v ? (film ? `<video controls playsinline preload="none" src="${esc(v)}" ${image(r) ? `poster="${esc(image(r))}"` : ""}></video>` : `<a class="ligne" href="${esc(v)}" target="_blank" rel="noreferrer">${ic("video", 20)}Voir la vidéo</a>`) : ""}
@@ -93,6 +95,7 @@ export function vueFiche(r, { portions, coches, neuf }) {
 
 // ---------- En cuisine : une action par écran, l'assiette tourne ----------
 export function vueCuisine(r, e, { portions, temps }) {
+  r = traduite(r);
   const n = r.steps.length, etape = r.steps[e], base = Number(r.servings), k = large() / 390, L = large(), s = minuteur(etape), t = temps.get(e);
   const D = 572 * k, ray = D / 2 + 20 * k, pas = Math.min(8.5, 62 / Math.max(1, n - 1)), src = lienOrigine(r), plat = platDe(r, e), combo = r.id === "combo";
   let pts = "";
@@ -115,7 +118,7 @@ export const estAime = (r) => !!(trouver(r.id) || deja(r))?.favorite || aimes.so
 // `une` : une grande photo toutes les 5 recettes. `h` = hauteur / largeur des autres.
 export function cartes(items, { lien, une = false, h = 1.2, nom = true }) {
   return `<div class="cartes">${items.map((r, i) => {
-    const g = une && i % 5 === 0, t = r.title || "Sans titre", temps = dureeCourte(minutes(r)), q = nom ? qui(r) : "", on = estAime(r);
+    const g = une && i % 5 === 0, t = titre(r) || "Sans titre", temps = dureeCourte(minutes(r)), q = nom ? qui(r) : "", on = estAime(r);
     return `<article class="carte${g ? " grand" : ""}"><a href="${lien(r)}" data-plat="${esc(r.id)}">${photo(r, g ? 0.72 : h)}<b>${esc(t)}</b>${q || temps ? `<span class="sous-t">${esc(q)}${temps ? `<i>${temps}</i>` : ""}</span>` : ""}</a><button class="aime" data-a="coeur" data-v="${esc(r.id)}" aria-pressed="${on}" aria-label="Favori : ${esc(t)}">${ic("coeur", 24)}</button></article>`;
   }).join("")}</div>`;
 }
@@ -127,7 +130,7 @@ export function corpsDecouvrir(idees) {
   const q = normalize(S.dq.trim()), n = nouveautes(), l = S.trouve && q ? [...S.trouve] : [];
   // Deux recettes de tes créateurs, puis une de Migusto ou FOOBY : personne ne prend toute la place.
   for (let i = 0, j = 0; i < n.length || j < idees.length;) { l.push(...n.slice(i, i + 2)); i += 2; if (idees[j]) l.push(idees[j++]); }
-  const vus = l.filter((x, i, t) => !deja(x) && t.findIndex((y) => y.url === x.url) === i && (!q || S.trouve?.includes(x) || normalize(x.title + " " + x.source).includes(q)));
+  const vus = l.filter((x, i, t) => !deja(x) && t.findIndex((y) => y.url === x.url) === i && (!q || S.trouve?.includes(x) || normalize([x.title, titreVu(x), x.source].join(" ")).includes(q)));
   if (vus.length) return cartes(vus.slice(0, 60), { lien: versFiche, une: true });
   return `<div class="rien"><p>${q ? "Aucune recette trouvée." : "Tu as déjà tout gardé."}</p></div>`;
 }
@@ -149,7 +152,7 @@ const FACETTES = {
   temps: ["Temps", (r) => { const m = minutes(r); return m ? [15, 30, 60].filter((x) => m <= x).map((x) => (x === 60 ? "1 h ou moins" : x + " min ou moins")) : []; }],
   app: ["Matériel", (r) => r.equipment],
 };
-const passe = (r, sauf = "") => { const b = S.b, q = normalize(b.q.trim()); return (!b.fav || estAime(r)) && Object.entries(FACETTES).every(([k, [, f]]) => k === sauf || !b[k] || f(r).includes(b[k])) && (!q || normalize([r.title, r.category, r.source, ...r.ingredients].join(" ")).includes(q)); };
+const passe = (r, sauf = "") => { const b = S.b, q = normalize(b.q.trim()); return (!b.fav || estAime(r)) && Object.entries(FACETTES).every(([k, [, f]]) => k === sauf || !b[k] || f(r).includes(b[k])) && (!q || normalize([r.title, titreVu(r), r.category, r.source, ...r.ingredients].join(" ")).includes(q)); };
 export function corpsBiblio() {
   const l = gardees().filter((r) => passe(r)), b = S.b, filtre = b.q || b.fav || Object.keys(FACETTES).some((k) => b[k]);
   if (l.length) return cartes(l, { lien: versFiche, h: 1 });
@@ -167,13 +170,13 @@ export function vueBiblio() {
 // Tout se lit ici : description, étapes et vidéo. La mettre sur ta table reste un choix. `lu` = ce que la lecture du lien a ajouté.
 export function vueIdee(x, { charge, film, lit, lu, erreur }) {
   const d = deja(x), plus = d || lu, plein = (k) => (plus?.[k]?.length ? plus[k] : x[k] || []);
-  const r = { ...x, ...Object.fromEntries(["ingredients", "steps", "servings", "kcal", "proteines", "total", "prep", "cook", "notes"].map((k) => [k, plein(k)])) }, reel = x.insta && film;
+  const r = traduite({ ...x, vo: x.vo || plus?.vo, ...Object.fromEntries(["ingredients", "steps", "servings", "kcal", "proteines", "total", "prep", "cook", "notes"].map((k) => [k, plein(k)])) }), reel = x.insta && film;
   return `${enTete(croix(S.liste, "Revenir"), "", `<a class="rond" href="${esc(x.url)}" target="_blank" rel="noreferrer" aria-label="Ouvrir l’original">${ic("sortie", 20)}</a><button class="rond coeur" data-a="coeur" data-v="${esc(x.id)}" aria-pressed="${estAime(x)}" aria-label="Favori">${ic("coeur")}</button>`)}
   ${reel ? `<iframe class="film" src="https://www.instagram.com/reel/${encodeURIComponent(x.insta)}/embed/" title="Vidéo : ${esc(x.title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>` : heros(x)}
-  <section class="fiche"><h2 class="nom">${esc(x.title)}</h2><p class="src">${esc(x.source)}</p>${chiffres(r)}
+  <section class="fiche"><h2 class="nom">${esc(r.title)}</h2><p class="src">${esc(x.source)}</p>${choixLangue()}${chiffres(r)}
   ${r.ingredients.length ? `<div class="titre"><h3>Ingrédients</h3>${Number(r.servings) ? `<span class="pour">Pour ${esc(r.servings)}</span>` : ""}</div><ul class="ing lue">${r.ingredients.map((l) => `<li>${lie(l)}</li>`).join("")}</ul>` : ""}
   ${r.steps.length ? `<div class="titre"><h3>Étapes</h3></div><ol class="etapes">${r.steps.map((l) => `<li>${lie(l)}</li>`).join("")}</ol>` : ""}
-  ${r.steps.length && r.notes && !d ? `<p class="note">${esc(r.notes)}</p>` : ""}${x.texte ? `<p class="note legende">${esc(x.texte)}</p>` : ""}
+  ${r.steps.length && r.notes && !d ? `<p class="note">${esc(r.notes)}</p>` : ""}${r.texte ? `<p class="note legende">${esc(r.texte)}</p>` : ""}
   ${r.steps.length || d ? "" : `${erreur ? `<p class="alerte" role="status">${esc(erreur)}</p>` : ""}<button class="second lire" data-a="etapes" ${lit ? "disabled" : ""}>${ic(lit ? "attente" : "livres", 20)}${lit ? "Je cherche les étapes dans la vidéo…" : erreur ? "Réessayer" : r.ingredients.length ? "Chercher les étapes" : "Lire la recette ici"}</button>`}</section>
   <div class="barre">${x.insta ? `<button class="second" data-a="film" aria-pressed="${!!film}">${ic(film ? "photo" : "lecture", 16)}${film ? "Photo" : "Vidéo"}</button>` : ""}${d ? `<a class="go" href="#/${d.steps.length ? "cuisine" : "recette"}/${encodeURIComponent(d.id)}">${d.steps.length ? "Cuisiner" : "Ouvrir ma recette"}</a>` : `<button class="go" data-a="prendre" ${charge ? "disabled" : ""}>${charge ? "Lecture de la recette…" : "Mettre sur ma table"}</button>`}</div>`;
 }
