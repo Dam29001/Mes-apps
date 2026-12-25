@@ -14,6 +14,7 @@ const LISTES = ["", "decouvrir", "createurs", "createur", "bibliotheque"], hauts
 Object.assign(S, { choix: null, dq: "", dcherche: false, trouve: null });
 const idee = (i) => [...idees, ...(S.trouve || []), ...createurs().flatMap(recettesDe), ...aimes.map((x) => ({ ...blank(), ...x }))].find((y) => y.id === i) || otees.get(i);
 const plat = (i) => (i === "combo" ? recetteCombo() : trouver(i)); // le combo en cours se cuisine sans être gardé
+const lues = new Map(), lisant = new Set(); let film = ""; // fiches lues sans être gardées, et la vidéo ouverte
 const minuteurs = new Map(); // étape → { reste, marche, fin, fini }
 
 function lireAdresse() {
@@ -30,7 +31,7 @@ function html() {
     case "verifier": return S.brouillon ? V.vueFiche(S.brouillon, { portions, coches, neuf: true }) : null;
     case "modifier": { const x = id ? r : S.brouillon; return x ? V.vueModifier((edite = edite?.id === x.id ? edite : structuredClone(x)), !id) : null; }
     case "decouvrir": return V.vueDecouvrir(idees);
-    case "idee": { const x = idee(id); return x ? V.vueIdee(x, charge) : null; }
+    case "idee": { const x = idee(id); return x ? V.vueIdee(x, { charge, film: film === id, lit: lisant.has(id), ...lues.get(id) }) : null; }
     case "createurs": return vueCreateurs(V.cartes);
     case "createur": { const c = createur(id); return c ? vueCreateurs(V.cartes, c) : null; }
     case "bibliotheque": return V.vueBiblio();
@@ -66,6 +67,7 @@ function naviguer() {
   if (avant === "parler" && v !== "parler") taire();
   if (v !== "modifier") edite = null;
   if (["suivre", "createur"].includes(v) && !["suivre", "createur", "idee", "recette"].includes(avant)) S.retour = avant === "reglages" ? "#/reglages" : "#/createurs";
+  if (v !== "idee") film = "";
   if (v === "importer" && avant !== "importer") nouvelImport();
   if (v) S.choix = null;
   fermer();
@@ -215,8 +217,21 @@ const A = {
     else if (m.marche) { m.marche = false; m.reste = (m.fin - Date.now()) / 1000; } else { m.marche = true; m.fin = Date.now() + m.reste * 1000; }
     horloge ||= setInterval(battre, 250); S.rendu();
   },
+  film() { film = film === id ? "" : id; S.rendu(); scrollTo(0, 0); },
+  async etapes() { // lire la recette complète sans la mettre sur la table
+    const x = idee(id); if (!x || lisant.has(x.id)) return;
+    lisant.add(x.id); garderVue();
+    try { const { r } = await pendant(lireLien(x.url)); lues.set(x.id, { lu: r, erreur: r.steps.length ? "" : "Étapes non trouvées. Regarde la vidéo." }); }
+    catch (e) { lues.set(x.id, { erreur: e.message }); }
+    lisant.delete(x.id); if (vue === "idee" && id === x.id) garderVue();
+  },
   async prendre() {
     const x = idee(id); if (charge) return;
+    const lu = lues.get(x.id)?.lu;
+    if (lu?.steps.length) { // déjà lue ici : pas de deuxième lecture
+      const g = await garder({ ...lu, title: x.title, photo: image(x) || lu.photo, ingredients: lu.ingredients.length ? lu.ingredients : x.ingredients, kcal: lu.kcal || x.kcal, proteines: lu.proteines || x.proteines });
+      if (g) { garderVue(); dire("Sur ta table."); } return;
+    }
     if (x.insta) { const mot = enFond(x.url); return mot ? dire(mot) : 0; } // un Reel passe par les 5 vérifications, sans bloquer l'app
     const parti = () => vue !== "idee" || id !== x.id;
     charge = true; S.rendu();

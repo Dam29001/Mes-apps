@@ -1,7 +1,7 @@
 // Créateurs : tu suis quelqu'un avec son lien Instagram, ses recettes arrivent dans Découvrir.
 // La liste est commune à la famille (docs, household/recettes_createurs) ; chaque téléphone lit les recettes lui-même.
 import { $, esc, ic, S, carnet, aimes, image, rangerImage, jeterImages, dire, aller, doublon, enTete, croix, dock, famillelien, reglageslien, volet, bulle, fermer } from "./noyau.js";
-import { blank, mots } from "./recette.js";
+import { blank, mots, legende } from "./recette.js";
 import { cloudCreateur, session, docs, smallPhoto, categories, guessCategory } from "./nuage.js";
 
 const CLE = "mijote.createurs.v1", JOUR = 12 * 3600_000, MAX = 48;
@@ -15,7 +15,8 @@ function noter(liste, supprimes = E.supprimes) {
 }
 
 // Une recette de créateur, présentée comme une assiette. `code` sert à montrer la vidéo dans l'app.
-const versIdee = (c, r) => ({ ...blank(), id: c.id + "~" + r.id, title: r.titre, url: r.lien, photo: r.photo, date: r.date, createur: c.id, insta: r.src === "instagram" ? r.id : "",
+const rangees = new WeakMap(), ranges = (r) => { if (!r.texte) return {}; if (!rangees.has(r)) rangees.set(r, legende(r.texte)); return rangees.get(r); };
+const versIdee = (c, r) => ({ ...blank(), ...ranges(r), id: c.id + "~" + r.id, title: r.titre, url: r.lien, photo: r.photo, date: r.date, createur: c.id, insta: r.src === "instagram" ? r.id : "",
   source: r.src === "instagram" ? `${c.nom} · Instagram` : `${c.nom} · ${c.site.replace(/^https?:\/\/(www\.)?/, "")}` });
 export const recettesDe = (c) => c.recettes.map((r) => versIdee(c, r));
 // Toutes les nouveautés, une par créateur à tour de rôle, pour que personne ne prenne toute la place.
@@ -48,7 +49,7 @@ async function ranger(id, d, avant) {
   for (const r of d.recettes || []) {
     const v = vues.get(r.id); let photo = v?.photo || "";
     if (!photo && /^data:image\//.test(r.photo)) { try { photo = await rangerImage(`c:${id}:${r.id}`, await cadrer(r.photo)); } catch { /* image illisible */ } }
-    neuves.push({ id: r.id, titre: r.titre, lien: r.lien, date: r.date || 0, src: r.src, photo: photo || (/^https:/.test(r.photo) ? r.photo : "") });
+    neuves.push({ id: r.id, titre: r.titre, lien: r.lien, date: r.date || 0, src: r.src, texte: r.texte || v?.texte || "", photo: photo || (/^https:/.test(r.photo) ? r.photo : "") });
     vues.delete(r.id);
   }
   // Les anciennes restent : plus tu suis longtemps, plus il y a de choix.
@@ -56,9 +57,9 @@ async function ranger(id, d, avant) {
   jeterImages(tout.slice(MAX).map((r) => `c:${id}:${r.id}`));
   let portrait = avant?.portrait || "";
   if (/^data:image\//.test(d.portrait || "")) { try { portrait = await smallPhoto(d.portrait, 220, 0.82); } catch { /* on garde l'ancien */ } }
-  return { id, nom: d.nom || avant?.nom || id, handle: d.handle || avant?.handle || "", site: d.site || avant?.site || "", portrait, cree: avant?.cree || Date.now(), maj: Date.now(), vu: Date.now(), recettes: tout.slice(0, MAX) };
+  return { id, nom: d.nom || avant?.nom || id, handle: d.handle || avant?.handle || "", site: d.site || avant?.site || "", portrait, cree: avant?.cree || Date.now(), maj: Date.now(), vu: Date.now(), lu: 2, recettes: tout.slice(0, MAX) };
 }
-const partage = (c) => { const { recettes, vu, erreur, ...d } = c; return { coll: "recettes_createurs", id: c.id, data: d }; };
+const partage = (c) => { const { recettes, vu, lu, erreur, ...d } = c; return { coll: "recettes_createurs", id: c.id, data: d }; };
 const envoyer = async (l) => { try { if (l.length && (await session())) await docs.ecrire(l); } catch { /* prochaine fois */ } };
 
 // ---------- Suivre, relire, retirer ----------
@@ -99,7 +100,7 @@ let enCours = false;
 export async function relireAnciens() { // deux fois par jour, sans rien demander
   if (enCours || !navigator.onLine || document.hidden || !(await session().catch(() => null))) return;
   enCours = true;
-  try { for (const c of [...E.liste]) if (Date.now() - (c.vu || 0) > JOUR) { try { await relire(c); dispatchEvent(new Event("carnet")); } catch (e) { rater(c, e); dispatchEvent(new Event("carnet")); } } } finally { enCours = false; }
+  try { for (const c of [...E.liste]) if (Date.now() - (c.vu || 0) > JOUR || (!c.lu && !c.erreur)) { try { await relire(c); dispatchEvent(new Event("carnet")); } catch (e) { rater(c, e); dispatchEvent(new Event("carnet")); } } } finally { enCours = false; }
 }
 export async function synchroniserCreateurs() {
   try {
@@ -163,7 +164,7 @@ function formulaire() {
 }
 // Pour toi : des recettes et rien d'autre. Un bouton + pour ajouter, les créateurs se rangent dans Réglages.
 const plusLien = `<button class="rond ajout" data-a="ajouterlien" aria-label="Ajouter une recette ou un créateur">${ic("plus", 26)}</button>`;
-const lien = (x) => { const d = deja(x); return d ? "#/recette/" + encodeURIComponent(d.id) : "#/idee/" + encodeURIComponent(x.id); };
+const lien = (x) => "#/idee/" + encodeURIComponent(x.id); // toujours ici : description et vidéo, même si la recette est déjà sur ta table
 export const rayon = (x) => deja(x)?.category || guessCategory({ title: x.title }); // avant l'import, seul le titre est connu
 // Rien à montrer : la lecture a échoué (raison et bouton), n'a rien trouvé, ou n'est pas finie.
 const vide = (c) => (c.erreur ? `<h2>Lecture impossible</h2><p>${esc(c.erreur)}</p><button class="go" data-a="relirecreateur" data-v="${esc(c.id)}">${ic("tour", 20)}<span>Réessayer</span></button>` : `<p>${c.vu ? "Pas de recette dans les dernières publications." : "Les recettes arrivent…"}</p>`);
