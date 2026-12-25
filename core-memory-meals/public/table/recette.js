@@ -254,7 +254,7 @@ export function minuteur(etape) {
 export const chrono = (s) => (s >= 3600 ? Math.floor(s / 3600) + ":" + String(Math.floor((s % 3600) / 60)).padStart(2, "0") : Math.floor(s / 60)) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
 
 const VIDES = new Set("les des une aux avec pour env environ sans dans par sur ou et du de la le un frais fraiche fraiches liquide nature moulu moulue rape rapee hache hachee petit petite petits petites gros grosse grand grande cuillere cuilleres soupe cafe paquet botte bouquet gousse gousses tranche tranches feuille feuilles tige tiges pincee verre tasse blanc blancs chacun chacune facultatif gout cuisson saisir decorer grille grillee fort forte doux douce kit thai grains graines jus poitrine poitrines".split(" "));
-const mots = (s) => (normalize(String(s)).replace(/œ/g, "oe").match(/[a-z]{3,}/g) || []).map((w) => w.replace(/(?:es|s|x)$/, "")).filter((w) => w.length > 2 && !VIDES.has(w));
+export const mots = (s) => (normalize(String(s)).replace(/œ/g, "oe").match(/[a-z]{3,}/g) || []).map((w) => w.replace(/(?:es|s|x)$/, "")).filter((w) => w.length > 2 && !VIDES.has(w));
 // Lignes d'ingrédients utiles à cette étape, dans l'ordre de la recette.
 export function ingredientsDe(etape, lignes, max = 3) {
   const dits = new Set(mots(etape).map((w) => w.slice(0, 6)));

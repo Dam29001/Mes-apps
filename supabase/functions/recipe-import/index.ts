@@ -390,6 +390,13 @@ const VOIX = `Quelqu'un raconte SA recette à voix haute, dans le désordre. Ran
 ingredients : tous ceux cités, dans l'ordre d'utilisation. « nom » sans quantité ni article, « quantite » exactement comme elle est dite, chiffres en chiffres (« 400 g », « 1 cuillère », « 2 ») ; chaîne vide si elle n'est pas dite. N'estime jamais une quantité.
 etapes : dans l'ordre logique de A à Z, une action par étape, 16 mots au plus, à l'impératif (tutoiement), avec durées et températures dites. N'invente aucune étape.
 portions, prep, cuisson : seulement s'ils sont dits, sinon vide. titre : 2 à 6 mots. « Combien de … ? » suivi d'une réponse = la quantité de cet ingrédient. Une correction (« non, plutôt 300 ») remplace la valeur d'avant.`;
+// Combo : un ingrédient ou un accompagnement est remplacé dans une recette du carnet. L'app montre l'écart avant de l'appliquer.
+const ADAPTER = `Tu adaptes une recette existante, en français : un élément est remplacé par un autre.
+Retire l'élément de la liste d'ingrédients et de toutes les étapes, avec ce qui ne servait qu'à lui (son liquide de cuisson, sa garniture).
+Ajoute le remplaçant avec des quantités réalistes pour le même nombre de personnes, et les étapes, durées et températures pour le préparer, au bon moment de la recette.
+Toutes les autres lignes restent mot pour mot : ne reformule pas, ne change aucune quantité, n'ajoute rien d'autre.
+Ingrédients : un par ligne, « quantité unité ingrédient », unités métriques. Étapes nouvelles : une action, 20 mots au plus, à l'impératif (tutoiement).
+title : le nom du plat adapté, 2 à 6 mots. isRecipe = false si le remplacement n'a pas de sens ou n'est pas comestible.`;
 const plateSchema = { type: "OBJECT", properties: { box_2d: { type: "ARRAY", items: { type: "INTEGER" } } }, required: ["box_2d"] };
 
 async function gemini(parts: any[], search = false, how: { rules?: string; schema?: any } = {}): Promise<any> {
@@ -518,6 +525,14 @@ async function run(body: any, tell?: Say) {
     // Dictée : la voix devient ingrédients et étapes.
     if (typeof body.dictee === "string" && body.dictee.trim())
       return json({ kind: "dictee", ...(await gemini([{ text: body.dictee.slice(0, 8000) }], false, { rules: VOIX, schema: voixSchema })) });
+    // Combo : remplacer un élément d'une recette (« polenta » par « mille-feuille »).
+    if (body.adapter && typeof body.adapter === "object") {
+      const a = body.adapter, de = clean(a), enlever = String(a.enlever || "").trim().slice(0, 160), mettre = String(a.mettre || "").trim().slice(0, 160);
+      if (!enlever || !mettre || !de.ingredients.length || !de.steps.length) throw new Problem("Dis ce qu’il faut remplacer, et par quoi.");
+      const x = await gemini([{ text: `Titre : ${de.title}\nPersonnes : ${de.servings || "inconnu"}\nIngrédients :\n${de.ingredients.join("\n")}\nÉtapes :\n${de.steps.join("\n")}\n\nÀ remplacer : ${enlever}\nRemplaçant : ${mettre}` }], false, { rules: ADAPTER }), r = clean(x);
+      if (x.isRecipe === false || !r.ingredients.length || !r.steps.length) throw new Problem("Ce remplacement ne marche pas dans cette recette. Essaie autre chose.");
+      return json({ kind: "adapte", title: r.title || de.title, ingredients: r.ingredients, steps: r.steps });
+    }
     // Fichiers joints (captures, PDF, vidéo) et texte, pour créer ou compléter une fiche.
     const files = [...(Array.isArray(body.images) ? body.images : []), ...(Array.isArray(body.files) ? body.files : [])].slice(0, 8)
       .filter((i: any) => typeof i?.data === "string" && /^(?:image\/(?:jpeg|png|webp)|application\/pdf|video\/(?:mp4|webm|quicktime|3gpp))$/.test(i.mime));
