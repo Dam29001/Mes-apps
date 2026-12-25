@@ -24,6 +24,15 @@ function fixSchema(x: any): any {
   return x;
 }
 
+// 20 demandes par minute au plus, comptées par instance (« au mieux »), pour protéger le quota si la page boucle.
+let recent: number[] = [];
+function limited(now = Date.now()) {
+  recent = recent.filter((t) => now - t < 60_000);
+  if (recent.length >= 20) return true;
+  recent.push(now);
+  return false;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "method" }, 405);
@@ -41,6 +50,7 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify({ a: body.app }),
     });
     if (!m.ok || (await m.json()) !== true) return json({ error: "forbidden" }, 403);
+    if (limited()) return json({ error: "rate_limited" }, 429);
 
     const contents = Array.isArray(body.contents) ? body.contents.slice(-30) : [];
     const decls = Array.isArray(body.tools) ? body.tools.slice(0, 10).map((t: any) => ({ name: t.name, description: t.description, parameters: fixSchema(t.parameters) })) : [];

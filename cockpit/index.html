@@ -4,8 +4,10 @@
 <script>if(location.hash !== '#projets' && location.hash !== '#idees') location.replace('../'+location.search)</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
 <meta name="theme-color" content="#0e1013">
 <title>Dashboard · Mes apps</title>
+<script src="../shared/garde.js?v=1"></script>
 <style>
   :root{color-scheme:dark;--bg:#0e1013;--card:#181a1e;--card2:#181a1e;--line:#2e3138;--soft:#242428;--ink:#f2f4f3;--mute:#9499a1;--g:#8a3a14;--g2:#9499a1;--g3:#242428;--o:#ff9a4d;--y:#e8d23a;--grad:#b5480f}
   *{box-sizing:border-box}
@@ -133,7 +135,7 @@
 <script src="../shared/priority.js?v=orange1"></script>
 <script src="../shared/project-space.js?v=perso2"></script>
 <script src="../shared/project-cards.js?v=perso1"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../shared/vendor/supabase-2.121.0.js"></script>
 <script src="../shared/shim.js?v=orange1"></script>
 <script>
 (function(){
@@ -437,7 +439,7 @@
   document.addEventListener("visibilitychange", function(){ if (!document.hidden && !$("dlg").open) all(); });
 })();
 </script>
-<script src="../shared/update.js?v=orange1" data-app="Dashboard" data-files="shared/flow.js shared/flow.css cockpit/index.html" data-pages='{"Idées":"cockpit/index.html"}'></script>
+<script src="../shared/update.js?v=orange1" data-app="Dashboard" data-files="shared/garde.js shared/flow.js shared/flow.css cockpit/index.html" data-pages='{"Idées":"cockpit/index.html"}'></script>
 <script src="../shared/flow.js?v=perso1" data-flow-app="cockpit"></script>
 </body>
 </html>

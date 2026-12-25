@@ -114,6 +114,7 @@ Ouvre seulement le fichier de la page concernée. `cockpit/` tient dans un seul 
 | Mes-apps | Fond de braise des Dashboards Famille et Perso (24.12.26) : image fixe derrière la page, force réglée par `--braise`. Ne peins plus un bloc à la couleur du fond pour cacher ce qui est dessous : ça ferait une tache | `shared/fond.css` (chargé en dernier) ; image `shared/brainstorm-fond.webp` |
 | Mes-apps | Agenda Famille : calendrier (Semaine d’abord, vacances et piquet à part) | `index.html` (`calendar`, `bars`, `byDay`) |
 | Mes-apps | Agenda Famille : chat et micro (ajouter, changer, supprimer), file `household/agenda_queue` écrite dans Google par `apps-script/agenda-sync.gs` | `shared/agenda-chat.js` ; Gemini : `supabase/functions/agenda-ask/` (secret `GEMINI_API_KEY`, modèles gratuits essayés l’un après l’autre, sinon lecture simple) |
+| Mes-apps | Garde des Dashboards : bandeau hors ligne, pannes notées dans `ia/erreurs` (`id` = `auto-…` ; supprime la ligne une fois corrigée). Test : `python3 tests/fumee.py`. État « production » et dépannage : `docs/production.md` | `shared/garde.js` (chargé en premier) |
 | Mes-apps | Barre latérale (Dashboards et apps) : liste des icônes | `shared/flow.js` |
 | Mes-apps | AI Learning (fenêtre du Dashboard perso) | `ai-learning.js` |
 | Mes-apps | Cockpit des projets (onglets Cockpit et Projets) | `cockpit/index.html` |

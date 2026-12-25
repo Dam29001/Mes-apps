@@ -1,0 +1,27 @@
+name: Tests des apps
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Aucune clé secrète dans le code
+        run: |
+          if git grep -nIE 'sb_secret_[A-Za-z0-9_]{8}|AIza[0-9A-Za-z_-]{30}|ghp_[A-Za-z0-9]{30}|github_pat_[A-Za-z0-9_]{30}|sk-ant-[A-Za-z0-9_-]{20}|xai-[A-Za-z0-9]{20}|fc-[a-f0-9]{32}'; then echo "::error::Clé secrète trouvée : retire-la et change-la"; exit 1; fi
+      - name: Le code se lit sans faute
+        run: git ls-files '*.js' ':!:.claude' ':!:core-memory-meals' ':!:shared/vendor' | xargs -n1 node --check
+      - name: Recettes
+        run: for t in plan quantites recette; do node core-memory-meals/tests/$t.mjs; done
+      - name: Dashboards à 390 px
+        run: |
+          pip install -q playwright==1.55.0
+          playwright install --with-deps chromium
+          python3 tests/fumee.py

@@ -15,6 +15,15 @@ function clip(value: unknown, max: number) {
   return value.trim().slice(0, max);
 }
 
+// 20 demandes par minute au plus, comptées par instance (« au mieux »), pour protéger le quota si la page boucle.
+let recent: number[] = [];
+function limited(now = Date.now()) {
+  recent = recent.filter((t) => now - t < 60_000);
+  if (recent.length >= 20) return true;
+  recent.push(now);
+  return false;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "method" }, 405);
@@ -34,6 +43,7 @@ Deno.serve(async (req) => {
       body: JSON.stringify({ a: "cockpit" }),
     });
     if (!member.ok || (await member.json()) !== true) return json({ error: "forbidden" }, 403);
+    if (limited()) return json({ error: "rate_limited" }, 429);
 
     const raw = await req.text();
     if (raw.length > MAX_BODY) return json({ error: "too_big" }, 413);
@@ -65,6 +75,7 @@ Deno.serve(async (req) => {
       method: "POST",
       headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(15_000),
     });
     if (!forwarded.ok) return json({ error: "upstream", status: forwarded.status }, 502);
     return json({ ok: true, dispatch_id, status: forwarded.status });

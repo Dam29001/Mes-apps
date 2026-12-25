@@ -3,8 +3,10 @@
 <meta charset="utf-8">
 <script>if(location.hash==='#projets')location.replace('moi/#ensemble')</script><!-- Projets : seulement dans l’espace Perso (23.12.26) -->
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
 <meta name="theme-color" content="#0e1013">
 <title>Mes apps · Famille</title>
+<script src="shared/garde.js?v=1"></script>
 <style>
 @font-face{font-family:Epilogue;src:url(shared/fonts/week/epilogue.woff2) format("woff2");font-weight:100 900;font-display:swap}
 .midnight-widget{
@@ -462,7 +464,7 @@ html.tablet .app{zoom:.8}
 <div class="ia-heading"><h2 id="iaTitle">Activité IA</h2><button type="button" class="light" id="iaClose">Fermer</button></div>
 <div id="iaSections"></div>
 </dialog>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="shared/vendor/supabase-2.121.0.js"></script>
 <script src="shared/shim.js?v=orange1"></script>
 <script src="household/linen.js?v=fond1"></script>
 <script src="shared/agenda-chat.js?v=pour1"></script>
@@ -859,7 +861,7 @@ document.addEventListener('DOMContentLoaded',()=>load(true),{once:true})
 <script src="shared/relief.js?v=fluide3"></script>
 <script src="moi/pages/brainstorm-idees.js?v=accueil1"></script>
 <script src="moi/pages/brainstorm.js?v=accueil1"></script>
-<script src="shared/update.js?v=orange1" data-app="Dashboard famille" data-mount="#dashboardEdit" data-files="shared/space.css shared/usage-shortcuts.js shared/braise.css shared/argent.css shared/safelight.css shared/finitions.css shared/agenda-chat.js shared/flow.css shared/flow.js shared/modules.css shared/modules.js shared/maison.js moi/pages/ia.js shared/ia.css shared/fond.css shared/brainstorm.css moi/pages/brainstorm.js moi/pages/brainstorm-idees.js index.html"></script>
+<script src="shared/update.js?v=orange1" data-app="Dashboard famille" data-mount="#dashboardEdit" data-files="shared/garde.js shared/space.css shared/usage-shortcuts.js shared/braise.css shared/argent.css shared/safelight.css shared/finitions.css shared/agenda-chat.js shared/flow.css shared/flow.js shared/modules.css shared/modules.js shared/maison.js moi/pages/ia.js shared/ia.css shared/fond.css shared/brainstorm.css moi/pages/brainstorm.js moi/pages/brainstorm-idees.js index.html"></script>
 <script src="shared/usage-shortcuts.js?v=ligne4"></script>
 <script src="shared/flow.js?v=perso1"></script>
 </body>
