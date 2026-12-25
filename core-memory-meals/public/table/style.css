@@ -208,6 +208,7 @@ body:is([data-vue=table],[data-vue=createurs],[data-vue=createur],[data-vue=deco
 .nb{color:var(--pale);font-weight:600;font-size:15px}
 .imp{display:flex;align-items:center;border-bottom:1px solid var(--trait)}.imp>button:first-child{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:72px;text-align:left}.imp>button:disabled{opacity:1}
 .imp .tx{flex:1;min-width:0;display:grid;gap:5px}.imp strong{font-weight:600;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.imp small{color:var(--pale);font-size:14px;line-height:1.25}.imp em{flex:none;font-style:normal;font-weight:700;font-size:15px;color:#ff9a5c}
+.reste:not(:empty){padding:0 20px 14px}.reste .titre{margin-top:0}.rien .go{margin-top:18px}
 .imp .ot{flex:none;width:44px;height:48px;margin-right:-12px;display:grid;place-items:center;color:var(--pale)}.imp:is(.attente) strong{color:var(--doux)}
 .six{display:flex;gap:4px}.six i{flex:1;max-width:30px;height:4px;border-radius:2px;background:#ffffff24}.six .fait{background:#ffffff70}.six .oui{background:var(--ok)}.six .ici{background:var(--feu);animation:pouls 1s ease-in-out infinite alternate}@keyframes pouls{from{opacity:.35}}
 .rd{position:relative;flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:var(--doux);background:#ffffff14}.rd>span{width:100%;height:100%;border-radius:50%;overflow:hidden;display:grid;place-items:center}.rd img{width:100%;height:100%;object-fit:cover}

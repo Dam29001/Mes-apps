@@ -5,6 +5,7 @@ import { minutes, dureeCourte, scaled, normalize, minuteur, chrono, ingredientsD
 import { categories } from "./nuage.js";
 import { createurs, nouveautes, deja, listeCreateurs } from "./createurs.js";
 import { titre, titreVu, traduite, choixLangue } from "./langue.js";
+import { lignes } from "./suivi.js";
 import { etapesCombo, ingredientsCombo, platDe } from "./combo.js";
 export { enTete, croix };
 
@@ -128,19 +129,17 @@ const versFiche = (r) => { const d = trouver(r.id) || deja(r); return d ? "#/rec
 const champ = (id, v, t, a) => `<div class="cherche"><label>${ic("loupe", 20)}<input id="${id}" type="search" value="${esc(v)}" placeholder="${t}" aria-label="${t}" enterkeyhint="search"></label><button class="rond" data-a="${a}" aria-label="Fermer la recherche">${ic("x")}</button></div>`;
 
 // ---------- Découvrir : de vraies recettes, chez leur créateur ----------
-export function corpsDecouvrir(idees) {
-  const q = normalize(S.dq.trim()), n = nouveautes(), l = S.trouve && q ? [...S.trouve] : [];
-  // Deux recettes de tes créateurs, puis une de Migusto ou FOOBY : personne ne prend toute la place.
-  for (let i = 0, j = 0; i < n.length || j < idees.length;) { l.push(...n.slice(i, i + 2)); i += 2; if (idees[j]) l.push(idees[j++]); }
+export function corpsDecouvrir() {
+  const q = normalize(S.dq.trim()), l = [...(S.trouve && q ? S.trouve : []), ...nouveautes()];
   const vus = l.filter((x, i, t) => !deja(x) && t.findIndex((y) => y.url === x.url) === i && (!q || S.trouve?.includes(x) || normalize([x.title, titreVu(x), x.source].join(" ")).includes(q)));
   if (vus.length) return cartes(vus.slice(0, 60), { lien: versFiche, une: true });
-  return `<div class="rien"><p>${q ? "Aucune recette trouvée." : "Tu as déjà tout gardé."}</p></div>`;
+  return `<div class="rien"><p>${q ? "Aucune recette trouvée." : createurs().length ? "Tu as déjà tout gardé." : "Ajoute un créateur pour voir ses recettes."}</p></div>`;
 }
-export function vueDecouvrir(idees) {
+export function vueDecouvrir() {
   const c = createurs(), sites = c.some((x) => x.site);
   return `${S.dcherche ? champ("dq", S.dq, "Quel plat ?", "dchercher") : enTete(famillelien, "", `<button class="rond" data-a="dchercher" aria-label="Chercher un plat">${ic("loupe")}</button>` + reglageslien) + "<h1>Découvrir</h1>"}
-    <div id="idees">${corpsDecouvrir(idees)}</div>${S.dcherche && sites ? `<p class="pied court"><button class="texte" data-a="chezeux">Chercher aussi dans leurs sites</button></p>` : ""}
-    <div class="ailes">${c.length ? "" : `<a class="ligne" href="#/createurs">${ic("toque", 20)}Ajouter ton créateur préféré</a>`}<a class="ligne" href="https://migusto.migros.ch/fr/apercu-des-recettes/simplevitepret" target="_blank" rel="noreferrer">${ic("sortie", 18)}Plus chez Migusto</a><a class="ligne" href="https://fooby.ch/fr/recettes/bowls.html" target="_blank" rel="noreferrer">${ic("sortie", 18)}Plus de bowls chez FOOBY</a></div>${dock("decouvrir")}`;
+    <div id="idees">${corpsDecouvrir()}</div>${S.dcherche && sites ? `<p class="pied court"><button class="texte" data-a="chezeux">Chercher aussi dans leurs sites</button></p>` : ""}
+    ${c.length ? "" : `<div class="ailes"><a class="ligne" href="#/createurs">${ic("toque", 20)}Ajouter ton créateur préféré</a></div>`}<div class="pied"></div>${dock("decouvrir")}`;
 }
 
 // ---------- Bibliothèque : tout ce que tu as gardé ou aimé, avec un filtre ----------
@@ -167,7 +166,7 @@ const passe = (r, sauf = "") => { const b = S.b, q = normalize(b.q.trim()); retu
 export function corpsBiblio() {
   const l = gardees().filter((r) => passe(r)), b = S.b, filtre = b.q || b.fav || Object.keys(FACETTES).some((k) => b[k]);
   if (l.length) return cartes(l, { lien: versFiche, h: 1 });
-  return `<div class="rien">${ic(b.fav ? "coeur" : "livres", 40)}<p>${b.fav && !gardees().some(estAime) ? "Aucun favori. Touche le cœur d’une recette." : filtre ? "Aucune recette trouvée." : "Rien ici. Touche un cœur dans Découvrir."}</p>${filtre ? `<button class="texte" data-a="btout">Tout revoir</button>` : ""}</div>`;
+  return `<div class="rien">${ic(b.fav ? "coeur" : "livres", 40)}<p>${b.fav && !gardees().some(estAime) ? "Aucun favori. Touche le cœur d’une recette." : filtre ? "Aucune recette trouvée." : "Colle le lien d’une recette : elle arrive ici."}</p>${filtre ? `<button class="texte" data-a="btout">Tout revoir</button>` : `<button class="go" data-a="versimporter">${ic("lien", 20)}Coller un lien</button>`}</div>`;
 }
 export function vueBiblio() {
   const b = S.b, tout = gardees();
@@ -176,7 +175,7 @@ export function vueBiblio() {
   const filtres = tout.length ? `<div class="onglets" data-rang="b"><button data-a="bfav" aria-pressed="${b.fav}">${ic("coeur", 18)}Favoris</button>${Object.entries(FACETTES).filter(([k]) => b[k] || choix(k).length).map(([k, [t]]) => `<button data-a="bouvre" data-v="${k}" aria-expanded="${b.ouvert === k}" aria-pressed="${!!b[k]}">${esc(b[k] || t)}<svg class="ic chev" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>`).join("")}</div>
     ${b.ouvert ? `<div class="choix" data-rang="c">${choix(b.ouvert).map(([v, n]) => `<button data-a="bchoix" data-v="${esc(v)}" aria-pressed="${b[b.ouvert] === v}">${esc(v)}<i>${n}</i></button>`).join("")}</div>` : ""}` : "";
   return `${b.cherche ? champ("bq", b.q, "Plat ou ingrédient", "bchercher") : enTete(famillelien, "", importerlien + `<button class="rond" data-a="bchercher" aria-label="Chercher">${ic("loupe")}</button>` + reglageslien) + "<h1>Bibliothèque</h1>"}
-    ${filtres}<div id="biblio">${corpsBiblio()}</div><div class="pied"></div>${dock("bibliotheque")}`;
+    ${filtres}<div id="suivis" class="reste" data-reste>${lignes(true)}</div><div id="biblio">${corpsBiblio()}</div><div class="pied"></div>${dock("bibliotheque")}`;
 }
 // Tout se lit ici : description, étapes et vidéo. La mettre sur ta table reste un choix. `lu` = ce que la lecture du lien a ajouté.
 export function vueIdee(x, { charge, film, lit, lu, erreur }) {
