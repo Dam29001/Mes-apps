@@ -23,6 +23,8 @@ const TRAITS = {
   livres: '<path d="m16 6 4 14M12 6v14M8 8v12M4 4v16"/>',
   toque: '<path d="M17 21a1 1 0 0 0 1-1v-5.300c0-.5.300-.9.700-1.100a4 4 0 0 0-2.100-7.600 5 5 0 0 0-9.200 0 4 4 0 0 0-2.100 7.600c.4.200.7.600.7 1.100V20a1 1 0 0 0 1 1zM6 17h12"/>',
   tour: '<path d="M3 12a9 9 0 0 1 15.500-6.200L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.500 6.200L3 16M3 21v-5h5"/>',
+  combo: '<circle cx="8.500" cy="12" r="6.500"/><path d="M13 6.200a6.500 6.500 0 1 1 0 11.600"/>',
+  change: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
   son: '<path d="M11 5 6 9H2v6h4l5 4zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>', attente: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
 };
 export const ic = (n, t = 22) => `<svg class="ic" width="${t}" height="${t}" viewBox="0 0 24 24" aria-hidden="true">${TRAITS[n]}</svg>`;
@@ -67,8 +69,18 @@ export const image = (r) => {
   if (/^\/assets\/[\w-]+\.jpg$/.test(p)) return "." + p;
   return /^data:image\/(?:jpeg|png|webp);base64,[\w+/=]+$/.test(p) ? p : lienSur(p);
 };
+// « 10 min » ne se coupe jamais en fin de ligne.
+export const lie = (s) => esc(s).replace(/(\d) (?=(?:min|h|s|g|kg|ml|cl|dl|l|cs|cc|cm|°C|kcal|pers)\b)/g, "$1\u00a0");
+
+// ---------- Volet du bas : un seul, partagé par toutes les pages ----------
+export const volet = (html) => { const d = $("#volet"); d.innerHTML = html; if (!d.open) d.showModal(); };
+export const fermer = () => { if ($("#volet").open) $("#volet").close(); };
+
 // Une assiette : la photo recadrée en rond. `cadre` = centre et rayon de l'assiette dans la photo (0 à 1).
+// Un combo montre une part de chacun de ses plats.
 export function assiette(r, classe = "") {
+  const p = r?.combo?.plats || [];
+  if (p.length > 1) return `<span class="as duo ${classe}">${p.map((x, i) => `<span class="part" style="clip-path:inset(0 ${(100 - (i + 1) * 100 / p.length).toFixed(1)}% 0 ${(i * 100 / p.length + (i ? 0.7 : 0)).toFixed(1)}%)">${assiette({ ...(trouver(x.id) || x), combo: null })}</span>`).join("")}</span>`;
   const src = image(r), c = r?.cadre;
   if (!src) return `<span class="as sans ${classe}">${ic("couverts", 30)}</span>`;
   const st = c ? ` style="width:${(50 / c.r).toFixed(2)}%;transform:translate(${(-c.x * 100).toFixed(2)}%,${(-c.y * 100).toFixed(2)}%)"` : "";
@@ -89,7 +101,7 @@ export const enTete = (g, m = "", d = "") => `<header class="haut">${g}<b class=
 export const famillelien = `<a class="retour" href="../../">${ic("retour", 20)}Famille</a>`;
 export const importerlien = `<a class="rond" href="#/importer" aria-label="Importer une recette">${ic("lien")}</a>`;
 export const croix = (h, nom = "Fermer") => `<a class="rond" href="${h}" aria-label="${nom}">${ic("x")}</a>`;
-export const dock = (ici) => `<nav class="dock" aria-label="Recettes">${[["decouvrir", "#/decouvrir", "boussole", "Découvrir"], ["createurs", "#/createurs", "toque", "Pour toi"], ["parler", "#/parler", "mic", "Parler"], ["bibliotheque", "#/bibliotheque", "livres", "Bibliothèque"], ["table", "#/", "assiette", "Ma table"]]
+export const dock = (ici) => `<nav class="dock" aria-label="Recettes">${[["createurs", "#/createurs", "toque", "Pour toi"], ["decouvrir", "#/decouvrir", "boussole", "Découvrir"], ["parler", "#/parler", "mic", "Parler"], ["bibliotheque", "#/bibliotheque", "livres", "Bibliothèque"], ["table", "#/", "assiette", "Ma table"]]
   .map(([v, h, i, t]) => `<a ${v === "parler" ? 'class="mic" data-a="parler" ' : ""}href="${h}"${v === ici ? ' aria-current="page"' : ""}>${ic(i, v === "parler" ? 28 : 22)}<span>${t}</span></a>`).join("")}</nav>`;
 
 // ---------- Carnet ----------

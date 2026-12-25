@@ -1,12 +1,10 @@
 // Les écrans : ma table, la fiche, la cuisine, découvrir, bibliothèque, modifier, réglages.
-import { $, esc, ic, S, carnet, aimes, trouver, assiette, photo, image, lienSur, famille, doublon, enTete, croix, dock, famillelien, importerlien, large } from "./noyau.js";
+import { $, esc, ic, S, carnet, aimes, trouver, assiette, photo, image, lienSur, famille, doublon, enTete, croix, dock, famillelien, importerlien, large, lie } from "./noyau.js";
 import { minutes, dureeCourte, scaled, normalize, minuteur, chrono, ingredientsDe, manque, blank } from "./recette.js";
 import { categories } from "./nuage.js";
 import { createurs, nouveautes, deja } from "./createurs.js";
+import { etapesCombo, ingredientsCombo, platDe } from "./combo.js";
 export { enTete, croix };
-
-// « 10 min » ne se coupe jamais en fin de ligne.
-const lie = (s) => esc(s).replace(/(\d) (?=(?:min|h|s|g|kg|ml|cl|dl|l|cs|cc|cm|°C|kcal|pers)\b)/g, "$1\u00a0");
 
 // ---------- La table : assiettes vues d'en haut, nom écrit le long du bord ----------
 // Un service = 6 places (x, y, diamètre, angle, position et longueur du nom), dessinées pour 390 px. Le suivant est en miroir.
@@ -21,7 +19,7 @@ function couper(t, max, police) {
   while (m.length > 1 && /^(?:de|du|des|la|le|les|au|aux|à|et|en|avec|sur|un|une)$/i.test(m.at(-1))) m.pop();
   return m.join(" ") + "…";
 }
-export function table(items, { lien, fin = "" }) {
+export function table(items, { lien, fin = "", choix = null }) {
   const k = large() / 390, n = items.length + (fin ? 1 : 0);
   // La grande assiette du service va à une recette qui a une photo.
   items = [...items];
@@ -34,7 +32,8 @@ export function table(items, { lien, fin = "" }) {
     const st = `left:${(x - d / 2).toFixed(1)}px;top:${(y - d / 2).toFixed(1)}px;width:${d.toFixed(1)}px;height:${d.toFixed(1)}px;--a:${mir ? -a : a}deg;--i:${i % 6}`;
     if (vide) { plats += `<a class="plat vide" style="${st}" href="#/parler" data-a="parler" aria-label="Créer une recette en parlant">${ic("plus", 26)}</a>`; continue; }
     const min = minutes(r), temps = dureeCourte(min), t = r.title || "Sans titre";
-    plats += `<a class="plat" style="${st}" href="${lien(r, i)}" data-plat="${esc(r.id)}" aria-label="${esc(t)}${temps ? ", " + temps : ""}${r.favorite ? ", favori" : ""}">${assiette(r)}</a>`;
+    const rang = choix ? choix.indexOf(r.id) : -1, prise = !choix ? "" : (rang >= 0 ? " pris" : "") + (r.steps.length && !r.combo ? "" : " non");
+    plats += `<a class="plat${prise}" style="${st}" href="${lien(r, i)}" data-plat="${esc(r.id)}" ${choix ? `data-a="choisir" data-v="${esc(r.id)}" role="checkbox" aria-checked="${rang >= 0}"` : ""} aria-label="${esc(t)}${temps ? ", " + temps : ""}${r.favorite ? ", favori" : ""}">${assiette(r)}${rang >= 0 ? `<i class="num">${rang + 1}</i>` : ""}</a>`;
     const taille = (pd > 150 ? 15 : 14) * Math.min(k, 1.15), ray = d / 2 + taille + 2 * k, max = ray * arc - (temps ? 58 : 0);
     const debut = mir ? 100 - po : po;
     noms += `<path id="n${i}" d="M${(x - ray).toFixed(1)} ${y.toFixed(1)}A${ray.toFixed(1)} ${ray.toFixed(1)} 0 0 0 ${(x + ray).toFixed(1)} ${y.toFixed(1)}"/><text font-size="${taille}"><textPath href="#n${i}" startOffset="${debut}%">${r.favorite ? '<tspan class="or">♥ </tspan>' : ""}${esc(couper(t, max, `600 ${taille}px Figtree`))}${temps ? `<tspan class="or" dx="7">${temps}</tspan>` : ""}</textPath></text>`;
@@ -50,15 +49,21 @@ export function corpsTable() {
   const l = filtrer(), filtre = S.q || S.cat || S.fav || S.appareil;
   if (!l.length && filtre) return `<div class="rien"><p>Aucune recette trouvée.</p><button class="texte" data-a="toutvoir">Tout revoir</button></div>`;
   if (!l.length) return `<div class="rien depart"><a class="plat vide" href="#/parler" data-a="parler" aria-label="Créer une recette en parlant">${ic("plus", 40)}</a><h2>Ta table est vide</h2><p>Raconte une recette, colle un lien ou pioche dans Découvrir.</p></div>`;
-  return table(l, { lien: (r) => "#/recette/" + encodeURIComponent(r.id), fin: !filtre });
+  return table(l, { lien: (r) => "#/recette/" + encodeURIComponent(r.id), fin: !filtre && !S.choix, choix: S.choix });
 }
 export function vueTable() {
   const cats = categories.filter((c) => carnet.some((r) => (r.category || "Plat principal") === c)), app = [...new Set(carnet.flatMap((r) => r.equipment))];
   const onglet = (a, v, t, on) => `<button data-a="${a}" data-v="${esc(v)}" aria-pressed="${on}">${esc(t)}</button>`;
   const recherche = S.chercher ? `<div class="cherche"><label>${ic("loupe", 20)}<input id="q" type="search" value="${esc(S.q)}" placeholder="Plat ou ingrédient" aria-label="Chercher un plat ou un ingrédient" enterkeyhint="search"></label><button class="rond" data-a="chercher" aria-label="Fermer la recherche">${ic("x")}</button></div>
     <div class="onglets">${onglet("tout", "", "Tout", !S.fav && !S.cat && !S.appareil)}${onglet("fav", "", "Favoris", S.fav)}${cats.map((c) => onglet("cat", c, c, S.cat === c)).join("")}${app.map((c) => onglet("app", c, c, S.appareil === c)).join("")}</div>` : "";
-  return `${S.chercher ? recherche : enTete(famillelien, "", importerlien + `<button class="rond" data-a="chercher" aria-label="Chercher">${ic("loupe")}</button>`) + "<h1>Ma table</h1>"}
-    <div id="table">${corpsTable()}</div><p class="pied"><a href="#/reglages">Réglages du carnet</a></p>${dock("table")}`;
+  if (S.choix) {
+    const n = S.choix.length;
+    return `${enTete(`<button class="rond" data-a="fincombo" aria-label="Annuler le combo">${ic("x")}</button>`)}<h1>Choisis tes plats</h1><p class="astuce">2 à 4 recettes à cuisiner ensemble.</p>
+    <div id="table">${corpsTable()}</div><p class="pied"></p><div class="barre"><button class="go" data-a="regrouper" ${n < 2 ? "disabled" : ""}>${ic("combo", 24)}${n < 2 ? (n ? "Encore un plat" : "Touche 2 plats") : `Regrouper les étapes (${n})`}</button></div>`;
+  }
+  const combo = carnet.filter((r) => r.steps.length && !r.combo).length > 1 ? `<button class="combo" data-a="combo">${ic("combo", 24)}Combo</button>` : "";
+  return `${S.chercher ? recherche : enTete(famillelien, "", importerlien + `<button class="rond" data-a="chercher" aria-label="Chercher">${ic("loupe")}</button>`) + `<div class="tete"><h1>Ma table</h1>${combo}</div>`}
+    ${carnet.length && !S.chercher ? `<p class="astuce">Appui long sur un plat : modifier ou supprimer.</p>` : ""}<div id="table">${corpsTable()}</div><p class="pied"><a href="#/reglages">Réglages du carnet</a></p>${dock("table")}`;
 }
 
 // ---------- La fiche ----------
@@ -75,28 +80,28 @@ export function vueFiche(r, { portions, coches, neuf }) {
   return `${enTete(neuf ? `<button class="rond" data-a="jeter" aria-label="Ne pas garder">${ic("x")}</button>` : croix(S.liste, "Revenir"), neuf ? "À garder ?" : "", `${src ? `<a class="rond" href="${esc(src)}" target="_blank" rel="noreferrer" aria-label="Ouvrir l’original">${ic("sortie", 20)}</a>` : ""}${neuf ? "" : `<button class="rond coeur" data-a="aimer" aria-pressed="${!!r.favorite}" aria-label="Favori">${ic("coeur")}</button>`}`)}
   ${neuf || S.liste === "#/" ? `<div class="grande">${assiette(r, "zoom")}</div>` : heros(r)}
   <section class="fiche"><h2 class="nom">${esc(r.title || "Sans titre")}</h2>${r.source ? `<p class="src">${esc(origine(r))}</p>` : ""}${chiffres(r)}
+  ${neuf ? "" : `<div class="deux gere"><a class="second" href="#/modifier/${encodeURIComponent(r.id)}">${ic("crayon", 20)}Modifier</a><button class="second danger" data-a="supprimer" data-v="${esc(r.id)}">${ic("corbeille", 20)}Supprimer</button></div>`}
   ${jumelle ? `<p class="alerte">Déjà sur ta table : « ${esc(jumelle.title)} ».</p>` : ""}${trou.length ? `<p class="alerte">Il manque ${esc(trou.join(" et "))}.</p>` : ""}
   ${v ? (film ? `<video controls playsinline preload="none" src="${esc(v)}" ${image(r) ? `poster="${esc(image(r))}"` : ""}></video>` : `<a class="ligne" href="${esc(v)}" target="_blank" rel="noreferrer">${ic("video", 20)}Voir la vidéo</a>`) : ""}
   <div class="titre"><h3>Ingrédients</h3>${base ? `<span class="parts"><button data-a="moins" aria-label="Une portion de moins" ${portions <= 1 ? "disabled" : ""}>${ic("moins", 18)}</button><b aria-live="polite">${portions} pers.</b><button data-a="plus" aria-label="Une portion de plus">${ic("plus", 18)}</button></span>` : ""}</div>
-  <ul class="ing">${r.ingredients.map((l, i) => `<li><label><input type="checkbox" data-coche="${i}" ${coches.has(i) ? "checked" : ""}><span>${lie(scaled(l, base, portions))}</span></label></li>`).join("") || "<li>À compléter</li>"}</ul>
-  <div class="titre"><h3>Étapes</h3></div><ol class="etapes">${r.steps.map((l) => `<li>${lie(l)}</li>`).join("") || "<li>À compléter</li>"}</ol>
-  ${r.notes ? `<p class="note">${esc(r.notes)}</p>` : ""}
-  ${neuf ? "" : `<div class="actes"><a href="#/modifier/${encodeURIComponent(r.id)}">${ic("crayon", 18)}Modifier</a><button data-a="supprimer">${ic("corbeille", 18)}Supprimer</button></div>`}</section>
+  ${r.combo ? ingredientsCombo(r, portions, coches) : `<ul class="ing">${r.ingredients.map((l, i) => `<li><label><input type="checkbox" data-coche="${i}" ${coches.has(i) ? "checked" : ""}><span>${lie(scaled(l, base, portions))}</span></label></li>`).join("") || "<li>À compléter</li>"}</ul>`}
+  <div class="titre"><h3>Étapes</h3></div>${r.combo ? etapesCombo(r) : `<ol class="etapes">${r.steps.map((l) => `<li>${lie(l)}</li>`).join("") || "<li>À compléter</li>"}</ol>`}
+  ${r.notes ? `<p class="note">${esc(r.notes)}</p>` : ""}</section>
   <div class="barre">${neuf ? `<button class="second" data-a="corriger">Corriger</button><button class="go" data-a="garder">Mettre sur ma table</button>` : r.steps.length ? `<a class="go" href="#/cuisine/${encodeURIComponent(r.id)}">Cuisiner</a>` : `<a class="go" href="#/modifier/${encodeURIComponent(r.id)}">Compléter la recette</a>`}</div>`;
 }
 
 // ---------- En cuisine : une action par écran, l'assiette tourne ----------
 export function vueCuisine(r, e, { portions, temps }) {
   const n = r.steps.length, etape = r.steps[e], base = Number(r.servings), k = large() / 390, L = large(), s = minuteur(etape), t = temps.get(e);
-  const D = 572 * k, ray = D / 2 + 20 * k, pas = Math.min(8.5, 62 / Math.max(1, n - 1)), src = lienOrigine(r);
+  const D = 572 * k, ray = D / 2 + 20 * k, pas = Math.min(8.5, 62 / Math.max(1, n - 1)), src = lienOrigine(r), plat = platDe(r, e), combo = r.id === "combo";
   let pts = "";
   for (let i = 0; i < n; i++) { const a = ((i - e) * pas - 90) * Math.PI / 180; pts += `<circle cx="${(L / 2 + ray * Math.cos(a)).toFixed(1)}" cy="${(ray + 14 + ray * Math.sin(a)).toFixed(1)}" r="${i === e ? 10 : 5.5}" class="${i < e ? "fait" : i === e ? "la" : ""}"/>`; }
   const autres = [...temps].filter(([i, x]) => i !== e && !x.fini);
   const long = etape.length > 110 ? "long" : etape.length > 70 ? "moyen" : "";
-  return `${enTete(croix("#/recette/" + encodeURIComponent(r.id), "Quitter la cuisine"), `${e + 1} sur ${n}`, src ? `<a class="rond" href="${esc(src)}" target="_blank" rel="noreferrer" aria-label="Ouvrir l’original">${ic("sortie", 20)}</a>` : "")}
-  <div class="pas" id="pas"><h2 class="${long}">${lie(etape)}</h2>${ingredientsDe(etape, r.ingredients).map((l) => `<p>${lie(scaled(l, base, portions))}</p>`).join("")}
-  ${autres.map(([i, x]) => `<button class="ailleurs" data-a="versetape" data-v="${i}">${ic("attente", 18)}Étape ${i + 1} : <b data-t="${i}">${chrono(Math.max(0, x.reste))}</b></button>`).join("")}</div>
-  <div class="plateau" style="--d:${D.toFixed(0)}px"><svg width="${L}" height="${(ray + 30).toFixed(0)}" aria-hidden="true">${pts}</svg><div class="tourne" style="--a:${-20 - e * 24}deg">${assiette(r)}</div></div>
+  return `${enTete(croix(combo ? "#/combo" : "#/recette/" + encodeURIComponent(r.id), "Quitter la cuisine"), `${e + 1} sur ${n}`, src ? `<a class="rond" href="${esc(src)}" target="_blank" rel="noreferrer" aria-label="Ouvrir l’original">${ic("sortie", 20)}</a>` : "")}
+  <div class="pas" id="pas">${plat ? `<b class="quel">${esc(plat.nom)}</b>` : ""}<h2 class="${long}">${lie(etape)}</h2>${ingredientsDe(etape, plat ? plat.ingredients : r.ingredients).map((l) => `<p>${lie(scaled(l, base, portions))}</p>`).join("")}
+  ${autres.map(([i, x]) => `<button class="ailleurs" data-a="versetape" data-v="${i}">${ic("attente", 18)}${esc(platDe(r, i)?.nom || `Étape ${i + 1}`)} : <b data-t="${i}">${chrono(Math.max(0, x.reste))}</b></button>`).join("")}</div>
+  <div class="plateau" style="--d:${D.toFixed(0)}px"><svg width="${L}" height="${(ray + 30).toFixed(0)}" aria-hidden="true">${pts}</svg><div class="tourne" style="--a:${-20 - e * 24}deg">${assiette(plat ? plat.r : r)}</div></div>
   <div class="barre cuis"><button class="rond plein" data-a="avant" aria-label="Étape précédente" ${e ? "" : "disabled"}>${ic("retour", 26)}</button>
   ${s || t ? `<button class="go" data-a="minuteur" id="mn">${boutonTemps(t, s)}</button><button class="rond plein" data-a="apres" aria-label="${e === n - 1 ? "Terminer" : "Étape suivante"}">${ic(e === n - 1 ? "ok" : "suite", 26)}</button>`
       : `<button class="go" data-a="apres">${e === n - 1 ? "Bon appétit" : "Suivant"}</button>`}</div>`;
@@ -169,7 +174,7 @@ export function vueModifier(r, neuf) {
   const champ = (k, t, x = "") => `<label class="champ">${t}<input name="${k}" value="${esc(r[k])}" ${x}></label>`;
   const zone = (k, t, l) => `<label class="champ">${t}<textarea name="${k}" rows="${l}">${esc(r[k].join("\n"))}</textarea></label>`;
   return `${enTete(`<button class="rond" data-a="annuler" aria-label="Annuler">${ic("x")}</button>`, neuf ? "Nouvelle recette" : "Modifier")}
-  <form id="forme"><div class="cadreur" id="cadreur">${assiette(r, "zoom")}</div>
+  <form id="forme"><div class="cadreur" id="cadreur">${assiette({ ...r, combo: null }, "zoom")}</div>
   ${image(r) ? `<p class="aide">Glisse la photo pour centrer l’assiette.</p><label class="zoom">${ic("moins", 18)}<input type="range" id="zoom" min="0" max="100" value="${r.cadre ? Math.round((0.5 - r.cadre.r) / 0.42 * 100) : 0}" aria-label="Agrandir la photo">${ic("plus", 18)}</label>` : ""}
   <div class="deux"><label class="second">${ic("photo", 20)}Photographier<input type="file" accept="image/*" capture="environment" data-photo></label><label class="second">Choisir une photo<input type="file" accept="image/*" data-photo></label></div>
   ${champ("title", "Nom du plat", 'required maxlength="140"')}<div class="trois">${champ("servings", "Personnes", 'inputmode="numeric"')}${champ("prep", "Préparation", 'placeholder="15 min"')}${champ("cook", "Cuisson", 'placeholder="20 min"')}</div>

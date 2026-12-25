@@ -62,3 +62,15 @@ Deno.env.delete("FIRECRAWL_API_KEY"); gem = () => ({ isRecipe: false, title: "",
 l = await appel({ url: "https://www.instagram.com/reel/AAAAAAAAAAA/", v: 2, flux: true });
 ok(l.filter((x: any) => x.check).length === 5 && l.at(-1).manque.length === 2, "Instagram fermé : 5 raisons données", l);
 Deno.exit(Deno.exitCode || 0);
+
+// Combo : remplacer un ingrédient. Les règles d'adaptation partent bien, une demande vide est refusée.
+let regles = "", demande = "";
+gem = (c) => { regles = c.systemInstruction.parts[0].text; demande = c.contents[0].parts[0].text; return { isRecipe: true, title: "Bourguignon et mille-feuille", category: "Plat principal", ingredients: ["1 kg de champignons", "600 g de pommes de terre"], steps: ["Mijote 30 min.", "Enfourne 40 min à 180 °C."] }; };
+const base = { title: "Bourguignon", servings: 4, ingredients: ["1 kg de champignons", "200 g de polenta"], steps: ["Mijote 30 min.", "Cuis la polenta 5 min."] };
+r = await appel({ adapter: { ...base, enlever: "200 g de polenta", mettre: "mille-feuille" } });
+ok(r.kind === "adapte" && r.ingredients.length === 2 && regles.startsWith("Tu adaptes") && demande.includes("Remplaçant : mille-feuille"), "combo : recette adaptée", r);
+r = await appel({ adapter: { ...base, enlever: "", mettre: "x" } });
+ok(/remplacer/.test(r.error || ""), "combo : demande incomplète refusée", r);
+gem = () => ({ isRecipe: false, title: "", ingredients: [], steps: [] });
+r = await appel({ adapter: { ...base, enlever: "polenta", mettre: "gravier" } });
+ok(/ne marche pas/.test(r.error || ""), "combo : remplacement absurde refusé", r);

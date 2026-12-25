@@ -73,7 +73,7 @@ body:not([data-vue=table]) .dock{background:linear-gradient(#0b0b0d00,#0b0b0df2 
 /* Fiche */
 .grande{width:calc(350*var(--k));height:calc(350*var(--k));margin:0 auto;border-radius:50%;box-shadow:0 26px 38px #000a}
 .heros{margin:-60px 0 -58px;position:relative}.heros .ph{aspect-ratio:1;-webkit-mask-image:linear-gradient(#0006,#000 22%,#000 62%,#0000 97%);mask-image:linear-gradient(#0006,#000 22%,#000 62%,#0000 97%)}.heros+.fiche{position:relative}.haut:has(+.heros) .ic{filter:drop-shadow(0 1px 3px #000d)}
-[data-vue=recette] .grande .as,.heros .ph{view-transition-name:plat}
+[data-vue=recette] .grande>.as,.heros .ph{view-transition-name:plat}
 .fiche{padding:26px 22px 130px}.nom{font-size:29px}.src{margin-top:4px;color:var(--or);font-size:15px;font-weight:500}
 .nums{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:12px}.nums b{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}.nums i{font:500 14px Figtree;margin-left:5px;color:var(--doux)}
 .titre{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-top:20px}
@@ -140,6 +140,45 @@ details{display:grid;gap:14px}details>*+*{margin-top:14px}summary{min-height:48p
 
 #notice{position:fixed;z-index:9;left:50%;top:calc(64px + env(safe-area-inset-top));translate:-50% -12px;width:max-content;max-width:min(90vw,440px);padding:12px 18px;border-radius:14px;background:#2a2325;color:#fff;font-weight:500;font-size:16px;text-align:center;opacity:0;visibility:hidden;transition:opacity .2s,translate .3s cubic-bezier(.22,1,.36,1),visibility .2s;box-shadow:0 10px 28px #000a}
 #notice.on{opacity:1;visibility:visible;translate:-50% 0}
+
+/* Logo : au repos sur les pages à onglets ; pendant un import, une aura tourne autour et il reste à l'écran. */
+#logo{position:absolute;z-index:6;left:50%;top:calc(10px + env(safe-area-inset-top));translate:-50%;width:40px;height:40px;border-radius:50%;display:none}
+#logo img{position:relative;display:block;width:40px;height:40px;border-radius:50%}
+body:is([data-vue=table],[data-vue=createurs],[data-vue=createur],[data-vue=decouvrir],[data-vue=bibliotheque]) #logo{display:block}
+#logo:is(.aura,.pret){position:fixed}body:is([data-vue=recette],[data-vue=idee],[data-vue=combo]) #logo:is(.aura,.pret){display:block}body:has(.cherche) #logo{display:none!important}
+#logo::before,#logo::after{content:"";position:absolute;inset:-5px;border-radius:50%;opacity:0;transition:opacity .3s}
+#logo::before{background:conic-gradient(#ff8a4a00 8%,#ff8a4a 55%,#ffe0c8 78%,#ff8a4a00 96%)}#logo::after{inset:-15px;z-index:-1;background:conic-gradient(#ff8a4a00 5%,#ff7a35 60%,#ffb98f 78%,#ff8a4a00 98%);filter:blur(9px)}
+#logo.aura::before,#logo.aura::after{opacity:1;animation:tour 1.5s linear infinite}
+#logo.pret:not(.aura)::before{opacity:1;background:var(--ok)}#logo.pret:not(.aura)::after{opacity:.55;background:var(--ok)}
+#logo i{position:absolute;right:-9px;bottom:-7px;min-width:20px;height:20px;border-radius:10px;display:grid;place-items:center;background:var(--ok);color:#06210e;font:700 13px Figtree}#logo i:empty{display:none}
+
+/* Volet du bas */
+#volet{position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,560px);max-width:none;max-height:88dvh;overflow:auto;border:0;padding:18px 20px calc(24px + env(safe-area-inset-bottom));background:#191517;color:var(--encre);border-radius:24px 24px 0 0;box-shadow:0 -20px 50px #000c}
+#volet::backdrop{background:#0009}#volet[open]{animation:monte .34s cubic-bezier(.22,1,.36,1)}@keyframes monte{from{transform:translateY(60%);opacity:0}}
+.vtete{display:flex;align-items:center;gap:14px;min-height:48px}.vtete h2{flex:1;min-width:0;font-size:23px}.vtete .rond{margin-right:-10px}.plat-v .plato{width:76px;height:76px;flex:none}.plat-v h2{font-size:21px}
+.plato{display:block;border-radius:50%;box-shadow:0 8px 14px #0009}
+.choix-v{margin-top:10px}.choix-v button{display:flex;align-items:center;gap:16px;width:100%;min-height:60px;border-top:1px solid var(--trait);font-size:18px;font-weight:600;text-align:left}.choix-v .ic{color:var(--or)}.danger,.choix-v .danger .ic{color:#ff8d80}
+#volet .aide{font-size:17px;color:var(--doux)}#volet .deux{margin-top:18px}.go.rouge{background:linear-gradient(#ff7466,#cf3527);color:#1c0300}#fond{display:grid;gap:12px;margin-top:12px}#fond .alerte{margin:0}.centre{text-align:center}
+
+/* Ma table : combo, appui long */
+.tete{display:flex;align-items:center;justify-content:space-between;padding-right:20px}.combo{display:flex;align-items:center;gap:8px;min-height:44px;color:var(--feu);font-size:17px;font-weight:700}
+.astuce{padding:4px 20px 6px;color:var(--pale);font-size:14.5px}
+.plat{-webkit-touch-callout:none;user-select:none}.plat img{-webkit-user-drag:none;pointer-events:none}.plat.tenu{scale:.93;transition:scale .48s cubic-bezier(.3,.6,.4,1);box-shadow:0 0 0 3px var(--feu),0 18px 26px #000a}
+.plat.pris{box-shadow:0 0 0 4px var(--feu),0 18px 26px #000a}.plat.non{opacity:.32}.plat .num{position:absolute;left:50%;top:50%;translate:-50% -50%;rotate:calc(var(--a)*-1);width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--go);color:var(--sur-go);font:700 25px Figtree;box-shadow:0 4px 14px #000a}
+.as.duo{background:#0b0b0d}.as .part{position:absolute;inset:0;display:block}.as .part .as{position:absolute;inset:0}
+.gere{margin-top:18px}.gere .second{min-height:50px}.sect{padding:22px 20px 2px;font-size:23px}.haut .ajout{color:var(--feu)}
+
+/* Combo */
+.repas{display:flex;justify-content:center;gap:10px;padding:10px 12px 0}.repas>div{flex:1;min-width:0;max-width:170px;display:grid;justify-items:center;align-content:start;gap:2px;text-align:center}.repas .plato{width:min(100%,calc(138*var(--k)));aspect-ratio:1}.repas b{margin-top:10px;font-size:16px;line-height:1.2}.repas small{color:var(--or);font-size:13px}.repas button{display:flex;align-items:center;gap:6px;min-height:44px;color:var(--feu);font-size:15px;font-weight:700}.repas.n4 button{font-size:13px;gap:3px}.repas.n4 b{font-size:14px}
+.combo-f{padding-top:14px}.mini{display:block;flex:none;width:36px;height:36px}
+.voies{margin-top:18px;display:grid;gap:10px}.voie{display:flex;align-items:center;gap:12px}.voie>span:last-child{position:relative;flex:1;height:16px;border-radius:4px;background:#ffffff0f;overflow:hidden}.voie i{position:absolute;top:0;bottom:0;background:var(--feu);box-shadow:inset 1px 0 #0b0b0d}.voies .seul{background:#ff8a4a4d}
+.voies p{display:flex;align-items:center;gap:8px;padding-left:48px;color:var(--pale);font-size:13.5px}.voies p i{width:12px;height:12px;border-radius:3px;background:var(--feu)}.voies p .seul{margin-left:12px}
+.moment{margin-top:6px}.moment h4{display:flex;align-items:center;gap:12px;min-height:46px;color:var(--or);font-size:18px;font-weight:700}.moment h4 i{display:block;font:500 14px Figtree;color:var(--doux)}.moment h4 .mini{width:30px;height:30px}
+.moment ol{list-style:none;padding:0}.moment li{display:flex;align-items:center;gap:14px;padding:10px 0;border-top:1px solid var(--trait)}.pendant ol{margin-left:14px;padding-left:16px;border-left:3px solid #ff8a4a66}
+.tplat{display:flex;align-items:center;gap:12px;margin:18px 0 8px;font-size:17px}.quel{display:block;margin-bottom:6px;color:var(--or);font-size:17px}
+.puces{display:flex;gap:20px;overflow-x:auto;margin:4px -20px 12px;padding:0 20px;scrollbar-width:none}.puces button{flex:none;min-height:46px;font-size:16px;font-weight:500;color:var(--doux);border-bottom:2px solid #0000}.puces [aria-pressed=true]{color:#fff;font-weight:700;border-color:var(--feu)}
+#vsuite{margin-top:16px;min-height:150px}#vsuite .go,#vsuite .second{width:100%}#vsuite .second{margin-top:14px}.rayon{display:flex;gap:14px;overflow-x:auto;margin:0 -20px;padding:4px 20px 14px;scrollbar-width:none}.rayon button{flex:none;width:112px}.rayon .plato{height:112px}.rayon b{display:block;margin-top:12px;font-size:15px;line-height:1.2}
+.vscroll{max-height:46dvh;overflow:auto}.vscroll h3{margin:16px 0 4px}.ecart{list-style:none;padding:0}.ecart li{padding:9px 0 9px 14px;border-left:3px solid var(--feu);margin-top:6px}.ecart .moins{border-color:#6b6361;color:#a79d98;text-decoration:line-through}
 
 ::view-transition-group(plat){animation-duration:.42s;animation-timing-function:cubic-bezier(.22,1,.36,1)}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.24s}
