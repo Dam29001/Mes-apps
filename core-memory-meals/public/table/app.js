@@ -6,6 +6,8 @@ import * as V from "./vues.js";
 import { vueParler, peindre, taire, vider, saisieParler, photoParler, actionsParler } from "./parler.js";
 import { vueCreateurs, vueSuivre, createur, createurs, deja, recettesDe, nouveau, suivre, relireAnciens, synchroniserCreateurs, actionsCreateurs } from "./createurs.js";
 import { vueImporter, recevoir, nouvelImport, actionsImporter, joindre, joindreEnFond, envoyerLien, saisieImporter, lireLien, enFond, ouvrirPret, pendant, peindreLogo } from "./importer.js";
+import { lecture, lireEtapes, completee, completer, synchroniserLectures } from "./lectures.js";
+import { vueMixer, saisieMixer, actionsMixer } from "./mixer.js";
 import { vueCombo, recetteCombo, saisieCombo, actionsCombo, revoir } from "./combo.js";
 
 const doux = matchMedia("(prefers-reduced-motion:reduce)");
@@ -14,7 +16,7 @@ const LISTES = ["", "decouvrir", "createurs", "createur", "bibliotheque"], hauts
 Object.assign(S, { choix: null, dq: "", dcherche: false, trouve: null });
 const idee = (i) => [...idees, ...(S.trouve || []), ...createurs().flatMap(recettesDe), ...aimes.map((x) => ({ ...blank(), ...x }))].find((y) => y.id === i) || otees.get(i);
 const plat = (i) => (i === "combo" ? recetteCombo() : trouver(i)); // le combo en cours se cuisine sans être gardé
-const lues = new Map(), lisant = new Set(); let film = ""; // fiches lues sans être gardées, et la vidéo ouverte
+let film = ""; // la vidéo ouverte
 const minuteurs = new Map(); // étape → { reste, marche, fin, fini }
 
 function lireAdresse() {
@@ -31,11 +33,12 @@ function html() {
     case "verifier": return S.brouillon ? V.vueFiche(S.brouillon, { portions, coches, neuf: true }) : null;
     case "modifier": { const x = id ? r : S.brouillon; return x ? V.vueModifier((edite = edite?.id === x.id ? edite : structuredClone(x)), !id) : null; }
     case "decouvrir": return V.vueDecouvrir(idees);
-    case "idee": { const x = idee(id); return x ? V.vueIdee(x, { charge, film: film === id, lit: lisant.has(id), ...lues.get(id) }) : null; }
+    case "idee": { const x = idee(id); return x ? V.vueIdee(x, { charge, film: film === id, ...lecture(x) }) : null; }
     case "createurs": return vueCreateurs(V.cartes);
     case "createur": { const c = createur(id); return c ? vueCreateurs(V.cartes, c) : null; }
     case "bibliotheque": return V.vueBiblio();
     case "combo": return vueCombo(coches);
+    case "mixer": return vueMixer();
     case "suivre": return vueSuivre();
     case "parler": return vueParler();
     case "importer": return vueImporter();
@@ -54,7 +57,7 @@ S.rendu = () => {
   if (vue === "parler") peindre();
   if (vue === "modifier") cadrer();
 };
-const NOMS = { recette: "Recette", cuisine: "En cuisine", verifier: "À garder", modifier: "Modifier", decouvrir: "Découvrir", idee: "Découvrir", createurs: "Pour toi", createur: "Pour toi", bibliotheque: "Bibliothèque", combo: "Combo", suivre: "Nouveau créateur", parler: "Parler", importer: "Importer", reglages: "Réglages" };
+const NOMS = { recette: "Recette", cuisine: "En cuisine", verifier: "À garder", modifier: "Modifier", decouvrir: "Découvrir", idee: "Découvrir", createurs: "Pour toi", createur: "Pour toi", bibliotheque: "Bibliothèque", combo: "Combo", mixer: "Mixer", suivre: "Nouveau créateur", parler: "Parler", importer: "Importer", reglages: "Réglages" };
 
 // Passage d'un écran à l'autre. L'assiette touchée grandit jusqu'à la fiche.
 function naviguer() {
@@ -79,6 +82,8 @@ function naviguer() {
     if (avant === "cuisine" && vue !== "cuisine") { minuteurs.clear(); veiller(false); }
     S.rendu();
     document.title = (NOMS[vue] || "Ma table") + " · Core Memory Meals";
+    // Une recette sans étapes se complète toute seule, une fois. En cas d'échec, le bouton reste.
+    if (vue === "idee" && navigator.onLine) { const x = idee(id), l = x && lecture(x); if (x?.insta && !l.lu && !l.lit && !l.erreur && !x.steps.length && !deja(x)) A.etapes(); }
     scrollTo(0, !vue || LISTES.includes(vue) && ["idee", "recette"].includes(avant) ? hauts.get(vue + "/" + id) || 0 : 0);
   };
   const vu = (x) => document.querySelector(`[data-plat="${CSS.escape(x)}"] :is(.as,.ph)`);
@@ -152,7 +157,7 @@ function lireForme() {
 
 // ---------- Actions ----------
 const A = {
-  ...actionsParler, ...actionsImporter, ...actionsCreateurs, ...actionsCombo,
+  ...actionsParler, ...actionsImporter, ...actionsCreateurs, ...actionsCombo, ...actionsMixer,
   // Un cœur, partout pareil : recette du carnet, ou carte gardée dans la Bibliothèque.
   async coeur(v, b) {
     const x = idee(v), r = trouver(v) || (x && deja(x)); if (!r && !x) return;
@@ -219,17 +224,20 @@ const A = {
   },
   film() { film = film === id ? "" : id; S.rendu(); scrollTo(0, 0); },
   async etapes() { // lire la recette complète sans la mettre sur la table
-    const x = idee(id); if (!x || lisant.has(x.id)) return;
-    lisant.add(x.id); garderVue();
-    try { const { r } = await pendant(lireLien(x.url)); lues.set(x.id, { lu: r, erreur: r.steps.length ? "" : "Étapes non trouvées. Regarde la vidéo." }); }
-    catch (e) { lues.set(x.id, { erreur: e.message }); }
-    lisant.delete(x.id); if (vue === "idee" && id === x.id) garderVue();
+    const x = idee(id); if (!x || lecture(x).lit) return;
+    const p = lireEtapes(x).catch(() => {}); garderVue(); await p; if (vue === "idee" && id === x.id) garderVue();
   },
+  async completer() { // la recette est sur la table, sans étapes : on les cherche et on les enregistre
+    const v = id, p = completer(v).then((r) => dire(r ? "Étapes ajoutées." : "Recette introuvable."), (e) => dire(e.message)); garderVue(); await p; if (vue === "recette" && id === v) garderVue();
+  },
+  plustable(_, b) { bulle(b, `<button data-a="mixer"><span>${ic("combo", 20)}</span><b>Mixer deux recettes</b></button><button data-a="combo"><span>${ic("couverts", 20)}</span><b>Cuisiner plusieurs plats</b></button><button data-a="versimporter"><span>${ic("lien", 20)}</span><b>Ajouter une recette</b></button>`); },
+  versimporter() { fermer(); aller("#/importer"); },
   async prendre() {
     const x = idee(id); if (charge) return;
-    const lu = lues.get(x.id)?.lu;
-    if (lu?.steps.length) { // déjà lue ici : pas de deuxième lecture
-      const g = await garder({ ...lu, title: x.title, photo: image(x) || lu.photo, ingredients: lu.ingredients.length ? lu.ingredients : x.ingredients, kcal: lu.kcal || x.kcal, proteines: lu.proteines || x.proteines });
+    const { lu } = lecture(x);
+    if (lu) { // déjà lue : pas de deuxième lecture
+      const { texte, date, createur: c, insta, aime, ...y } = completee(x, lu);
+      const g = await garder({ ...y, id: crypto.randomUUID(), photo: image(x) || x.photo, video: insta ? x.url : x.video || "", category: lu.category || x.category });
       if (g) { garderVue(); dire("Sur ta table."); } return;
     }
     if (x.insta) { const mot = enFond(x.url); return mot ? dire(mot) : 0; } // un Reel passe par les 5 vérifications, sans bloquer l'app
@@ -262,7 +270,7 @@ $("#volet").addEventListener("click", (e) => { if (e.target.id === "volet") ferm
 let tenu = null, avale = false;
 function voletPlat(v) {
   const r = trouver(v); if (!r) return; navigator.vibrate?.(15);
-  volet(`${teteVolet(r)}<div class="choix-v"><button data-a="versmodifier" data-v="${esc(v)}">${ic("crayon", 24)}Modifier</button>${r.steps.length && !r.combo ? `<button data-a="combo" data-v="${esc(v)}">${ic("combo", 24)}Faire un combo</button>` : ""}<button class="danger" data-a="supprimer" data-v="${esc(v)}">${ic("corbeille", 24)}Supprimer la recette</button></div>`);
+  volet(`${teteVolet(r)}<div class="choix-v"><button data-a="versmodifier" data-v="${esc(v)}">${ic("crayon", 24)}Modifier</button>${r.steps.length && !r.combo ? `<button data-a="mixer" data-v="${esc(v)}">${ic("combo", 24)}Mixer avec une autre</button><button data-a="combo" data-v="${esc(v)}">${ic("couverts", 24)}Cuisiner avec un autre plat</button>` : ""}<button class="danger" data-a="supprimer" data-v="${esc(v)}">${ic("corbeille", 24)}Supprimer la recette</button></div>`);
 }
 const lacher = () => { if (!tenu) return; clearTimeout(tenu.t); tenu.el.classList.remove("tenu"); tenu = null; };
 document.addEventListener("pointerdown", (e) => {
@@ -280,7 +288,7 @@ document.addEventListener("input", (e) => {
   if (el.id === "q") { S.q = el.value; $("#table").innerHTML = V.corpsTable(); }
   else if (el.id === "dq") { S.dq = el.value; S.trouve = null; $("#idees").innerHTML = V.corpsDecouvrir(idees); }
   else if (el.id === "bq") { S.b.q = el.value; $("#biblio").innerHTML = V.corpsBiblio(); }
-  else if (el.id === "parquoi") saisieCombo(el);
+  else if (el.id === "parquoi") saisieCombo(el); else if (el.id === "mxq" || el.id === "mxdemande") saisieMixer(el);
   else if (el.id === "ecrit") saisieParler(el); else if (el.id === "texte" || el.id === "lien") saisieImporter(el);
 });
 document.addEventListener("change", async (e) => {
@@ -309,7 +317,7 @@ addEventListener("hashchange", naviguer);
 addEventListener("carnet", () => { if ([...LISTES, "reglages"].includes(vue) && !/^(?:q|dq|bq|profil|sonsite)$/.test(document.activeElement?.id || "")) garderVue(); });
 let L0 = document.documentElement.clientWidth;
 addEventListener("resize", () => { if (document.documentElement.clientWidth === L0) return; L0 = document.documentElement.clientWidth; if (["", "cuisine"].includes(vue)) garderVue(); });
-const reveil = () => { if (document.hidden) return; synchroniser().then(() => vue === "reglages" && S.rendu()); lireMuse(); synchroniserCreateurs().then(() => ["createurs", "createur", "decouvrir"].includes(vue) && relireAnciens()); if (vue === "cuisine") veiller(true); };
+const reveil = () => { if (document.hidden) return; synchroniser().then(() => vue === "reglages" && S.rendu()); lireMuse(); synchroniserLectures(); synchroniserCreateurs().then(() => ["createurs", "createur", "decouvrir"].includes(vue) && relireAnciens()); if (vue === "cuisine") veiller(true); };
 document.addEventListener("visibilitychange", reveil); addEventListener("online", reveil);
 
 // Partage Android (?title=…&text=…&url=…) : traité une seule fois, puis retiré de l'adresse.

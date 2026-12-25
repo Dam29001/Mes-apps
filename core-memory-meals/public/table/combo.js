@@ -12,16 +12,16 @@ const noter = () => { fiche = null; try { localStorage.setItem(CLE, JSON.stringi
 
 // Le combo présenté comme une recette : la fiche, la cuisine et le carnet savent déjà la lire.
 let fiche = null;
-export function recetteCombo() {
-  if (!C) return null;
-  if (fiche) return fiche;
-  const plats = C.plats, P = planifier(plats), pers = Math.max(0, ...plats.map((r) => +r.servings || 0));
+export const recetteCombo = () => (C ? (fiche ||= fabriquer(C.plats)) : null);
+// Plusieurs plats deviennent une recette. Aucun texte n'est réécrit : on recopie, on range, on compte les portions.
+export function fabriquer(plats, { pers = Math.max(0, ...plats.map((r) => +r.servings || 0)), dernier = false } = {}) {
+  const P = planifier(plats, dernier);
   const ing = plats.map((r) => r.ingredients.map((l) => scaled(l, +r.servings, pers))), somme = (k) => (plats.every((r) => +r[k]) ? String(plats.reduce((n, r) => n + +r[k], 0)) : "");
   const photo = plats.find((r) => image(trouver(r.id) || r)) || {};
-  return (fiche = { ...blank(), id: "combo", title: plats.map((r) => court(r.title)).join(" + ").slice(0, 140), source: "Combo", category: "Plat principal", servings: pers ? String(pers) : "", total: dureeCourte(P.total), kcal: somme("kcal"), proteines: somme("proteines"),
+  return { ...blank(), id: "combo", title: plats.map((r) => court(r.title)).join(" + ").slice(0, 140), source: "Combo", category: "Plat principal", servings: pers ? String(pers) : "", total: dureeCourte(P.total), kcal: somme("kcal"), proteines: somme("proteines"),
     equipment: [...new Set(plats.flatMap((r) => r.equipment))], ingredients: ing.flat(), steps: P.etapes.map((x) => plats[x.p].steps[x.e]), photo: photo.photo || "", cadre: photo.cadre,
     notes: plats.filter((r) => r.adapte).map((r) => `${court(r.title)} : ${r.adapte.de} remplacé par ${r.adapte.par}, quantités proposées par l’IA.`).join("\n"),
-    combo: { plats: plats.map((r, i) => ({ id: r.id, title: r.title, photo: /^https:/.test(r.photo) ? r.photo : "", cadre: r.cadre, n: ing[i].length })), ordre: P.etapes, servir: P.servir, total: P.total, seuls: P.seuls } });
+    combo: { plats: plats.map((r, i) => ({ id: r.id, title: r.title, photo: /^https:/.test(r.photo) || (/^data:/.test(r.photo) && r.photo.length < 24000) ? r.photo : "", cadre: r.cadre, n: ing[i].length })), ordre: P.etapes, servir: P.servir, total: P.total, seuls: P.seuls } };
 }
 // À quel plat appartient l'étape `e` ? Rien si la liste a été réécrite à la main.
 export function platDe(r, e) {
@@ -62,7 +62,7 @@ export function vueCombo(coches) {
 
 // ---------- Remplacer ----------
 let R = null; // { p, quoi (ligne d'ingrédient, "" = tout le plat), par, etat, r, erreur }
-const nomDe = (l) => { const n = (ingredient(l).name || l).replace(/^(?:cs|cc|dl|cm|c\. à (?:soupe|café)|bottes?|bouquets?|gousses?|tiges?|feuilles?|pincées?|paquets?|tranches?|graines?)\s+/i, "").replace(/^(?:de |d['’]|du |des )/i, "").replace(/\s*[(,].*$/, "").trim(); return n.length > 30 ? n.slice(0, 28) + "…" : n; };
+export const nomDe = (l) => { const n = (ingredient(l).name || l).replace(/^(?:cs|cc|dl|cm|c\. à (?:soupe|café)|bottes?|bouquets?|gousses?|tiges?|feuilles?|pincées?|paquets?|tranches?|graines?)\s+/i, "").replace(/^(?:de |d['’]|du |des )/i, "").replace(/\s*[(,].*$/, "").trim(); return n.length > 30 ? n.slice(0, 28) + "…" : n; };
 const choixPlats = () => {
   const q = normalize(R.par.trim()), dedans = new Set(C.plats.map((p) => p.id));
   return carnet.filter((r) => r.steps.length && !r.combo && !dedans.has(r.id) && (!q || normalize(r.title).includes(q)));
