@@ -165,14 +165,14 @@ export async function captureForCloud(file) {
 
 const guesses = [
   ["Petit déjeuner", /pancake|cr[eê]pe|porridge|granola|muesli|brioche|petit[- ]d[ée]j|overnight|smoothie bowl/],
-  ["Dessert", /g[aâ]teau|tarte (?:aux|au) (?:pomme|fraise|citron|chocolat|poire)|cookie|brownie|mousse au|tiramisu|fondant|cheesecake|muffin|clafoutis|crumble|dessert|glace|cake/],
+  ["Dessert", /g[aâ]teau|tarte (?:aux|au) (?:pomme|fraise|citron|chocolat|poire)|cookie|brownie|mousse au|tiramisu|fondant|cheesecake|muffin|clafoutis|crumble|dessert|glace|cake|b[uû]che|kouglof|mendiant|pain d.[ée]pices|panna cotta|sabl[ée]s|biscuit|caram[ée]lis[ée]es/],
   ["Soupe", /soupe|velout[ée]|potage|bouillon|gaspacho/],
   ["Salade", /salade|bowl|taboul[ée]|poke/],
   ["Pâtes", /p[aâ]tes|spaghett|tagliatell|farfalle|penne|lasagne|linguine|fusilli|gnocchi|ravioli|macaroni/],
-  ["Sauce", /sauce|pesto|vinaigrette|mayonnaise|houmous|dip\b/],
+  ["Sauce", /^(?:sauce|pesto|vinaigrette|mayonnaise|houmous|dip\b)/],
   ["Boisson", /smoothie|jus de|cocktail|limonade|th[ée] glac|latte|milkshake/],
-  ["Apéritif", /ap[ée]ro|amuse|toast|tapas|feuillet[ée]s? |verrine|cake sal[ée]/],
-  ["Accompagnement", /pur[ée]e|gratin|l[ée]gumes r[oô]tis|frites|riz pilaf|polenta/],
+  ["Apéritif", /ap[ée]ro|amuse|toast|^mini[- ]|pickles|tapas|feuillet[ée]s? |verrine|cake sal[ée]/],
+  ["Accompagnement", /pur[ée]e|gratin|l[ée]gumes r[oô]tis|frites|riz pilaf|polenta|smashed potato/],
 ];
 export function guessCategory(r) {
   const text = [r.title, ...(r.ingredients || []).slice(0, 4)].join(" ").toLowerCase();

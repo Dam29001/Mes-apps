@@ -1,8 +1,8 @@
 // Les écrans : ma table, la fiche, la cuisine, découvrir, bibliothèque, modifier, réglages.
-import { $, esc, ic, S, carnet, aimes, trouver, assiette, photo, image, lienSur, famille, doublon, enTete, croix, dock, famillelien, importerlien, large, lie } from "./noyau.js";
+import { $, esc, ic, S, carnet, aimes, trouver, assiette, photo, image, lienSur, famille, doublon, enTete, croix, dock, famillelien, importerlien, reglageslien, large, lie } from "./noyau.js";
 import { minutes, dureeCourte, scaled, normalize, minuteur, chrono, ingredientsDe, manque, blank } from "./recette.js";
 import { categories } from "./nuage.js";
-import { createurs, nouveautes, deja } from "./createurs.js";
+import { createurs, nouveautes, deja, listeCreateurs } from "./createurs.js";
 import { etapesCombo, ingredientsCombo, platDe } from "./combo.js";
 export { enTete, croix };
 
@@ -62,7 +62,7 @@ export function vueTable() {
     <div id="table">${corpsTable()}</div><p class="pied"></p><div class="barre"><button class="go" data-a="regrouper" ${n < 2 ? "disabled" : ""}>${ic("combo", 24)}${n < 2 ? (n ? "Encore un plat" : "Touche 2 plats") : `Regrouper les étapes (${n})`}</button></div>`;
   }
   const combo = carnet.filter((r) => r.steps.length && !r.combo).length > 1 ? `<button class="combo" data-a="combo">${ic("combo", 24)}Combo</button>` : "";
-  return `${S.chercher ? recherche : enTete(famillelien, "", importerlien + `<button class="rond" data-a="chercher" aria-label="Chercher">${ic("loupe")}</button>`) + `<div class="tete"><h1>Ma table</h1>${combo}</div>`}
+  return `${S.chercher ? recherche : enTete(famillelien, "", importerlien + `<button class="rond" data-a="chercher" aria-label="Chercher">${ic("loupe")}</button>` + reglageslien) + `<div class="tete"><h1>Ma table</h1>${combo}</div>`}
     ${carnet.length && !S.chercher ? `<p class="astuce">Appui long sur un plat : modifier ou supprimer.</p>` : ""}<div id="table">${corpsTable()}</div><p class="pied"><a href="#/reglages">Réglages du carnet</a></p>${dock("table")}`;
 }
 
@@ -132,7 +132,7 @@ export function corpsDecouvrir(idees) {
 }
 export function vueDecouvrir(idees) {
   const c = createurs(), sites = c.some((x) => x.site);
-  return `${S.dcherche ? champ("dq", S.dq, "Quel plat ?", "dchercher") : enTete(famillelien, "", `<button class="rond" data-a="dchercher" aria-label="Chercher un plat">${ic("loupe")}</button>`) + "<h1>Découvrir</h1>"}
+  return `${S.dcherche ? champ("dq", S.dq, "Quel plat ?", "dchercher") : enTete(famillelien, "", `<button class="rond" data-a="dchercher" aria-label="Chercher un plat">${ic("loupe")}</button>` + reglageslien) + "<h1>Découvrir</h1>"}
     <div id="idees">${corpsDecouvrir(idees)}</div>${S.dcherche && sites ? `<p class="pied court"><button class="texte" data-a="chezeux">Chercher aussi dans leurs sites</button></p>` : ""}
     <div class="ailes">${c.length ? "" : `<a class="ligne" href="#/createurs">${ic("toque", 20)}Ajouter ton créateur préféré</a>`}<a class="ligne" href="https://migusto.migros.ch/fr/apercu-des-recettes/simplevitepret" target="_blank" rel="noreferrer">${ic("sortie", 18)}Plus chez Migusto</a><a class="ligne" href="https://fooby.ch/fr/recettes/bowls.html" target="_blank" rel="noreferrer">${ic("sortie", 18)}Plus de bowls chez FOOBY</a></div>${dock("decouvrir")}`;
 }
@@ -160,7 +160,7 @@ export function vueBiblio() {
   const choix = (k) => { const n = new Map(); for (const r of tout.filter((r) => passe(r, k))) for (const v of FACETTES[k][1](r)) n.set(v, (n.get(v) || 0) + 1); if (b[k] && !n.has(b[k])) n.set(b[k], 0); return [...n].sort(k === "temps" ? (x, y) => x[1] - y[1] : (x, y) => y[1] - x[1]); };
   const filtres = tout.length ? `<div class="onglets" data-rang="b"><button data-a="bfav" aria-pressed="${b.fav}">${ic("coeur", 18)}Favoris</button>${Object.entries(FACETTES).filter(([k]) => b[k] || choix(k).length).map(([k, [t]]) => `<button data-a="bouvre" data-v="${k}" aria-expanded="${b.ouvert === k}" aria-pressed="${!!b[k]}">${esc(b[k] || t)}<svg class="ic chev" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>`).join("")}</div>
     ${b.ouvert ? `<div class="choix" data-rang="c">${choix(b.ouvert).map(([v, n]) => `<button data-a="bchoix" data-v="${esc(v)}" aria-pressed="${b[b.ouvert] === v}">${esc(v)}<i>${n}</i></button>`).join("")}</div>` : ""}` : "";
-  return `${b.cherche ? champ("bq", b.q, "Plat ou ingrédient", "bchercher") : enTete(famillelien, "", importerlien + `<button class="rond" data-a="bchercher" aria-label="Chercher">${ic("loupe")}</button>`) + "<h1>Bibliothèque</h1>"}
+  return `${b.cherche ? champ("bq", b.q, "Plat ou ingrédient", "bchercher") : enTete(famillelien, "", importerlien + `<button class="rond" data-a="bchercher" aria-label="Chercher">${ic("loupe")}</button>` + reglageslien) + "<h1>Bibliothèque</h1>"}
     ${filtres}<div id="biblio">${corpsBiblio()}</div><div class="pied"></div>${dock("bibliotheque")}`;
 }
 export function vueIdee(r, charge) {
@@ -187,7 +187,7 @@ export function vueModifier(r, neuf) {
 // ---------- Réglages ----------
 export function vueReglages(attente) {
   const e = famille.etat;
-  return `${enTete(croix("#/", "Revenir à la table"), "Réglages")}<section class="fiche"><div class="titre"><h3>Partage en famille</h3></div>
+  return `${enTete(croix(S.liste, "Revenir"), "Réglages")}<section class="fiche">${listeCreateurs()}<div class="titre"><h3>Partage en famille</h3></div>
   <p class="ligne">${ic(e === "partage" ? "ok" : "attente", 20)}${e === "partage" ? "Carnet commun à jour. Tes favoris restent à toi." : e === "attente" ? "Pas encore envoyé. L’app réessaie au retour du réseau." : "Pas connecté sur ce téléphone."}</p>
   ${e === "local" ? `<a class="second" href="../../">Me connecter sur le Dashboard</a>` : ""}
   <div class="titre"><h3>Copie de sécurité</h3></div><p class="ligne">${carnet.length} recette${carnet.length > 1 ? "s" : ""} sur ce téléphone.</p>
