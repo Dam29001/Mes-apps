@@ -56,14 +56,16 @@ export const actionsMuse = {
   },
 };
 
+// Un seul bouton orange à la fois : copier, ouvrir Muse, puis la clé.
+addEventListener("click", (e) => { if (e.target.closest?.("[data-muse]")) { copie.ouvert = true; setTimeout(() => location.hash === "#/muse" && S.rendu(), 300); } });
 const jour = (t) => { const n = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5); return n <= 0 ? "aujourd’hui" : n === 1 ? "hier" : `il y a ${n} jours`; };
 export const etatTexte = () => (M.vu ? `« ${M.derniere} », ${jour(M.vu)}.` : M.relie ? "Relié. Envoie-lui un Reel." : M.cree ? "Clé créée. Muse ne s’est pas encore connecté." : "Envoie un Reel à Muse, la recette arrive ici.");
 const pas = (n, fait, titre, texte, boutons) => `<li class="${fait ? "fait" : ""}"><i>${fait ? ic("ok", 20) : n}</i><div><b>${titre}</b><p>${texte}</p>${boutons}</div></li>`;
 export function vueMuse() {
-  const relie = !!M.relie;
+  const relie = !!M.relie, ouvrir = !relie && copie.demande && (!copie.ouvert || copie.cle), cle = !relie && copie.demande && copie.ouvert && !copie.cle;
   return `${enTete(croix("#/reglages", "Revenir aux réglages"), "Muse")}<section class="fiche"><h2 class="nom">${relie ? "Muse est relié" : "Relie Muse à ta table"}</h2><p class="src">${esc(etatTexte())}</p>
-  <ol class="pasmuse">${pas(1, relie || copie.demande, "Présente ton app à Muse", "Copie, puis colle dans Muse.", `<div class="deux"><button class="${copie.demande || relie ? "second" : "go"}" data-a="musedemande">Copier</button><a class="${copie.demande && !copie.cle && !relie ? "go" : "second"}" href="${MUSE}" target="_blank" rel="noopener">Ouvrir Muse</a></div>`)}
-  ${pas(2, relie, "Donne-lui la clé", "Dans sa fenêtre sécurisée, jamais dans le chat.", `<button class="${copie.demande && !relie ? "go" : "second"}" data-a="musecle">${M.cree ? "Copier une nouvelle clé" : "Copier la clé"}</button>`)}
+  <ol class="pasmuse">${pas(1, relie || copie.demande, "Présente ton app à Muse", "Copie, puis colle dans Muse.", `<div class="deux"><button class="${copie.demande || relie ? "second" : "go"}" data-a="musedemande">Copier</button><a class="${ouvrir ? "go" : "second"}" data-muse href="${MUSE}" target="_blank" rel="noopener">Ouvrir Muse</a></div>`)}
+  ${pas(2, relie, "Donne-lui la clé", "Dans sa fenêtre sécurisée, jamais dans le chat.", `<button class="${cle ? "go" : "second"}" data-a="musecle">${M.cree ? "Copier une nouvelle clé" : "Copier la clé"}</button>`)}
   ${pas(3, !!M.vu, "Envoie-lui un Reel", "« Mets cette recette dans mon app. »", relie ? `<a class="go" href="${MUSE}" target="_blank" rel="noopener">Ouvrir Muse</a>` : "")}</ol>
   <p class="note">Muse peut seulement ajouter une recette. Il ne voit pas ton carnet et ne peut rien effacer.</p>
   ${M.cree ? `<div class="actes"><button data-a="musecouper">${ic("x", 18)}Déconnecter Muse</button></div>` : ""}</section>`;
