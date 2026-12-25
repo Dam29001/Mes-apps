@@ -122,7 +122,7 @@ Ouvre seulement le fichier de la page concernée. `cockpit/` tient dans un seul 
 | Olympe | Accueil · Programme · Gods · Progrès | `olympe/pages/accueil.js` · `programme.js` · `gods.js` · `progres.js` |
 | Olympe | Thème « Les marches » (noir, terre cuite, crème) | `olympe/marches.css` ; escalier : `escalier()` dans `olympe/pages/accueil.js` |
 | Olympe | Fiche Séance (chrono) | `olympe/pages/seance.js` |
-| Recettes (Core Memory Meals), V2 « Ma table » (25.12.26) | Table, fiche, cuisine, découvrir · Parler · Importer · Créateurs · carnet et partage en famille. Plein écran, sans barre latérale (`data-plein` dans `shared/modules.js`) | `core-memory-meals/public/table/` (`vues.js` · `parler.js` · `importer.js` · `createurs.js` · `noyau.js` ; voir `core-memory-meals/README.md`) ; lecture en ligne : `supabase/functions/recipe-import/` et `recipe-createurs/` |
+| Recettes (Core Memory Meals), V2 « Ma table » (25.12.26) | Table, fiche, cuisine, découvrir, bibliothèque · Parler · Importer · Créateurs · carnet et partage en famille. Plein écran, sans barre latérale (`data-plein` dans `shared/modules.js`) | `core-memory-meals/public/table/` (`vues.js` · `parler.js` · `importer.js` · `createurs.js` · `noyau.js` ; voir `core-memory-meals/README.md`) ; lecture en ligne : `supabase/functions/recipe-import/` et `recipe-createurs/` |
 
 Les fichiers `pages/*.js` sont chargés avant le script principal et utilisent ses variables (`S`, `$`, `esc`…) au moment de l'appel. Une nouvelle fonction de page va dans son fichier `pages/` ; une nouvelle page ajoute aussi son fichier dans `data-pages` de la balise `update.js`.
 

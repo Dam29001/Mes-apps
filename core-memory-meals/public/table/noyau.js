@@ -20,6 +20,7 @@ const TRAITS = {
   crayon: '<path d="M17 3a2.800 2.800 0 0 1 4 4L7.500 20.500 2 22l1.500-5.500z"/>', corbeille: '<path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/>',
   couverts: '<path d="M4 3v6q3 4 6 0V3M7 3v18M19 21V3q-6 4-5 12h5"/>', video: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 11 6-4v10l-6-4z"/>',
   assiette: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="5"/>',
+  livres: '<path d="m16 6 4 14M12 6v14M8 8v12M4 4v16"/>',
   toque: '<path d="M17 21a1 1 0 0 0 1-1v-5.300c0-.5.300-.9.700-1.100a4 4 0 0 0-2.100-7.600 5 5 0 0 0-9.200 0 4 4 0 0 0-2.100 7.600c.4.200.7.600.7 1.100V20a1 1 0 0 0 1 1zM6 17h12"/>',
   tour: '<path d="M3 12a9 9 0 0 1 15.500-6.200L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.500 6.200L3 16M3 21v-5h5"/>',
   son: '<path d="M11 5 6 9H2v6h4l5 4zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>', attente: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
@@ -74,19 +75,28 @@ export function assiette(r, classe = "") {
   return `<span class="as ${c ? "cadre" : "bord"} ${classe}"><img src="${esc(src)}" alt="" decoding="async"${st}></span>`;
 }
 
+// La photo telle quelle, sans assiette : partout sauf sur Ma table. `h` = hauteur / largeur du cadre à remplir.
+export function photo(r, h = 1, classe = "") {
+  const src = image(r), c = r?.cadre;
+  if (!src) return `<span class="ph sans ${classe}">${ic("couverts", 34)}</span>`;
+  const st = c ? ` style="width:${(50 / c.r * Math.max(1, h)).toFixed(2)}%;transform:translate(${(-c.x * 100).toFixed(2)}%,${(-c.y * 100).toFixed(2)}%)"` : "";
+  return `<span class="ph ${c ? "cadre" : ""} ${classe}"><img src="${esc(src)}" alt="" decoding="async"${st}></span>`;
+}
+
 // ---------- En-tête et barre d'onglets ----------
 export const large = () => Math.min(document.documentElement.clientWidth, 560);
 export const enTete = (g, m = "", d = "") => `<header class="haut">${g}<b class="mil">${m}</b><span class="dr">${d}</span></header>`;
 export const famillelien = `<a class="retour" href="../../">${ic("retour", 20)}Famille</a>`;
+export const importerlien = `<a class="rond" href="#/importer" aria-label="Importer une recette">${ic("lien")}</a>`;
 export const croix = (h, nom = "Fermer") => `<a class="rond" href="${h}" aria-label="${nom}">${ic("x")}</a>`;
-export const dock = (ici) => `<nav class="dock" aria-label="Recettes">${[["table", "#/", "assiette", "Ma table"], ["importer", "#/importer", "lien", "Importer"], ["parler", "#/parler", "mic", "Parler"], ["createurs", "#/createurs", "toque", "Créateurs"], ["decouvrir", "#/decouvrir", "boussole", "Découvrir"]]
+export const dock = (ici) => `<nav class="dock" aria-label="Recettes">${[["decouvrir", "#/decouvrir", "boussole", "Découvrir"], ["createurs", "#/createurs", "toque", "Créateurs"], ["parler", "#/parler", "mic", "Parler"], ["bibliotheque", "#/bibliotheque", "livres", "Bibliothèque"], ["table", "#/", "assiette", "Ma table"]]
   .map(([v, h, i, t]) => `<a ${v === "parler" ? 'class="mic" data-a="parler" ' : ""}href="${h}"${v === ici ? ' aria-current="page"' : ""}>${ic(i, v === "parler" ? 28 : 22)}<span>${t}</span></a>`).join("")}</nav>`;
 
 // ---------- Carnet ----------
 const CLE = "mijote.carnet.v1", SYNC = "mijote.famille.v1";
 export let carnet = [];
 export let illisible = false;
-export const S = { q: "", cat: "", fav: false, appareil: "", brouillon: null, retour: "" };
+export const S = { q: "", cat: "", fav: false, appareil: "", brouillon: null, liste: "#/" };
 export const trouver = (id) => carnet.find((r) => r.id === id);
 const memoire = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 function ecrire(liste) {
@@ -114,14 +124,35 @@ export async function ouvrirCarnet() {
 }
 export async function garder(r) {
   const neuf = await rangerPhoto({ ...r, cree: r.cree || Date.now(), maj: Date.now() });
+  // Une recette aimée dans Découvrir garde son cœur quand elle arrive dans le carnet.
+  const aimee = !trouver(r.id) && aimes.find((x) => doublon(neuf, [x]));
+  if (aimee) neuf.favorite = true;
   const l = trouver(r.id) ? carnet.map((x) => (x.id === r.id ? neuf : x)) : [neuf, ...carnet];
   if (!ecrire(l)) return null;
+  if (aimee) { noterAimes(aimes.filter((x) => x !== aimee)); pousserFavoris(); }
   pousser(neuf);
   return neuf;
 }
 export function aimer(id) {
   if (ecrire(carnet.map((r) => (r.id === id ? { ...r, favorite: !r.favorite } : r)))) pousserFavoris();
   return trouver(id)?.favorite;
+}
+// Cœur sur une recette pas encore dans le carnet : on garde sa carte (titre, lien, photo), pas son texte.
+const AIMES = "mijote.aimes.v1";
+export let aimes = memoire(AIMES, []);
+if (!Array.isArray(aimes)) aimes = [];
+function noterAimes(l) {
+  try { localStorage.setItem(AIMES, JSON.stringify(l)); } catch { dire("Plus de place sur ce téléphone."); return false; }
+  const reste = new Set(l.map((x) => x.id)); jeterImages(aimes.filter((x) => !reste.has(x.id) && x.photo?.startsWith("idb:aime:")).map((x) => "aime:" + x.id));
+  aimes = l; return true;
+}
+export async function aimerIdee(x) {
+  if (aimes.some((a) => a.id === x.id)) { noterAimes(aimes.filter((a) => a.id !== x.id)); pousserFavoris(); return false; }
+  const a = { aime: Date.now() }, src = image(x);
+  for (const k of ["id", "title", "url", "photo", "cadre", "source", "total", "kcal", "proteines", "insta", "createur"]) if (x[k]) a[k] = x[k];
+  if (src.startsWith("data:")) { try { a.photo = await rangerImage("aime:" + x.id, src); } catch { delete a.photo; } }
+  if (!noterAimes([a, ...aimes])) return false;
+  pousserFavoris(); return true;
 }
 export function supprimer(id) {
   if (!ecrire(carnet.filter((r) => r.id !== id))) return false;
@@ -170,7 +201,7 @@ async function pousser(r) {
 async function pousserFavoris() {
   const maj = Date.now(), f = memoire(SYNC, {});
   localStorage.setItem(SYNC, JSON.stringify({ ...f, favoris: maj }));
-  try { const s = await session(); if (s) await docs.ecrire([{ coll: "recettes_favoris", id: s.id, data: { ids: carnet.filter((r) => r.favorite).map((r) => r.id), maj } }]); } catch { /* idem */ }
+  try { const s = await session(); if (s) await docs.ecrire([{ coll: "recettes_favoris", id: s.id, data: { ids: carnet.filter((r) => r.favorite).map((r) => r.id), idees: aimes.map((x) => ({ ...x, photo: /^idb:/.test(x.photo || "") ? "" : x.photo })), maj } }]); } catch { /* idem */ }
 }
 let encours;
 export function synchroniser() { return (encours ||= echanger().finally(() => { encours = null; })); }
@@ -210,6 +241,7 @@ async function echanger() {
     const mien = fav[0]?.data;
     if (mien && (mien.maj || 0) > (f.favoris || 0)) {
       l = l.map((r) => ({ ...r, favorite: mien.ids.includes(r.id) })); change = true;
+      if (Array.isArray(mien.idees)) noterAimes(mien.idees.filter((x) => x?.id && x.title && lienSur(x.url)).map((x) => ({ ...x, photo: x.photo || aimes.find((a) => a.id === x.id)?.photo || "" })));
       localStorage.setItem(SYNC, JSON.stringify({ ...f, favoris: mien.maj }));
     }
     if (carnet !== depart) return echanger(); // tu as modifié le carnet entre-temps : on recommence

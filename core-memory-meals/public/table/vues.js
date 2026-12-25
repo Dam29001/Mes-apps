@@ -1,6 +1,6 @@
-// Les écrans : ma table, la fiche, la cuisine, découvrir, modifier, réglages.
-import { $, esc, ic, S, carnet, trouver, assiette, image, lienSur, famille, doublon, enTete, croix, dock, famillelien, large } from "./noyau.js";
-import { minutes, dureeCourte, scaled, normalize, minuteur, chrono, ingredientsDe, manque } from "./recette.js";
+// Les écrans : ma table, la fiche, la cuisine, découvrir, bibliothèque, modifier, réglages.
+import { $, esc, ic, S, carnet, aimes, trouver, assiette, photo, image, lienSur, famille, doublon, enTete, croix, dock, famillelien, importerlien, large } from "./noyau.js";
+import { minutes, dureeCourte, scaled, normalize, minuteur, chrono, ingredientsDe, manque, blank } from "./recette.js";
 import { categories } from "./nuage.js";
 import { createurs, nouveautes, deja } from "./createurs.js";
 export { enTete, croix };
@@ -57,7 +57,7 @@ export function vueTable() {
   const onglet = (a, v, t, on) => `<button data-a="${a}" data-v="${esc(v)}" aria-pressed="${on}">${esc(t)}</button>`;
   const recherche = S.chercher ? `<div class="cherche"><label>${ic("loupe", 20)}<input id="q" type="search" value="${esc(S.q)}" placeholder="Plat ou ingrédient" aria-label="Chercher un plat ou un ingrédient" enterkeyhint="search"></label><button class="rond" data-a="chercher" aria-label="Fermer la recherche">${ic("x")}</button></div>
     <div class="onglets">${onglet("tout", "", "Tout", !S.fav && !S.cat && !S.appareil)}${onglet("fav", "", "Favoris", S.fav)}${cats.map((c) => onglet("cat", c, c, S.cat === c)).join("")}${app.map((c) => onglet("app", c, c, S.appareil === c)).join("")}</div>` : "";
-  return `${S.chercher ? recherche : enTete(famillelien, "", `<button class="rond" data-a="chercher" aria-label="Chercher">${ic("loupe")}</button>`) + "<h1>Ma table</h1>"}
+  return `${S.chercher ? recherche : enTete(famillelien, "", importerlien + `<button class="rond" data-a="chercher" aria-label="Chercher">${ic("loupe")}</button>`) + "<h1>Ma table</h1>"}
     <div id="table">${corpsTable()}</div><p class="pied"><a href="#/reglages">Réglages du carnet</a></p>${dock("table")}`;
 }
 
@@ -67,11 +67,13 @@ export const chiffres = (r) => {
   return l.length ? `<p class="nums">${l.map(([v, u]) => `<b>${esc(v)}<i>${u}</i></b>`).join("")}</p>` : "";
 };
 const origine = (r) => { const t = String(r.source || "").split(/\s+sur Instagram|[:"«]/)[0].trim(); return t.length > 46 ? t.slice(0, 44) + "…" : t; };
+// L’assiette reste sur Ma table ; ailleurs, la fiche s’ouvre sur la photo en grand.
+const heros = (r) => `<div class="heros">${photo(r)}</div>`;
 const lienOrigine = (r) => lienSur(r.url) || lienSur(r.video);
 export function vueFiche(r, { portions, coches, neuf }) {
   const src = lienOrigine(r), base = Number(r.servings), v = lienSur(r.video), film = r.videoDirect || /\.(?:mp4|webm|m4v)(?:$|[?#])/i.test(v), trou = manque(r), jumelle = neuf && doublon(r);
-  return `${enTete(neuf ? `<button class="rond" data-a="jeter" aria-label="Ne pas garder">${ic("x")}</button>` : croix("#/", "Revenir à la table"), neuf ? "À garder ?" : "", `${src ? `<a class="rond" href="${esc(src)}" target="_blank" rel="noreferrer" aria-label="Ouvrir l’original">${ic("sortie", 20)}</a>` : ""}${neuf ? "" : `<button class="rond coeur" data-a="aimer" aria-pressed="${!!r.favorite}" aria-label="Favori">${ic("coeur")}</button>`}`)}
-  <div class="grande">${assiette(r, "zoom")}</div>
+  return `${enTete(neuf ? `<button class="rond" data-a="jeter" aria-label="Ne pas garder">${ic("x")}</button>` : croix(S.liste, "Revenir"), neuf ? "À garder ?" : "", `${src ? `<a class="rond" href="${esc(src)}" target="_blank" rel="noreferrer" aria-label="Ouvrir l’original">${ic("sortie", 20)}</a>` : ""}${neuf ? "" : `<button class="rond coeur" data-a="aimer" aria-pressed="${!!r.favorite}" aria-label="Favori">${ic("coeur")}</button>`}`)}
+  ${neuf || S.liste === "#/" ? `<div class="grande">${assiette(r, "zoom")}</div>` : heros(r)}
   <section class="fiche"><h2 class="nom">${esc(r.title || "Sans titre")}</h2>${r.source ? `<p class="src">${esc(origine(r))}</p>` : ""}${chiffres(r)}
   ${jumelle ? `<p class="alerte">Déjà sur ta table : « ${esc(jumelle.title)} ».</p>` : ""}${trou.length ? `<p class="alerte">Il manque ${esc(trou.join(" et "))}.</p>` : ""}
   ${v ? (film ? `<video controls playsinline preload="none" src="${esc(v)}" ${image(r) ? `poster="${esc(image(r))}"` : ""}></video>` : `<a class="ligne" href="${esc(v)}" target="_blank" rel="noreferrer">${ic("video", 20)}Voir la vidéo</a>`) : ""}
@@ -101,26 +103,64 @@ export function vueCuisine(r, e, { portions, temps }) {
 }
 export const boutonTemps = (t, s) => (!t ? `${ic("lecture", 18)}Lancer ${chrono(s)}` : t.fini ? `${ic("ok", 20)}C’est prêt` : `${ic(t.marche ? "pause" : "lecture", 18)}<span class="tab">${chrono(Math.max(0, t.reste))}</span>`);
 
+// ---------- Les cartes : de grandes photos, un cœur, deux lignes de texte ----------
+export const qui = (r) => origine(r).replace(/^Instagram\s*·\s*/, "").replace(/\s+·\s+[^·]*$/, "");
+export const estAime = (r) => !!(trouver(r.id) || deja(r))?.favorite || aimes.some((x) => x.id === r.id);
+// `une` : une grande photo toutes les 5 recettes. `h` = hauteur / largeur des autres.
+export function cartes(items, { lien, une = false, h = 1.2, nom = true }) {
+  return `<div class="cartes">${items.map((r, i) => {
+    const g = une && i % 5 === 0, t = r.title || "Sans titre", temps = dureeCourte(minutes(r)), q = nom ? qui(r) : "", on = estAime(r);
+    return `<article class="carte${g ? " grand" : ""}"><a href="${lien(r)}" data-plat="${esc(r.id)}">${photo(r, g ? 0.72 : h)}<b>${esc(t)}</b>${q || temps ? `<span class="sous-t">${esc(q)}${temps ? `<i>${temps}</i>` : ""}</span>` : ""}</a><button class="aime" data-a="coeur" data-v="${esc(r.id)}" aria-pressed="${on}" aria-label="Favori : ${esc(t)}">${ic("coeur", 24)}</button></article>`;
+  }).join("")}</div>`;
+}
+const versFiche = (r) => { const d = trouver(r.id) || deja(r); return d ? "#/recette/" + encodeURIComponent(d.id) : "#/idee/" + encodeURIComponent(r.id); };
+const champ = (id, v, t, a) => `<div class="cherche"><label>${ic("loupe", 20)}<input id="${id}" type="search" value="${esc(v)}" placeholder="${t}" aria-label="${t}" enterkeyhint="search"></label><button class="rond" data-a="${a}" aria-label="Fermer la recherche">${ic("x")}</button></div>`;
+
 // ---------- Découvrir : de vraies recettes, chez leur créateur ----------
-const MAISON = "maison";
 export function corpsDecouvrir(idees) {
-  const q = normalize(S.dq.trim()), f = S.chez;
-  let l = S.trouve && q ? [...S.trouve] : [];
-  l = [...l, ...(f === MAISON ? [] : nouveautes(f)), ...(f && f !== MAISON ? [] : idees)].filter((x, i, t) => !deja(x) && t.findIndex((y) => y.url === x.url) === i && (!q || S.trouve?.includes(x) || normalize(x.title + " " + x.source).includes(q)));
-  if (l.length) return table(l.slice(0, 42), { lien: (r) => "#/idee/" + encodeURIComponent(r.id) });
-  return `<div class="rien"><p>${q ? "Aucune recette trouvée." : "Tu as déjà tout mis sur ta table."}</p></div>`;
+  const q = normalize(S.dq.trim()), n = nouveautes(), l = S.trouve && q ? [...S.trouve] : [];
+  // Deux recettes de tes créateurs, puis une de Migusto ou FOOBY : personne ne prend toute la place.
+  for (let i = 0, j = 0; i < n.length || j < idees.length;) { l.push(...n.slice(i, i + 2)); i += 2; if (idees[j]) l.push(idees[j++]); }
+  const vus = l.filter((x, i, t) => !deja(x) && t.findIndex((y) => y.url === x.url) === i && (!q || S.trouve?.includes(x) || normalize(x.title + " " + x.source).includes(q)));
+  if (vus.length) return cartes(vus.slice(0, 60), { lien: versFiche, une: true });
+  return `<div class="rien"><p>${q ? "Aucune recette trouvée." : "Tu as déjà tout gardé."}</p></div>`;
 }
 export function vueDecouvrir(idees) {
-  const c = createurs(), sites = c.some((x) => x.site), o = (v, t) => `<button data-a="chez" data-v="${esc(v)}" aria-pressed="${S.chez === v}">${esc(t)}</button>`;
-  return `${S.dcherche ? `<div class="cherche"><label>${ic("loupe", 20)}<input id="dq" type="search" value="${esc(S.dq)}" placeholder="Quel plat ?" aria-label="Chercher un plat" enterkeyhint="search"></label><button class="rond" data-a="dchercher" aria-label="Fermer la recherche">${ic("x")}</button></div>`
-    : enTete(famillelien, "", `<button class="rond" data-a="dchercher" aria-label="Chercher un plat">${ic("loupe")}</button>`) + "<h1>Découvrir</h1>"}
-    ${c.length ? `<div class="onglets">${o("", "Tout")}${c.map((x) => o(x.id, x.nom)).join("")}${o(MAISON, "Migusto et FOOBY")}</div>` : ""}
+  const c = createurs(), sites = c.some((x) => x.site);
+  return `${S.dcherche ? champ("dq", S.dq, "Quel plat ?", "dchercher") : enTete(famillelien, "", `<button class="rond" data-a="dchercher" aria-label="Chercher un plat">${ic("loupe")}</button>`) + "<h1>Découvrir</h1>"}
     <div id="idees">${corpsDecouvrir(idees)}</div>${S.dcherche && sites ? `<p class="pied court"><button class="texte" data-a="chezeux">Chercher aussi dans leurs sites</button></p>` : ""}
     <div class="ailes">${c.length ? "" : `<a class="ligne" href="#/createurs">${ic("toque", 20)}Ajouter ton créateur préféré</a>`}<a class="ligne" href="https://migusto.migros.ch/fr/apercu-des-recettes/simplevitepret" target="_blank" rel="noreferrer">${ic("sortie", 18)}Plus chez Migusto</a><a class="ligne" href="https://fooby.ch/fr/recettes/bowls.html" target="_blank" rel="noreferrer">${ic("sortie", 18)}Plus de bowls chez FOOBY</a></div>${dock("decouvrir")}`;
 }
-export function vueIdee(r, charge, retour = "#/decouvrir") {
-  return `${enTete(croix(retour, "Revenir"), "", `<a class="rond" href="${esc(r.url)}" target="_blank" rel="noreferrer" aria-label="Ouvrir l’original">${ic("sortie", 20)}</a>`)}
-  <div class="grande">${assiette(r, "zoom")}</div><section class="fiche"><h2 class="nom">${esc(r.title)}</h2><p class="src">${esc(r.source)}</p>${chiffres(r)}</section>
+
+// ---------- Bibliothèque : tout ce que tu as gardé ou aimé, avec un filtre ----------
+S.b = { q: "", cherche: false, fav: false, ouvert: "", cat: "", qui: "", temps: "", app: "" };
+// Une recette aimée reçue d'un autre téléphone n'a pas sa photo : on reprend celle de son créateur.
+const aimees = () => aimes.filter((x) => !deja(x)).map((x) => ({ ...blank(), ...x, photo: image(x) ? x.photo : createurs().find((c) => c.id === x.createur)?.recettes.find((r) => x.id === x.createur + "~" + r.id)?.photo || "" }));
+export const gardees = () => [...carnet.map((r) => [r.cree || 0, r]), ...aimees().map((r) => [r.aime || 0, r])].sort((a, b) => b[0] - a[0]).map((x) => x[1]);
+const FACETTES = {
+  cat: ["Plat", (r) => (r.ingredients.length ? [r.category || "Plat principal"] : [])],
+  qui: ["Créateur", (r) => [qui(r)].filter(Boolean)],
+  temps: ["Temps", (r) => { const m = minutes(r); return m ? [15, 30, 60].filter((x) => m <= x).map((x) => (x === 60 ? "1 h ou moins" : x + " min ou moins")) : []; }],
+  app: ["Matériel", (r) => r.equipment],
+};
+const passe = (r, sauf = "") => { const b = S.b, q = normalize(b.q.trim()); return (!b.fav || estAime(r)) && Object.entries(FACETTES).every(([k, [, f]]) => k === sauf || !b[k] || f(r).includes(b[k])) && (!q || normalize([r.title, r.category, r.source, ...r.ingredients].join(" ")).includes(q)); };
+export function corpsBiblio() {
+  const l = gardees().filter((r) => passe(r)), b = S.b, filtre = b.q || b.fav || Object.keys(FACETTES).some((k) => b[k]);
+  if (l.length) return cartes(l, { lien: versFiche, h: 1 });
+  return `<div class="rien">${ic(b.fav ? "coeur" : "livres", 40)}<p>${b.fav && !gardees().some(estAime) ? "Aucun favori. Touche le cœur d’une recette." : filtre ? "Aucune recette trouvée." : "Rien ici. Touche un cœur dans Découvrir."}</p>${filtre ? `<button class="texte" data-a="btout">Tout revoir</button>` : ""}</div>`;
+}
+export function vueBiblio() {
+  const b = S.b, tout = gardees();
+  // On ne propose que des choix qui donnent au moins une recette.
+  const choix = (k) => { const n = new Map(); for (const r of tout.filter((r) => passe(r, k))) for (const v of FACETTES[k][1](r)) n.set(v, (n.get(v) || 0) + 1); if (b[k] && !n.has(b[k])) n.set(b[k], 0); return [...n].sort(k === "temps" ? (x, y) => x[1] - y[1] : (x, y) => y[1] - x[1]); };
+  const filtres = tout.length ? `<div class="onglets" data-rang="b"><button data-a="bfav" aria-pressed="${b.fav}">${ic("coeur", 18)}Favoris</button>${Object.entries(FACETTES).filter(([k]) => b[k] || choix(k).length).map(([k, [t]]) => `<button data-a="bouvre" data-v="${k}" aria-expanded="${b.ouvert === k}" aria-pressed="${!!b[k]}">${esc(b[k] || t)}<svg class="ic chev" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>`).join("")}</div>
+    ${b.ouvert ? `<div class="choix" data-rang="c">${choix(b.ouvert).map(([v, n]) => `<button data-a="bchoix" data-v="${esc(v)}" aria-pressed="${b[b.ouvert] === v}">${esc(v)}<i>${n}</i></button>`).join("")}</div>` : ""}` : "";
+  return `${b.cherche ? champ("bq", b.q, "Plat ou ingrédient", "bchercher") : enTete(famillelien, "", importerlien + `<button class="rond" data-a="bchercher" aria-label="Chercher">${ic("loupe")}</button>`) + "<h1>Bibliothèque</h1>"}
+    ${filtres}<div id="biblio">${corpsBiblio()}</div><div class="pied"></div>${dock("bibliotheque")}`;
+}
+export function vueIdee(r, charge) {
+  return `${enTete(croix(S.liste, "Revenir"), "", `<a class="rond" href="${esc(r.url)}" target="_blank" rel="noreferrer" aria-label="Ouvrir l’original">${ic("sortie", 20)}</a><button class="rond coeur" data-a="coeur" data-v="${esc(r.id)}" aria-pressed="${estAime(r)}" aria-label="Favori">${ic("coeur")}</button>`)}
+  ${heros(r)}<section class="fiche"><h2 class="nom">${esc(r.title)}</h2><p class="src">${esc(r.source)}</p>${chiffres(r)}</section>
   <div class="barre">${r.insta ? `<a class="second" href="${esc(r.url)}" target="_blank" rel="noreferrer">${ic("lecture", 16)}Vidéo</a>` : ""}<button class="go" data-a="prendre" ${charge ? "disabled" : ""}>${charge ? "Lecture de la recette…" : "Mettre sur ma table"}</button></div>`;
 }
 

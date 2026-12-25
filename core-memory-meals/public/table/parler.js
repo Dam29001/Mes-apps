@@ -99,7 +99,7 @@ export const actionsParler = {
   parler() { reprendre(); aller("#/parler"); if (!P.ecrit) ecouter(); },
   micro() { if (rec) { taire(); ranger(); peindre(); } else { if (P.ecrit) { P.ecrit = false; S.rendu(); } ecouter(); } },
   ecrire() { taire(); P.ecrit = !P.ecrit; S.rendu(); if (P.ecrit) $("#ecrit").focus(); else ranger(); },
-  finparler() { taire(); aller("#/"); if (P.texte) dire("Ta dictée est gardée. Touche Parler pour continuer."); },
+  finparler() { taire(); aller(S.liste); if (P.texte) dire("Ta dictée est gardée. Touche Parler pour continuer."); },
   terminer,
   combien(v) { const q = combien(P.fiche.ingredients[+v].nom); P.question = q; P.texte = coller(P.texte, q); if (!rec) ecouter(); peindre(); },
   relire() {
