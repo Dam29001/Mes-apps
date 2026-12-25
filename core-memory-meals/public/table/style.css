@@ -49,15 +49,31 @@ label:has(input[type=file]:focus-visible){outline:2px solid var(--feu);outline-o
 .onglets{display:flex;gap:22px;overflow-x:auto;padding:4px 20px 12px;scrollbar-width:none;mask-image:linear-gradient(90deg,#000 88%,#0000)}
 .onglets button{flex:none;height:44px;font-size:16px;font-weight:500;color:var(--doux);border-bottom:2px solid #0000}.onglets [aria-pressed=true]{color:#fff;font-weight:700;border-color:var(--feu)}
 
-/* Créateurs : un couvert par personne, ses plats servis à côté */
-.couverts{padding-top:10px}.couvert{position:relative;display:block}.couvert .plat{z-index:1}.couvert .qui{z-index:2}.couvert .noms{z-index:3}.couvert:active .qui{scale:.955}
-.qui{rotate:0deg}.ajout{display:inline-flex!important;align-items:center;gap:8px;color:var(--or)!important;font-weight:600!important;font-size:16px!important}
-.tete{display:flex;align-items:center;gap:18px;padding:0 20px 12px}.tete .plat{position:relative;flex:none;width:104px;height:104px}.tete>div{min-width:0}.tete h1{padding:0;font-size:32px;overflow-wrap:anywhere}
-.bas{justify-content:center;padding:20px 20px 60px;margin-top:8px}.court{padding-bottom:0}
+/* Cartes : la photo, un cœur, deux lignes. Pas d'assiette hors de Ma table. */
+.ph{position:relative;display:block;overflow:hidden;background:#1d1a1b;contain:paint}.ph img{position:absolute;display:block;max-width:none;inset:0;width:100%;height:100%;object-fit:cover}
+.ph.cadre img{inset:auto;left:50%;top:50%;height:auto}.ph.sans,.ph.perdue{display:grid;place-items:center;color:#8a817c}
+.cartes{display:grid;grid-template-columns:1fr 1fr;gap:24px 12px;padding:10px 16px 0}.carte{position:relative;min-width:0}.carte a{display:block;transition:scale .18s cubic-bezier(.22,1,.36,1)}.carte a:active{scale:.975}
+.carte .ph{aspect-ratio:1/1.2;border-radius:10px}.grand{grid-column:1/-1}.grand .ph{aspect-ratio:1/.72}#biblio .ph{aspect-ratio:1}
+.carte b{margin-top:9px;font-size:15.5px;line-height:1.25;font-weight:600;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.grand b{font-size:20px;font-weight:700}
+.sous-t{display:flex;gap:8px;margin-top:3px;font-size:13.5px;color:var(--pale);white-space:nowrap;overflow:hidden}.sous-t i{font-style:normal;color:var(--or)}
+.carte .ph::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 100% 0,#000a,#0000 92px)}
+.aime{position:absolute;right:2px;top:2px;width:48px;height:48px;display:grid;place-items:center;color:#fff;filter:drop-shadow(0 1px 3px #000c);transition:scale .14s}.aime:active{scale:.86}.aime .ic{fill:#0005}.aime[aria-pressed=true]{color:var(--feu)}.aime[aria-pressed=true] .ic{fill:currentColor}
+[data-rang=b]{gap:17px}[data-rang=b] button{font-size:15px}.onglets .ic{vertical-align:-3px;margin-right:6px}.onglets .chev{margin:0 0 0 5px;vertical-align:-1px;transition:rotate .2s}.onglets [aria-expanded=true] .chev{rotate:180deg}.onglets [aria-pressed=true] .ic:not(.chev){fill:var(--feu);color:var(--feu)}
+.choix{display:flex;gap:20px;overflow-x:auto;padding:0 20px 8px;margin-top:-6px;scrollbar-width:none;animation:pose .22s cubic-bezier(.22,1,.36,1)}@keyframes pose{from{opacity:0;translate:0 -6px}}
+.choix button{flex:none;height:44px;font-size:15px;font-weight:500;color:var(--doux)}.choix i{font-style:normal;margin-left:5px;font-size:13px;color:var(--pale)}.choix [aria-pressed=true]{color:var(--feu);font-weight:700}
+.rien>.ic{color:var(--pale)}
+body:not([data-vue=table]) .dock{background:linear-gradient(#0b0b0d00,#0b0b0df2 20%,#0b0b0d 40%);height:calc(104px + env(safe-area-inset-bottom));padding-top:12px}
+
+/* Créateurs : tes visages en haut, leurs recettes dessous */
+.visages{display:flex;gap:14px;overflow-x:auto;padding:12px 16px 10px;scrollbar-width:none}.visages a{flex:none;width:68px;text-align:center;transition:scale .14s}.visages a:active{scale:.94}
+.visages .ph{width:68px;height:68px;border-radius:14px;display:grid;place-items:center;color:var(--or)}.visages .plus{background:none;box-shadow:inset 0 0 0 1.5px #ffb98f66}
+.visages b{display:block;margin-top:6px;font-size:12.5px;font-weight:600;color:var(--doux);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.visages [aria-current] b{color:#fff}.visages [aria-current] .ph{outline:2.5px solid var(--feu);outline-offset:2px}
+.bas{justify-content:center;padding:20px 20px 0;margin-top:8px}.court{padding-bottom:0}
 
 /* Fiche */
 .grande{width:calc(350*var(--k));height:calc(350*var(--k));margin:0 auto;border-radius:50%;box-shadow:0 26px 38px #000a}
-[data-vue=recette] .grande .as,[data-vue=idee] .grande .as{view-transition-name:plat}
+.heros{margin:-60px 0 -58px;position:relative}.heros .ph{aspect-ratio:1;-webkit-mask-image:linear-gradient(#0006,#000 22%,#000 62%,#0000 97%);mask-image:linear-gradient(#0006,#000 22%,#000 62%,#0000 97%)}.heros+.fiche{position:relative}.haut:has(+.heros) .ic{filter:drop-shadow(0 1px 3px #000d)}
+[data-vue=recette] .grande .as,.heros .ph{view-transition-name:plat}
 .fiche{padding:26px 22px 130px}.nom{font-size:29px}.src{margin-top:4px;color:var(--or);font-size:15px;font-weight:500}
 .nums{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:12px}.nums b{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}.nums i{font:500 14px Figtree;margin-left:5px;color:var(--doux)}
 .titre{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-top:20px}
@@ -107,10 +123,10 @@ label:has(input[type=file]:focus-visible){outline:2px solid var(--feu);outline-o
 .verif button{flex:none;min-height:44px;color:#ff9a5c;font-weight:700;font-size:15px}
 .oui .ic{color:var(--ok)}.non .ic{color:#958d89}.non b{color:#cfc6c1}.att b{color:var(--pale);font-weight:500}
 .fiche .nom+.verif,.fiche .nom+p{margin-top:10px}
-.lit{width:150px;height:150px;margin-top:26px}.tourneur{animation:tour 2.6s linear infinite}@keyframes tour{to{rotate:360deg}}
+.lit{height:120px;margin-top:26px;display:grid;place-items:center;color:var(--feu)}.lit .ic{animation:tour 1.6s linear infinite}@keyframes tour{to{rotate:360deg}}
 .reel{position:absolute;left:0;top:0;width:100%;height:400px;object-fit:cover;object-position:50% 62%;z-index:-1;mask-image:linear-gradient(#000 46%,#0000 84%)}.sous{padding-top:238px}
 .haute{display:block;text-align:center}.haute p{font-size:18px;line-height:1.35;margin-bottom:14px}.liens{display:flex;justify-content:center;gap:16px;margin-top:6px}
-[data-vue=importer] .fiche{padding-bottom:250px}[data-vue=createurs] .lit{margin-top:26px}
+[data-vue=importer] .fiche{padding-bottom:250px}
 .compte{font-size:18px;color:var(--doux)}.compte b{font-size:44px;color:#fff;font-weight:700;margin-right:4px}progress{appearance:none;width:100%;height:4px;border:0;margin:8px 0 10px}progress::-webkit-progress-bar{background:#ffffff26;border-radius:2px}progress::-webkit-progress-value{background:var(--feu);border-radius:2px;transition:width .3s}
 
 /* Modifier, réglages */
@@ -120,7 +136,7 @@ label:has(input[type=file]:focus-visible){outline:2px solid var(--feu);outline-o
 .deux,.trois{display:grid;grid-template-columns:1fr 1fr;gap:10px}.trois{grid-template-columns:repeat(3,1fr)}
 details{display:grid;gap:14px}details>*+*{margin-top:14px}summary{min-height:48px;display:flex;align-items:center;color:var(--doux);font-weight:600;cursor:pointer}
 [data-vue=reglages] #app{min-height:0}[data-vue=reglages] .fiche{padding-bottom:0}[data-vue=reglages] .deux{margin-top:14px}#maj{width:min(100%,560px);margin:0 auto;padding:0 14px 60px;--paper:#0000;--line:#0000;--soft:#ffffff14}#maj .upd-inline .ai{width:48px;height:48px}#maj .upd-inline .ai img{width:24px;height:24px}
-.ailes{padding:20px 22px 128px}
+.ailes{padding:28px 22px 128px}
 
 #notice{position:fixed;z-index:9;left:50%;top:calc(64px + env(safe-area-inset-top));translate:-50% -12px;width:max-content;max-width:min(90vw,440px);padding:12px 18px;border-radius:14px;background:#2a2325;color:#fff;font-weight:500;font-size:16px;text-align:center;opacity:0;visibility:hidden;transition:opacity .2s,translate .3s cubic-bezier(.22,1,.36,1),visibility .2s;box-shadow:0 10px 28px #000a}
 #notice.on{opacity:1;visibility:visible;translate:-50% 0}

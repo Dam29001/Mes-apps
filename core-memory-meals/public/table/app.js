@@ -1,16 +1,17 @@
 // Core Memory Meals V2 « Ma table » : navigation, gestes et minuteurs.
-import { $, S, carnet, illisible, trouver, ouvrirCarnet, garder, aimer, supprimer, exporter, restaurer, synchroniser, lireMuse, doublon, dire, aller, lienSur, assiette } from "./noyau.js";
+import { $, S, carnet, illisible, trouver, ouvrirCarnet, garder, aimes, aimer, aimerIdee, supprimer, exporter, restaurer, synchroniser, lireMuse, doublon, dire, aller, lienSur, image } from "./noyau.js";
 import { validRecipe, minuteur, chrono, blank } from "./recette.js";
 import { smallPhoto, cloudCreateur } from "./nuage.js";
 import * as V from "./vues.js";
 import { vueParler, peindre, taire, vider, saisieParler, photoParler, actionsParler } from "./parler.js";
-import { vueCreateurs, vueCreateur, vueSuivre, createur, createurs, nouveautes, recettesDe, nouveau, suivre, relireAnciens, synchroniserCreateurs, actionsCreateurs } from "./createurs.js";
+import { vueCreateurs, vueSuivre, createur, createurs, deja, recettesDe, nouveau, suivre, relireAnciens, synchroniserCreateurs, actionsCreateurs } from "./createurs.js";
 import { vueImporter, recevoir, nouvelImport, actionsImporter, joindre, envoyerLien, saisieImporter, lireLien } from "./importer.js";
 
 const doux = matchMedia("(prefers-reduced-motion:reduce)");
-let vue = "", id = "", portions = 0, coches = new Set(), etape = 0, idees = [], charge = false, attente = null, hautTable = 0, retourIdee = "#/decouvrir", hautIdees = 0;
-Object.assign(S, { chez: "", dq: "", dcherche: false, trouve: null });
-const idee = (i) => [...idees, ...(S.trouve || []), ...createurs().flatMap(recettesDe)].find((y) => y.id === i);
+let vue = "", id = "", portions = 0, coches = new Set(), etape = 0, idees = [], charge = false, attente = null;
+const LISTES = ["", "decouvrir", "createurs", "createur", "bibliotheque"], hauts = new Map(), otees = new Map();
+Object.assign(S, { dq: "", dcherche: false, trouve: null });
+const idee = (i) => [...idees, ...(S.trouve || []), ...createurs().flatMap(recettesDe), ...aimes.map((x) => ({ ...blank(), ...x }))].find((y) => y.id === i) || otees.get(i);
 const minuteurs = new Map(); // étape → { reste, marche, fin, fini }
 
 function lireAdresse() {
@@ -27,9 +28,10 @@ function html() {
     case "verifier": return S.brouillon ? V.vueFiche(S.brouillon, { portions, coches, neuf: true }) : null;
     case "modifier": { const x = id ? r : S.brouillon; return x ? V.vueModifier((edite = edite?.id === x.id ? edite : structuredClone(x)), !id) : null; }
     case "decouvrir": return V.vueDecouvrir(idees);
-    case "idee": { const x = idee(id); return x ? V.vueIdee(x, charge, retourIdee) : null; }
-    case "createurs": return vueCreateurs();
-    case "createur": { const c = createur(id); return c ? vueCreateur(c, V.table) : null; }
+    case "idee": { const x = idee(id); return x ? V.vueIdee(x, charge) : null; }
+    case "createurs": return vueCreateurs(V.cartes);
+    case "createur": { const c = createur(id); return c ? vueCreateurs(V.cartes, c) : null; }
+    case "bibliotheque": return V.vueBiblio();
     case "suivre": return vueSuivre();
     case "parler": return vueParler();
     case "importer": return vueImporter();
@@ -41,21 +43,21 @@ let edite = null;
 S.rendu = () => {
   const h = html();
   if (h === null) { history.replaceState(null, "", "#/"); vue = ""; id = ""; return S.rendu(); }
+  const rangs = [...document.querySelectorAll("[data-rang]")].map((x) => [x.dataset.rang, x.scrollLeft]);
   $("#app").innerHTML = h; document.body.dataset.vue = vue || "table";
+  for (const [k, x] of rangs) { const el = document.querySelector(`[data-rang="${k}"]`); if (el) el.scrollLeft = x; }
   $("#maj").hidden = vue !== "reglages";
   if (vue === "parler") peindre();
   if (vue === "modifier") cadrer();
 };
-const NOMS = { recette: "Recette", cuisine: "En cuisine", verifier: "À garder", modifier: "Modifier", decouvrir: "Découvrir", idee: "Découvrir", createurs: "Créateurs", createur: "Créateur", suivre: "Nouveau créateur", parler: "Parler", importer: "Importer", reglages: "Réglages" };
+const NOMS = { recette: "Recette", cuisine: "En cuisine", verifier: "À garder", modifier: "Modifier", decouvrir: "Découvrir", idee: "Découvrir", createurs: "Pour toi", createur: "Pour toi", bibliotheque: "Bibliothèque", suivre: "Nouveau créateur", parler: "Parler", importer: "Importer", reglages: "Réglages" };
 
 // Passage d'un écran à l'autre. L'assiette touchée grandit jusqu'à la fiche.
 function naviguer() {
   if (location.hash.startsWith("#partage?")) return partage();
   const [v, i] = lireAdresse(), avant = vue, avantId = id;
   if (v === "partage") return;
-  if (!avant) hautTable = scrollY;
-  if (["decouvrir", "createur"].includes(avant)) hautIdees = scrollY;
-  if (v === "idee" && avant !== "idee") retourIdee = avant === "createur" ? "#/createur/" + encodeURIComponent(avantId) : "#/decouvrir";
+  if (LISTES.includes(avant)) hauts.set(avant + "/" + avantId, scrollY);
   if (v === "suivre" && avant !== "suivre" || v === "createurs") nouveau();
   if (["createurs", "createur", "decouvrir"].includes(v)) relireAnciens();
   if (avant === "parler" && v !== "parler") taire();
@@ -63,15 +65,16 @@ function naviguer() {
   if (v === "importer" && avant !== "importer") nouvelImport();
   const change = () => {
     vue = NOMS[v] ? v : ""; id = i;
+    if (LISTES.includes(vue)) S.liste = "#/" + vue + (id ? "/" + encodeURIComponent(id) : "");
     if (["recette", "verifier"].includes(vue) && !(avant === "cuisine" && avantId === id)) { const r = vue === "verifier" ? S.brouillon : trouver(id); portions = Number(r?.servings) || 0; coches = new Set(); }
     if (vue === "cuisine" && avant !== "cuisine") { etape = 0; minuteurs.clear(); if (!portions) portions = Number(trouver(id)?.servings) || 0; veiller(true); }
     if (avant === "cuisine" && vue !== "cuisine") { minuteurs.clear(); veiller(false); }
     S.rendu();
     document.title = (NOMS[vue] || "Ma table") + " · Core Memory Meals";
-    scrollTo(0, !vue ? hautTable : avant === "idee" && ["decouvrir", "createur"].includes(vue) ? hautIdees : 0);
+    scrollTo(0, !vue || LISTES.includes(vue) && ["idee", "recette"].includes(avant) ? hauts.get(vue + "/" + id) || 0 : 0);
   };
-  const plat = (x) => document.querySelector(`[data-plat="${CSS.escape(x)}"] .as`);
-  const L = ["", "decouvrir", "createur"], ouvre = ["recette", "idee"].includes(v) && L.includes(avant), ferme = ["recette", "idee"].includes(avant) && L.includes(NOMS[v] ? v : "");
+  const plat = (x) => document.querySelector(`[data-plat="${CSS.escape(x)}"] :is(.as,.ph)`);
+  const L = LISTES, ouvre = ["recette", "idee"].includes(v) && L.includes(avant), ferme = ["recette", "idee"].includes(avant) && L.includes(NOMS[v] ? v : "");
   if (!document.startViewTransition || doux.matches || !(ouvre || ferme) || document.hidden) return change();
   if (ouvre) plat(i)?.style.setProperty("view-transition-name", "plat");
   const t = document.startViewTransition(() => { change(); if (ferme) plat(avantId)?.style.setProperty("view-transition-name", "plat"); });
@@ -142,7 +145,17 @@ function lireForme() {
 // ---------- Actions ----------
 const A = {
   ...actionsParler, ...actionsImporter, ...actionsCreateurs,
-  chez(v) { S.chez = S.chez === v ? "" : v; S.rendu(); scrollTo(0, 0); const b = document.querySelector('.onglets [aria-pressed="true"]'); b?.scrollIntoView({ inline: "center", block: "nearest" }); },
+  // Un cœur, partout pareil : recette du carnet, ou carte gardée dans la Bibliothèque.
+  async coeur(v, b) {
+    const x = idee(v), r = trouver(v) || (x && deja(x)); if (!r && !x) return;
+    if (!r && aimes.some((a) => a.id === v)) otees.set(v, x); // retouchable tant que la carte est à l'écran
+    const on = r ? aimer(r.id) : await aimerIdee(x);
+    battreCoeur(b, on); if (on && !r) dire("Dans ta Bibliothèque.");
+  },
+  bchercher() { S.b.cherche = !S.b.cherche; S.b.q = ""; S.rendu(); $("#bq")?.focus(); },
+  btout() { Object.assign(S.b, { q: "", cherche: false, fav: false, ouvert: "", cat: "", qui: "", temps: "", app: "" }); S.rendu(); },
+  bfav() { S.b.fav = !S.b.fav; S.rendu(); }, bouvre(v) { S.b.ouvert = S.b.ouvert === v ? "" : v; S.rendu(); },
+  bchoix(v) { const b = S.b; b[b.ouvert] = b[b.ouvert] === v ? "" : v; if (b[b.ouvert]) b.ouvert = ""; S.rendu(); },
   dchercher() { S.dcherche = !S.dcherche; S.dq = ""; S.trouve = null; S.rendu(); $("#dq")?.focus(); },
   async chezeux(_, b) {
     if (S.dq.trim().length < 3) return dire("Écris d’abord un plat."); if (b) { b.disabled = true; b.textContent = "Je cherche…"; }
@@ -155,9 +168,9 @@ const A = {
   tout() { Object.assign(S, { cat: "", fav: false, appareil: "" }); S.rendu(); },
   toutvoir() { Object.assign(S, { q: "", cat: "", fav: false, appareil: "", chercher: false }); S.rendu(); },
   fav() { S.fav = !S.fav; S.rendu(); }, cat(v) { S.cat = S.cat === v ? "" : v; S.rendu(); }, app(v) { S.appareil = S.appareil === v ? "" : v; S.rendu(); },
-  aimer(_, b) { const on = aimer(id); b.setAttribute("aria-pressed", !!on); if (!doux.matches) b.firstElementChild.animate([{ scale: 1 }, { scale: 1.35 }, { scale: 1 }], { duration: 320, easing: "cubic-bezier(.34,1.56,.64,1)" }); },
+  aimer(_, b) { battreCoeur(b, aimer(id)); },
   plus() { portions++; garderVue(); }, moins() { portions = Math.max(1, portions - 1); garderVue(); },
-  supprimer() { const r = trouver(id); if (confirm(`Supprimer « ${r.title} » pour toute la famille ?`) && supprimer(id)) { aller("#/"); dire("Recette supprimée."); } },
+  supprimer() { const r = trouver(id); if (confirm(`Supprimer « ${r.title} » pour toute la famille ?`) && supprimer(id)) { aller(S.liste); dire("Recette supprimée."); } },
   jeter() { S.brouillon = null; aller("#/"); },
   corriger() { aller("#/modifier"); },
   async garder(_, b) { b.disabled = true; const r = await garder(S.brouillon); b.disabled = false; if (!r) return; S.brouillon = null; if (S.origine === "parler") vider(); history.replaceState(null, "", "#/"); aller("#/recette/" + encodeURIComponent(r.id)); dire("Sur ta table."); },
@@ -188,7 +201,7 @@ const A = {
     charge = true; S.rendu();
     try {
       const { r } = await lireLien(x.url);
-      Object.assign(r, { photo: x.photo || r.photo, cadre: x.photo ? x.cadre : r.cadre, source: x.source, kcal: r.kcal || String(x.kcal || ""), proteines: r.proteines || String(x.proteines || ""), total: r.total || x.total });
+      Object.assign(r, { photo: image(x) || r.photo, cadre: x.photo ? x.cadre : r.cadre, source: x.source, kcal: r.kcal || String(x.kcal || ""), proteines: r.proteines || String(x.proteines || ""), total: r.total || x.total });
       charge = false; const g = await garder(r); if (g) { aller("#/recette/" + encodeURIComponent(g.id)); dire("Sur ta table."); }
     } catch (e) { charge = false; S.rendu(); dire(e.login ? e.message : "Lecture impossible. Ouvre l’original en haut à droite."); }
   },
@@ -198,6 +211,7 @@ const A = {
   },
   async ouirestaurer() { const l = attente; attente = null; if (await restaurer(l)) { aller("#/"); dire("Carnet restauré."); } }, nonrestaurer() { attente = null; S.rendu(); },
 };
+const battreCoeur = (b, on) => { b.setAttribute("aria-pressed", !!on); if (!doux.matches) b.firstElementChild.animate([{ scale: 1 }, { scale: 1.35 }, { scale: 1 }], { duration: 320, easing: "cubic-bezier(.34,1.56,.64,1)" }); };
 const garderVue = () => { const y = scrollY; S.rendu(); scrollTo(0, y); };
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-a]"); if (!b || b.disabled) return;
@@ -210,6 +224,7 @@ document.addEventListener("input", (e) => {
   const el = e.target;
   if (el.id === "q") { S.q = el.value; $("#table").innerHTML = V.corpsTable(); }
   else if (el.id === "dq") { S.dq = el.value; S.trouve = null; $("#idees").innerHTML = V.corpsDecouvrir(idees); }
+  else if (el.id === "bq") { S.b.q = el.value; $("#biblio").innerHTML = V.corpsBiblio(); }
   else if (el.id === "ecrit") saisieParler(el); else if (el.id === "texte" || el.id === "lien") saisieImporter(el);
 });
 document.addEventListener("change", async (e) => {
@@ -226,7 +241,7 @@ document.addEventListener("change", async (e) => {
     } catch { dire("Ce fichier n’est pas une copie de Core Memory Meals."); }
   }
 });
-document.addEventListener("error", (e) => { if (e.target.tagName === "IMG" && e.target.closest(".as")) { e.target.closest(".as").classList.add("perdue"); e.target.remove(); } }, true);
+document.addEventListener("error", (e) => { const p = e.target.tagName === "IMG" && e.target.closest(".as,.ph"); if (p) { p.classList.add("perdue"); e.target.remove(); } }, true);
 // En cuisine : glisser à gauche ou à droite change d'étape.
 let depart = null;
 document.addEventListener("pointerdown", (e) => { depart = vue === "cuisine" && !e.target.closest(".barre") ? [e.clientX, e.clientY] : null; });
@@ -234,9 +249,9 @@ document.addEventListener("pointerup", (e) => { if (!depart) return; const dx = 
 document.addEventListener("keydown", (e) => { if (vue === "cuisine" && !e.target.closest("input,textarea")) { if (e.key === "ArrowRight") allerEtape(etape + 1); if (e.key === "ArrowLeft") allerEtape(etape - 1); } });
 
 addEventListener("hashchange", naviguer);
-addEventListener("carnet", () => { if (["", "decouvrir", "reglages", "createurs", "createur"].includes(vue) && !/^(?:q|dq|profil|sonsite)$/.test(document.activeElement?.id || "")) garderVue(); });
+addEventListener("carnet", () => { if ([...LISTES, "reglages"].includes(vue) && !/^(?:q|dq|bq|profil|sonsite)$/.test(document.activeElement?.id || "")) garderVue(); });
 let L0 = document.documentElement.clientWidth;
-addEventListener("resize", () => { if (document.documentElement.clientWidth === L0) return; L0 = document.documentElement.clientWidth; if (["", "decouvrir", "cuisine", "createurs", "createur"].includes(vue)) garderVue(); });
+addEventListener("resize", () => { if (document.documentElement.clientWidth === L0) return; L0 = document.documentElement.clientWidth; if (["", "cuisine"].includes(vue)) garderVue(); });
 const reveil = () => { if (document.hidden) return; synchroniser().then(() => vue === "reglages" && S.rendu()); lireMuse(); synchroniserCreateurs().then(() => ["createurs", "createur", "decouvrir"].includes(vue) && relireAnciens()); if (vue === "cuisine") veiller(true); };
 document.addEventListener("visibilitychange", reveil); addEventListener("online", reveil);
 

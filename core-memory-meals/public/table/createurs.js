@@ -1,6 +1,6 @@
 // Créateurs : tu suis quelqu'un avec son lien Instagram, ses recettes arrivent dans Découvrir.
 // La liste est commune à la famille (docs, household/recettes_createurs) ; chaque téléphone lit les recettes lui-même.
-import { $, esc, ic, S, carnet, assiette, image, rangerImage, jeterImages, dire, aller, doublon, enTete, croix, dock, famillelien, large } from "./noyau.js";
+import { $, esc, ic, S, image, rangerImage, jeterImages, dire, aller, doublon, enTete, croix, dock, famillelien } from "./noyau.js";
 import { blank } from "./recette.js";
 import { cloudCreateur, session, docs, smallPhoto } from "./nuage.js";
 
@@ -111,22 +111,11 @@ export const actionsCreateurs = {
 };
 
 // ---------- Écrans ----------
-const pluriel = (n) => (n ? `${n} recette${n > 1 ? "s" : ""}` : "");
-const portrait = (c) => (c.portrait ? `<span class="as bord"><img src="${esc(c.portrait)}" alt=""></span>` : `<span class="as sans">${ic("toque", 40)}</span>`);
-// Un couvert : le portrait, et ses trois derniers plats servis à côté. Un créateur sur deux est en miroir.
-const COUVERT = [[96, 104, 154, 0], [262, 84, 146, -6], [338, 190, 104, 10], [222, 208, 92, -12]];
-function couvert(c, i) {
-  const k = large() / 390, l = recettesDe(c).filter((x) => image(x)).slice(0, 3), mir = i % 2;
-  const pose = ([x, y, d, a]) => `left:${(((mir ? 390 - x : x) - d / 2) * k).toFixed(1)}px;top:${((y - d / 2) * k).toFixed(1)}px;width:${(d * k).toFixed(1)}px;height:${(d * k).toFixed(1)}px;--a:${mir ? -a : a}deg`;
-  const [x, y, d] = COUVERT[0], cx = (mir ? 390 - x : x) * k, cy = y * k, r = (d / 2 + 17) * k, t = Math.min(16 * k, 18);
-  return `<a class="couvert" href="#/createur/${encodeURIComponent(c.id)}" style="height:${(276 * k).toFixed(0)}px" aria-label="${esc(c.nom)}, ${pluriel(c.recettes.length) || "aucune recette"}">
-    ${l.map((p, j) => `<span class="plat" style="${pose(COUVERT[j + 1])}">${assiette(p)}</span>`).join("")}<span class="plat qui" style="${pose(COUVERT[0])}">${portrait(c)}</span>
-    <svg class="noms" width="${large()}" height="${(276 * k).toFixed(0)}" aria-hidden="true"><path id="q${i}" d="M${(cx - r).toFixed(1)} ${cy.toFixed(1)}A${r.toFixed(1)} ${r.toFixed(1)} 0 0 0 ${(cx + r).toFixed(1)} ${cy.toFixed(1)}"/><text font-size="${t}"><textPath href="#q${i}" startOffset="50%">${esc(c.nom)}<tspan class="or" dx="7">${pluriel(c.recettes.length)}</tspan></textPath></text></svg></a>`;
-}
+const portrait = (c) => { const p = c.portrait || c.recettes.map(image).find(Boolean); return `<span class="ph">${p ? `<img src="${esc(p)}" alt="">` : ic("toque", 30)}</span>`; }; // sans portrait : son dernier plat
 const PREMIERS = [["healthyfood_creation", "Lucie", "plats sains"], ["megalowfood", "Ella", "cuisine à IG bas"]];
 const NOMS = { profil: "Profil", publications: "Publications", site: "Site" };
 function formulaire() {
-  if (A.etat === "lecture") return `<div class="grande lit"><span class="as sans tourneur">${ic("toque", 44)}</span></div><section class="fiche"><h2 class="nom" role="status">Je cherche ses recettes…</h2></section>`;
+  if (A.etat === "lecture") return `<div class="lit">${ic("tour", 44)}</div><section class="fiche"><h2 class="nom" role="status">Je cherche ses recettes…</h2></section>`;
   if (A.etat === "echec") return `<section class="fiche saisie"><h2 class="nom">${esc(A.erreur)}</h2>${A.checks.map((c) => `<p class="verif ${c.ok ? "oui" : "non"}"><b>${ic(c.ok ? "ok" : "x", 20)}${NOMS[c.id] || esc(c.id)}</b><span>${esc(c.note)}</span></p>`).join("")}
     <form id="suivresite"><label class="champ">Son site de recettes<input id="sonsite" inputmode="url" autocomplete="off" placeholder="exemple.fr" value="${esc(A.site)}"></label><button class="go">Réessayer</button></form><button class="texte" data-a="recommencer">Un autre créateur</button></section>`;
   const reste = PREMIERS.filter(([h]) => !createur(h));
@@ -134,16 +123,14 @@ function formulaire() {
     <p class="aide">Un Reel, un @nom ou son site marchent aussi.</p>
     ${reste.length ? `<div class="titre"><h3>Pour commencer</h3></div>${reste.map(([h, n, q]) => `<button class="ligne" data-a="suivre" data-v="@${h}">${ic("plus", 20)}<span><b>${n}</b>, ${q}</span></button>`).join("")}` : ""}</section>`;
 }
-export function vueCreateurs() {
-  const l = E.liste;
-  return `${enTete(famillelien, "", l.length ? `<a class="rond" href="#/suivre" aria-label="Ajouter un créateur">${ic("plus")}</a>` : "")}<h1>Créateurs</h1>
-    ${l.length ? `<div class="couverts">${l.map(couvert).join("")}</div><p class="pied"><a class="ajout" href="#/suivre">${ic("plus", 20)}Ajouter un créateur</a></p>` : formulaire()}${dock("createurs")}`;
+// Tes créateurs en haut, leurs recettes dessous, et rien d'autre. Toucher un visage ne montre que ses recettes.
+export function vueCreateurs(cartes, c) {
+  const l = E.liste; if (!l.length) return `${enTete(famillelien)}<h1>Pour toi</h1>${formulaire()}${dock("createurs")}`;
+  const r = c ? recettesDe(c) : nouveautes(), ig = c && (c.handle ? "https://www.instagram.com/" + c.handle + "/" : c.site);
+  const tete = (h, on, img, nom, x = "") => `<a href="${h}" ${on ? 'aria-current="true"' : ""} ${x}>${img}<b>${esc(nom)}</b></a>`;
+  return `${enTete(famillelien, "", c ? `<a class="rond" href="${esc(ig)}" target="_blank" rel="noreferrer" aria-label="Ouvrir ${c.handle ? "son Instagram" : "son site"}">${ic("sortie", 20)}</a>` : "")}<h1>Pour toi</h1>
+    <nav class="visages" data-rang="v" aria-label="Tes créateurs">${l.length > 1 ? tete("#/createurs", !c, `<span class="ph">${ic("toque", 28)}</span>`, "Tous") : ""}${l.map((x) => tete(x === c && l.length === 1 ? "#/createurs" : "#/createur/" + encodeURIComponent(x.id), x === c, portrait(x), x.nom)).join("")}${tete("#/suivre", false, `<span class="ph plus">${ic("plus", 26)}</span>`, "Ajouter")}</nav>
+    ${r.length ? cartes(r, { nom: !c, lien: (x) => { const d = deja(x); return d ? "#/recette/" + encodeURIComponent(d.id) : "#/idee/" + encodeURIComponent(x.id); } }) : `<div class="rien"><p>${(c ? [c] : l).some((x) => x.vu) ? "Pas de recette dans les dernières publications." : "Les recettes arrivent…"}</p></div>`}
+    ${c ? `<div class="actes bas"><button data-a="relirecreateur" data-v="${esc(c.id)}">${ic("tour", 18)}<span>Relire</span></button><button data-a="retirer" data-v="${esc(c.id)}">${ic("corbeille", 18)}<span>Ne plus suivre</span></button></div>` : ""}<div class="pied"></div>${dock("createurs")}`;
 }
-export const vueSuivre = () => `${enTete(croix("#/createurs", "Revenir aux créateurs"), "Nouveau créateur")}${formulaire()}`;
-export function vueCreateur(c, table) {
-  const l = recettesDe(c), ig = c.handle ? "https://www.instagram.com/" + c.handle + "/" : c.site;
-  return `${enTete(croix("#/createurs", "Revenir aux créateurs"), "", `<a class="rond" href="${esc(ig)}" target="_blank" rel="noreferrer" aria-label="Ouvrir ${c.handle ? "son Instagram" : "son site"}">${ic("sortie", 20)}</a>`)}
-    <div class="tete"><span class="plat qui">${portrait(c)}</span><div><h1>${esc(c.nom)}</h1><p class="src">${esc(c.handle ? "@" + c.handle : c.site.replace(/^https?:\/\/(www\.)?/, ""))}</p></div></div>
-    ${l.length ? table(l, { lien: (r) => { const d = deja(r); return d ? "#/recette/" + encodeURIComponent(d.id) : "#/idee/" + encodeURIComponent(r.id); } }) : `<div class="rien"><p>${c.vu ? "Pas de recette dans ses dernières publications." : "Ses recettes arrivent…"}</p></div>`}
-    <div class="actes bas"><button data-a="relirecreateur" data-v="${esc(c.id)}">${ic("tour", 18)}<span>Relire</span></button><button data-a="retirer" data-v="${esc(c.id)}">${ic("corbeille", 18)}<span>Ne plus suivre</span></button></div>`;
-}
+export const vueSuivre = () => `${enTete(croix("#/createurs", "Revenir à Pour toi"), "Nouveau créateur")}${formulaire()}`;

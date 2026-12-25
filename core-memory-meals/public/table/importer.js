@@ -17,17 +17,17 @@ function verifs() {
   return Object.entries(NOMS).map(([k, n]) => { const c = I.checks[k], fini = I.etat !== "lecture"; return `<p class="verif ${c ? (c.ok ? "oui" : "non") : "att"}"><b>${ic(c ? (c.ok ? "ok" : "x") : fini ? "moins" : "attente", 20)}${n}</b><span>${esc(c?.note || (fini ? "pas nécessaire" : ""))}</span></p>`; }).join("");
 }
 export function vueImporter() {
-  const tete = enTete(croix("#/", "Revenir à la table"), I.etat === "liste" ? "Ta collection" : "Importer");
+  const tete = enTete(croix(S.liste, "Revenir"), I.etat === "liste" ? "Ta collection" : "Importer");
   if (I.etat === "liste") {
     const faits = I.file.filter((x) => x.etat !== "att" && x.etat !== "lit").length, n = I.file.length;
     return `${tete}<section class="fiche"><p class="compte" role="status"><b>${faits}</b> sur ${n}</p><progress max="${n}" value="${faits}"></progress>
     ${I.file.map((x, i) => `<p class="verif ${{ ok: "oui", deja: "oui", trou: "non", ko: "non" }[x.etat] || "att"}"><b>${ic({ ok: "ok", deja: "ok", trou: "x", ko: "x" }[x.etat] || "attente", 20)}<span class="un">${esc(x.titre || hote(x.lien) + new URL(x.lien).pathname)}</span></b>${x.etat === "trou" || x.etat === "ko" ? `<button data-a="ouvrirfile" data-v="${i}">Compléter</button>` : `<span>${{ lit: "lecture…", ok: "sur ta table", deja: "déjà là" }[x.etat] || ""}</span>`}</p>`).join("")}</section>
     <div class="barre">${faits < n ? `<button class="second" data-a="stopfile">Arrêter</button>` : `<a class="go" href="#/">Voir ma table</a>`}</div>`;
   }
-  if (I.etat === "lecture") return `${tete}<div class="grande lit"><span class="as sans tourneur">${ic("couverts", 44)}</span></div><section class="fiche"><h2 class="nom" role="status">${esc(I.quoi)}</h2>${social(I.lien) ? verifs() : ""}</section>`;
+  if (I.etat === "lecture") return `${tete}<div class="lit">${ic("tour", 44)}</div><section class="fiche"><h2 class="nom" role="status">${esc(I.quoi)}</h2>${social(I.lien) ? verifs() : ""}</section>`;
   if (I.etat === "partiel") {
     const p = I.r && (I.r.photo || ""), qq = I.r && (I.r.ingredients.length || I.r.steps.length);
-    return `${enTete(croix("#/", "Revenir à la table"), "", lienSur(I.lien) ? `<a class="rond" href="${esc(I.lien)}" target="_blank" rel="noreferrer" aria-label="Ouvrir l’original">${ic("sortie", 20)}</a>` : "")}${p ? `<img class="reel" src="${esc(p)}" alt="">` : ""}
+    return `${enTete(croix(S.liste, "Revenir"), "", lienSur(I.lien) ? `<a class="rond" href="${esc(I.lien)}" target="_blank" rel="noreferrer" aria-label="Ouvrir l’original">${ic("sortie", 20)}</a>` : "")}${p ? `<img class="reel" src="${esc(p)}" alt="">` : ""}
     <section class="fiche ${p ? "sous" : ""}">${I.auteur ? `<p class="src">${esc(I.auteur)}</p>` : ""}<h2 class="nom">${esc(I.manque.length ? "Il manque " + I.manque.join(" et ") : I.erreur || "Recette introuvable")}</h2>${Object.keys(I.checks).length ? verifs() : I.manque.length && I.erreur ? `<p>${esc(I.erreur)}</p>` : ""}</section>
     <div class="barre haute"><p>${I.dm ? `Commente <b>${esc(I.dm)}</b> sur Instagram, puis joins le DM reçu.` : "Joins la recette reçue ou des captures."}</p>${fichiers(I.dm ? "Joindre le DM" : "Joindre un fichier")}<div class="liens"><button class="texte" data-a="coller">Coller du texte</button>${qq ? `<button class="texte" data-a="quandmeme">Garder ainsi</button>` : `<button class="texte" data-a="relancer">Réessayer</button>`}</div></div>`;
   }
