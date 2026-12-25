@@ -1,13 +1,13 @@
 // Importer : un lien, plusieurs liens (Muse), un texte ou des fichiers. Chaque vérification est montrée.
-import { $, esc, ic, S, dire, aller, garder, doublon, lienSur } from "./noyau.js";
+import { $, esc, ic, S, dire, aller, garder, doublon, lienSur, image, trouver } from "./noyau.js";
 import { blank, fromStructured, extract, liens, manque } from "./recette.js";
-import { cloudImport, fichierPourNuage, categories, guessCategory, smallPhoto } from "./nuage.js";
+import { cloudImport, repriseImport, fichierPourNuage, categories, guessCategory, smallPhoto } from "./nuage.js";
 import { enTete, croix } from "./noyau.js";
+import { NOMS, L, enCours, statut, noter, noterPhoto, ajouterLigne, oter, parLien, lignes, aVoir, peindreSuivi } from "./suivi.js";
 import { suivre, suivreEnFond, rouvrirEchec, createur } from "./createurs.js";
 
-const NOMS = { legende: "Légende", site: "Site du créateur", commentaires: "Commentaires", ecran: "Texte à l’écran", paroles: "Paroles", gestes: "Gestes de la vidéo" };
 const SOCIAL = /(^|\.)(instagram\.com|youtube\.com|youtu\.be|tiktok\.com)$/i;
-const vide = () => ({ etat: "saisie", lien: "", texte: "", ecrire: false, checks: {}, r: null, manque: [], dm: "", auteur: "", erreur: "", quoi: "", file: [], stop: false });
+const vide = () => ({ etat: "saisie", lien: "", texte: "", ecrire: false, checks: {}, r: null, manque: [], dm: "", auteur: "", erreur: "", quoi: "" });
 let I = vide(), tour = 0;
 const hote = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
 const social = (u) => SOCIAL.test(hote(u));
@@ -17,22 +17,19 @@ function verifs() {
   return Object.entries(NOMS).map(([k, n]) => { const c = I.checks[k], fini = I.etat !== "lecture"; return `<p class="verif ${c ? (c.ok ? "oui" : "non") : "att"}"><b>${ic(c ? (c.ok ? "ok" : "x") : fini ? "moins" : "attente", 20)}${n}</b><span>${esc(c?.note || (fini ? "pas nécessaire" : ""))}</span></p>`; }).join("");
 }
 export function vueImporter() {
-  const tete = enTete(croix(S.liste, "Revenir"), I.etat === "liste" ? "Ta collection" : "Importer");
-  if (I.etat === "liste") {
-    const faits = I.file.filter((x) => x.etat !== "att" && x.etat !== "lit").length, n = I.file.length;
-    return `${tete}<section class="fiche"><p class="compte" role="status"><b>${faits}</b> sur ${n}</p><progress max="${n}" value="${faits}"></progress>
-    ${I.file.map((x, i) => `<p class="verif ${{ ok: "oui", deja: "oui", trou: "non", ko: "non" }[x.etat] || "att"}"><b>${ic({ ok: "ok", deja: "ok", trou: "x", ko: "x" }[x.etat] || "attente", 20)}<span class="un">${esc(x.titre || hote(x.lien) + new URL(x.lien).pathname)}</span></b>${x.etat === "trou" || x.etat === "ko" ? `<button data-a="ouvrirfile" data-v="${i}">Compléter</button>` : `<span>${{ lit: "lecture…", ok: "sur ta table", deja: "déjà là" }[x.etat] || ""}</span>`}</p>`).join("")}</section>
-    <div class="barre">${faits < n ? `<button class="second" data-a="stopfile">Arrêter</button>` : `<a class="go" href="#/">Voir ma table</a>`}</div>`;
-  }
-  if (I.etat === "lecture") return `${tete}<div class="lit">${ic("tour", 44)}</div><section class="fiche"><h2 class="nom" role="status">${esc(I.quoi)}</h2>${social(I.lien) ? verifs() : ""}<p class="aide">Tu peux te promener dans l’app : le logo te prévient.</p></section>`;
+  // Depuis une ligne du suivi, la croix ramène à la liste ; ailleurs, elle quitte la page.
+  const sortir = L.length > 1 && L.includes(I) ? `<button class="rond" data-a="listeimports" aria-label="Revenir à tes imports">${ic("x")}</button>` : croix(S.liste, "Revenir");
+  const tete = enTete(sortir, "Importer");
+  if (I.etat === "lecture") return `${tete}<div class="lit">${ic("tour", 44)}</div><section class="fiche"><h2 class="nom" role="status">${esc(I.quoi)}</h2>${social(I.lien) ? verifs() : ""}<p class="aide">Tu peux quitter l’app : la lecture continue.</p>${L.includes(I) ? `<button class="go autre" data-a="autrelien">${ic("plus", 20)}Ajouter un autre lien</button>` : ""}</section>`;
   if (I.etat === "partiel") {
     const p = I.r && (I.r.photo || ""), qq = I.r && (I.r.ingredients.length || I.r.steps.length);
-    return `${enTete(croix(S.liste, "Revenir"), "", lienSur(I.lien) ? `<a class="rond" href="${esc(I.lien)}" target="_blank" rel="noreferrer" aria-label="Ouvrir l’original">${ic("sortie", 20)}</a>` : "")}${p ? `<img class="reel" src="${esc(p)}" alt="">` : ""}
+    return `${enTete(sortir, "", lienSur(I.lien) ? `<a class="rond" href="${esc(I.lien)}" target="_blank" rel="noreferrer" aria-label="Ouvrir l’original">${ic("sortie", 20)}</a>` : "")}${p ? `<img class="reel" src="${esc(p)}" alt="">` : ""}
     <section class="fiche ${p ? "sous" : ""}">${I.auteur ? `<p class="src">${esc(I.auteur)}</p>` : ""}<h2 class="nom">${esc(I.manque.length ? "Il manque " + I.manque.join(" et ") : I.erreur || "Recette introuvable")}</h2>${Object.keys(I.checks).length ? verifs() : I.manque.length && I.erreur ? `<p>${esc(I.erreur)}</p>` : ""}</section>
     <div class="barre haute"><p>${I.dm ? `Commente <b>${esc(I.dm)}</b> sur Instagram, puis joins le DM reçu.` : "Joins la recette reçue ou des captures."}</p>${fichiers(I.dm ? "Joindre le DM" : "Joindre un fichier")}<div class="liens"><button class="texte" data-a="coller">Coller du texte</button>${qq ? `<button class="texte" data-a="quandmeme">Garder ainsi</button>` : `<button class="texte" data-a="relancer">Réessayer</button>`}</div></div>`;
   }
   return `${tete}<section class="fiche saisie"><h2 class="nom">Colle un lien</h2><form id="lire"><input id="lien" type="text" inputmode="url" autocomplete="off" value="${esc(I.lien)}" placeholder="Instagram, YouTube, site de recettes" aria-label="Lien de la recette"><button class="go">Lire la recette</button></form>
   <p class="aide">Plusieurs liens d’un coup ? Colle-les ensemble.</p>
+  <div id="suivis">${lignes()}</div>
   <div class="titre"><h3>Pas de lien ?</h3></div><label class="ligne">${ic("trombone", 20)}Captures, PDF ou vidéo<input type="file" id="joindre" multiple accept="image/*,application/pdf,video/mp4,video/webm,video/quicktime,text/plain"></label>
   ${I.ecrire ? `<label class="champ">Texte de la recette<textarea id="texte" rows="7">${esc(I.texte)}</textarea></label><button class="go" data-a="liretexte">Ranger ce texte</button>` : `<button class="ligne" data-a="coller">${ic("crayon", 20)}Coller un texte</button>`}</section>`;
 }
@@ -57,9 +54,10 @@ async function surTelephone(url) {
   const { importInBrowser } = await import("../pages.js?v=t1");
   return fromStructured(await importInBrowser("import", JSON.stringify({ url }), AbortSignal.timeout(25000)), url);
 }
-export async function lireLien(url, suivre) {
+// `suivi` = { id, debut } : la lecture continue sur le service si le téléphone la coupe, et se reprend ici.
+export async function lireLien(url, suivre, suivi) {
   try {
-    const d = await cloudImport({ url }, AbortSignal.timeout(150000), suivre);
+    const d = (suivi?.debut && await repriseImport(suivi.id, suivi.debut, suivre)) || await cloudImport({ url, suivi: suivi?.id }, AbortSignal.timeout(150000), suivre);
     const r = await versFiche(d);
     if (!r.url && !r.video) r.url = url;
     return { r, manque: d.manque || manque(r), dm: d.dm || "", auteur: d.auteur || "" };
@@ -69,34 +67,70 @@ export async function lireLien(url, suivre) {
   }
 }
 // ---------- En arrière-plan ----------
-// Chaque lecture garde son propre état (X) : tu peux quitter la page, le logo s'illumine, puis te prévient.
-const cours = new Set(), prets = [], suite = []; let autres = 0;
+// Un lien = une ligne du suivi (suivi.js), qui garde son propre état (X). Tu peux quitter la page, et même l'app.
+const cours = new Set(), prets = []; let autres = 0;
 const ici = (X) => X === I && location.hash.startsWith("#/importer");
-const voir = (X) => { if (ici(X)) S.rendu(); };
+const voir = (X) => { if (ici(X)) S.rendu(); peindreLogo(); };
 export function peindreLogo() {
-  const el = $("#logo"), lit = cours.size + autres > 0, n = prets.length;
+  const el = $("#logo"), lit = cours.size + autres > 0 || L.some(enCours), n = prets.length + aVoir().length;
   el.className = (lit ? "aura " : "") + (n ? "pret" : ""); el.disabled = !lit && !n;
   el.setAttribute("aria-label", n ? `${n > 1 ? n + " lectures finies" : "Lecture finie"} : ouvrir` : lit ? "Lecture en cours" : "Core Memory Meals");
   el.lastElementChild.textContent = n > 1 ? n : "";
+  peindreSuivi();
 }
 const debuter = (X) => { X.n = ++tour; cours.add(X); peindreLogo(); return X.n; };
-// Fin d'une lecture : sur la page Importer, on montre ; ailleurs, on prévient sans déranger.
+const montrerRecette = (X) => { S.brouillon = { ...X.r, photo: image(X.r) || X.r.photo }; S.origine = "importer"; aller("#/verifier"); };
+// Fin d'une lecture : sur sa page, on montre ; ailleurs, on prévient sans déranger.
 function terminer(X) {
   cours.delete(X);
-  if (X.etat === "pret" && ici(X)) { S.brouillon = X.r; S.origine = "importer"; I = vide(); aller("#/verifier"); }
+  const suivi = L.includes(X), s = suivi ? statut(X) : X.etat;
+  if (ici(X)) X.vu = true;
+  if (s === "pret" && ici(X)) { I = vide(); montrerRecette(X); }
   else if (ici(X)) S.rendu();
-  else if (X.etat !== "liste" || X.file.some((x) => x.etat === "trou" || x.etat === "ko")) {
-    prets.push(X); navigator.vibrate?.(20);
-    dire((X.etat === "pret" ? "Recette prête." : X.manque.length ? "Il manque " + X.manque.join(" et ") + "." : X.etat === "liste" ? "Des recettes sont à compléter." : "Lecture impossible.") + " Touche le logo.");
+  else if (!enCours(X)) {
+    if (!suivi) prets.push(X); navigator.vibrate?.(20);
+    dire(s === "table" ? `« ${X.r.title} » est sur ta table.` : s === "deja" ? "Déjà sur ta table." : s === "pret" ? "Recette prête." : X.manque.length ? "Il manque " + X.manque.join(" et ") + "." : "Lecture impossible.");
   }
-  if (!cours.size && suite.length) { const l = suite.shift(), Y = vide(); if (l.length > 1) lireListe(l, Y); else lire(l[0], Y); }
-  peindreLogo();
+  if (suivi) { noterPhoto(X); noter(); }
+  pomper(); peindreLogo();
+}
+// La file : deux lectures à la fois. Une lecture coupée attend que l'app soit de nouveau à l'écran, avec du réseau.
+const ENSEMBLE = 2;
+let reveil = 0;
+export function pomper() {
+  const t = Date.now(); clearTimeout(reveil);
+  for (const X of L) {
+    if (L.filter((x) => x.etat === "lecture").length >= ENSEMBLE) break;
+    if (X.etat !== "attente" || X.apres > t || X.coupes && (document.hidden || !navigator.onLine)) continue;
+    lire(X);
+  }
+  const apres = L.filter((x) => x.etat === "attente" && x.apres > t).map((x) => x.apres);
+  if (apres.length) reveil = setTimeout(pomper, Math.min(...apres) - t + 50);
+}
+function ajouter(liens, auto = false) {
+  const t = Date.now(); // même heure pour tout le lot : la liste garde ton ordre
+  return liens.map((lien) => {
+    const v = parLien(lien); if (v && (enCours(v) || statut(v) === "pret")) return v;
+    if (v) oter(v);
+    const X = { ...vide(), id: crypto.randomUUID(), t, lien, etat: "attente", auto, coupes: 0, apres: 0, debut: 0, vu: false };
+    const d = auto && doublon({ id: "", title: "", url: lien }); if (d) Object.assign(X, { etat: "deja", titre: d.title });
+    ajouterLigne(X); return X;
+  });
 }
 export function ouvrirPret() {
-  const X = prets.shift() || [...cours][0]; if (!X) return dire("Je lis encore la recette.");
-  if (X.etat === "pret") { S.brouillon = X.r; S.origine = "importer"; peindreLogo(); return aller("#/verifier"); }
-  if (X.createur) { peindreLogo(); return rouvrirEchec(); }
-  I = X; X.ouvre = true; peindreLogo(); aller("#/importer"); S.rendu();
+  const X = prets.shift();
+  if (X?.createur) { peindreLogo(); return rouvrirEchec(); }
+  if (X) { if (X.etat === "pret") { peindreLogo(); return montrerRecette(X); } I = X; X.ouvre = true; peindreLogo(); aller("#/importer"); return S.rendu(); }
+  const l = aVoir(); if (l.length === 1 && !L.some(enCours)) return ouvrirLigne(l[0]);
+  if (l.length || L.some(enCours)) return aller("#/importer");
+  dire("Je lis encore la recette.");
+}
+function ouvrirLigne(X) {
+  const s = statut(X); X.vu = !enCours(X); noter(); peindreLogo();
+  if (s === "table" || s === "deja") { const r = trouver(X.r?.id) || doublon({ id: "", title: X.titre || "", url: X.lien }); return r ? aller("#/recette/" + encodeURIComponent(r.id)) : dire("Cette recette n’est plus sur ta table."); }
+  if (s === "pret") return montrerRecette(X);
+  if (X.r) X.r.photo = image(X.r) || X.r.photo;
+  I = X; X.ouvre = true; aller("#/importer"); S.rendu();
 }
 // Pour une lecture lancée ailleurs dans l'app : le logo s'illumine pareil.
 export async function pendant(p) { autres++; peindreLogo(); try { return await p; } finally { autres--; peindreLogo(); } }
@@ -114,27 +148,38 @@ export function enFond(t) {
   if (!l.length) return "Colle un lien, ou écris le @nom d’un créateur.";
   if (l.length === 1) {
     const d = doublon({ id: "", title: "", url: l[0] }); if (d) return `Déjà sur ta table : « ${d.title} ».`;
-    if ([...cours].some((X) => X.lien === l[0]) || suite.some((x) => x[0] === l[0])) return "Ce lien est déjà en lecture.";
+    const v = parLien(l[0]); if (v && enCours(v)) return "Ce lien est déjà en lecture."; if (v && statut(v) === "pret") return "Cette recette est déjà prête.";
   }
-  if (cours.size) { suite.push(l); dire("Ajoutée à la suite."); } else { const X = vide(); if (l.length > 1) lireListe(l, X); else lire(l[0], X); dire("Lecture lancée. Continue ta visite."); }
+  ajouter(l, l.length > 1); pomper(); peindreLogo(); dire(l.length > 1 ? l.length + " liens ajoutés au suivi." : "Lecture lancée. Suis-la en bas.");
   return "";
 }
 
-function montrer(X, x) {
+async function montrer(X, x) {
   X.r = x.r; X.manque = x.manque; X.dm = x.dm || X.dm; X.auteur = x.auteur || X.auteur;
-  X.etat = x.manque.length ? "partiel" : "pret"; terminer(X);
+  X.etat = x.manque.length ? "partiel" : "pret";
+  // Une collection : les recettes complètes vont seules sur la table, sauf si elles y sont déjà.
+  if (X.auto && X.etat === "pret") { if (doublon(X.r)) { X.etat = "deja"; X.titre = X.r.title; } else if (await garder(X.r)) dispatchEvent(new Event("carnet")); }
+  terminer(X);
 }
 const rater = (X, e) => { X.erreur = e.message; X.etat = "partiel"; terminer(X); };
-async function lire(url, X = I) {
-  Object.assign(X, { etat: "lecture", lien: url, checks: {}, erreur: "", dm: "", auteur: "", r: null, manque: [], quoi: social(url) ? "Je cherche la recette…" : "Lecture de " + hote(url) });
-  const moi = debuter(X); voir(X);
+async function lire(X) {
+  // Déjà lancée puis coupée il y a moins de 10 minutes : on reprend son résultat, sans relire (ni repayer) la vidéo.
+  const reprise = X.debut && Date.now() - X.debut < 600_000;
+  Object.assign(X, { etat: "lecture", erreur: "", dm: "", r: null, manque: [], vu: false, quoi: social(X.lien) ? "Je cherche la recette…" : "Lecture de " + hote(X.lien) });
+  if (!reprise) { X.checks = {}; X.debut = 0; }
+  const suivi = { id: X.id, debut: X.debut }; X.debut ||= Date.now();
+  const moi = debuter(X); noter(); voir(X);
   try {
-    const x = await lireLien(url, (c) => { if (moi !== X.n) return; X.checks[c.id] = c; voir(X); });
-    if (moi === X.n) montrer(X, x);
+    const x = await lireLien(X.lien, (c) => { if (moi !== X.n) return; if (c.auteur) X.auteur = c.auteur; else X.checks[c.id] = c; noter(); voir(X); }, suivi);
+    if (moi === X.n) await montrer(X, x);
   } catch (e) {
     if (moi !== X.n) return;
     for (const c of e.checks || []) X.checks[c.id] = c;
-    rater(X, e);
+    if ((e.coupe || e.attendre) && X.coupes < 6) { // coupée ou trop de lectures à la fois : elle attend son tour
+      X.coupes++; X.etat = "attente"; X.apres = Date.now() + (e.attendre ? 20_000 : 2_000); if (e.attendre) X.debut = 0;
+      cours.delete(X); noter(); voir(X); return pomper();
+    }
+    X.debut = 0; rater(X, e);
   }
 }
 async function lireFichiers(liste) {
@@ -159,53 +204,42 @@ async function lireTexte(t) {
   if (moi === X.n) montrer(X, { r, manque: manque(r) });
 }
 
-// Une collection : les recettes complètes vont sur la table, les autres attendent « Compléter ».
-async function lireListe(urls, X = (I = vide())) {
-  Object.assign(X, { etat: "liste", file: urls.slice(0, 60).map((lien) => ({ lien, etat: "att" })) }); const moi = debuter(X); voir(X);
-  if (urls.length > 60) dire("Je prends les 60 premiers liens.");
-  for (const x of X.file) {
-    if (moi !== X.n) return;
-    const d = doublon({ id: "", title: "", url: x.lien }); if (d) { x.etat = "deja"; x.titre = d.title; voir(X); continue; }
-    x.etat = "lit"; voir(X);
-    for (let essai = 0; ; essai++) {
-      try {
-        const y = await lireLien(x.lien, () => {}); x.r = y.r; x.titre = y.r.title; x.y = y;
-        if (y.manque.length) x.etat = "trou"; else if (doublon(y.r)) x.etat = "deja"; else x.etat = (await garder(y.r)) ? "ok" : "ko";
-      } catch (e) {
-        if (e.attendre && essai < 4) { await new Promise((ok) => setTimeout(ok, 20000)); if (moi !== X.n) return; continue; }
-        x.etat = "ko"; x.erreur = e.message; x.checks = e.checks;
-      }
-      break;
-    }
-    if (moi !== X.n) return; voir(X); if (x.etat === "ok") dispatchEvent(new Event("carnet"));
-  }
-  const ok = X.file.filter((x) => x.etat === "ok").length; if (ok) dire(ok === 1 ? "1 recette ajoutée à ta table." : ok + " recettes ajoutées à ta table.");
-  terminer(X);
-}
 // Un lien de profil Instagram ne contient pas de recette : c'est un créateur à suivre.
 const estProfil = (u) => { try { const x = new URL(u); return /(^|\.)instagram\.com$/i.test(x.hostname) && /^\/(?!p\/|reels?\/|tv\/|explore\/|stories\/)[\w.]{2,30}\/?$/.test(x.pathname); } catch { return false; } };
+// Un lien : sa page de lecture. Plusieurs : la liste du suivi, sous le champ.
+function seulOuListe(l) {
+  if (l.length > 60) dire("Je prends les 60 premiers liens.");
+  const t = ajouter(l.slice(0, 60), l.length > 1);
+  if (l.length > 1) { I = vide(); pomper(); S.rendu(); return peindreLogo(); }
+  I = t[0]; if (statut(I) === "pret") return ouvrirLigne(I);
+  if (I.etat === "attente") lire(I); else S.rendu();
+}
 export function recevoir(texte) { // lien(s) ou texte partagé depuis Android
   const l = liens(texte), reste = l.reduce((t, u) => t.replace(u, ""), texte).trim();
   if (l.length === 1 && estProfil(l[0])) { aller("#/suivre"); return suivre(l[0]); }
   I = vide(); aller("#/importer");
-  if (l.length > 1) lireListe(l, I); else if (l.length) lire(l[0]); else if (reste) lireTexte(reste); else dire("Le partage est vide.");
+  if (l.length) seulOuListe(l); else if (reste) lireTexte(reste); else dire("Le partage est vide.");
 }
-// En revenant sur Importer : une lecture en cours ou une liste à compléter reste affichée, sinon page neuve.
-export function nouvelImport() { if (I.ouvre) I.ouvre = false; else if (!cours.has(I) && !(I.etat === "liste" && I.file.some((x) => x.etat === "trou" || x.etat === "ko"))) I = vide(); }
+// En revenant sur Importer : le champ et le suivi, sauf si une ligne vient d'être ouverte.
+export function nouvelImport() { if (I.ouvre) I.ouvre = false; else if (L.includes(I) || !cours.has(I)) I = vide(); }
 export const actionsImporter = {
-  coller() { I.ecrire = true; if (I.etat === "partiel") { const { r, lien, auteur, dm } = I; I = { ...vide(), r, lien, auteur, dm, ecrire: true }; } S.rendu(); $("#texte")?.focus(); },
+  coller() { I.ecrire = true; if (I.etat === "partiel") { const { r, lien, auteur, dm } = I; I = { ...vide(), r, lien, auteur, dm, ecrire: true, de: I.id || I.de }; } S.rendu(); $("#texte")?.focus(); },
   liretexte() { const t = $("#texte").value.trim(); if (t.length < 20) dire("Colle d’abord le texte de la recette."); else lireTexte(t); },
-  quandmeme() { S.brouillon = I.r; S.origine = "importer"; I = vide(); aller("#/verifier"); },
-  relancer() { if (lienSur(I.lien)) lire(I.lien); else { I = vide(); S.rendu(); } },
-  stopfile() { I.n = ++tour; cours.delete(I); peindreLogo(); for (const x of I.file) if (x.etat === "att" || x.etat === "lit") { x.etat = "ko"; x.erreur = "Arrêté"; } S.rendu(); },
-  ouvrirfile(v) { const x = I.file[+v]; I = { ...vide(), etat: "partiel", lien: x.lien, r: x.r || null, manque: x.y?.manque || [], dm: x.y?.dm || "", auteur: x.y?.auteur || "", erreur: x.erreur || "" }; for (const c of x.checks || []) I.checks[c.id] = c; S.rendu(); },
+  quandmeme() { const X = I; I = vide(); montrerRecette(X); },
+  relancer() { if (L.includes(I)) { I.debut = 0; I.coupes = 0; lire(I); } else if (lienSur(I.lien)) seulOuListe([I.lien]); else { I = vide(); S.rendu(); } },
+  listeimports() { I = vide(); S.rendu(); peindreLogo(); scrollTo(0, 0); },
+  autrelien() { I = vide(); S.rendu(); peindreLogo(); $("#lien")?.focus(); },
+  ouvririmport(v) { const X = L.find((x) => x.id === v); if (X) ouvrirLigne(X); },
+  oterimport(v) { const X = L.find((x) => x.id === v); if (!X) return; X.n = ++tour; cours.delete(X); oter(X); pomper(); peindreLogo(); },
 };
+// Recette refusée ou gardée sous « À garder » : sa ligne du suivi s'en va avec elle.
+export function jeterImport(id) { const X = L.find((x) => x.r?.id === id); if (X) { oter(X); peindreLogo(); } }
 export const joindre = (f) => f.length && lireFichiers(f);
 // Depuis le bouton + : une lecture à part, sans toucher à ce qui attend sur la page Importer.
 export function joindreEnFond(f) { const ici = I; I = vide(); lireFichiers(f); I = ici; }
 export function envoyerLien(t) {
   const l = liens(t); if (l.length === 1 && estProfil(l[0])) { aller("#/suivre"); return suivre(l[0]); }
-  I.lien = t.trim();
-  if (l.length > 1) lireListe(l); else if (l.length) lire(l[0]); else dire("Colle une adresse complète, qui commence par https://");
+  if (l.length) return seulOuListe(l);
+  I.lien = t.trim(); dire("Colle une adresse complète, qui commence par https://");
 }
 export const saisieImporter = (el) => { if (el.id === "texte") I.texte = el.value; if (el.id === "lien") I.lien = el.value; };

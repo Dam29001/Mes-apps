@@ -594,7 +594,7 @@ async function film(u: URL, post: any, say: Say) {
   return { best: b, dm, vues };
 }
 
-async function run(body: any, tell?: Say) {
+async function run(body: any, tell?: Say, qui?: (auteur: string) => void) {
   const checks: Check[] = [];
   const say: Say = (c) => { checks.push(c); tell?.(c); };
   try {
@@ -641,7 +641,7 @@ async function run(body: any, tell?: Say) {
     let found: any, r: any, dm = "", auteur = "";
     if (ig || yt) {
       const post = ig ? await instagram(u) : await youtube(u);
-      auteur = (ig ? "Reel de @" : "Vidéo de ") + (post.author || "?"); if (auteur.endsWith("?")) auteur = "";
+      auteur = (ig ? "Reel de @" : "Vidéo de ") + (post.author || "?"); if (auteur.endsWith("?")) auteur = ""; else qui?.(auteur);
       const f = await film(u, post, say);
       if (f.site) found = { ...f.site, source: f.site.source + " · blog de l’auteur", igUrl: u.href };
       else {
@@ -688,7 +688,7 @@ async function run(body: any, tell?: Say) {
 // --- Accès : compte Supabase connecté (JWT) ET membre de la famille. ---
 // Le JWT est vérifié par Supabase Auth (/auth/v1/user), l'appartenance par la fonction SQL is_member().
 const APPS = ["recettes", "household", "moi"]; // « recettes » n'existe pas encore dans members : sans effet tant qu'il n'est pas ajouté.
-async function caller(req: Request): Promise<{ id: string } | Response> {
+async function caller(req: Request): Promise<{ id: string; base: string; headers: Record<string, string> } | Response> {
   const auth = (req.headers.get("Authorization") || "").trim();
   const token = auth.match(/^Bearer\s+(\S+)$/i)?.[1] || "";
   // La clé publique seule n'est pas une connexion : il faut un jeton de session (3 parties séparées par des points).
@@ -704,7 +704,7 @@ async function caller(req: Request): Promise<{ id: string } | Response> {
   if (!user?.id) return json({ error: "Session expirée. Reconnectez-vous pour utiliser l’import en ligne.", auth: "login" }, 401);
   for (const a of APPS) {
     const m = await fetch(base + "/rest/v1/rpc/is_member", { method: "POST", headers, body: JSON.stringify({ a }), signal: AbortSignal.timeout(8000) }).catch(() => null);
-    if (m?.ok && (await m.json().catch(() => false)) === true) return { id: user.id };
+    if (m?.ok && (await m.json().catch(() => false)) === true) return { id: user.id, base, headers };
   }
   return json({ error: "Ce compte n’a pas accès à l’import en ligne des recettes.", auth: "member" }, 403);
 }
@@ -723,6 +723,29 @@ function limited(id: string, now = Date.now()) {
   return over ? Math.ceil(over.ms / 60_000) : 0;
 }
 
+// --- Suivi : la lecture est notée au fur et à mesure dans docs (household / recettes_imports), avec les droits du compte. ---
+// Si le téléphone quitte l'app, la lecture va au bout ici et l'app reprend le résultat, puis efface la ligne.
+const VIEUX = 2 * 86_400_000;
+function carnetDe(who: { base: string; headers: Record<string, string> }, id: string) {
+  const table = who.base + "/rest/v1/docs", garde: any = { checks: [], auteur: "" };
+  let file: Promise<unknown> = Promise.resolve();
+  const ecrire = () => {
+    const data = structuredClone(garde);
+    return file = file.then(() => fetch(table + "?on_conflict=app,coll,id", { method: "POST", signal: AbortSignal.timeout(10000),
+      headers: { ...who.headers, Prefer: "resolution=merge-duplicates,return=minimal" },
+      body: JSON.stringify({ app: "household", coll: "recettes_imports", id, data, updated_at: new Date().toISOString() }) }))
+      .then((r) => r.body?.cancel()).catch(() => { /* sans suivi, la lecture continue quand même */ });
+  };
+  ecrire();
+  // Les lectures jamais reprises partent au bout de deux jours.
+  fetch(`${table}?app=eq.household&coll=eq.recettes_imports&updated_at=lt.${new Date(Date.now() - VIEUX).toISOString()}`, { method: "DELETE", headers: who.headers, signal: AbortSignal.timeout(10000) }).then((r) => r.body?.cancel()).catch(() => {});
+  return {
+    check: (c: Check) => { garde.checks.push(c); ecrire(); },
+    auteur: (a: string) => { garde.auteur = a; ecrire(); },
+    fin: (reponse: unknown) => { garde.reponse = reponse; return ecrire(); },
+  };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "Méthode non permise." }, 405);
@@ -735,12 +758,19 @@ Deno.serve(async (req) => {
   if (!body.flux) return run(body);
   // Réponse au fil de l'eau (une ligne JSON par vérification, la fiche à la fin).
   const enc = new TextEncoder();
+  const suivi = typeof body.suivi === "string" && /^[\w-]{8,64}$/.test(body.suivi) ? carnetDe(who, body.suivi) : null;
   return new Response(new ReadableStream({
-    async start(c) {
+    start(c) {
       const line = (o: unknown) => { try { c.enqueue(enc.encode(JSON.stringify(o) + "\n")); } catch { /* l'app a fermé la page */ } };
-      const r = await run(body, (check) => line({ check }));
-      line(await r.json());
-      try { c.close(); } catch { /* déjà fermé */ }
+      const lecture = (async () => {
+        const r = await run(body, (check) => { line({ check }); suivi?.check(check); }, suivi ? (auteur) => { line({ info: { auteur } }); suivi.auteur(auteur); } : undefined);
+        const fin = await r.json();
+        await suivi?.fin(fin); // noté avant d'être envoyé : l'app efface la ligne dès qu'elle a la fiche
+        line(fin);
+        try { c.close(); } catch { /* déjà fermé */ }
+      })();
+      // Le service reste debout jusqu'au bout, même si le téléphone est parti.
+      (globalThis as any).EdgeRuntime?.waitUntil?.(lecture);
     },
   }), { headers: { ...CORS, "Content-Type": "application/x-ndjson", "Cache-Control": "no-store" } });
 });

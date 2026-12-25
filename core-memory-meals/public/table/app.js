@@ -5,7 +5,7 @@ import { smallPhoto, cloudCreateur } from "./nuage.js";
 import * as V from "./vues.js";
 import { vueParler, peindre, taire, vider, saisieParler, photoParler, actionsParler } from "./parler.js";
 import { vueCreateurs, vueSuivre, createur, createurs, deja, recettesDe, nouveau, suivre, relireAnciens, synchroniserCreateurs, actionsCreateurs } from "./createurs.js";
-import { vueImporter, recevoir, nouvelImport, actionsImporter, joindre, joindreEnFond, envoyerLien, saisieImporter, lireLien, enFond, ouvrirPret, pendant, peindreLogo } from "./importer.js";
+import { vueImporter, recevoir, nouvelImport, actionsImporter, joindre, joindreEnFond, envoyerLien, saisieImporter, lireLien, enFond, ouvrirPret, pendant, peindreLogo, pomper, jeterImport } from "./importer.js";
 import { lecture, lireEtapes, completee, completer, synchroniserLectures } from "./lectures.js";
 import { vueMixer, saisieMixer, actionsMixer } from "./mixer.js";
 import { vueCombo, recetteCombo, saisieCombo, actionsCombo, revoir } from "./combo.js";
@@ -197,7 +197,7 @@ const A = {
     bulle(b.closest("#bulle") ? null : b, `<form id="fond"><input id="lienfond" type="text" inputmode="url" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${c ? "@nom ou lien Instagram" : "Colle le lien"}" aria-label="${c ? "Créateur : son @nom ou son lien" : "Lien de la recette"}"><button aria-label="Ajouter">${ic("plus", 24)}</button><p id="fondmot" role="alert" hidden></p></form>`, "ajout-b"); $("#lienfond")?.focus();
   },
   logo() { ouvrirPret(); },
-  jeter() { S.brouillon = null; aller("#/"); },
+  jeter() { jeterImport(S.brouillon?.id); S.brouillon = null; aller("#/"); },
   corriger() { aller("#/modifier"); },
   async garder(_, b) { b.disabled = true; const r = await garder(S.brouillon); b.disabled = false; if (!r) return; S.brouillon = null; if (S.origine === "parler") vider(); history.replaceState(null, "", "#/"); aller("#/recette/" + encodeURIComponent(r.id)); dire("Sur ta table."); },
   annuler() { edite = null; aller(id ? "#/recette/" + encodeURIComponent(id) : S.origine === "parler" ? "#/parler" : "#/verifier"); },
@@ -317,7 +317,7 @@ addEventListener("hashchange", naviguer);
 addEventListener("carnet", () => { if ([...LISTES, "reglages"].includes(vue) && !/^(?:q|dq|bq|profil|sonsite)$/.test(document.activeElement?.id || "")) garderVue(); });
 let L0 = document.documentElement.clientWidth;
 addEventListener("resize", () => { if (document.documentElement.clientWidth === L0) return; L0 = document.documentElement.clientWidth; if (["", "cuisine"].includes(vue)) garderVue(); });
-const reveil = () => { if (document.hidden) return; synchroniser().then(() => vue === "reglages" && S.rendu()); lireMuse(); synchroniserLectures(); synchroniserCreateurs().then(() => ["createurs", "createur", "decouvrir"].includes(vue) && relireAnciens()); if (vue === "cuisine") veiller(true); };
+const reveil = () => { if (document.hidden) return; pomper(); peindreLogo(); synchroniser().then(() => vue === "reglages" && S.rendu()); lireMuse(); synchroniserLectures(); synchroniserCreateurs().then(() => ["createurs", "createur", "decouvrir"].includes(vue) && relireAnciens()); if (vue === "cuisine") veiller(true); };
 document.addEventListener("visibilitychange", reveil); addEventListener("online", reveil);
 
 // Partage Android (?title=…&text=…&url=…) : traité une seule fois, puis retiré de l'adresse.

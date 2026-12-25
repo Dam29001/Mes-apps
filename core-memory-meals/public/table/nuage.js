@@ -12,9 +12,9 @@ export const categories = [
 ];
 
 export class CloudError extends Error {
-  constructor(message, { final = false, login = false, attendre = false, checks } = {}) {
+  constructor(message, { final = false, login = false, attendre = false, coupe = false, checks } = {}) {
     super(message);
-    Object.assign(this, { login, attendre, checks });
+    Object.assign(this, { login, attendre, coupe, checks }); // coupe : le lien avec le service s'est rompu, la lecture peut reprendre
     this.final = final; // vrai : la source a été lue mais ne contient pas de recette
   }
 }
@@ -79,7 +79,28 @@ export const docs = {
     method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
     body: JSON.stringify(lignes.map((l) => ({ app: "household", ...l, updated_at: new Date().toISOString() }))),
   }),
+  effacer: (coll, id) => rest(`?app=eq.household&coll=eq.${coll}&id=eq.${encodeURIComponent(id)}`, { method: "DELETE", headers: { Prefer: "return=minimal" } }),
 };
+
+// Une lecture coupée (app quittée, réseau perdu) a continué sur le service : on reprend ce qu'il a noté.
+// Rend la fiche, ou null s'il n'a rien noté : il faut alors relire le lien.
+const IMPORTS = "recettes_imports", MAX_LECTURE = 170_000;
+export async function repriseImport(id, debut, suivre) {
+  const dit = new Set();
+  for (let vide = 0; ;) {
+    let d;
+    try { d = (await docs.lire(IMPORTS, id))[0]?.data; } catch { throw new CloudError("Pas de connexion. Réessaie avec du réseau.", { coupe: true }); }
+    if (d?.auteur) suivre?.({ auteur: d.auteur });
+    for (const c of d?.reponse?.checks || d?.checks || []) if (!dit.has(c.id + c.note)) { dit.add(c.id + c.note); suivre?.(c); }
+    if (d?.reponse) {
+      docs.effacer(IMPORTS, id).catch(() => {});
+      if (d.reponse.error) throw new CloudError(d.reponse.error, { final: true, checks: d.reponse.checks });
+      return d.reponse;
+    }
+    if (d ? Date.now() - debut > MAX_LECTURE : ++vide > 2) return null;
+    await new Promise((ok) => setTimeout(ok, 2500));
+  }
+}
 
 const LOGIN = "Connecte-toi une fois sur le Dashboard : la lecture en ligne est réservée à la famille.";
 
@@ -96,21 +117,23 @@ export async function cloudImport(payload, signal, suivre) {
       signal,
     });
   } catch (e) {
-    if (e.name === "AbortError" || e.name === "TimeoutError") throw new CloudError("La lecture a pris trop de temps. Réessaie.");
-    throw new CloudError("Pas de connexion. Réessaie avec du réseau.");
+    if (e.name === "AbortError" || e.name === "TimeoutError") throw new CloudError("La lecture a pris trop de temps. Réessaie.", { coupe: true });
+    throw new CloudError("Pas de connexion. Réessaie avec du réseau.", { coupe: true });
   }
   if (res.ok && res.body && /ndjson/.test(res.headers.get("Content-Type") || "")) {
     const lecteur = res.body.pipeThrough(new TextDecoderStream()).getReader();
     let reste = "", fin;
     for (;;) {
-      const { value, done } = await lecteur.read();
+      let m; try { m = await lecteur.read(); } catch { throw new CloudError("La lecture a été coupée. Réessaie.", { coupe: true }); }
+      const { value, done } = m;
       reste += value || "";
       const l = reste.split("\n"); reste = l.pop();
-      for (const x of l) { if (!x.trim()) continue; const o = JSON.parse(x); if (o.check) suivre?.(o.check); else fin = o; }
+      for (const x of l) { if (!x.trim()) continue; const o = JSON.parse(x); if (o.check) suivre?.(o.check); else if (o.info) suivre?.(o.info); else fin = o; }
       if (done) break;
     }
     if (reste.trim()) fin = JSON.parse(reste);
-    if (!fin) throw new CloudError("La lecture s’est arrêtée en route. Réessaie.");
+    if (!fin) throw new CloudError("La lecture s’est arrêtée en route. Réessaie.", { coupe: true });
+    if (payload.suivi) docs.effacer(IMPORTS, payload.suivi).catch(() => {}); // reçue : la copie du service ne sert plus
     if (fin.error) throw new CloudError(fin.error, { final: true, checks: fin.checks });
     return fin;
   }
