@@ -1,7 +1,7 @@
 """Test rapide des Dashboards à 390 px : chaque page s'ouvre, sans erreur ni débordement, hors ligne signalé, panne notée.
    python3 tests/fumee.py            (données d'exemple ; DONNEES=copie.json CAPTURES=dossier pour les vraies, hors de git)
 """
-import functools, http.server, json, os, pathlib, sys, threading
+import base64, functools, http.server, json, os, pathlib, sys, threading, time
 from playwright.sync_api import sync_playwright
 
 RACINE = pathlib.Path(os.environ.get("RACINE") or pathlib.Path(__file__).resolve().parent.parent)
@@ -61,6 +61,7 @@ with sync_playwright() as p:
         ctx = nav.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, service_workers="block", locale="fr-CH", timezone_id="Europe/Zurich")
         regle(ctx); page = ctx.new_page(); pannes = []
         page.on("pageerror", lambda e: pannes.append(str(e)))
+        page.on("console", lambda m: pannes.append(m.text[:200]) if "Content Security Policy" in m.text else None)
         page.goto(base + chemin); page.wait_for_timeout(1800)
         if sortie: page.screenshot(path=f"{sortie}/{nom}.png")
         large = page.evaluate("document.documentElement.scrollWidth")
@@ -79,5 +80,39 @@ with sync_playwright() as p:
             if n != 1: erreurs.append(f"panne notée {n} fois au lieu d'une")
         elif not os.environ.get("RACINE"): erreurs.append("garde.js absent")
         rates += len(erreurs); print(("NON " if erreurs else "OK  ") + nom, *erreurs, sep=" · "); ctx.close()
+    # Mot de passe oublié : vraie bibliothèque, réponses du serveur imitées.
+    ctx = nav.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, locale="fr-CH")
+    appels = []
+    def auth(r):
+        u, m = r.request.url, r.request.method
+        if u.startswith(base): return r.continue_()
+        if "supabase.co/auth/v1/" not in u: return r.abort()
+        entetes = {"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*"}
+        if m == "OPTIONS": return r.fulfill(status=200, headers=entetes)
+        appels.append((m, u.split("/auth/v1/")[1], r.request.post_data or ""))
+        r.fulfill(status=200, headers=entetes, content_type="application/json", body=json.dumps({"id": "u", "aud": "authenticated", "email": "test@example.com"}))
+    ctx.route("**/*", auth)
+    page = ctx.new_page(); erreurs = []
+    page.on("pageerror", lambda e: erreurs.append(str(e)))
+    page.on("console", lambda m: erreurs.append(m.text[:200]) if "Content Security Policy" in m.text else None)
+    page.goto(base + "mot-de-passe.html"); page.fill("#demande input", "test@example.com")
+    if sortie: page.screenshot(path=f"{sortie}/oubli.png")
+    page.click("#demande button"); page.wait_for_timeout(400)
+    if not any(x[1].startswith("recover") and "mot-de-passe.html" in x[1] for x in appels): erreurs.append("demande du lien absente")
+    partie = lambda o: base64.urlsafe_b64encode(json.dumps(o).encode()).decode().rstrip("=")
+    jeton = ".".join([partie({"alg": "HS256", "typ": "JWT"}), partie({"sub": "u", "exp": int(time.time()) + 3600}), "eA"])
+    page.goto("about:blank"); page.goto(f"{base}mot-de-passe.html#access_token={jeton}&refresh_token=r&type=recovery"); page.wait_for_timeout(600)
+    if "access_token" in page.url: erreurs.append("le jeton reste dans l'adresse")
+    if page.locator("#nouveau").is_visible():
+        if sortie: page.screenshot(path=f"{sortie}/nouveau.png")
+        page.fill("#nouveau input", "court"); page.click("#nouveau button"); page.wait_for_timeout(200)
+        if any(x[0] == "PUT" for x in appels): erreurs.append("mot de passe court accepté")
+        page.fill("#nouveau input", "un-long-mot-de-passe"); page.click("#nouveau button"); page.wait_for_timeout(500)
+        if not any(x[0] == "PUT" for x in appels): erreurs.append("mot de passe non envoyé")
+        if not any("logout" in x[1] for x in appels): erreurs.append("sessions non fermées")
+    else: erreurs.append("formulaire du nouveau mot de passe absent")
+    page.goto("about:blank"); page.goto(base + "mot-de-passe.html#error=access_denied&error_code=otp_expired"); page.wait_for_timeout(300)
+    if "expiré" not in page.locator("#msg").inner_text(): erreurs.append("lien expiré non expliqué")
+    rates += len(erreurs); print(("NON " if erreurs else "OK  ") + "mot de passe", *erreurs, sep=" · ")
     nav.close()
 sys.exit(bool(rates))

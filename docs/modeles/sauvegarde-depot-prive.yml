@@ -1,0 +1,39 @@
+# MODÈLE. À copier dans un dépôt GitHub PRIVÉ (ex. Mes-apps-copies), fichier .github/workflows/sauvegarde.yml.
+# Jamais dans Mes-apps : il est public. Copie chiffrée hors de Supabase, chaque dimanche. Sans les 2 secrets, rien ne se passe.
+#   SUPABASE_DB_URL       : Supabase › Connect › Session pooler
+#   SAUVEGARDE_PHRASE     : 6 mots au hasard au moins, gardés aussi hors de GitHub
+# Restaurer : gpg -d copie.sql.gpg > copie.sql, puis psql "<base vide>" -f copie.sql
+name: Copie hors de Supabase
+on:
+  schedule:
+    - cron: "40 3 * * 0"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  copie:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DB: ${{ secrets.SUPABASE_DB_URL }}
+      PHRASE: ${{ secrets.SAUVEGARDE_PHRASE }}
+    steps:
+      - name: Refuser un dépôt public
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: '[ "$(gh api repos/$GITHUB_REPOSITORY --jq .private)" = true ] || { echo "::error::Dépôt public : copie refusée."; exit 1; }'
+      - name: Copier et chiffrer
+        id: copie
+        run: |
+          set -euo pipefail
+          if [ -z "$DB" ] || [ -z "$PHRASE" ]; then echo "::notice::Secrets absents : pas de copie."; exit 0; fi
+          if [ ${#PHRASE} -lt 25 ]; then echo "::error::Phrase trop courte (25 caractères au moins)."; exit 1; fi
+          docker run --rm -e DB postgres:17 sh -c 'pg_dump "$DB" --schema=public --exclude-table-data=public.sauvegardes --no-owner --no-privileges' \
+            | gpg --batch --quiet --symmetric --cipher-algo AES256 --s2k-digest-algo SHA512 --s2k-count 65011712 --passphrase-fd 3 -o copie.sql.gpg 3<<<"$PHRASE"
+          gpg --batch --quiet --passphrase-fd 3 -d copie.sql.gpg 3<<<"$PHRASE" | grep -q "COPY public.docs" || { echo "::error::Copie illisible ou vide."; exit 1; }
+          echo "faite=oui" >> "$GITHUB_OUTPUT"
+      - if: steps.copie.outputs.faite == 'oui'
+        uses: actions/upload-artifact@v4
+        with:
+          name: copie-chiffree
+          path: copie.sql.gpg
+          retention-days: 60

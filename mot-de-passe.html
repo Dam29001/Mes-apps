@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; connect-src https://pktyosdnzdxybnsdzhle.supabase.co; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0e1013">
+<title>Mot de passe · Mes apps</title>
+<style>
+@font-face{font-family:Figtree;src:url(shared/fonts/figtree-latin-wght-normal.woff2) format("woff2");font-weight:300 900;font-display:swap}
+body{margin:0;min-height:100svh;display:grid;align-content:center;gap:12px;padding:24px;box-sizing:border-box;max-width:420px;margin-inline:auto;background:#0e1013;color:#f2f4f3;font:16px/24px Figtree,system-ui,sans-serif}
+h1{font-size:28px;line-height:34px;margin:0}p{margin:0;color:#a9aeb6}form{display:grid;gap:12px;margin-top:8px}form[hidden]{display:none}
+label{display:grid;gap:6px;font-weight:600}
+input{width:100%;box-sizing:border-box;min-height:52px;padding:12px;border:1px solid #3a3f47;border-radius:12px;background:#242428;color:#f2f4f3;font:inherit}
+button{min-height:52px;border:0;border-radius:12px;background:#b5480f;color:#fff;font:inherit;font-weight:600}button:disabled{opacity:.6}
+a{color:#f2f4f3;min-height:44px;display:flex;align-items:center}:focus-visible{outline:2px solid #ffb78a;outline-offset:2px}
+#msg{min-height:24px;color:#f2f4f3}#msg.non{color:#eca596}
+</style>
+<h1 id="titre">Mot de passe oublié</h1>
+<p id="aide">Reçois un lien par e-mail pour en choisir un nouveau.</p>
+<form id="demande"><label>Adresse e-mail<input type="email" autocomplete="email" required></label><button>Envoyer le lien</button></form>
+<form id="nouveau" hidden><label>Nouveau mot de passe<input type="password" autocomplete="new-password" minlength="12" required aria-describedby="regle"></label><p id="regle">12 caractères au moins.</p><button>Enregistrer</button></form>
+<p id="msg" role="status"></p>
+<a href="./">Retour au Dashboard</a>
+<script src="shared/vendor/supabase-2.121.0.js"></script>
+<script>
+(async()=>{
+const $=i=>document.getElementById(i),h=new URLSearchParams(location.hash.slice(1))
+// Le lien contient un accès : on le retire tout de suite de l'adresse et de l'historique.
+if(location.hash)history.replaceState(null,'',location.pathname)
+const sb=supabase.createClient('https://pktyosdnzdxybnsdzhle.supabase.co','sb_publishable_VSal70syHDNt3GMsVMKPxw_oe31qY58',{auth:{detectSessionInUrl:false,autoRefreshToken:false,persistSession:false}})
+const dire=(t,non)=>{$('msg').textContent=t;$('msg').className=non?'non':''}
+$('demande').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;dire('Un instant…')
+ const{error}=await sb.auth.resetPasswordForEmail(e.target.querySelector('input').value.trim(),{redirectTo:location.origin+location.pathname}).catch(x=>({error:x}))
+ b.disabled=false
+ // Même réponse si le compte n'existe pas : la page ne révèle pas qui est inscrit.
+ if(!error)dire('Si un compte existe, le lien arrive par e-mail.')
+ else dire(error.status===429?'Trop de demandes. Réessaie dans une heure.':'Envoi impossible. Vérifie ta connexion et réessaie.',true)}
+$('nouveau').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;dire('Un instant…')
+ const{error}=await sb.auth.updateUser({password:e.target.querySelector('input').value}).catch(x=>({error:x}))
+ if(error){b.disabled=false;return dire(error.code==='same_password'?'Choisis un mot de passe différent de l’ancien.':error.code==='weak_password'?'Mot de passe trop faible. Allonge-le.':'Pas enregistré. Redemande un lien et réessaie.',true)}
+ await sb.auth.signOut({scope:'global'}).catch(()=>{}) // ferme les sessions ouvertes sur tous les appareils
+ $('nouveau').hidden=true;$('aide').textContent='Tous tes appareils sont déconnectés.';$('titre').textContent='Mot de passe changé';dire('Reconnecte-toi avec le nouveau.')}
+if(h.get('error'))dire('Ce lien a expiré ou a déjà servi. Demandes-en un nouveau.',true)
+else if(['recovery','invite'].includes(h.get('type'))&&h.get('access_token')){
+ const{error}=await sb.auth.setSession({access_token:h.get('access_token'),refresh_token:h.get('refresh_token')||''}).catch(x=>({error:x}))
+ if(error)return dire('Ce lien a expiré ou a déjà servi. Demandes-en un nouveau.',true)
+ $('demande').hidden=true;$('nouveau').hidden=false;$('titre').textContent='Nouveau mot de passe';$('aide').textContent='Il remplace l’ancien partout.';$('nouveau').querySelector('input').focus()}
+})()
+</script>
+</html>

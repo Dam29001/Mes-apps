@@ -6,6 +6,7 @@
   var SUPA_URL = "https://pktyosdnzdxybnsdzhle.supabase.co";
   var SUPA_KEY = "sb_publishable_VSal70syHDNt3GMsVMKPxw_oe31qY58";
   var APP = document.documentElement.getAttribute("data-app");
+  var OUBLI = new URL("../mot-de-passe.html", document.currentScript.src).href;
   var sb = window.supabase.createClient(SUPA_URL, SUPA_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
 
   var cache = {}, loaded = {}, subs = {}, docSubs = {}, lastSig = {};
@@ -105,7 +106,7 @@
     ".ma-card input{width:100%;box-sizing:border-box;padding:12px;margin:0 0 10px;border:1px solid #c9bfa6;border-radius:10px;font-size:16px;background:#fff;color:#3a281f}" +
     ".ma-card button{width:100%;padding:12px;border:0;border-radius:10px;font-size:16px;font-weight:600;background:#6b432f;color:#fff;margin-top:2px}" +
     ".ma-card button.ma-alt{background:transparent;color:#6b432f;font-weight:500;margin-top:6px}" +
-    ".ma-msg{min-height:18px;font-size:13px;color:#a33;margin:0 0 6px}";
+    ".ma-oubli{display:flex;min-height:44px;align-items:center;justify-content:center;font-size:14px;color:inherit}.ma-msg{min-height:18px;font-size:13px;color:#a33;margin:0 0 6px}";
   if (["carnet", "household", "cockpit", "moi"].includes(APP)) {
     CSS += ".ma-wrap{background:#0e1013;color:#f2f4f3;font-family:Figtree,system-ui,sans-serif;--ma-bad:#eca596;--ma-ok:#9499a1}.ma-card{background:#181a1e;border-color:#2e3138;border-radius:22px}" +
       ".ma-card p{color:#9499a1}.ma-card input{border-color:#3a3f47;color:#f2f4f3;background:#242428;font-family:inherit}.ma-card input::placeholder{color:#9499a1}" +
@@ -119,10 +120,11 @@
     return new Promise(function (resolve) {
       var mode = "in";
       var w = document.createElement("div"); w.className = "ma-wrap";
-      w.innerHTML = '<form class="ma-card"><h2></h2><p></p><input type="email" autocomplete="email" placeholder="Adresse e-mail" required><input type="password" autocomplete="current-password" placeholder="Mot de passe (8 caractères min.)" required minlength="8"><div class="ma-msg"></div><button type="submit"></button><button type="button" class="ma-alt"></button></form>';
+      w.innerHTML = '<form class="ma-card"><h2></h2><p></p><input type="email" autocomplete="email" placeholder="Adresse e-mail" required><input type="password" autocomplete="current-password" placeholder="Mot de passe (8 caractères min.)" required minlength="8"><div class="ma-msg"></div><button type="submit"></button><button type="button" class="ma-alt"></button><a class="ma-oubli">Mot de passe oublié ?</a></form>';
       document.body.appendChild(w);
       var f = w.querySelector("form"), h = f.querySelector("h2"), p = f.querySelector("p"), msg = f.querySelector(".ma-msg"),
         go = f.querySelector("button[type=submit]"), alt = f.querySelector(".ma-alt"), pw = f.querySelector("input[type=password]"), em = f.querySelector("input[type=email]");
+      f.querySelector(".ma-oubli").href = OUBLI;
       function paint() {
         h.textContent = TITLES[APP] || "Connexion";
         p.textContent = mode === "in" ? "Connecte-toi pour ouvrir l'app." : "Crée ton compte. Il faudra ensuite que l'accès te soit donné.";
@@ -142,7 +144,7 @@
         } catch (e) {
           var t = String(e.message || e);
           msg.style.color = "var(--ma-bad,#a33)";
-          msg.textContent = /Invalid login/i.test(t) ? "E-mail ou mot de passe incorrect." : /already registered/i.test(t) ? "Ce compte existe déjà : connecte-toi." : /weak|short|at least/i.test(t) ? "Mot de passe trop faible (8 caractères minimum)." : "Erreur : " + t;
+          msg.textContent = /Invalid login/i.test(t) ? "E-mail ou mot de passe incorrect." : /signups? not allowed/i.test(t) ? "Inscriptions fermées. Demande une invitation à Damien." : /already registered/i.test(t) ? "Ce compte existe déjà : connecte-toi." : /weak|short|at least/i.test(t) ? "Mot de passe trop faible (8 caractères minimum)." : "Erreur : " + t;
           go.disabled = false;
         }
       };
