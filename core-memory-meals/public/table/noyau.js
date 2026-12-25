@@ -123,6 +123,8 @@ const CLE = "mijote.carnet.v1", SYNC = "mijote.famille.v1";
 export let carnet = [];
 export let illisible = false;
 export const S = { q: "", cat: "", fav: false, appareil: "", brouillon: null, liste: "#/" };
+// Le carnet est la Bibliothèque. Ma table n’en montre qu’une partie : tout, sauf ce qui porte `horsTable`.
+export const surTable = () => carnet.filter((r) => !r.horsTable);
 export const trouver = (id) => carnet.find((r) => r.id === id);
 const memoire = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 function ecrire(liste) {
@@ -158,6 +160,10 @@ export async function garder(r) {
   if (aimee) { noterAimes(aimes.filter((x) => x !== aimee)); pousserFavoris(); }
   pousser(neuf);
   return neuf;
+}
+export function poser(id, oui) {
+  if (!ecrire(carnet.map((r) => (r.id === id ? { ...r, horsTable: !oui, maj: Date.now() } : r)))) return false;
+  pousser(trouver(id)); return true;
 }
 export function aimer(id) {
   if (ecrire(carnet.map((r) => (r.id === id ? { ...r, favorite: !r.favorite } : r)))) pousserFavoris();

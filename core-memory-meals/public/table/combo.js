@@ -57,7 +57,7 @@ export function vueCombo(coches) {
   <div class="voies" aria-hidden="true">${barres}<p><i></i>tu cuisines<i class="seul"></i>ça cuit seul</p></div>
   <div class="titre"><h3>Les étapes, dans l’ordre</h3></div>${etapesCombo(r)}
   <details><summary>Ingrédients${r.servings ? ` pour ${r.servings}` : ""}</summary>${ingredientsCombo(r, 0, coches)}</details>${r.notes ? `<p class="note">${esc(r.notes)}</p>` : ""}</section>
-  <div class="barre"><button class="second" data-a="gardercombo">Garder</button><a class="go" href="#/cuisine/combo">Cuisiner</a></div>`;
+  <div class="barre"><button class="second" data-a="gardercombo">Enregistrer</button><a class="go" href="#/cuisine/combo">Cuisiner</a></div>`;
 }
 
 // ---------- Remplacer ----------
@@ -99,6 +99,13 @@ async function adapter() {
 }
 const finir = (p, r) => { C.plats[p] = r; noter(); R = null; fermer(); const y = scrollY; S.rendu(); scrollTo(0, y); };
 
+// Combo fini (« Enregistrer », ou cuisiné jusqu'au bout) : une vraie recette dans la Bibliothèque, une seule fois.
+export async function creerCombo() {
+  const x = recetteCombo(), cle = (r) => [r.title, r.servings, ...r.ingredients, ...r.steps].join("\n"), deja = carnet.find((r) => r.combo && cle(r) === cle(x));
+  const r = deja || (await garder({ ...x, id: crypto.randomUUID(), photo: image(x) || "", horsTable: true }));
+  if (r) { aller("#/recette/" + encodeURIComponent(r.id)); dire(deja ? "Déjà dans ta Bibliothèque." : "Combo ajouté à ta Bibliothèque."); }
+  return r;
+}
 export const actionsCombo = {
   combo(v) { S.choix = v ? [v] : []; Object.assign(S, { q: "", cat: "", fav: false, appareil: "", chercher: false }); fermer(); if (location.hash === "#/") S.rendu(); else aller("#/"); },
   fincombo() { S.choix = null; S.rendu(); },
@@ -115,10 +122,7 @@ export const actionsCombo = {
   adapter, autrechoix() { R.etat = "choix"; peindre(); },
   prendrepropo() { finir(R.p, R.r); dire("Recette adaptée, étapes regroupées."); },
   echanger(v) { const r = structuredClone(trouver(v)); finir(R.p, r); dire("Plat remplacé, étapes regroupées."); },
-  async gardercombo(_, b) {
-    b.disabled = true; const x = recetteCombo(), r = await garder({ ...x, id: crypto.randomUUID(), photo: image(x) || "" }); b.disabled = false;
-    if (r) { aller("#/recette/" + encodeURIComponent(r.id)); dire("Combo sur ta table."); }
-  },
+  async gardercombo(_, b) { b.disabled = true; await creerCombo(); b.disabled = false; },
 };
 // Après une retouche à la main, les étapes ne correspondent plus : la liste redevient simple, sans mélanger les plats.
 export const revoir = (r, avant) => { if (r.combo && (r.steps.join("\n") !== avant.steps.join("\n"))) { const { combo, ...x } = r; return x; } return r; };

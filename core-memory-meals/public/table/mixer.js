@@ -55,7 +55,7 @@ function apercu() {
   <p class="aide">Touche une ligne pour la garder ou la retirer.</p>
   <div class="titre"><h3>Ingrédients</h3>${portionsDe() ? `<span class="pour">Pour ${portionsDe()}</span>` : ""}</div>${bloc("a", "ingredients")}${bloc("b", "ingredients")}
   <div class="titre"><h3>Étapes</h3></div>${bloc("a", "steps")}${bloc("b", "steps")}</section>
-  <div class="barre"><button class="go" data-a="mxgarder" ${vide ? "disabled" : ""}>Mettre sur ma table</button></div>`;
+  <div class="barre"><button class="go" data-a="mxgarder" ${vide ? "disabled" : ""}>Créer la recette</button></div>`;
 }
 const garderY = () => { const y = scrollY; S.rendu(); scrollTo(0, y); };
 const ici = () => location.hash === "#/mixer";
@@ -98,7 +98,7 @@ export const actionsMixer = {
       plats.push(y);
     }
     const x = fabriquer(plats, { pers: portionsDe(), dernier: M.plan.a.steps.has(M.a.steps.length - 1) }), d = (r) => `${r.title}${r.source ? " (" + r.source + ")" : ""}`;
-    const r = await garder({ ...x, id: crypto.randomUUID(), source: "Mix", category: M.a.category || x.category, kcal: "", proteines: "", photo: image(M.a) || image(M.b) || "", cadre: image(M.a) ? M.a.cadre : M.b.cadre, notes: `Mix de : ${d(M.a)} et ${d(M.b)}.` });
-    bouton.disabled = false; if (r) { M.etat = "choix"; aller("#/recette/" + encodeURIComponent(r.id)); dire("Ton mix est sur ta table."); }
+    const r = await garder({ ...x, id: crypto.randomUUID(), horsTable: true, source: "Mix", category: M.a.category || x.category, kcal: "", proteines: "", photo: image(M.a) || image(M.b) || "", cadre: image(M.a) ? M.a.cadre : M.b.cadre, notes: `Mix de : ${d(M.a)} et ${d(M.b)}.` });
+    bouton.disabled = false; if (r) { M.etat = "choix"; aller("#/recette/" + encodeURIComponent(r.id)); dire("Ton mix est dans ta Bibliothèque."); }
   },
 };

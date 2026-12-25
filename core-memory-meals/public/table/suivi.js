@@ -5,7 +5,7 @@ export const NOMS = { legende: "Légende", site: "Site du créateur", commentair
 const CLE = "mijote.suivi.v1", MAX = 40, JOUR = 86_400_000;
 export let L = [];
 export const enCours = (x) => x.etat === "attente" || x.etat === "lecture";
-// Une recette prête, une fois sur la table, le reste (même si elle est retirée plus tard).
+// Une recette prête, une fois dans la Bibliothèque, le reste (même si elle est supprimée plus tard).
 export function statut(x) {
   if (x.etat === "pret" && !x.fini && trouver(x.r?.id)) x.fini = true;
   return x.etat === "deja" ? "deja" : x.fini ? "table" : x.etat;
@@ -27,7 +27,7 @@ try {
 
 const court = (u) => { try { const x = new URL(u), h = x.hostname.replace(/^www\./, ""), c = x.pathname.match(/\/(?:p|reels?|tv|shorts)\/([\w-]+)/)?.[1]; return c ? (/instagram/.test(h) ? "Reel " : "Vidéo ") + c.slice(0, 11) : h; } catch { return "Lien"; } };
 const nom = (x) => x.r?.title || x.titre || x.auteur || court(x.lien);
-const ETAT = { attente: "En attente", pret: "Prête", table: "Sur ta table", deja: "Déjà sur ta table" };
+const ETAT = { attente: "En attente", pret: "Prête", table: "Dans ta Bibliothèque", deja: "Déjà dans ta Bibliothèque" };
 const pas = (x) => { let vu = false; return `<span class="six" role="img" aria-label="${Object.keys(NOMS).filter((k) => x.checks[k]).length} vérifications sur 6">${Object.keys(NOMS).map((k) => { const c = x.checks[k], ici = !c && !vu && x.etat === "lecture"; if (ici) vu = true; return `<i class="${c ? (c.ok ? "oui" : "fait") : ici ? "ici" : ""}"></i>`; }).join("")}</span>`; };
 const rond = (x, s = statut(x)) => {
   const src = x.r ? image(x.r) : "", m = { pret: "ok", table: "ok", deja: "ok", partiel: "x" }[s];
