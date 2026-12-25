@@ -125,12 +125,12 @@ function formulaire() {
 }
 // Tes créateurs en haut, leurs recettes dessous, et rien d'autre. Toucher un visage ne montre que ses recettes.
 export function vueCreateurs(cartes, c) {
-  const l = E.liste; if (!l.length) return `${enTete(famillelien)}<h1>Créateurs</h1>${formulaire()}${dock("createurs")}`;
+  const l = E.liste; if (!l.length) return `${enTete(famillelien)}<h1>Mes chefs préférés</h1>${formulaire()}${dock("createurs")}`;
   const r = c ? recettesDe(c) : nouveautes(), ig = c && (c.handle ? "https://www.instagram.com/" + c.handle + "/" : c.site);
   const tete = (h, on, img, nom, x = "") => `<a href="${h}" ${on ? 'aria-current="true"' : ""} ${x}>${img}<b>${esc(nom)}</b></a>`;
-  return `${enTete(famillelien, "", c ? `<a class="rond" href="${esc(ig)}" target="_blank" rel="noreferrer" aria-label="Ouvrir ${c.handle ? "son Instagram" : "son site"}">${ic("sortie", 20)}</a>` : "")}<h1>Créateurs</h1>
+  return `${enTete(famillelien, "", c ? `<a class="rond" href="${esc(ig)}" target="_blank" rel="noreferrer" aria-label="Ouvrir ${c.handle ? "son Instagram" : "son site"}">${ic("sortie", 20)}</a>` : "")}<h1>Mes chefs préférés</h1>
     <nav class="visages" data-rang="v" aria-label="Tes créateurs">${l.length > 1 ? tete("#/createurs", !c, `<span class="ph">${ic("toque", 28)}</span>`, "Tous") : ""}${l.map((x) => tete(x === c && l.length === 1 ? "#/createurs" : "#/createur/" + encodeURIComponent(x.id), x === c, portrait(x), x.nom)).join("")}${tete("#/suivre", false, `<span class="ph plus">${ic("plus", 26)}</span>`, "Ajouter")}</nav>
     ${r.length ? cartes(r, { nom: !c, lien: (x) => { const d = deja(x); return d ? "#/recette/" + encodeURIComponent(d.id) : "#/idee/" + encodeURIComponent(x.id); } }) : `<div class="rien"><p>${(c ? [c] : l).some((x) => x.vu) ? "Pas de recette dans les dernières publications." : "Les recettes arrivent…"}</p></div>`}
     ${c ? `<div class="actes bas"><button data-a="relirecreateur" data-v="${esc(c.id)}">${ic("tour", 18)}<span>Relire</span></button><button data-a="retirer" data-v="${esc(c.id)}">${ic("corbeille", 18)}<span>Ne plus suivre</span></button></div>` : ""}<div class="pied"></div>${dock("createurs")}`;
 }
-export const vueSuivre = () => `${enTete(croix("#/createurs", "Revenir aux créateurs"), "Nouveau créateur")}${formulaire()}`;
+export const vueSuivre = () => `${enTete(croix("#/createurs", "Revenir à mes chefs préférés"), "Nouveau créateur")}${formulaire()}`;

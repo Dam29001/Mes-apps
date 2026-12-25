@@ -89,7 +89,7 @@ export const enTete = (g, m = "", d = "") => `<header class="haut">${g}<b class=
 export const famillelien = `<a class="retour" href="../../">${ic("retour", 20)}Famille</a>`;
 export const importerlien = `<a class="rond" href="#/importer" aria-label="Importer une recette">${ic("lien")}</a>`;
 export const croix = (h, nom = "Fermer") => `<a class="rond" href="${h}" aria-label="${nom}">${ic("x")}</a>`;
-export const dock = (ici) => `<nav class="dock" aria-label="Recettes">${[["decouvrir", "#/decouvrir", "boussole", "Découvrir"], ["createurs", "#/createurs", "toque", "Créateurs"], ["parler", "#/parler", "mic", "Parler"], ["bibliotheque", "#/bibliotheque", "livres", "Bibliothèque"], ["table", "#/", "assiette", "Ma table"]]
+export const dock = (ici) => `<nav class="dock" aria-label="Recettes">${[["decouvrir", "#/decouvrir", "boussole", "Découvrir"], ["createurs", "#/createurs", "toque", "Mes chefs"], ["parler", "#/parler", "mic", "Parler"], ["bibliotheque", "#/bibliotheque", "livres", "Bibliothèque"], ["table", "#/", "assiette", "Ma table"]]
   .map(([v, h, i, t]) => `<a ${v === "parler" ? 'class="mic" data-a="parler" ' : ""}href="${h}"${v === ici ? ' aria-current="page"' : ""}>${ic(i, v === "parler" ? 28 : 22)}<span>${t}</span></a>`).join("")}</nav>`;
 
 // ---------- Carnet ----------
