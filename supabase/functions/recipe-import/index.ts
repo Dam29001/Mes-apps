@@ -1,8 +1,9 @@
 // Fonction Supabase "recipe-import" pour Core Memory Meals.
 // Lit une page, un Reel Instagram ou une vidéo YouTube, des fichiers joints ou une dictée,
 // puis demande à Gemini de ne garder que l'essentiel : titre, portions, temps, ingrédients, étapes.
-// Vidéo : 5 vérifications dans l'ordre (légende, texte à l'écran, paroles, commentaires, site du créateur),
-// chacune annoncée à l'app dès qu'elle est faite. Ce qui manque est dit, jamais inventé.
+// Vidéo : vérifications de la moins chère à la plus chère en jetons (légende, site du créateur, commentaires,
+// puis la vidéo : texte à l'écran, paroles, gestes). On s'arrête dès que la recette est complète.
+// Chacune est annoncée à l'app dès qu'elle est faite. Ce qui manque est dit, jamais inventé.
 // La clé Gemini reste secrète (GEMINI_API_KEY). Aucune donnée n'est stockée ici.
 const PUBLISHABLE = "sb_publishable_VSal70syHDNt3GMsVMKPxw_oe31qY58";
 // gemini-2.5-flash n'est plus dans la liste : Google le renvoie vers 3.5 flash-lite, ce serait essayer deux fois le même.
@@ -294,8 +295,18 @@ function likeness(keys: Set<string>, title: string) {
   for (const m of MEATS) if (t.has(m.slice(0, 6)) && !keys.has(m.slice(0, 6))) score -= 2;
   return score;
 }
+const VERS_SITE = /\b(?:blog|site|website)\b|https?:\/\/|(?<![@\w.-])[\w-]+\.(?:com|fr|ch|be|net|org)\b/i;
+const VERS_BIO = /\b(?:en|dans|in|sur)\s+(?:(?:la|ma|mon|notre|my|the|our)\s+)?(?:bio|profile?)\b/i;
+// Un texte ressemble à une recette : une quantité (hors valeurs nutritives), une liste, ou au moins deux gestes de cuisine. Gratuit, sans IA.
+const QUANTITE = /(?:\d|[¼½¾⅓⅔])\s*(?:kg|gr?|grammes?|ml|cl|dl|l|litres?|cs|cc|c\.?\s?à|cuill\p{L}*|cuiller\p{L}*|tbsp|tsp|cups?|oz|lbs?|gousses?|pinc[ée]es?|tranches?|sachets?|[œo]e?ufs?|eggs?|cloves?)(?![\p{L}\d])/iu;
+const GESTES = /\b(?:melang|ajout|cuire|cuis(?!in)|enfourn|decoup|coupe|eminc|revenir|mijot|verse[zr]?\b|prechauff|fouett|petri|hach|epluch|rape|etale|mixe|stir|bake|chop|whisk|simmer|fry|preheat|boil|pour (?:the|in|over)\b)/g;
+function sembleRecette(t: string) {
+  if (QUANTITE.test(t.replace(/\d+\s*(?:g|gr|kcal)?\s*(?:de\s+|of\s+)?(?:prot|glucide|lipide|carb|fat|fibre)\p{L}*/giu, " "))) return true;
+  if (/(?:ingr[ée]dients?|zutaten|pr[ée]paration|[ée]tapes)[^\n]{0,20}(?::|\n)/i.test(t) || (t.match(/^\s*(?:[-•·*–▪]|\d{1,2}\s*[.)]?\s)\s*\p{L}/gmu) || []).length >= 3) return true;
+  return new Set(t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").match(GESTES) || []).size >= 2;
+}
 const words = (s: string) => [...new Set(s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").match(/[a-z]{5,}/g) || [])].filter((w) => !STOP.has(w));
-// 1) le site : lien de la bio Instagram (ou page « link in bio »), sinon recherche Google via Gemini.
+// 1) le site : lien de la bio Instagram (ou page « link in bio »).
 async function creatorSite(handle: string, caption: string): Promise<string[]> {
   const sites: string[] = [];
   const add = (raw?: string) => { try { const u = new URL(raw || ""); if (/^https?:$/.test(u.protocol) && !SOCIAL.test(u.hostname) && !sites.includes(u.origin)) sites.push(u.origin); } catch { /* ignoré */ } };
@@ -319,7 +330,8 @@ async function creatorSite(handle: string, caption: string): Promise<string[]> {
   }
   return sites.slice(0, 3);
 }
-// 2) la page de la recette sur ce site (recherche WordPress gratuite), sinon Google via Gemini.
+// 2) la page de la recette sur ce site (recherche WordPress gratuite), sinon Google via Gemini si la légende parle du blog ou du site.
+// « sur » : au moins deux mots du plat en commun, ou tout le titre. Un titre moins proche n'est gardé qu'en réserve.
 async function blogRecipe(found: any, title = "") {
   const head = found.text.split(/[.!?\n]/).slice(0, 3).join(" ") + " " + title;
   const keys = stems(head + " " + found.text.slice(0, 600));
@@ -334,7 +346,10 @@ async function blogRecipe(found: any, title = "") {
       const r = await page(await safeTarget(href));
       if (!r?.structured || r.structured.ingredients.length < 3 || r.structured.steps.length < 2) return;
       const sc = likeness(keys, r.structured.title + " " + r.url.replace(/[-/_]/g, " "));
-      if (sc > bestScore) { best = r; bestScore = sc; }
+      if (sc > bestScore) {
+        const titre = r.structured.title + " " + new URL(r.url).pathname.replace(/[-/_]/g, " "), mots = [...stems(r.structured.title)].filter((w) => w.length >= 4 && !STOP6.has(w));
+        best = { ...r, sur: likeness(keys, titre) >= 2 || (mots.length > 0 && mots.every((w) => keys.has(w))) }; bestScore = sc;
+      }
     } catch { /* page suivante */ }
   };
   for (const site of await creatorSite(found.handle || "", found.text)) {
@@ -347,8 +362,8 @@ async function blogRecipe(found: any, title = "") {
     }
   }
   if (best) return best;
-  // Dernier recours : demander à Google (via Gemini) le lien de la recette sur le site du créateur.
-  try {
+  // Demander à Google (via Gemini) coûte un appel : seulement si la légende renvoie au blog ou au site.
+  if (VERS_SITE.test(found.text)) try {
     const t = await gemini([{ text: `Trouve l'adresse exacte de cette recette sur le site ou blog personnel de son auteur (pas Instagram, Pinterest ni YouTube). Auteur Instagram : @${found.handle || "?"}. Légende : ${found.text.slice(0, 1200)}\nRéponds uniquement par l'URL, ou NONE.` }], true);
     for (const m of String(t).matchAll(/https:\/\/[^\s"'<>)\]]+/g)) {
       try { if (SOCIAL.test(new URL(m[0]).hostname)) continue; } catch { continue; }
@@ -491,9 +506,10 @@ function lacks(r?: Fiche | null) {
 const doses = (l: string[]) => l.filter((x) => DOSE.test(x)).length;
 function merge(a: Fiche | null, b: Fiche | null): Fiche | null {
   if (!a || !b) return a || b;
+  const category = a.category || b.category;
   const ingredients = doses(b.ingredients) > doses(a.ingredients) || (!a.ingredients.length && b.ingredients.length) ? b.ingredients : a.ingredients;
   const steps = a.steps.length >= 2 || a.steps.length >= b.steps.length ? a.steps : b.steps;
-  return { ...b, ...a, title: a.title || b.title, servings: a.servings || b.servings, prep: a.prep || b.prep, cook: a.cook || b.cook, ingredients, steps };
+  return { ...b, ...a, category, title: a.title || b.title, servings: a.servings || b.servings, prep: a.prep || b.prep, cook: a.cook || b.cook, ingredients, steps };
 }
 const keyword = (t: string) => (t.match(/(?:comment(?:e|ez)?|[ée]cris|[ée]crivez|tape|tapez)\s+(?:le mot\s+|juste\s+|simplement\s+)?[«"“'‘]?\s*([\p{L}\d]{2,20})\s*[»"”'’]?/iu)?.[1] || "").replace(/^(?:moi|en|et|pour|si|la|le|ce|ta|ton|votre)$/i, "").toUpperCase();
 // Chaque nombre d'une étape raccourcie doit exister dans la source : sinon on garde l'étape d'origine.
@@ -510,32 +526,56 @@ async function plate(photo: string) {
   } catch { return undefined; }
 }
 
-// --- Un Reel ou une vidéo : 5 vérifications, on s'arrête dès que la recette est complète. ---
+// --- Un Reel ou une vidéo : de la vérification la moins chère à la plus chère, on s'arrête dès que la recette est complète. ---
+const MAX_COMMENTAIRES = 6000, MAX_CONTEXTE = 1000; // caractères envoyés à Gemini
 async function film(u: URL, post: any, say: Say) {
-  let best: Fiche | null = null, dm = keyword(post.text || "");
+  const legende = String(post.text || "").trim();
+  let best: Fiche | null = null, dm = keyword(legende);
   const add = (r: Fiche | null) => { best = merge(best, r); return !lacks(best).length; };
   const read = (r: Fiche) => (r.ingredients.length || r.steps.length ? (lacks(r).length ? "sans " + lacks(r).map((x) => x.replace(/^les /, "")).join(" ni ") : "recette complète") : "");
   let done = false, clipLu = false, gestes: string[] = [];
-  // 1. Légende
-  if (post.text?.trim()) {
+  // 1. Légende. Elle renvoie au DM ou à la bio, sans rien qui ressemble à une recette : pas d'appel à Gemini.
+  if (!legende) say({ id: "legende", ok: false, note: "non lisible" });
+  else if ((dm || VERS_BIO.test(legende)) && !sembleRecette(legende)) say({ id: "legende", ok: false, note: dm ? "renvoie au DM" : "renvoie à la bio" });
+  else {
     let r: Fiche;
     try { r = clean(await gemini([{ text: post.text }])); }
     catch (e) { const x = e instanceof NoKey ? null : surLegende(post.text); if (!x) throw e; r = x; } // Gemini absent : la légende seule
     done = add(r);
     say({ id: "legende", ok: !!read(r), note: read(r) || (dm ? "renvoie au DM" : "pas de recette") });
-  } else say({ id: "legende", ok: false, note: "non lisible" });
-  // 2 et 3. Texte à l'écran et paroles
+  }
+  // 2. Lien en bio, puis site du créateur. Une page au titre trop peu ressemblant attend en réserve.
+  let reserve: any = null;
+  if (!done) {
+    const plat = (best as Fiche | null)?.title || (STOP.has(dm.toLowerCase()) ? "" : dm.toLowerCase());
+    const site = await blogRecipe({ text: legende, handle: post.handle }, plat).catch(() => null);
+    say({ id: "site", ok: !!site?.sur, note: site?.sur ? site.source : site ? "recette pas sûre" : "recette non trouvée" });
+    if (site?.sur) return { site, dm: "" };
+    reserve = site;
+  }
+  // 3. Commentaires : seulement ceux qui ressemblent à une recette (ceux du créateur sont déjà en tête).
+  if (!done) {
+    const l: string[] = await post.comments(), utiles = l.filter(sembleRecette);
+    let r: Fiche | null = null;
+    if (utiles.length) { try { r = clean(await gemini([{ text: "Commentaires sous une vidéo de cuisine (ceux du créateur d'abord). Garde la recette seulement si le créateur la donne :\n" + utiles.join("\n---\n").slice(0, MAX_COMMENTAIRES) }])); } catch { /* illisible */ } }
+    if (r && read(r)) done = add(r);
+    say({ id: "commentaires", ok: !!(r && read(r)), note: r && read(r) ? read(r) : l.length ? `${l.length} lus, pas de recette` : "non lisibles sans compte" });
+  }
+  // 4 et 5. La vidéo, le plus cher : texte à l'écran et paroles dans le même appel.
   if (!done) {
     const clip = post.part || await movie(post.video);
     if (!clip) { say({ id: "ecran", ok: false, note: "vidéo non accessible" }); say({ id: "paroles", ok: false, note: "vidéo non accessible" }); }
     else {
       try {
-        const f = await gemini([clip, { text: FILM + (post.text?.trim() ? "\nLégende, pour reconnaître les ingrédients :\n" + post.text.slice(0, 3000) : "") }], false, { schema: filmSchema });
+        const f = await gemini([clip, { text: FILM + (legende ? "\nLégende, pour reconnaître les ingrédients :\n" + legende.slice(0, MAX_CONTEXTE) : "") }], false, { schema: filmSchema });
+        // La vidéo ne dit pas la catégorie : vide, l'app la devine d'après le titre.
+        const vu = (x: any): Fiche => ({ ...clean({ ...x, title: f.title, servings: f.servings }), category: "" });
         for (const [id, x] of [["ecran", f.ecran], ["paroles", f.paroles]] as const) {
-          const r = clean({ ...x, title: f.title, servings: f.servings }), got = read(r);
+          const r = vu(x), got = read(r);
           if (x?.recette && got) done = add(r) || done;
           say({ id, ok: !!(x?.recette && got), note: x?.recette && got ? got : String(x?.note || "rien").slice(0, 40) });
         }
+        add(vu({})); // le titre du plat, même si rien n'est écrit ni dit
         clipLu = true;
         // Les gestes vus servent en dernier recours. Un chiffre qui n'est ni écrit ni dit est retiré.
         const dits = [post.text || "", ...[f.ecran, f.paroles].flatMap((x: any) => [...(x?.ingredients || []), ...(x?.steps || [])]).map(String)];
@@ -545,21 +585,8 @@ async function film(u: URL, post: any, say: Say) {
       } catch { say({ id: "ecran", ok: false, note: "lecture impossible" }); say({ id: "paroles", ok: false, note: "lecture impossible" }); }
     }
   }
-  // 4. Commentaires
-  if (!done) {
-    const l = await post.comments();
-    let r: Fiche | null = null;
-    if (l.length) { try { r = clean(await gemini([{ text: "Commentaires sous une vidéo de cuisine (ceux du créateur d'abord). Garde la recette seulement si le créateur la donne :\n" + l.join("\n---\n").slice(0, 16000) }])); } catch { /* illisible */ } }
-    if (r && read(r)) done = add(r);
-    say({ id: "commentaires", ok: !!(r && read(r)), note: r && read(r) ? read(r) : l.length ? `${l.length} lus, pas de recette` : "non lisibles sans compte" });
-  }
-  // 5. Lien en bio, puis site du créateur
-  let site: any = null;
-  if (!done) {
-    site = await blogRecipe({ text: post.text || (best as Fiche | null)?.title || "", handle: post.handle }, (best as Fiche | null)?.title || "").catch(() => null);
-    say({ id: "site", ok: !!site, note: site ? site.source : "recette non trouvée" });
-  }
-  if (site) return { site, dm: "" };
+  // Rien de complet ailleurs : la page du site gardée en réserve vaut mieux qu'une fiche à trous.
+  if (!done && reserve) { say({ id: "site", ok: true, note: reserve.source }); return { site: reserve, dm: "" }; }
   // 6. Aucune étape écrite ni dite : ce que la vidéo montre, annoncé comme tel.
   let vues = false; const b = best as Fiche | null;
   if (gestes.length > 1 && b && !b.steps.length) { b.steps = gestes; vues = true; }
@@ -627,16 +654,19 @@ async function run(body: any, tell?: Say) {
       }
     } else found = await page(u);
     if (found.structured) {
-      const full = r = found.structured;
-      try {
+      const full = r = found.structured, sansNotes = (l: string[]) => l.filter((x) => !/^(personnellement|perso|astuce|note|bon app)/i.test(x));
+      // Reel dont le site donne la recette complète en français : reprise telle quelle, sans appel à Gemini.
+      const telleQuelle = !!found.igUrl && found.french && !lacks({ ...full, steps: sansNotes(full.steps) }).length;
+      if (telleQuelle) r = { ...full, steps: sansNotes(full.steps) };
+      else try {
         const short = clean(await gemini([{ text: `Titre : ${r.title}\nPortions : ${r.servings}\nIngrédients :\n${r.ingredients.join("\n")}\nÉtapes :\n${r.steps.join("\n")}` }]));
         if (short.ingredients.length && short.steps.length) {
           // Site en français : ingrédients et quantités restent exactement ceux du créateur.
           r = { ...r, ...short, ingredients: found.french ? full.ingredients : short.ingredients, servings: short.servings || r.servings, prep: short.prep || r.prep, cook: short.cook || r.cook, title: found.french ? full.title : short.title || r.title };
           if (found.french && !faithful(short.steps, [...full.steps, ...full.ingredients])) r.steps = full.steps;
         }
-      } catch { r = { ...r, steps: r.steps.filter((x: string) => !/^(personnellement|perso|astuce|note|bon app)/i.test(x)) }; }
-      if (!CATEGORIES.includes(r.category)) r.category = "Plat principal";
+      } catch { r = { ...r, steps: sansNotes(r.steps) }; }
+      if (!CATEGORIES.includes(r.category)) r.category = telleQuelle ? "" : "Plat principal"; // vide : l'app la devine d'après le titre
       if (found.author && !found.source.toLowerCase().includes(found.author.toLowerCase()) && body.v === 2) found.source = found.author.slice(0, 60);
     } else {
       try { r = clean(await gemini([{ text: found.text }])); }
