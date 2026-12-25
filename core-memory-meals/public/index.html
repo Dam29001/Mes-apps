@@ -10,13 +10,14 @@
 <link rel="icon" href="./assets/icon-192.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="stylesheet" href="../../shared/fonts/figtree.css">
-<link rel="stylesheet" href="./table/style.css?v=t1">
-<script type="module" src="./table/app.js?v=t1"></script>
+<link rel="stylesheet" href="./table/style.css?v=t2">
+<script type="importmap">{"imports":{"./table/noyau.js":"./table/noyau.js?v=t2","./table/vues.js":"./table/vues.js?v=t2","./table/createurs.js":"./table/createurs.js?v=t2","./table/parler.js":"./table/parler.js?v=t2","./table/importer.js":"./table/importer.js?v=t2","./table/nuage.js":"./table/nuage.js?v=t2","./table/recette.js":"./table/recette.js?v=t2"}}</script>
+<script type="module" src="./table/app.js?v=t2"></script>
 </head>
 <body data-vue="table">
 <main id="app"><noscript>Active JavaScript pour ouvrir le carnet.</noscript></main>
 <div id="maj" hidden></div>
 <div id="notice" role="status" aria-live="polite"></div>
-<script src="../../shared/update.js?v=orange1" data-mount="#maj" data-app="Recettes" data-files="core-memory-meals/public/table/app.js core-memory-meals/public/table/vues.js core-memory-meals/public/table/style.css" data-pages='{"Parler":"core-memory-meals/public/table/parler.js","Importer":"core-memory-meals/public/table/importer.js supabase/functions/recipe-import/index.ts","Carnet et partage":"core-memory-meals/public/table/noyau.js core-memory-meals/public/table/nuage.js","Découvrir":"core-memory-meals/public/decouvrir.json"}'></script>
+<script src="../../shared/update.js?v=orange1" data-mount="#maj" data-app="Recettes" data-files="core-memory-meals/public/table/app.js core-memory-meals/public/table/vues.js core-memory-meals/public/table/style.css" data-pages='{"Parler":"core-memory-meals/public/table/parler.js","Importer":"core-memory-meals/public/table/importer.js supabase/functions/recipe-import/index.ts","Carnet et partage":"core-memory-meals/public/table/noyau.js core-memory-meals/public/table/nuage.js","Créateurs":"core-memory-meals/public/table/createurs.js supabase/functions/recipe-createurs/index.ts","Découvrir":"core-memory-meals/public/decouvrir.json core-memory-meals/public/table/vues.js"}'></script>
 </body>
 </html>

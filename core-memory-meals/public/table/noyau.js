@@ -19,6 +19,9 @@ const TRAITS = {
   sortie: '<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
   crayon: '<path d="M17 3a2.800 2.800 0 0 1 4 4L7.500 20.500 2 22l1.500-5.500z"/>', corbeille: '<path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/>',
   couverts: '<path d="M4 3v6q3 4 6 0V3M7 3v18M19 21V3q-6 4-5 12h5"/>', video: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 11 6-4v10l-6-4z"/>',
+  assiette: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="5"/>',
+  toque: '<path d="M17 21a1 1 0 0 0 1-1v-5.300c0-.5.300-.9.700-1.100a4 4 0 0 0-2.100-7.600 5 5 0 0 0-9.200 0 4 4 0 0 0-2.100 7.600c.4.200.7.600.7 1.100V20a1 1 0 0 0 1 1zM6 17h12"/>',
+  tour: '<path d="M3 12a9 9 0 0 1 15.500-6.200L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.500 6.200L3 16M3 21v-5h5"/>',
   son: '<path d="M11 5 6 9H2v6h4l5 4zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>', attente: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
 };
 export const ic = (n, t = 22) => `<svg class="ic" width="${t}" height="${t}" viewBox="0 0 24 24" aria-hidden="true">${TRAITS[n]}</svg>`;
@@ -54,6 +57,9 @@ async function rangerPhoto(r) {
   try { await magasin("photos", "readwrite", (s) => s.put(r.photo, r.id)); PHOTOS.set(r.id, r.photo); return { ...r, photo: "idb:" + r.id }; }
   catch { return r; }
 }
+// Images des recettes de créateurs : même magasin, clé « c:créateur:recette ».
+export async function rangerImage(cle, src) { await magasin("photos", "readwrite", (s) => s.put(src, cle)); PHOTOS.set(cle, src); return "idb:" + cle; }
+export function jeterImages(cles) { if (!cles.length) return; cles.forEach((c) => PHOTOS.delete(c)); magasin("photos", "readwrite", (s) => { cles.forEach((c) => s.delete(c)); }).catch(() => {}); }
 export const image = (r) => {
   const p = r?.photo || "";
   if (p.startsWith("idb:")) return PHOTOS.get(p.slice(4)) || "";
@@ -67,6 +73,14 @@ export function assiette(r, classe = "") {
   const st = c ? ` style="width:${(50 / c.r).toFixed(2)}%;transform:translate(${(-c.x * 100).toFixed(2)}%,${(-c.y * 100).toFixed(2)}%)"` : "";
   return `<span class="as ${c ? "cadre" : "bord"} ${classe}"><img src="${esc(src)}" alt="" decoding="async"${st}></span>`;
 }
+
+// ---------- En-tête et barre d'onglets ----------
+export const large = () => Math.min(document.documentElement.clientWidth, 560);
+export const enTete = (g, m = "", d = "") => `<header class="haut">${g}<b class="mil">${m}</b><span class="dr">${d}</span></header>`;
+export const famillelien = `<a class="retour" href="../../">${ic("retour", 20)}Famille</a>`;
+export const croix = (h, nom = "Fermer") => `<a class="rond" href="${h}" aria-label="${nom}">${ic("x")}</a>`;
+export const dock = (ici) => `<nav class="dock" aria-label="Recettes">${[["table", "#/", "assiette", "Ma table"], ["importer", "#/importer", "lien", "Importer"], ["parler", "#/parler", "mic", "Parler"], ["createurs", "#/createurs", "toque", "Créateurs"], ["decouvrir", "#/decouvrir", "boussole", "Découvrir"]]
+  .map(([v, h, i, t]) => `<a ${v === "parler" ? 'class="mic" data-a="parler" ' : ""}href="${h}"${v === ici ? ' aria-current="page"' : ""}>${ic(i, v === "parler" ? 28 : 22)}<span>${t}</span></a>`).join("")}</nav>`;
 
 // ---------- Carnet ----------
 const CLE = "mijote.carnet.v1", SYNC = "mijote.famille.v1";

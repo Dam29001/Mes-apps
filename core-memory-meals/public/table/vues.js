@@ -1,15 +1,12 @@
 // Les écrans : ma table, la fiche, la cuisine, découvrir, modifier, réglages.
-import { $, esc, ic, S, carnet, trouver, assiette, image, lienSur, famille, doublon } from "./noyau.js";
+import { $, esc, ic, S, carnet, trouver, assiette, image, lienSur, famille, doublon, enTete, croix, dock, famillelien, large } from "./noyau.js";
 import { minutes, dureeCourte, scaled, normalize, minuteur, chrono, ingredientsDe, manque } from "./recette.js";
 import { categories } from "./nuage.js";
+import { createurs, nouveautes, deja } from "./createurs.js";
+export { enTete, croix };
 
 // « 10 min » ne se coupe jamais en fin de ligne.
 const lie = (s) => esc(s).replace(/(\d) (?=(?:min|h|s|g|kg|ml|cl|dl|l|cs|cc|cm|°C|kcal|pers)\b)/g, "$1\u00a0");
-const large = () => Math.min(document.documentElement.clientWidth, 560);
-export const enTete = (g, m = "", d = "") => `<header class="haut">${g}<b class="mil">${m}</b><span class="dr">${d}</span></header>`;
-const famillelien = `<a class="retour" href="../../">${ic("retour", 20)}Famille</a>`;
-export const croix = (h, nom = "Fermer") => `<a class="rond" href="${h}" aria-label="${nom}">${ic("x")}</a>`;
-const dock = `<nav class="dock" aria-label="Ajouter une recette"><a href="#/importer">${ic("lien")}<span>Importer</span></a><a class="mic" href="#/parler" data-a="parler">${ic("mic", 28)}<span>Parler</span></a><a href="#/decouvrir">${ic("boussole")}<span>Découvrir</span></a></nav>`;
 
 // ---------- La table : assiettes vues d'en haut, nom écrit le long du bord ----------
 // Un service = 6 places (x, y, diamètre, angle, position et longueur du nom), dessinées pour 390 px. Le suivant est en miroir.
@@ -24,7 +21,7 @@ function couper(t, max, police) {
   while (m.length > 1 && /^(?:de|du|des|la|le|les|au|aux|à|et|en|avec|sur|un|une)$/i.test(m.at(-1))) m.pop();
   return m.join(" ") + "…";
 }
-function table(items, { lien, fin = "" }) {
+export function table(items, { lien, fin = "" }) {
   const k = large() / 390, n = items.length + (fin ? 1 : 0);
   // La grande assiette du service va à une recette qui a une photo.
   items = [...items];
@@ -61,7 +58,7 @@ export function vueTable() {
   const recherche = S.chercher ? `<div class="cherche"><label>${ic("loupe", 20)}<input id="q" type="search" value="${esc(S.q)}" placeholder="Plat ou ingrédient" aria-label="Chercher un plat ou un ingrédient" enterkeyhint="search"></label><button class="rond" data-a="chercher" aria-label="Fermer la recherche">${ic("x")}</button></div>
     <div class="onglets">${onglet("tout", "", "Tout", !S.fav && !S.cat && !S.appareil)}${onglet("fav", "", "Favoris", S.fav)}${cats.map((c) => onglet("cat", c, c, S.cat === c)).join("")}${app.map((c) => onglet("app", c, c, S.appareil === c)).join("")}</div>` : "";
   return `${S.chercher ? recherche : enTete(famillelien, "", `<button class="rond" data-a="chercher" aria-label="Chercher">${ic("loupe")}</button>`) + "<h1>Ma table</h1>"}
-    <div id="table">${corpsTable()}</div><p class="pied"><a href="#/reglages">Réglages du carnet</a></p>${dock}`;
+    <div id="table">${corpsTable()}</div><p class="pied"><a href="#/reglages">Réglages du carnet</a></p>${dock("table")}`;
 }
 
 // ---------- La fiche ----------
@@ -105,16 +102,26 @@ export function vueCuisine(r, e, { portions, temps }) {
 export const boutonTemps = (t, s) => (!t ? `${ic("lecture", 18)}Lancer ${chrono(s)}` : t.fini ? `${ic("ok", 20)}C’est prêt` : `${ic(t.marche ? "pause" : "lecture", 18)}<span class="tab">${chrono(Math.max(0, t.reste))}</span>`);
 
 // ---------- Découvrir : de vraies recettes, chez leur créateur ----------
-export function vueDecouvrir(idees) {
-  const l = idees.filter((x) => !doublon({ id: "", title: x.title, url: x.url }));
-  return `${enTete(croix("#/", "Revenir à la table"))}<h1>Découvrir</h1>
-    ${l.length ? table(l, { lien: (r) => "#/idee/" + r.id }) : `<div class="rien"><p>Tu as déjà tout mis sur ta table.</p></div>`}
-    <div class="ailes"><a class="ligne" href="https://migusto.migros.ch/fr/apercu-des-recettes/simplevitepret" target="_blank" rel="noreferrer">${ic("sortie", 18)}Plus chez Migusto</a><a class="ligne" href="https://fooby.ch/fr/recettes/bowls.html" target="_blank" rel="noreferrer">${ic("sortie", 18)}Plus de bowls chez FOOBY</a></div>`;
+const MAISON = "maison";
+export function corpsDecouvrir(idees) {
+  const q = normalize(S.dq.trim()), f = S.chez;
+  let l = S.trouve && q ? [...S.trouve] : [];
+  l = [...l, ...(f === MAISON ? [] : nouveautes(f)), ...(f && f !== MAISON ? [] : idees)].filter((x, i, t) => !deja(x) && t.findIndex((y) => y.url === x.url) === i && (!q || S.trouve?.includes(x) || normalize(x.title + " " + x.source).includes(q)));
+  if (l.length) return table(l.slice(0, 42), { lien: (r) => "#/idee/" + encodeURIComponent(r.id) });
+  return `<div class="rien"><p>${q ? "Aucune recette trouvée." : "Tu as déjà tout mis sur ta table."}</p></div>`;
 }
-export function vueIdee(r, charge) {
-  return `${enTete(croix("#/decouvrir", "Revenir à Découvrir"), "", `<a class="rond" href="${esc(r.url)}" target="_blank" rel="noreferrer" aria-label="Ouvrir l’original">${ic("sortie", 20)}</a>`)}
+export function vueDecouvrir(idees) {
+  const c = createurs(), sites = c.some((x) => x.site), o = (v, t) => `<button data-a="chez" data-v="${esc(v)}" aria-pressed="${S.chez === v}">${esc(t)}</button>`;
+  return `${S.dcherche ? `<div class="cherche"><label>${ic("loupe", 20)}<input id="dq" type="search" value="${esc(S.dq)}" placeholder="Quel plat ?" aria-label="Chercher un plat" enterkeyhint="search"></label><button class="rond" data-a="dchercher" aria-label="Fermer la recherche">${ic("x")}</button></div>`
+    : enTete(famillelien, "", `<button class="rond" data-a="dchercher" aria-label="Chercher un plat">${ic("loupe")}</button>`) + "<h1>Découvrir</h1>"}
+    ${c.length ? `<div class="onglets">${o("", "Tout")}${c.map((x) => o(x.id, x.nom)).join("")}${o(MAISON, "Migusto et FOOBY")}</div>` : ""}
+    <div id="idees">${corpsDecouvrir(idees)}</div>${S.dcherche && sites ? `<p class="pied court"><button class="texte" data-a="chezeux">Chercher aussi dans leurs sites</button></p>` : ""}
+    <div class="ailes">${c.length ? "" : `<a class="ligne" href="#/createurs">${ic("toque", 20)}Ajouter ton créateur préféré</a>`}<a class="ligne" href="https://migusto.migros.ch/fr/apercu-des-recettes/simplevitepret" target="_blank" rel="noreferrer">${ic("sortie", 18)}Plus chez Migusto</a><a class="ligne" href="https://fooby.ch/fr/recettes/bowls.html" target="_blank" rel="noreferrer">${ic("sortie", 18)}Plus de bowls chez FOOBY</a></div>${dock("decouvrir")}`;
+}
+export function vueIdee(r, charge, retour = "#/decouvrir") {
+  return `${enTete(croix(retour, "Revenir"), "", `<a class="rond" href="${esc(r.url)}" target="_blank" rel="noreferrer" aria-label="Ouvrir l’original">${ic("sortie", 20)}</a>`)}
   <div class="grande">${assiette(r, "zoom")}</div><section class="fiche"><h2 class="nom">${esc(r.title)}</h2><p class="src">${esc(r.source)}</p>${chiffres(r)}</section>
-  <div class="barre"><button class="go" data-a="prendre" ${charge ? "disabled" : ""}>${charge ? "Lecture de la recette…" : "Mettre sur ma table"}</button></div>`;
+  <div class="barre">${r.insta ? `<a class="second" href="${esc(r.url)}" target="_blank" rel="noreferrer">${ic("lecture", 16)}Vidéo</a>` : ""}<button class="go" data-a="prendre" ${charge ? "disabled" : ""}>${charge ? "Lecture de la recette…" : "Mettre sur ma table"}</button></div>`;
 }
 
 // ---------- Modifier ----------

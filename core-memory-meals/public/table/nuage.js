@@ -122,6 +122,18 @@ export async function cloudImport(payload, signal, suivre) {
   throw new CloudError(data.error || "Lecture en ligne indisponible.", { final: res.status === 422 && !!data.error, attendre: res.status === 429, checks: data.checks });
 }
 
+// Un créateur (lien Instagram, @nom ou site), ou un plat cherché dans les sites des créateurs suivis.
+export async function cloudCreateur(payload) {
+  const token = await accessToken();
+  if (!token) throw new CloudError("Connecte-toi une fois sur le Dashboard pour suivre un créateur.", { login: true });
+  let res, d = {};
+  try { res = await fetch(SUPA + "/functions/v1/recipe-createurs", { method: "POST", headers: { "Content-Type": "application/json", apikey: KEY, Authorization: "Bearer " + token }, body: JSON.stringify(payload), signal: AbortSignal.timeout(90000) }); }
+  catch (e) { throw new CloudError(e.name === "TimeoutError" ? "La lecture a pris trop de temps. Réessaie." : "Pas de connexion. Réessaie avec du réseau."); }
+  try { d = await res.json(); } catch { /* réponse vide */ }
+  if (res.ok) return d;
+  throw Object.assign(new CloudError(res.status === 401 ? "Connecte-toi une fois sur le Dashboard pour suivre un créateur." : d.error || "Lecture des créateurs indisponible.", { login: res.status === 401, checks: d.checks }), { handle: d.handle });
+}
+
 // Fichiers joints : images réduites, PDF et courtes vidéos tels quels (15 Mo au total).
 export async function fichierPourNuage(f) {
   if (f.type.startsWith("image/")) return captureForCloud(f);

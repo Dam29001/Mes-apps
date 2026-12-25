@@ -2,7 +2,8 @@
 import { $, esc, ic, S, dire, aller, garder, doublon, lienSur } from "./noyau.js";
 import { blank, fromStructured, extract, liens, manque } from "./recette.js";
 import { cloudImport, fichierPourNuage, categories, guessCategory, smallPhoto } from "./nuage.js";
-import { enTete, croix } from "./vues.js";
+import { enTete, croix } from "./noyau.js";
+import { suivre } from "./createurs.js";
 
 const NOMS = { legende: "Légende", ecran: "Texte à l’écran", paroles: "Paroles", commentaires: "Commentaires", site: "Site du créateur" };
 const SOCIAL = /(^|\.)(instagram\.com|youtube\.com|youtu\.be|tiktok\.com)$/i;
@@ -128,8 +129,11 @@ async function lireListe(urls) {
   }
   const ok = I.file.filter((x) => x.etat === "ok").length; if (ok) dire(ok === 1 ? "1 recette ajoutée à ta table." : ok + " recettes ajoutées à ta table.");
 }
+// Un lien de profil Instagram ne contient pas de recette : c'est un créateur à suivre.
+const estProfil = (u) => { try { const x = new URL(u); return /(^|\.)instagram\.com$/i.test(x.hostname) && /^\/(?!p\/|reels?\/|tv\/|explore\/|stories\/)[\w.]{2,30}\/?$/.test(x.pathname); } catch { return false; } };
 export function recevoir(texte) { // lien(s) ou texte partagé depuis Android
   const l = liens(texte), reste = l.reduce((t, u) => t.replace(u, ""), texte).trim();
+  if (l.length === 1 && estProfil(l[0])) { aller("#/suivre"); return suivre(l[0]); }
   I = vide(); aller("#/importer");
   if (l.length > 1) lireListe(l); else if (l.length) lire(l[0]); else if (reste) lireTexte(reste); else dire("Le partage est vide.");
 }
@@ -144,7 +148,8 @@ export const actionsImporter = {
 };
 export const joindre = (f) => f.length && lireFichiers(f);
 export function envoyerLien(t) {
-  const l = liens(t); I.lien = t.trim();
+  const l = liens(t); if (l.length === 1 && estProfil(l[0])) { aller("#/suivre"); return suivre(l[0]); }
+  I.lien = t.trim();
   if (l.length > 1) lireListe(l); else if (l.length) lire(l[0]); else dire("Colle une adresse complète, qui commence par https://");
 }
 export const saisieImporter = (el) => { if (el.id === "texte") I.texte = el.value; if (el.id === "lien") I.lien = el.value; };
