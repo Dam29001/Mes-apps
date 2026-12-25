@@ -50,9 +50,10 @@ html[data-space=perso] #board #threads{padding:18px 2px!important;border-top:1px
 /* Cockpit */
 :is(#v-cockpit,#v-projets,#v-idees) .card{padding:16px 0}
 :is(#v-cockpit,#v-projets,#v-idees) .card+.card{border-top:1px solid var(--trait)!important}
-:is(#v-cockpit,#v-projets,#v-idees) .kpis{gap:0 16px;border-bottom:1px solid var(--trait)}
+/* :has(.card) : le Carnet a aussi un #v-cockpit et des .kpis, mais en trois colonnes */
+:is(#v-cockpit,#v-projets,#v-idees) .kpis:has(>.card){gap:0 16px;border-bottom:1px solid var(--trait)}
 :is(#v-cockpit,#v-projets,#v-idees) .kpis .card{padding:10px 0;border-top:0!important}
-:is(#v-cockpit,#v-projets,#v-idees) .kpis{grid-template-columns:1fr 1fr}
+:is(#v-cockpit,#v-projets,#v-idees) .kpis:has(>.card){grid-template-columns:1fr 1fr}
 
 /* Frise : le fond des textes suit la page (il coupe le trait « aujourd'hui ») */
 html[data-space=perso] #frise :is(.fr-h>.st,.fr-h>b,.fr-h>small,.fr-n){background:var(--bg,#0e1013)}

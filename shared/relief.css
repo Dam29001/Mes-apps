@@ -71,7 +71,7 @@ input.switch:focus-visible{outline:2px solid var(--primary,#b5480f);outline-offs
 /* ---------- 4. Couches (sous-page, tiroir, modale) ---------- */
 /* La vue arrière recule sous le voile pendant que la nouvelle couche glisse.
    Couches : <dialog> modal (::backdrop) et tiroir .sheet plein écran (voile body::after). */
-.layer-back,body>.app,body>main{transition:transform var(--dur-layer) var(--ease-slide),opacity var(--dur-layer) var(--ease-slide);transform-origin:50% calc(var(--sy,0px) + 50vh)}
+.layer-back,body>.app,body>main{transition:transform var(--dur-layer) var(--ease-slide),opacity var(--dur-layer) var(--ease-slide);transform-origin:50% 50vh}
 body>.app.stacking{transition:none}
 body:has(dialog[open]:modal) :is(.layer-back,body>.app,body>main),body:has(> .sheet.open)>:is(.app,main){transform:scale(.97);opacity:.72;border-radius:22px;overflow:clip}
 dialog::backdrop{background:var(--overlay)}

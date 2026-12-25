@@ -34,7 +34,7 @@
   .gantt .l{display:flex;align-items:center;gap:8px;padding:5px 0}.gantt .n{width:120px;font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .gantt .tr{flex:1;position:relative;height:6px;background:var(--g3);border-radius:3px}
   .gantt .sp{position:absolute;top:0;bottom:0;background:#ecece9;border-radius:3px;overflow:hidden}.gantt .sp i{display:block;height:100%;background:var(--grad)!important}
-  .gantt .now{position:absolute;top:-4px;bottom:-4px;width:2px;background:#181917}
+  .gantt .now{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 0 1.5px #0e1013}
   .msg{color:var(--mute);padding:20px 0}
   .hero{position:relative;overflow:hidden;border-radius:18px;border:1px solid var(--line);min-height:210px;padding:16px;margin-bottom:10px;display:flex;flex-direction:column;justify-content:space-between;background:#0d0d10}
   .hero::before{content:"";position:absolute;inset:-40%;background:
@@ -95,8 +95,8 @@
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 </head>
-<link rel="stylesheet" href="../shared/flow.css?v=orange1">
-<link rel="stylesheet" href="../shared/fin.css?v=1">
+<link rel="stylesheet" href="../shared/flow.css?v=fluide3">
+<link rel="stylesheet" href="../shared/fin.css?v=fluide3">
 <body>
 <main>
   <h1 id="hello">Bonjour Damien</h1>
@@ -270,8 +270,7 @@
     h += '<div class="card gantt" style="margin-bottom:12px"><h2>Frise · ' + fd(t0.toISOString().slice(0,10)) + ' → ' + fd(t1.toISOString().slice(0,10)) + '</h2>' +
       list.filter(function(p){ return p.debut && p.fin; }).map(function(p){ var L = pos(p.debut), W = Math.max(pos(p.fin) - L, 2);
         return '<div class="l" data-id="' + esc(p.id) + '" role="button" tabindex="0" style="cursor:pointer"><span class="n">' + esc(p.nom) + '</span><div class="tr"><div class="sp" style="left:' + L + '%;width:' + W + '%"><i style="width:' + p.pct + '%;' + (p.pct === 100 ? "background:var(--g)" : "") + '"></i></div><div class="now" style="left:' + ((now - t0) / span * 100) + '%"></div></div></div>'; }).join("") + (list.some(function(p){ return p.debut && p.fin; }) ? '' : '<p class="meta">Aucun projet dans cet onglet.</p>') +
-      (list.some(function(p){ return p.debut && p.fin; }) ? '' : '<p class="meta">Aucun projet dans cet onglet.</p>') +
-      '<p class="meta" style="color:var(--mute);font-size:12px;margin:8px 0 0">Trait noir : aujourd’hui · partie colorée : avancement. Touche un projet de la frise pour le modifier.</p></div>';
+      '<p class="meta" style="color:var(--mute);font-size:12px;margin:8px 0 0">Trait blanc : aujourd’hui · orange : avancement. Touche un projet pour le modifier.</p></div>';
     h += '<div id="pc-list"></div>';
     // Les cartes ouvertes le restent après un changement.
     var opened = [].map.call($("v-projets").querySelectorAll(".pc.open"), function(c){ return c.dataset.pid; });

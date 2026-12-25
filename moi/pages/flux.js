@@ -38,7 +38,9 @@ const CSS=`
 #flux .fx-cats button:disabled{opacity:.4;cursor:default}
 /* Toile */
 #flux .fx-stage{position:relative;height:clamp(400px,calc(100dvh - 306px),720px);overflow:clip;border-top:1px solid var(--trait)!important;border-bottom:1px solid var(--trait)!important}
-#flux .fx-cv{position:absolute;inset:0;touch-action:none;cursor:grab;background:radial-gradient(#ffffff17 1px,transparent 1.4px) 0 0/18px 18px;-webkit-user-select:none;user-select:none}
+#flux .fx-cv{position:absolute;inset:0;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+/* Points du fond : une couche à part, que le doigt déplace sans rien redessiner */
+#flux .fx-pts{position:absolute;inset:-60px;pointer-events:none;background:radial-gradient(#ffffff17 1px,transparent 1.4px) 0 0/18px 18px}
 #flux .fx-cv.drag{cursor:grabbing}
 #flux .fx-world{position:absolute;left:0;top:0;transform-origin:0 0}
 #flux .fx-world>svg{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
@@ -260,10 +262,10 @@ function wire(e,i){
  return '<g class="fx-e '+(e.a.open?'wait':'on')+'" data-e="'+i+'"><path class="b" d="'+d+'"/><path class="l" pathLength="1" d="'+d+'"/><circle cx="'+x1+'" cy="'+y1+'" r="4"/><circle cx="'+x2+'" cy="'+y2+'" r="4"/></g>'
 }
 view.innerHTML='<p class="fx-none" hidden>Aucune tâche ouverte.</p><div class="fx-all"><div class="fx-hd"><button type="button" class="fx-pick" aria-haspopup="menu" aria-expanded="false"></button><button type="button" class="fx-run"></button><div class="fx-menu" role="menu" aria-label="Choisir un projet" hidden></div></div>'
- +'<div class="fx-cats" role="group" aria-label="Filtrer par catégorie"></div><div class="fx-stage"><div class="fx-cv" role="group" aria-label="Parcours des tâches"><div class="fx-world"></div></div>'
+ +'<div class="fx-cats" role="group" aria-label="Filtrer par catégorie"></div><div class="fx-stage"><div class="fx-cv" role="group" aria-label="Parcours des tâches"><div class="fx-pts" aria-hidden="true"></div><div class="fx-world"></div></div>'
  +'<div class="fx-tools" role="toolbar" aria-label="Vue"><button type="button" data-z="-" aria-label="Dézoomer">−</button><button type="button" data-z="1" aria-label="Taille normale">100 %</button><button type="button" data-z="+" aria-label="Zoomer">+</button><button type="button" data-z="fit" aria-label="Vue large">'+I.fit+'</button><button type="button" data-z="aim" aria-label="Aller à l’étape en cours">'+I.aim+'</button></div>'
  +'<button type="button" class="fx-bar" aria-expanded="false"></button><div class="fx-sheet" role="region" aria-label="Détail"></div></div></div>'
-const q=s=>view.querySelector(s),stage=q('.fx-stage'),cv=q('.fx-cv'),world=q('.fx-world'),sheet=q('.fx-sheet')
+const q=s=>view.querySelector(s),stage=q('.fx-stage'),cv=q('.fx-cv'),world=q('.fx-world'),pts=q('.fx-pts'),sheet=q('.fx-sheet')
 const nodeEl=n=>[...world.querySelectorAll('.fx-n')].find(e=>e.dataset.key===n.key)
 const current=()=>graph.byKey.get(selected)||graph.lanes[0].now
 const lane=()=>graph.lanes[current().lane]
@@ -351,15 +353,21 @@ function paintSheet(){
 }
 
 // ---------- Caméra ----------
-const cam={x:0,y:0,k:1};let anim=0,replay=null
+const cam={x:0,y:0,k:1};let anim=0,replay=null,pose=0,vu={}
 const box=()=>({w:cv.clientWidth,h:cv.clientHeight-(panel?Math.min(sheet.offsetHeight,cv.clientHeight*.74):50)})
 function apply(){
  const w=cv.clientWidth,h=cv.clientHeight,m=70
  cam.x=clamp(cam.x,m-graph.w*cam.k,w-m);cam.y=clamp(cam.y,m-graph.h*cam.k,h-m-50)
+ // Pendant le geste, la carte et les points sont deux images déjà prêtes : le téléphone les déplace sans redessiner.
+ if(!pose)world.style.willChange=pts.style.willChange='transform'
+ clearTimeout(pose);pose=setTimeout(()=>{pose=0;world.style.willChange=pts.style.willChange=''},180)
  world.style.transform='translate('+cam.x+'px,'+cam.y+'px) scale('+cam.k+')'
- cv.style.backgroundPosition=cam.x+'px '+cam.y+'px';const s=18*cam.k*(cam.k<.6?2:1);cv.style.backgroundSize=s+'px '+s+'px'
- world.classList.toggle('far',cam.k<.55)
- q('[data-z="1"]').textContent=Math.round(cam.k*100)+' %'
+ // La grille se répète : un petit décalage suffit, quelle que soit la distance.
+ const s=18*cam.k*(cam.k<.6?2:1),mod=v=>((v+60)%s+s)%s-s
+ pts.style.transform='translate('+mod(cam.x)+'px,'+mod(cam.y)+'px)'
+ if(vu.s!==s){vu.s=s;pts.style.backgroundSize=s+'px '+s+'px'}
+ const loin=cam.k<.55;if(vu.loin!==loin){vu.loin=loin;world.classList.toggle('far',loin)}
+ const pc=Math.round(cam.k*100)+' %';if(vu.pc!==pc)q('[data-z="1"]').textContent=vu.pc=pc
 }
 const halt=()=>{cancelAnimationFrame(anim);anim=0}
 function fly(to,ms=420){

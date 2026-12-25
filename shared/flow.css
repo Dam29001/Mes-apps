@@ -175,6 +175,8 @@ html[data-space] #moduleView:has(nav.flow-side:is(.flow,.flow-fallback)){padding
 html[data-space] #moduleView:has(nav.flow-side:is(.flow,.flow-fallback)) iframe{margin-left:var(--rail-space);width:calc(100% - var(--rail-space))}
 html.flow-standalone:has(nav.flow-side:is(.flow,.flow-fallback)) body{box-sizing:border-box;padding-left:var(--rail-space)!important;padding-bottom:24px!important}
 html[data-flow-app] .app,html[data-flow-app] #shell main{padding-bottom:36px!important;min-width:0}
+/* Place pour le crayon Update : il ne cache plus la dernière ligne du Carnet */
+html[data-flow-app=carnet] .app{padding-bottom:84px!important}
 html[data-flow-app] .flow-standalone-spaces a{min-height:26px}
 html[data-flow-app="core-memory-meals/public"] .mobilebar{padding-left:0!important}
 html[data-flow-app="core-memory-meals/public"] #shell{min-width:0}
@@ -206,6 +208,8 @@ html body nav.flow-side.safe.flow-bar{
  contain:layout style;transition:width .7s cubic-bezier(.65,0,.35,1)!important;
  font:500 15px FlowGeist,system-ui,sans-serif;pointer-events:auto!important;scroll-padding-top:114px
 }
+/* La barre est opaque : le flou posé dessous ne se voit pas, mais le téléphone le recalculait à chaque image du défilement. */
+html body nav.flow-side.safe.flow-bar,html body nav.flow-side.safe.flow-bar :is(.dock-pill,.dock-act){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html body nav.flow-side.safe.flow-bar.expanded{width:min(282px,calc(100vw - 28px))!important;box-shadow:0 15px 64px #000c,0 0 30px #d1652f25!important}
 html body nav.safe.flow-bar::before,html body nav.safe.flow-bar::after,nav.safe .dock-views::before,nav.safe .dock-views::after{display:none!important}
 .safe-head{position:sticky;top:0;flex:0 0 118px;z-index:3;background:linear-gradient(#362f2c,#221b17 92%,transparent);margin:0 -6px 6px;color:#f2f4f2}
