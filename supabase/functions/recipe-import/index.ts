@@ -4,7 +4,7 @@
 // Vidéo : vérifications de la moins chère à la plus chère en jetons (légende, site du créateur, commentaires,
 // puis la vidéo : texte à l'écran, paroles, gestes). On s'arrête dès que la recette est complète.
 // Chacune est annoncée à l'app dès qu'elle est faite. Ce qui manque est dit, jamais inventé.
-// La clé Gemini reste secrète (GEMINI_API_KEY). Aucune donnée n'est stockée ici.
+// La clé Gemini reste secrète (GEMINI_API_KEY). Seule une lecture en cours est notée, le temps que l'app la reprenne.
 const PUBLISHABLE = "sb_publishable_VSal70syHDNt3GMsVMKPxw_oe31qY58";
 // gemini-2.5-flash n'est plus dans la liste : Google le renvoie vers 3.5 flash-lite, ce serait essayer deux fois le même.
 const MODELS = [...new Set([Deno.env.get("GEMINI_MODEL"), "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-helium"].filter(Boolean))] as string[];
