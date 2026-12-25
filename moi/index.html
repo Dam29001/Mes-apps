@@ -1,5 +1,7 @@
 <!doctype html>
-<html lang="fr" data-app="moi" data-space="perso">
+<html lang="fr" data-app="moi" data-space="perso" data-page="brainstorm">
+<!-- Page principale : Brainstorm (24.12.26). moi/#ensemble ouvre la frise et ses onglets. -->
+<script>if(location.hash==='#ensemble')document.documentElement.dataset.page='ensemble'</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0e1013">
@@ -18,7 +20,7 @@
 <link rel="stylesheet" href="../shared/finitions.css?v=studio1">
 <link rel="stylesheet" href="../shared/fin.css?v=1">
 <link rel="stylesheet" href="../shared/ia.css?v=1">
-<link rel="stylesheet" href="../shared/brainstorm.css?v=studio1">
+<link rel="stylesheet" href="../shared/brainstorm.css?v=accueil1">
 <link rel="stylesheet" href="../shared/fond.css?v=1">
 <body>
 <div class="topwrap"><header class="topbar">
@@ -32,14 +34,14 @@
 </header></div>
 <main>
 <nav class="dashboard-nav rail" aria-label="Pages perso : IA et projets">
- <a href="./" aria-current="page" aria-label="Dashboard perso" title="Dashboard perso"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /> <path d="M14 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /> <path d="M4 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /> <path d="M14 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /></svg></a>
+ <a href="#brainstorm" id="bsOpen" aria-current="page" aria-label="Brainstorm" title="Brainstorm"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 3 -3a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3a3 3 0 0 1 -3 -3l0 -5" /> <path d="M5 10a7 7 0 0 0 14 0" /> <path d="M8 21l8 0" /> <path d="M12 17l0 4" /></svg></a>
+ <a href="#ensemble" id="ensOpen" aria-label="Ensemble des projets" title="Ensemble"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /> <path d="M14 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /> <path d="M4 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /> <path d="M14 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /></svg></a>
  <button id="iaOpen" type="button" aria-haspopup="dialog" aria-label="Activité IA" title="IA"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -4" /><path d="M12 2v2" /><path d="M9 12v9" /><path d="M15 12v9" /><path d="M5 16l4 -2" /><path d="M15 14l4 2" /><path d="M9 18h6" /><path d="M10 8v.01" /><path d="M14 8v.01" /></svg><span id="iaPending" hidden></span></button>
  <button id="claudeOpen" type="button" aria-haspopup="dialog" aria-controls="claudePanel" aria-label="Tâches de code" title="Tâches de code"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5.5l1.5 1.5l2.5 -2.5" /> <path d="M3.5 11.5l1.5 1.5l2.5 -2.5" /> <path d="M3.5 17.5l1.5 1.5l2.5 -2.5" /> <path d="M11 6l9 0" /> <path d="M11 12l9 0" /> <path d="M11 18l9 0" /></svg><span id="claudeCount" hidden></span></button>
  <hr>
  <a href="../cockpit/#projets" aria-label="Cockpit des projets" title="Cockpit des projets"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -6" /> <path d="M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -10" /> <path d="M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -14" /> <path d="M4 20h14" /></svg></a>
  <a href="../cockpit/#idees" aria-label="Idées (Cockpit)" title="Idées"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h1m8 -9v1m8 8h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7" /><path d="M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3" /><path d="M9.7 17l4.6 0" /></svg></a>
  <a href="#learning" id="learnOpen" aria-haspopup="dialog" aria-label="AI Learning" title="AI Learning"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 9l-10 -4l-10 4l10 4l10 -4v6" /><path d="M6 10.6v5.4a6 3 0 0 0 12 0v-5.4" /></svg></a>
- <a href="#brainstorm" id="bsOpen" aria-haspopup="dialog" aria-label="Brainstorm" title="Brainstorm"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 3 -3a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3a3 3 0 0 1 -3 -3l0 -5" /> <path d="M5 10a7 7 0 0 0 14 0" /> <path d="M8 21l8 0" /> <path d="M12 17l0 4" /></svg></a>
 </nav>
 <div class="perso-main">
 <div class="flex intro"><div><h1>Dashboard perso</h1><div id="date"></div></div></div>
@@ -120,6 +122,9 @@ SOFTWARE.
 <label>Titre<input name="title" maxlength="110" required></label>
 <label>Lien privé Claude, ChatGPT, Gemini ou Grok<input name="url" type="url" required placeholder="https://chatgpt.com/c/…"></label>
 <div class="flex"><button type="button" id="cancel">Annuler</button><button class="dark">Enregistrer</button></div></form></dialog>
+<!-- Avant les autres scripts : la page principale s’affiche tout de suite, les idées arrivent ensuite. -->
+<script src="pages/brainstorm-idees.js?v=accueil1"></script>
+<script src="pages/brainstorm.js?v=accueil1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../shared/shim.js?v=orange1"></script>
 <script src="pages/ia.js?v=lignes1"></script>
@@ -134,12 +139,10 @@ SOFTWARE.
 <script src="pages/a-faire.js?v=perso1"></script>
 <script src="pages/flux.js?v=categories1"></script>
 <script src="pages/historique.js?v=perso1"></script>
-<script src="pages/brainstorm-idees.js?v=studio1"></script>
-<script src="pages/brainstorm.js?v=studio1"></script>
 <script src="pages/claude-queue.js?v=atelier1"></script>
 <script src="../ai-learning.js?v=fin1"></script>
-<script src="../shared/update.js?v=orange1" data-app="Dashboard perso" data-mount="#dashboardEdit" data-files="shared/fond.css shared/space.css shared/usage-shortcuts.js shared/finitions.css shared/flow.css shared/flow.js shared/modules.css shared/modules.js shared/project-space.js shared/project-cards.js moi/pages/brainstorm.js moi/index.html moi/pages/dashboard.js moi/pages/a-faire.js moi/pages/flux.js shared/dashboard.css" data-pages='{"Projets":"moi/pages/projets.js","Historique":"moi/pages/historique.js","IA":["moi/pages/ia.js","shared/ia.css"],"AI Learning":"ai-learning.js","Brainstorm":["moi/pages/brainstorm.js","moi/pages/brainstorm-idees.js","shared/brainstorm.css"],"Tâches de code":"moi/pages/claude-queue.js"}'></script>
+<script src="../shared/update.js?v=accueil1" data-app="Dashboard perso" data-mount="#dashboardEdit" data-files="shared/fond.css shared/space.css shared/usage-shortcuts.js shared/finitions.css shared/flow.css shared/flow.js shared/modules.css shared/modules.js shared/project-space.js shared/project-cards.js moi/pages/brainstorm.js moi/index.html moi/pages/dashboard.js moi/pages/a-faire.js moi/pages/flux.js shared/dashboard.css" data-pages='{"Projets":"moi/pages/projets.js","Historique":"moi/pages/historique.js","IA":["moi/pages/ia.js","shared/ia.css"],"AI Learning":"ai-learning.js","Brainstorm":["moi/pages/brainstorm.js","moi/pages/brainstorm-idees.js","shared/brainstorm.css"],"Tâches de code":"moi/pages/claude-queue.js"}'></script>
 <script src="../shared/usage-shortcuts.js?v=ligne4"></script>
-<script src="../shared/flow.js?v=perso1"></script>
+<script src="../shared/flow.js?v=accueil1"></script>
 </body>
 </html>

@@ -84,7 +84,8 @@ async function charge(){
 const relit=()=>charge().catch(()=>{if(!idees.length)$('bsIdees').innerHTML='<p class="bi-0">Idées illisibles pour l’instant. La dictée marche quand même.</p>'})
 window.bsIdees={
  // Tant qu'une idée attend son tri, on relit toutes les 15 s : la vignette change seule quand l'IA a fini.
- ouvre(r){root=r;monte=true;choix='';relit();clearInterval(minuteur);minuteur=setInterval(()=>{if(!document.hidden&&!envoi&&idees.some(x=>etat(x)==='trier'))relit()},15000)},
+ ouvre(r){root=r;monte=true;choix='';if(document.readyState==='loading')addEventListener('DOMContentLoaded',relit,{once:true});else relit();clearInterval(minuteur);minuteur=setInterval(()=>{if(!document.hidden&&!envoi&&idees.some(x=>etat(x)==='trier'))relit()},15000)},
+ relit,
  ferme(){clearInterval(minuteur)},
  ajoute(id,data){const x=prepare({id,data});x.scene=((idees[0]?.scene??-1)+1)%6;idees.unshift(x);envoi=neuf=id;filtre='';choix='';dessine()},
  fini(){envoi='';dessine();relit()}

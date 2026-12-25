@@ -48,6 +48,7 @@
   // Page affichée : bouton actif de la barre du bas, onglet sélectionné, sinon l'app.
   function page() {
     if (MOUNT && document.getElementById('iaPanel')?.open) return 'IA';
+    if (document.documentElement.dataset.page === 'brainstorm') return 'Brainstorm';
     const el = document.querySelector('.nav [aria-current=true], .nav [aria-current=page], [role=tab][aria-selected=true]');
     return el ? el.textContent.replace(/\s+/g, ' ').trim() : '';
   }

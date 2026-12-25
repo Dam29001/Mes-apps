@@ -99,7 +99,7 @@ Ouvre seulement le fichier de la page concernée. `cockpit/` tient dans un seul 
 | Mes-apps | Couleurs Braise du Dashboard famille (orange fondu sur fond sombre) ; Linge : attribut `braise` dans `household/linen.js` | `shared/braise.css` |
 | Mes-apps | Dashboard perso › Ensemble : tuiles, frise des projets et fiche (volet du bas) | `moi/pages/projets.js` ; matière orange des barres : `shared/fusion.webp` |
 | Mes-apps | Ancien Dashboard famille (onglet IA, vue agrandie) | `classique.html` + `shared/dashboard-family.js` |
-| Mes-apps | Dashboard perso | `moi/index.html` + `moi/pages/dashboard.js` |
+| Mes-apps | Dashboard perso : s’ouvre sur Brainstorm (`moi/`) ; la frise et ses onglets sont à `moi/#ensemble`, 2e icône. Le micro ne démarre qu’au toucher | `moi/index.html` + `moi/pages/dashboard.js` ; passage d’une page à l’autre : fin de `moi/pages/brainstorm.js` |
 | Mes-apps | Onglet À faire du Dashboard perso (tests, décisions, tâches IA) | `moi/pages/a-faire.js` |
 | Mes-apps | Onglet Flux du Dashboard perso : atelier de parcours (toutes les tâches ouvertes, filtre par catégorie `CATS`, toile à glisser et zoomer, Rejouer, Étapes, Journal ; câbles = `liens` + `activite.debloque`) | `moi/pages/flux.js` |
 | Mes-apps | Onglet Historique du Dashboard perso (terminé, ce que ça débloque, % ; table `activite`) | `moi/pages/historique.js` ; SQL : `supabase/migrations/20261223130000_historique_taches.sql` |
