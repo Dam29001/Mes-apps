@@ -5,6 +5,7 @@ import { smallPhoto, cloudCreateur } from "./nuage.js";
 import * as V from "./vues.js";
 import { vueParler, peindre, taire, vider, saisieParler, photoParler, actionsParler } from "./parler.js";
 import { vueCreateurs, vueCreateur, vueSuivre, createur, createurs, nouveautes, recettesDe, nouveau, suivre, relireAnciens, synchroniserCreateurs, actionsCreateurs } from "./createurs.js";
+import { vueMuse, etatMuse, actionsMuse } from "./muse.js";
 import { vueImporter, recevoir, nouvelImport, actionsImporter, joindre, envoyerLien, saisieImporter, lireLien } from "./importer.js";
 
 const doux = matchMedia("(prefers-reduced-motion:reduce)");
@@ -31,6 +32,7 @@ function html() {
     case "createurs": return vueCreateurs();
     case "createur": { const c = createur(id); return c ? vueCreateur(c, V.table) : null; }
     case "suivre": return vueSuivre();
+    case "muse": return vueMuse();
     case "parler": return vueParler();
     case "importer": return vueImporter();
     case "reglages": return V.vueReglages(attente);
@@ -46,7 +48,7 @@ S.rendu = () => {
   if (vue === "parler") peindre();
   if (vue === "modifier") cadrer();
 };
-const NOMS = { recette: "Recette", cuisine: "En cuisine", verifier: "À garder", modifier: "Modifier", decouvrir: "Découvrir", idee: "Découvrir", createurs: "Créateurs", createur: "Créateur", suivre: "Nouveau créateur", parler: "Parler", importer: "Importer", reglages: "Réglages" };
+const NOMS = { recette: "Recette", cuisine: "En cuisine", verifier: "À garder", modifier: "Modifier", decouvrir: "Découvrir", idee: "Découvrir", createurs: "Créateurs", createur: "Créateur", suivre: "Nouveau créateur", muse: "Muse", parler: "Parler", importer: "Importer", reglages: "Réglages" };
 
 // Passage d'un écran à l'autre. L'assiette touchée grandit jusqu'à la fiche.
 function naviguer() {
@@ -141,7 +143,7 @@ function lireForme() {
 
 // ---------- Actions ----------
 const A = {
-  ...actionsParler, ...actionsImporter, ...actionsCreateurs,
+  ...actionsParler, ...actionsImporter, ...actionsCreateurs, ...actionsMuse,
   chez(v) { S.chez = S.chez === v ? "" : v; S.rendu(); scrollTo(0, 0); const b = document.querySelector('.onglets [aria-pressed="true"]'); b?.scrollIntoView({ inline: "center", block: "nearest" }); },
   dchercher() { S.dcherche = !S.dcherche; S.dq = ""; S.trouve = null; S.rendu(); $("#dq")?.focus(); },
   async chezeux(_, b) {
@@ -234,10 +236,10 @@ document.addEventListener("pointerup", (e) => { if (!depart) return; const dx = 
 document.addEventListener("keydown", (e) => { if (vue === "cuisine" && !e.target.closest("input,textarea")) { if (e.key === "ArrowRight") allerEtape(etape + 1); if (e.key === "ArrowLeft") allerEtape(etape - 1); } });
 
 addEventListener("hashchange", naviguer);
-addEventListener("carnet", () => { if (["", "decouvrir", "reglages", "createurs", "createur"].includes(vue) && !/^(?:q|dq|profil|sonsite)$/.test(document.activeElement?.id || "")) garderVue(); });
+addEventListener("carnet", () => { if (["", "decouvrir", "reglages", "createurs", "createur", "muse"].includes(vue) && !/^(?:q|dq|profil|sonsite)$/.test(document.activeElement?.id || "")) garderVue(); });
 let L0 = document.documentElement.clientWidth;
 addEventListener("resize", () => { if (document.documentElement.clientWidth === L0) return; L0 = document.documentElement.clientWidth; if (["", "decouvrir", "cuisine", "createurs", "createur"].includes(vue)) garderVue(); });
-const reveil = () => { if (document.hidden) return; synchroniser().then(() => vue === "reglages" && S.rendu()); lireMuse(); synchroniserCreateurs().then(() => ["createurs", "createur", "decouvrir"].includes(vue) && relireAnciens()); if (vue === "cuisine") veiller(true); };
+const reveil = () => { if (document.hidden) return; synchroniser().then(() => vue === "reglages" && S.rendu()); lireMuse(); etatMuse(); synchroniserCreateurs().then(() => ["createurs", "createur", "decouvrir"].includes(vue) && relireAnciens()); if (vue === "cuisine") veiller(true); };
 document.addEventListener("visibilitychange", reveil); addEventListener("online", reveil);
 
 // Partage Android (?title=…&text=…&url=…) : traité une seule fois, puis retiré de l'adresse.

@@ -2,6 +2,7 @@
 // et renvoie une fiche réduite à l'essentiel. En cas d'échec, l'appli lit sur l'appareil.
 const SUPA = "https://pktyosdnzdxybnsdzhle.supabase.co";
 const ENDPOINT = SUPA + "/functions/v1/recipe-import";
+export const ADRESSE_MUSE = SUPA + "/functions/v1/muse-recettes";
 const KEY = "sb_publishable_VSal70syHDNt3GMsVMKPxw_oe31qY58";
 // Session Supabase partagée par toutes les apps Mes-apps (même origine GitHub Pages, clé par défaut de supabase-js).
 const SESSION = "sb-pktyosdnzdxybnsdzhle-auth-token";

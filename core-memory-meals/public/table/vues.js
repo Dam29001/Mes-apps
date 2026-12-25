@@ -3,6 +3,7 @@ import { $, esc, ic, S, carnet, trouver, assiette, image, lienSur, famille, doub
 import { minutes, dureeCourte, scaled, normalize, minuteur, chrono, ingredientsDe, manque } from "./recette.js";
 import { categories } from "./nuage.js";
 import { createurs, nouveautes, deja } from "./createurs.js";
+import { etatTexte } from "./muse.js";
 export { enTete, croix };
 
 // « 10 min » ne se coupe jamais en fin de ligne.
@@ -145,6 +146,7 @@ export function vueReglages(attente) {
   return `${enTete(croix("#/", "Revenir à la table"), "Réglages")}<section class="fiche"><div class="titre"><h3>Partage en famille</h3></div>
   <p class="ligne">${ic(e === "partage" ? "ok" : "attente", 20)}${e === "partage" ? "Carnet commun à jour. Tes favoris restent à toi." : e === "attente" ? "Pas encore envoyé. L’app réessaie au retour du réseau." : "Pas connecté sur ce téléphone."}</p>
   ${e === "local" ? `<a class="second" href="../../">Me connecter sur le Dashboard</a>` : ""}
+  <div class="titre"><h3>Muse</h3></div><a class="ligne" href="#/muse">${ic("suite", 20)}<span>${esc(etatTexte())}</span></a>
   <div class="titre"><h3>Copie de sécurité</h3></div><p class="ligne">${carnet.length} recette${carnet.length > 1 ? "s" : ""} sur ce téléphone.</p>
   <div class="deux"><button class="second" data-a="exporter">Exporter</button><label class="second">Restaurer<input type="file" id="restaurer" accept=".json,application/json"></label></div>
   ${attente ? `<p class="alerte">Remplacer tes ${carnet.length} recettes par les ${attente.length} de ce fichier ?</p><div class="deux"><button class="second" data-a="nonrestaurer">Annuler</button><button class="go" data-a="ouirestaurer">Remplacer</button></div>` : ""}

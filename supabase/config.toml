@@ -14,5 +14,9 @@ verify_jwt = true
 [functions.recipe-createurs]
 verify_jwt = true
 
+# Appelée par Muse, sans compte Supabase : la fonction vérifie elle-même la clé créée dans l'app.
+[functions.muse-recettes]
+verify_jwt = false
+
 [functions.claude-dispatch]
 verify_jwt = true

@@ -183,7 +183,7 @@ async function echanger() {
     const [loin, fav] = await Promise.all([docs.lire("recettes"), docs.lire("recettes_favoris", s.id)]);
     const f = memoire(SYNC, {}), supprimes = { ...f.supprimes };
     const la = new Map(loin.map((d) => [d.id, d.data])), envoyer = [];
-    let l = [...carnet], change = false;
+    let l = [...carnet], change = false; const muse = [];
     for (const [id, d] of la) {
       const ici = l.find((r) => r.id === id);
       if (d.supprime) { if (ici && (ici.maj || 0) <= d.maj) { l = l.filter((r) => r.id !== id); change = true; } delete supprimes[id]; continue; }
@@ -194,7 +194,7 @@ async function echanger() {
         // La même recette existe déjà ici sous un autre numéro : on garde celle de la famille, avec ton cœur.
         const jumelle = l.find((x) => !la.has(x.id) && doublon(r, [x]));
         if (jumelle) { r.favorite = jumelle.favorite; l = l.filter((x) => x !== jumelle); }
-        l.push(r); change = true;
+        l.push(r); change = true; if (d.par === "Muse" && Date.now() - d.cree < 2 * 864e5) muse.push(r.title);
       } else if ((d.maj || 0) > (ici.maj || 0)) { l = l.map((x) => (x.id === id ? r : x)); change = true; }
     }
     for (const r of l) if ((!la.has(r.id) || (r.maj || 0) > (la.get(r.id).maj || 0)) && r.photo !== "doc") envoyer.push(r);
@@ -221,6 +221,7 @@ async function echanger() {
     if (envoyer.length && !(f.favoris)) await pousserFavoris();
     famille.etat = "partage"; famille.a = Date.now();
     if (change) dispatchEvent(new Event("carnet"));
+    if (muse.length) dire(muse.length === 1 ? `Muse a ajouté « ${muse[0]} ».` : `Muse a ajouté ${muse.length} recettes.`);
     return true;
   } catch { famille.etat = "attente"; return false; }
 }
