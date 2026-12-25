@@ -3,6 +3,7 @@ import { $, S, carnet, illisible, trouver, ouvrirCarnet, garder, aimes, aimer, a
 import { validRecipe, minuteur, chrono, blank } from "./recette.js";
 import { smallPhoto, cloudCreateur } from "./nuage.js";
 import * as V from "./vues.js";
+import { choisirLangue } from "./langue.js";
 import { vueParler, peindre, taire, vider, saisieParler, photoParler, actionsParler } from "./parler.js";
 import { vueCreateurs, vueSuivre, createur, createurs, deja, recettesDe, nouveau, suivre, relireAnciens, synchroniserCreateurs, actionsCreateurs } from "./createurs.js";
 import { vueImporter, recevoir, nouvelImport, actionsImporter, joindre, joindreEnFond, envoyerLien, saisieImporter, lireLien, enFond, ouvrirPret, pendant, peindreLogo, pomper, jeterImport } from "./importer.js";
@@ -222,6 +223,7 @@ const A = {
     else if (m.marche) { m.marche = false; m.reste = (m.fin - Date.now()) / 1000; } else { m.marche = true; m.fin = Date.now() + m.reste * 1000; }
     horloge ||= setInterval(battre, 250); S.rendu();
   },
+  langue(v) { choisirLangue(v); fermer(); garderVue(); },
   film() { film = film === id ? "" : id; S.rendu(); scrollTo(0, 0); },
   async etapes() { // lire la recette complète sans la mettre sur la table
     const x = idee(id); if (!x || lecture(x).lit) return;
@@ -314,6 +316,7 @@ document.addEventListener("pointerup", (e) => { if (!depart) return; const dx = 
 document.addEventListener("keydown", (e) => { if (vue === "cuisine" && !e.target.closest("input,textarea")) { if (e.key === "ArrowRight") allerEtape(etape + 1); if (e.key === "ArrowLeft") allerEtape(etape - 1); } });
 
 addEventListener("hashchange", naviguer);
+addEventListener("traduit", () => { if ([...LISTES, "recette", "idee", "cuisine", "verifier"].includes(vue) && !/^(?:q|dq|bq)$/.test(document.activeElement?.id || "")) garderVue(); });
 addEventListener("carnet", () => { if ([...LISTES, "reglages"].includes(vue) && !/^(?:q|dq|bq|profil|sonsite)$/.test(document.activeElement?.id || "")) garderVue(); });
 let L0 = document.documentElement.clientWidth;
 addEventListener("resize", () => { if (document.documentElement.clientWidth === L0) return; L0 = document.documentElement.clientWidth; if (["", "cuisine"].includes(vue)) garderVue(); });

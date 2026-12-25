@@ -47,6 +47,7 @@ async function versFiche(d, avant) {
   if (!r.photo && d.photoUrl) r.photo = lienSur(d.photoUrl);
   if (!r.category || r.category === "Recette" || !categories.includes(r.category)) r.category = guessCategory(r);
   if (!r.source && r.url) r.source = hote(r.url);
+  if (d.vo) r.vo = d.vo; else if (avant?.vo) r.vo = avant.vo; // le texte du créateur, pour l’afficher en VO
   return r;
 }
 // Sans le service : lecture directe du site par le navigateur, quand le site l'autorise.

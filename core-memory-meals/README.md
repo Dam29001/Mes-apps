@@ -14,9 +14,10 @@ Barre : Pour toi, Découvrir, Parler, Bibliothèque, Ma table. L’app s’ouvre
 - **En cuisine** : une action par écran, ingrédients de l’étape, minuteur tiré du texte (il continue à l’étape suivante), glisser à gauche ou à droite.
 - **Parler** : la dictée est rangée en ingrédients et étapes. Une quantité qui n’a pas été dite reste « combien ? », jamais inventée (`quantiteDite`).
 - **Importer** : lien, plusieurs liens d’un coup (réponse de Muse), texte, captures, PDF ou courte vidéo. Partage Android : `./?text=…`. Chaque lien a sa ligne dans « Tes imports » (en attente, étape en cours, prête, ce qui manque) et un rond dans la barre au-dessus des onglets. Deux lectures à la fois. Le suivi est gardé sur le téléphone : app fermée ou nouveau partage, rien n’est perdu, la lecture reprend à la réouverture. Une aura tourne autour du logo, il devient vert quand c’est prêt.
-- **Pour toi** (code `createurs`) : les recettes des créateurs de ta liste, avec leur nom, et rien d’autre. Filtre par catégorie en haut (devinée d’après le titre tant que la recette n’est pas importée). Puis 5 suggestions du jour : pas encore gardées, proches de ce que tu gardes ou aimes. Leurs recettes sont relues deux fois par jour, les anciennes restent (48 au plus).
+- **Pour toi** (code `createurs`) : les recettes de tes créateurs et les tiennes (importées, dictées), sans doublon. D’abord les 3 plus récentes (date de publication, ou date d’ajout pour les tiennes), puis 5 suggestions du jour : pas encore gardées, proches de ce que tu gardes ou aimes. La catégorie est devinée d’après le titre tant que la recette n’est pas importée. Leurs recettes sont relues deux fois par jour, les anciennes restent (48 au plus).
 - **Bouton +** : un seul champ. Un lien de recette la lit ; un profil Instagram, un @nom ou la page d’accueil d’un site ajoute le créateur, sans quitter la page. En cas d’échec, le logo ouvre l’explication.
-- **Pour toi** : deux filtres qui se croisent, Catégorie et Créateur. Chacun ouvre une petite bulle sous son bouton (`bulle()` dans `noyau.js`), comme le bouton + (lien de recette, créateur, photo ou PDF).
+- **Pour toi** : deux filtres qui se croisent, Catégorie et Créateur (avec « Mes recettes »), et la langue. Chacun ouvre une petite bulle sous son bouton (`bulle()` dans `noyau.js`), comme le bouton + (lien de recette, créateur, photo ou PDF).
+- **Langue des recettes** (`langue.js`) : VO, FR, EN ou DE, un seul choix pour toute l’app, français au départ. Titres, ingrédients, étapes et cuisine sont traduits tout seuls, puis gardés sur le téléphone. La recette enregistrée ne change jamais ; « Modifier » reste sur son texte. VO montre le texte du créateur (`vo`) ; un combo n’est pas traduit.
 - **Réglages** (engrenage, en haut des quatre onglets) : tes créateurs (voir, ajouter, retirer), partage en famille, copie de sécurité.
 - **Découvrir** : ce qui n’est pas encore dans le carnet, deux recettes de tes créateurs pour une de `public/decouvrir.json`, de vraies recettes simples et saines (600 kcal au plus par personne, 30 min au plus). Ce fichier est public : titre, lien, temps et calories seulement, jamais le texte de la recette. Jamais de recette écrite par une IA.
 - **Ingrédients et quantités** : ceux du créateur, mot pour mot si le site est en français. Étapes raccourcies, bouton vers l’original.
@@ -62,6 +63,10 @@ Secrets : `GEMINI_API_KEY` (obligatoire), `FIRECRAWL_API_KEY` (facultatif : lit 
 
 Combo : `{ adapter: { title, servings, ingredients, steps, enlever, mettre } }` renvoie la recette adaptée (`kind: "adapte"`).
 
+## Traduction (`supabase/functions/recipe-traduire`)
+
+`{ langue: "fr" | "en" | "de", lignes: [...] }` rend autant de lignes, dans le même ordre (80 au plus par envoi). Aucune unité n’est convertie. Si un nombre change ou si une ligne manque, la ligne d’origine est rendue. Rien n’est stocké sur le serveur. Seul secret : `GEMINI_API_KEY`.
+
 ## Lecture d’un créateur (`supabase/functions/recipe-createurs`)
 
 Profil public Instagram (page d’intégration, puis profil web), puis son site : écrit dans ses légendes, lien en bio, ou `nom.com` s’il porte son nom et parle de recettes. Les concours, publicités et compilations sont écartés. Titre court tiré de la publication. Si Instagram refuse, le site suffit ; si le site filtre les robots, l’app le dit.
@@ -75,6 +80,7 @@ node core-memory-meals/tests/quantites.mjs
 node core-memory-meals/tests/recette.mjs
 node core-memory-meals/tests/plan.mjs
 deno run -A core-memory-meals/tests/import_serveur.ts <dossier avec migusto.html, reels.json, site.html et site-recherche.json>
+deno run -A core-memory-meals/tests/traduire_serveur.ts
 deno run -A core-memory-meals/tests/createurs_serveur.ts <dossier avec createurs-insta.json et createurs-site.json>
 ```
 

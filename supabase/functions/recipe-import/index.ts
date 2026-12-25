@@ -646,7 +646,7 @@ async function run(body: any, tell?: Say, qui?: (auteur: string) => void) {
       if (f.site) found = { ...f.site, source: f.site.source + " · blog de l’auteur", igUrl: u.href };
       else {
         const photo = await picture(post.image), best = f.best, miss = lacks(best);
-        const reply = { kind: "recipe", ...(best || { title: "", ingredients: [], steps: [] }), source: post.source, photo, photoUrl: post.image || "", url: "", video: u.href, videoDirect: false, manque: miss, dm: f.dm, vues: !!f.vues, auteur, checks };
+        const reply = { kind: "recipe", ...(best || { title: "", ingredients: [], steps: [] }), source: post.source, photo, photoUrl: post.image || "", url: "", video: u.href, videoDirect: false, manque: miss, dm: f.dm, vues: !!f.vues, auteur, checks, vo: post.text?.trim() ? { texte: String(post.text).slice(0, 3000) } : undefined };
         // L'ancienne version de l'app ne connaît pas les fiches incomplètes : elle reçoit un message.
         if (body.v !== 2 && !best?.ingredients.length) throw new Problem("La légende ne contient pas la recette (souvent « en commentaire » ou « en bio »). Faites des captures.");
         if (photo && !miss.length) (reply as any).cadre = await plate(photo);
@@ -678,6 +678,7 @@ async function run(body: any, tell?: Say, qui?: (auteur: string) => void) {
     }
     const video = found.video || (ig || yt ? u.href : ""), photo = await picture(found.image);
     return json({ kind: "recipe", ...r, source: found.source, photo, photoUrl: found.image || "", cadre: photo && body.v === 2 ? await plate(photo) : undefined, manque: lacks(r), auteur, checks,
+      vo: found.structured && !found.french ? { title: found.structured.title, ingredients: found.structured.ingredients, steps: found.structured.steps } : undefined, // la version d'origine, si elle n'est pas en français
       url: found.igUrl ? found.url : "", video, videoDirect: /\.(mp4|webm|m4v)(\?|$)/i.test(video) });
   } catch (e) {
     if (e instanceof NoKey) return json({ error: e.message, nokey: true, checks }, 503);
