@@ -12,21 +12,11 @@ export const categories = [
 ];
 
 export class CloudError extends Error {
-  constructor(message, { final = false } = {}) {
+  constructor(message, { final = false, login = false, attendre = false, checks } = {}) {
     super(message);
+    Object.assign(this, { login, attendre, checks });
     this.final = final; // vrai : la source a été lue mais ne contient pas de recette
   }
-}
-
-// Message bref sous l'écran (même zone que les toasts de l'appli), sans bloquer le repli sur l'appareil.
-let noticeTimer;
-function notice(text) {
-  const el = document.getElementById("notice");
-  if (!el) return;
-  el.textContent = text;
-  el.classList.add("on");
-  clearTimeout(noticeTimer);
-  noticeTimer = setTimeout(() => el.classList.remove("on"), 5200);
 }
 
 let refreshing;
@@ -61,39 +51,85 @@ async function accessToken() {
   return refreshing;
 }
 
-const LOGIN = "Import en ligne réservé aux comptes de la famille : connectez-vous dans une app Mes-apps (Dashboard).";
-
-export async function cloudImport(payload, signal) {
+// Qui est connecté sur ce téléphone (jeton + identifiant), ou null.
+export async function session() {
   const token = await accessToken();
-  if (!token) {
-    notice(LOGIN);
-    throw new CloudError(LOGIN);
-  }
+  if (!token) return null;
+  try {
+    const p = JSON.parse(decodeURIComponent(escape(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")))));
+    return p.sub ? { id: p.sub, email: p.email || "", token } : null;
+  } catch { return null; }
+}
+
+// Table docs, espace « household » : les mêmes accès que le Dashboard famille.
+async function rest(chemin, init = {}) {
+  const s = await session();
+  if (!s) throw new CloudError("Pas connecté.");
+  const r = await fetch(SUPA + "/rest/v1/docs" + chemin, {
+    ...init, signal: AbortSignal.timeout(20000),
+    headers: { apikey: KEY, Authorization: "Bearer " + s.token, "Content-Type": "application/json", ...init.headers },
+  });
+  if (!r.ok) throw new CloudError("Partage indisponible (" + r.status + ").");
+  return r.status === 201 || r.status === 204 ? [] : r.json();
+}
+export const docs = {
+  lire: (coll, id) => rest(`?app=eq.household&coll=eq.${coll}${id ? "&id=eq." + encodeURIComponent(id) : ""}&select=id,data`),
+  lireIds: (coll, ids) => rest(`?app=eq.household&coll=eq.${coll}&id=in.(${ids.map((i) => '"' + encodeURIComponent(i) + '"').join(",")})&select=id,data`),
+  ecrire: (lignes) => rest("?on_conflict=app,coll,id", {
+    method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+    body: JSON.stringify(lignes.map((l) => ({ app: "household", ...l, updated_at: new Date().toISOString() }))),
+  }),
+};
+
+const LOGIN = "Connecte-toi une fois sur le Dashboard : la lecture en ligne est réservée à la famille.";
+
+// Envoie un lien, un texte, des fichiers ou une dictée. `suivre` reçoit chaque vérification dès qu'elle est faite.
+export async function cloudImport(payload, signal, suivre) {
+  const token = await accessToken();
+  if (!token) throw new CloudError(LOGIN, { login: true });
   let res;
   try {
     res = await fetch(ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json", apikey: KEY, Authorization: "Bearer " + token },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ ...payload, flux: !!suivre, v: 2 }),
       signal,
     });
   } catch (e) {
-    if (e.name === "AbortError" || e.name === "TimeoutError") throw e;
-    throw new CloudError("Connexion impossible au service d’import.");
+    if (e.name === "AbortError" || e.name === "TimeoutError") throw new CloudError("La lecture a pris trop de temps. Réessaie.");
+    throw new CloudError("Pas de connexion. Réessaie avec du réseau.");
+  }
+  if (res.ok && res.body && /ndjson/.test(res.headers.get("Content-Type") || "")) {
+    const lecteur = res.body.pipeThrough(new TextDecoderStream()).getReader();
+    let reste = "", fin;
+    for (;;) {
+      const { value, done } = await lecteur.read();
+      reste += value || "";
+      const l = reste.split("\n"); reste = l.pop();
+      for (const x of l) { if (!x.trim()) continue; const o = JSON.parse(x); if (o.check) suivre?.(o.check); else fin = o; }
+      if (done) break;
+    }
+    if (reste.trim()) fin = JSON.parse(reste);
+    if (!fin) throw new CloudError("La lecture s’est arrêtée en route. Réessaie.");
+    if (fin.error) throw new CloudError(fin.error, { final: true, checks: fin.checks });
+    return fin;
   }
   let data = {};
-  try { data = await res.json(); } catch {}
+  try { data = await res.json(); } catch { /* réponse vide */ }
   if (res.ok) return data;
-  if (res.status === 401 || res.status === 403) {
-    const text = res.status === 401
-      ? "Session expirée : reconnectez-vous dans une app Mes-apps pour l’import en ligne."
-      : "Ce compte n’a pas accès à l’import en ligne des recettes.";
-    notice(text);
-    throw new CloudError(text);
-  }
-  if (res.status === 429) notice(data.error || "Trop d’imports en peu de temps. Réessayez dans une minute.");
-  // 422 = la source a répondu mais sans recette exploitable : inutile de réessayer ailleurs.
-  throw new CloudError(data.error || "Service d’import indisponible.", { final: res.status === 422 && !!data.error });
+  if (res.status === 401) throw new CloudError(LOGIN, { login: true });
+  if (res.status === 403) throw new CloudError("Ce compte n’a pas accès à la lecture en ligne.");
+  throw new CloudError(data.error || "Lecture en ligne indisponible.", { final: res.status === 422 && !!data.error, attendre: res.status === 429, checks: data.checks });
+}
+
+// Fichiers joints : images réduites, PDF et courtes vidéos tels quels (15 Mo au total).
+export async function fichierPourNuage(f) {
+  if (f.type.startsWith("image/")) return captureForCloud(f);
+  const mime = f.type || (/\.pdf$/i.test(f.name) ? "application/pdf" : "");
+  if (!/^(application\/pdf|video\/(mp4|webm|quicktime|3gpp)|text\/plain)$/.test(mime)) throw new CloudError(`« ${f.name} » : format non lu. Utilise une image, un PDF, une vidéo ou du texte.`);
+  if (f.size > 15_000_000) throw new CloudError(`« ${f.name} » dépasse 15 Mo. Fais plutôt des captures.`);
+  const url = await new Promise((ok, ko) => { const l = new FileReader(); l.onload = () => ok(l.result); l.onerror = ko; l.readAsDataURL(f); });
+  return { mime, data: url.slice(url.indexOf(",") + 1) };
 }
 
 // Réduit une image (fichier, blob ou data URL) pour la garder dans le carnet local.

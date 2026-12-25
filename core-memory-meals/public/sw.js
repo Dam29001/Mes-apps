@@ -1,30 +1,22 @@
 const scope = self.registration.scope;
 const cachePrefix = "core-memory-meals-" + scope;
-const cacheName = cachePrefix + "v10";
+const cacheName = cachePrefix + "v11";
 const assets = [
   "./",
   "./index.html",
-  "./app.js?v=liquid5",
-  "./pages.js",
-  "./cloud.js",
-  "./recipe.js",
+  "./table/app.js?v=t1",
+  ...["noyau.js", "vues.js", "parler.js", "importer.js", "nuage.js", "recette.js"].map((n) => "./table/" + n),
+  "./table/style.css?v=t1",
+  "./pages.js?v=t1",
   "./samples.js",
-  "./style.css",
+  "./decouvrir.json",
   "./manifest.webmanifest",
-  ...[
-    "icons.js",
-    "dm.ttf",
-    "dm-bold.ttf",
-    "lora.ttf",
-    "icon-192.png",
-    "icon-512.png",
-    "pates.jpg",
-    "pancakes.jpg",
-    "pizza.jpg",
-    "pesto.jpg",
-    "salade.jpg",
-    "soupe.jpg",
-  ].map((n) => "./assets/" + n),
+  "./assets/icon-192.png",
+  "./assets/icon-512.png",
+  "../../shared/brainstorm-fond.webp",
+  "../../shared/fonts/figtree.css",
+  "../../shared/fonts/figtree-latin-wght-normal.woff2",
+  "../../shared/fonts/figtree-latin-ext-wght-normal.woff2",
 ].map(path => new URL(path, scope).href);
 self.addEventListener("install", (event) =>
   event.waitUntil(

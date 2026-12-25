@@ -1,6 +1,8 @@
 // Fonction Supabase "recipe-import" pour Core Memory Meals.
-// Lit une page (Instagram compris) côté serveur, ou des captures, puis demande à Gemini
-// de ne garder que l'essentiel : titre, catégorie, portions, temps, ingrédients, étapes.
+// Lit une page, un Reel Instagram ou une vidéo YouTube, des fichiers joints ou une dictée,
+// puis demande à Gemini de ne garder que l'essentiel : titre, portions, temps, ingrédients, étapes.
+// Vidéo : 5 vérifications dans l'ordre (légende, texte à l'écran, paroles, commentaires, site du créateur),
+// chacune annoncée à l'app dès qu'elle est faite. Ce qui manque est dit, jamais inventé.
 // La clé Gemini reste secrète (GEMINI_API_KEY). Aucune donnée n'est stockée ici.
 const PUBLISHABLE = "sb_publishable_VSal70syHDNt3GMsVMKPxw_oe31qY58";
 const MODELS = [Deno.env.get("GEMINI_MODEL"), "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"].filter(Boolean) as string[];
@@ -13,7 +15,9 @@ const CORS = {
 const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
 const BROWSER = "Mozilla/5.0 (Linux; Android 15; Pixel 9a) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36";
 
-class Problem extends Error {}
+class Problem extends Error { checks?: Check[]; }
+type Check = { id: string; ok: boolean; note: string };
+type Say = (c: Check) => void;
 class NoKey extends Problem {}
 
 function entities(s: string) {
@@ -106,11 +110,41 @@ async function picture(url: string) {
   }
 }
 
+const b64 = (buf: Uint8Array) => {
+  let bin = "";
+  for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+  return btoa(bin);
+};
+// Vidéo courte (14 Mo au plus) pour la montrer à Gemini : texte à l'écran et paroles.
+async function movie(url: string) {
+  if (!url) return null;
+  try {
+    const { r } = await safeFetch(url, { headers: { "User-Agent": BROWSER }, signal: AbortSignal.timeout(25000) });
+    const type = (r.headers.get("Content-Type") || "").split(";")[0];
+    if (!r.ok || !type.startsWith("video/") || +(r.headers.get("Content-Length") || 0) > 14_000_000) { await r.body?.cancel(); return null; }
+    const buf = new Uint8Array(await r.arrayBuffer());
+    return buf.length && buf.length <= 14_000_000 ? { inlineData: { mimeType: type, data: b64(buf) } } : null;
+  } catch { return null; }
+}
+// Secours facultatif : si le secret FIRECRAWL_API_KEY existe, Firecrawl lit la publication et ses commentaires.
+async function service(capability: string, options: Record<string, unknown>) {
+  const key = Deno.env.get("FIRECRAWL_API_KEY");
+  if (!key) return null;
+  try {
+    const r = await fetch("https://api.firecrawl.dev/v2/scrape", {
+      method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+      body: JSON.stringify({ alexandria: { provider: "scrapecreators", capability, options } }), signal: AbortSignal.timeout(30000),
+    });
+    return r.ok ? (await r.json())?.data?.alexandria?.[0]?.data ?? null : null;
+  } catch { return null; }
+}
+const unescapeJs = (s: string) => { let t = s; for (let i = 0; i < 2 && t.includes("\\"); i++) { try { t = JSON.parse('"' + t.replace(/(?<!\\)"/g, '\\"') + '"'); } catch { t = t.replace(/\\u0026/g, "&").replace(/\\\//g, "/"); } } return t; };
+
 // Instagram : la page d'intégration « captioned » contient la légende complète et l'image.
 async function instagram(u: URL) {
   const code = u.pathname.match(/\/(?:p|reels?|tv)\/([\w-]+)/)?.[1];
-  if (!code) throw new Problem("Lien Instagram sans publication. Partagez la publication elle-même.");
-  let caption = "", image = "", author = "", handle = "";
+  if (!code) throw new Problem("Lien Instagram sans publication. Partage la publication elle-même.");
+  let caption = "", image = "", author = "", handle = "", video = "", hidden = false;
   try {
     const { html } = await get(`https://www.instagram.com/p/${code}/embed/captioned/`);
     const block = html.match(/<div class="Caption">([\s\S]*?)<div class="CaptionComments">/)?.[1] || "";
@@ -125,6 +159,7 @@ async function instagram(u: URL) {
         try { caption = JSON.parse('"' + j[1].replace(/\\\\/g, "\\") + '"'); } catch { caption = j[1]; }
       }
     }
+    video = unescapeJs(html.match(/video_url\\*"\s*:\s*\\*"(https?:.+?)\\*"/)?.[1] || "");
     image = entities(html.match(/class="EmbeddedMediaImage"[^>]*src="([^"]+)"/)?.[1] || html.match(/<img[^>]+class="EmbeddedMediaImage"[^>]*>/)?.[0]?.match(/src="([^"]+)"/)?.[1] || "");
   } catch { /* on tente la page publique ci-dessous */ }
   if (!caption || !image) {
@@ -138,9 +173,33 @@ async function instagram(u: URL) {
       author ||= meta(html, "og:title").replace(/\s+(on|sur|auf) Instagram[\s\S]*$/i, "").slice(0, 40);
     } catch { /* rien */ }
   }
-  if (!caption.trim()) throw new Problem("Instagram ne donne pas la légende de cette publication. Faites des captures de la recette.");
+  if (!caption.trim() || !video) {
+    const m = (await service("instagram/post", { url: `https://www.instagram.com/p/${code}/`, include_play_count: false }))?.data?.xdt_shortcode_media;
+    if (m) {
+      caption = caption.trim() || m.edge_media_to_caption?.edges?.[0]?.node?.text || "";
+      video ||= m.video_url || ""; image ||= m.display_url || m.thumbnail_src || ""; author ||= m.owner?.username || ""; handle ||= m.owner?.username || "";
+    }
+  }
+  hidden = !caption.trim() && !video;
   handle ||= caption.match(/@([\w.]{3,30})/)?.[1] || "";
-  return { text: caption, image, handle: handle.replace(/^@/, ""), source: author ? "Instagram · " + author : "Instagram" };
+  return { text: caption, image, video, hidden, handle: handle.replace(/^@/, ""), author: handle || author, source: author ? "Instagram · " + author : "Instagram",
+    comments: async () => {
+      const d = await service("instagram/post-comments", { url: `https://www.instagram.com/p/${code}/` });
+      const l = (d?.comments || []).flatMap((c: any) => [c, ...(c.replies || [])]);
+      // Les réponses du créateur d'abord : c'est là que se cache la recette.
+      return l.sort((a: any, b: any) => +(b.user?.username === handle) - +(a.user?.username === handle)).map((c: any) => String(c.text || "").trim()).filter(Boolean).slice(0, 60);
+    } };
+}
+
+// YouTube : la description, puis la vidéo elle-même (Gemini lit une vidéo publique par son adresse).
+async function youtube(u: URL) {
+  const id = u.hostname.endsWith("youtu.be") ? u.pathname.slice(1) : u.searchParams.get("v") || u.pathname.match(/\/(?:shorts|embed|live)\/([\w-]+)/)?.[1] || "";
+  if (!/^[\w-]{6,20}$/.test(id)) throw new Problem("Lien YouTube sans vidéo.");
+  const link = "https://www.youtube.com/watch?v=" + id;
+  let title = "", author = "", text = "";
+  try { const j = JSON.parse((await get("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent(link))).html); title = j.title || ""; author = j.author_name || ""; } catch { /* vidéo privée ou retirée */ }
+  try { const { html } = await get(link); text = unescapeJs(html.match(/"shortDescription":"((?:[^"\\]|\\.)*)"/)?.[1] || "") || meta(html, "og:description"); } catch { /* page de consentement */ }
+  return { text: [title, text].filter(Boolean).join("\n"), image: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`, handle: "", author, hidden: false, part: { fileData: { fileUri: link } }, video: "", source: author ? "YouTube · " + author : "YouTube", comments: async () => [] as string[] };
 }
 
 function findRecipe(v: any): any {
@@ -159,6 +218,12 @@ function iso(v: any) {
   if (!m || (!m[1] && !m[2])) return "";
   const min = (+(m[1] || 0)) * 60 + +(m[2] || 0);
   return min >= 60 ? `${Math.floor(min / 60)} h${min % 60 ? " " + (min % 60) : ""}` : `${min} min`;
+}
+
+// Temps total ; si une longue pause est comprise (nuit au frais), on montre la préparation et on note le reste.
+function times(r: any) {
+  const total = iso(r.totalTime), long = /^(\d+) h/.test(total) && +total.split(" ")[0] >= 3;
+  return long && iso(r.prepTime) ? { total: "", repos: total } : { total, repos: "" };
 }
 
 async function page(u: URL, french = true): Promise<any> {
@@ -183,9 +248,12 @@ async function page(u: URL, french = true): Promise<any> {
       structured: {
         title: plain(String(r.name || "")), ingredients, steps,
         servings: String(r.recipeYield ? [r.recipeYield].flat()[0] : "").match(/\d+/)?.[0] || "",
-        prep: iso(r.prepTime), cook: iso(r.cookTime),
+        prep: iso(r.prepTime), cook: iso(r.cookTime), ...times(r),
+        kcal: String(r.nutrition?.calories || "").match(/\d+/)?.[0] || "", proteines: String(r.nutrition?.proteinContent || "").match(/\d+/)?.[0] || "",
         category: [r.recipeCategory].flat()[0] || "",
       },
+      author: [r.author].flat().map((a: any) => a?.name || (typeof a === "string" ? a : "")).find(Boolean) || "",
+      french: /^fr/i.test(html.match(/<html[^>]+lang=["']([^"']+)/i)?.[1] || ""),
       image: imgs[0] ? new URL(imgs[0], url).href : image,
       source: u.hostname.replace(/^www\./, ""),
       url, video,
@@ -307,9 +375,24 @@ Ingrédients : un par ligne, « quantité unité ingrédient » (ex. « 200 g de
 Étapes : 8 au plus, dans l'ordre, sans numéro. Une action par étape, 20 mots au plus, à l'impératif. Garde toutes les températures, durées et quantités utiles. Fusionne les micro-étapes.
 Supprime tout le reste : anecdotes (« personnellement… »), introduction, conseils de service facultatifs, marketing, hashtags, emojis, mentions @, appels à commenter ou à s'abonner.
 Si la source est dans une autre langue, traduis en français. portions = 0 si inconnu ; prep et cook au format « 15 min » ou vide.
+Une quantité absente de la source reste absente : écris l'ingrédient seul. Ne complète jamais avec tes connaissances.
 Si aucune recette n'est présente (par exemple « recette en commentaire » ou « lien en bio »), isRecipe = false et listes vides.`;
 
-async function gemini(parts: any[], search = false) {
+const part = { type: "OBJECT", properties: { recette: { type: "BOOLEAN" }, note: { type: "STRING" }, ingredients: { type: "ARRAY", items: { type: "STRING" } }, steps: { type: "ARRAY", items: { type: "STRING" } } }, required: ["recette", "note", "ingredients", "steps"] };
+const filmSchema = { type: "OBJECT", properties: { title: { type: "STRING" }, servings: { type: "INTEGER" }, ecran: part, paroles: part, motcle: { type: "STRING" } }, required: ["title", "ecran", "paroles"] };
+const FILM = `Regarde et écoute cette vidéo de cuisine. Sépare deux sources.
+« ecran » : uniquement ce qui est ÉCRIT à l'image (sous-titres, étiquettes, listes). « paroles » : uniquement ce qui est DIT à voix haute (pas les chansons).
+Pour chacune : recette = vrai si elle donne des ingrédients ou des étapes ; note = 2 à 5 mots en français (ex. « ingrédients et gestes », « musique seulement », « aucun texte ») ; ingredients et steps selon tes règles, sans rien déduire de l'image.
+motcle : le mot à écrire en commentaire pour recevoir la recette, si la vidéo le demande, sinon vide.`;
+const voixSchema = { type: "OBJECT", properties: { titre: { type: "STRING" }, categorie: { type: "STRING", enum: CATEGORIES }, portions: { type: "STRING" }, prep: { type: "STRING" }, cuisson: { type: "STRING" },
+  ingredients: { type: "ARRAY", items: { type: "OBJECT", properties: { nom: { type: "STRING" }, quantite: { type: "STRING" } }, required: ["nom", "quantite"] } }, etapes: { type: "ARRAY", items: { type: "STRING" } } }, required: ["titre", "categorie", "ingredients", "etapes"] };
+const VOIX = `Quelqu'un raconte SA recette à voix haute, dans le désordre. Range-la, sans rien ajouter.
+ingredients : tous ceux cités, dans l'ordre d'utilisation. « nom » sans quantité ni article, « quantite » exactement comme elle est dite, chiffres en chiffres (« 400 g », « 1 cuillère », « 2 ») ; chaîne vide si elle n'est pas dite. N'estime jamais une quantité.
+etapes : dans l'ordre logique de A à Z, une action par étape, 16 mots au plus, à l'impératif (tutoiement), avec durées et températures dites. N'invente aucune étape.
+portions, prep, cuisson : seulement s'ils sont dits, sinon vide. titre : 2 à 6 mots. « Combien de … ? » suivi d'une réponse = la quantité de cet ingrédient. Une correction (« non, plutôt 300 ») remplace la valeur d'avant.`;
+const plateSchema = { type: "OBJECT", properties: { box_2d: { type: "ARRAY", items: { type: "INTEGER" } } }, required: ["box_2d"] };
+
+async function gemini(parts: any[], search = false, how: { rules?: string; schema?: any } = {}): Promise<any> {
   const key = Deno.env.get("GEMINI_API_KEY");
   if (!key) throw new NoKey("Analyse indisponible (clé manquante).");
   for (const model of MODELS) {
@@ -317,23 +400,23 @@ async function gemini(parts: any[], search = false) {
       method: "POST",
       headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: RULES }] },
+        systemInstruction: { parts: [{ text: how.rules || RULES }] },
         contents: [{ role: "user", parts }],
         ...(search
           ? { tools: [{ google_search: {} }], generationConfig: { temperature: 0 } }
-          : { generationConfig: { temperature: 0.1, responseMimeType: "application/json", responseSchema: schema } }),
+          : { generationConfig: { temperature: 0.1, responseMimeType: "application/json", responseSchema: how.schema || schema } }),
       }),
-      signal: AbortSignal.timeout(45000),
+      signal: AbortSignal.timeout(60000),
     });
     if (r.ok) {
       const j = await r.json();
       const t = j.candidates?.[0]?.content?.parts?.map((p: any) => p.text || "").join("") || "{}";
       return search ? t : JSON.parse(t);
     }
-    if (r.status === 429) throw new Problem("Trop d'imports d'un coup. Réessayez dans une minute.");
+    if (r.status === 429) continue; // quota de ce modèle atteint : on essaie le suivant
     if (r.status !== 404 && r.status !== 400) break;
   }
-  throw new Problem("Analyse indisponible pour le moment.");
+  throw new Problem("Gemini ne répond pas pour le moment. Réessaie dans une minute.");
 }
 
 function clean(x: any) {
@@ -349,54 +432,151 @@ function clean(x: any) {
   };
 }
 
-async function run(body: any) {
+// --- Ce qui manque pour cuisiner. ---
+type Fiche = { title: string; category?: string; servings?: string; prep?: string; cook?: string; ingredients: string[]; steps: string[] };
+const DOSE = /\d|[¼½¾⅓⅔]|(?:^|[\s'’])(?:une?|demi|quelques|pinc[ée]e|go[uû]t|sel|poivre|huile|eau)(?=[\s,.]|$)/i;
+function lacks(r?: Fiche | null) {
+  const out: string[] = [], ing = r?.ingredients || [];
+  if (ing.length < 2) out.push("les ingrédients");
+  else if (ing.filter((l) => DOSE.test(l)).length < ing.length * 0.6) out.push("les quantités");
+  if (!r?.steps?.length) out.push("les étapes");
+  return out;
+}
+// Garde la fiche la plus complète et complète ses trous avec l'autre, liste par liste (jamais de mélange inventé).
+const doses = (l: string[]) => l.filter((x) => DOSE.test(x)).length;
+function merge(a: Fiche | null, b: Fiche | null): Fiche | null {
+  if (!a || !b) return a || b;
+  const ingredients = doses(b.ingredients) > doses(a.ingredients) || (!a.ingredients.length && b.ingredients.length) ? b.ingredients : a.ingredients;
+  const steps = a.steps.length >= 2 || a.steps.length >= b.steps.length ? a.steps : b.steps;
+  return { ...b, ...a, title: a.title || b.title, servings: a.servings || b.servings, prep: a.prep || b.prep, cook: a.cook || b.cook, ingredients, steps };
+}
+const keyword = (t: string) => (t.match(/(?:comment(?:e|ez)?|[ée]cris|[ée]crivez|tape|tapez)\s+(?:le mot\s+|juste\s+|simplement\s+)?[«"“'‘]?\s*([\p{L}\d]{2,20})\s*[»"”'’]?/iu)?.[1] || "").replace(/^(?:moi|en|et|pour|si|la|le|ce|ta|ton|votre)$/i, "").toUpperCase();
+// Chaque nombre d'une étape raccourcie doit exister dans la source : sinon on garde l'étape d'origine.
+const nums = (l: string[]) => new Set(l.join(" ").replace(/,/g, ".").match(/\d+(?:\.\d+)?/g) || []);
+const faithful = (short: string[], source: string[]) => { const n = nums(source); return [...nums(short)].every((x) => n.has(x)); };
+
+async function plate(photo: string) {
+  const m = photo.match(/^data:(image\/[a-z]+);base64,(.+)$/);
+  if (!m) return undefined;
   try {
-    if (Array.isArray(body.images) && body.images.length) {
-      const imgs = body.images.slice(0, 8).filter((i: any) => typeof i?.data === "string" && /^image\/(jpeg|png|webp)$/.test(i.mime));
-      if (imgs.reduce((n: number, i: any) => n + i.data.length, 0) > 9_000_000) throw new Problem("Images trop lourdes.");
-      const r = clean(await gemini([{ text: "Captures d'écran d'une recette, dans l'ordre :" }, ...imgs.map((i: any) => ({ inlineData: { mimeType: i.mime, data: i.data } }))]));
-      if (!r.ingredients.length && !r.steps.length) throw new Problem("Aucune recette lisible sur ces captures.");
-      return json({ kind: "recipe", ...r, source: "Captures" });
+    const { box_2d: b } = await gemini([{ inlineData: { mimeType: m[1], data: m[2] } }, { text: "Encadre l'assiette, le bol ou le plat principal, bord compris. box_2d = [ymin, xmin, ymax, xmax] entre 0 et 1000." }], false, { rules: "Tu localises un objet dans une photo.", schema: plateSchema });
+    const [y0, x0, y1, x1] = b.map((n: number) => n / 1000), r = (x1 - x0) / 2;
+    return b.length === 4 && r > 0.12 && r < 0.6 && y1 > y0 ? { x: +((x0 + x1) / 2).toFixed(3), y: +((y0 + y1) / 2).toFixed(3), r: +Math.min(r, 0.5).toFixed(3) } : undefined;
+  } catch { return undefined; }
+}
+
+// --- Un Reel ou une vidéo : 5 vérifications, on s'arrête dès que la recette est complète. ---
+async function film(u: URL, post: any, say: Say) {
+  let best: Fiche | null = null, dm = keyword(post.text || "");
+  const add = (r: Fiche | null) => { best = merge(best, r); return !lacks(best).length; };
+  const read = (r: Fiche) => (r.ingredients.length || r.steps.length ? (lacks(r).length ? "sans " + lacks(r).map((x) => x.replace(/^les /, "")).join(" ni ") : "recette complète") : "");
+  let done = false;
+  // 1. Légende
+  if (post.text?.trim()) {
+    const r = clean(await gemini([{ text: post.text }]));
+    done = add(r);
+    say({ id: "legende", ok: !!read(r), note: read(r) || (dm ? "renvoie au DM" : "pas de recette") });
+  } else say({ id: "legende", ok: false, note: "non lisible" });
+  // 2 et 3. Texte à l'écran et paroles
+  if (!done) {
+    const clip = post.part || await movie(post.video);
+    if (!clip) { say({ id: "ecran", ok: false, note: "vidéo non accessible" }); say({ id: "paroles", ok: false, note: "vidéo non accessible" }); }
+    else {
+      try {
+        const f = await gemini([clip, { text: FILM }], false, { schema: filmSchema });
+        for (const [id, x] of [["ecran", f.ecran], ["paroles", f.paroles]] as const) {
+          const r = clean({ ...x, title: f.title, servings: f.servings }), got = read(r);
+          if (x?.recette && got) done = add(r) || done;
+          say({ id, ok: !!(x?.recette && got), note: x?.recette && got ? got : String(x?.note || "rien").slice(0, 40) });
+        }
+        dm ||= String(f.motcle || "").trim().toUpperCase().slice(0, 24);
+      } catch { say({ id: "ecran", ok: false, note: "lecture impossible" }); say({ id: "paroles", ok: false, note: "lecture impossible" }); }
     }
-    if (typeof body.text === "string" && body.text.trim()) {
-      const r = clean(await gemini([{ text: body.text.slice(0, 24000) }]));
-      if (!r.ingredients.length && !r.steps.length) throw new Problem("Ce texte ne contient pas de recette.");
-      return json({ kind: "recipe", ...r });
+  }
+  // 4. Commentaires
+  if (!done) {
+    const l = await post.comments();
+    let r: Fiche | null = null;
+    if (l.length) { try { r = clean(await gemini([{ text: "Commentaires sous une vidéo de cuisine (ceux du créateur d'abord). Garde la recette seulement si le créateur la donne :\n" + l.join("\n---\n").slice(0, 16000) }])); } catch { /* illisible */ } }
+    if (r && read(r)) done = add(r);
+    say({ id: "commentaires", ok: !!(r && read(r)), note: r && read(r) ? read(r) : l.length ? `${l.length} lus, pas de recette` : "non lisibles sans compte" });
+  }
+  // 5. Lien en bio, puis site du créateur
+  let site: any = null;
+  if (!done) {
+    site = await blogRecipe({ text: post.text || (best as Fiche | null)?.title || "", handle: post.handle }, (best as Fiche | null)?.title || "").catch(() => null);
+    say({ id: "site", ok: !!site, note: site ? site.source : "recette non trouvée" });
+  }
+  if (site) return { site, dm: "" };
+  return { best: best as Fiche | null, dm };
+}
+
+async function run(body: any, tell?: Say) {
+  const checks: Check[] = [];
+  const say: Say = (c) => { checks.push(c); tell?.(c); };
+  try {
+    // Dictée : la voix devient ingrédients et étapes.
+    if (typeof body.dictee === "string" && body.dictee.trim())
+      return json({ kind: "dictee", ...(await gemini([{ text: body.dictee.slice(0, 8000) }], false, { rules: VOIX, schema: voixSchema })) });
+    // Fichiers joints (captures, PDF, vidéo) et texte, pour créer ou compléter une fiche.
+    const files = [...(Array.isArray(body.images) ? body.images : []), ...(Array.isArray(body.files) ? body.files : [])].slice(0, 8)
+      .filter((i: any) => typeof i?.data === "string" && /^(?:image\/(?:jpeg|png|webp)|application\/pdf|video\/(?:mp4|webm|quicktime|3gpp))$/.test(i.mime));
+    const text = typeof body.text === "string" ? body.text.trim() : "";
+    if (files.length || text) {
+      if (files.reduce((n: number, i: any) => n + i.data.length, 0) > 20_500_000) throw new Problem("Fichiers trop lourds ensemble. Joins-les en deux fois.");
+      const p = body.partiel, before: Fiche | null = p ? clean(p) : null;
+      const parts = [
+        ...(files.length ? [{ text: "Documents d'une même recette, dans l'ordre :" }, ...files.map((i: any) => ({ inlineData: { mimeType: i.mime, data: i.data } }))] : []),
+        ...(text ? [{ text: text.slice(0, 24000) }] : []),
+        ...(before ? [{ text: `Une première lecture avait donné ceci. Les documents ci-dessus font foi ; garde de la première lecture seulement ce qu'ils ne contredisent pas.\nTitre : ${before.title}\nIngrédients :\n${before.ingredients.join("\n")}\nÉtapes :\n${before.steps.join("\n")}` }] : []),
+      ];
+      const r = merge(clean(await gemini(parts)), before)!;
+      if (!r.ingredients.length && !r.steps.length) throw new Problem(files.length ? "Aucune recette lisible dans ces fichiers." : "Ce texte ne contient pas de recette.");
+      return json({ kind: "recipe", ...r, manque: lacks(r), source: files.length && !before ? (body.v === 2 ? "" : "Captures") : undefined });
     }
     const u = await safeTarget(String(body.url || ""));
-    const ig = /(^|\.)instagram\.com$/i.test(u.hostname);
-    let found: any = ig ? await instagram(u) : await page(u);
-    let pre: any;
-    if (ig) {
-      try { pre = clean(await gemini([{ text: found.text }])); } catch { /* sans clé : recherche sur la légende seule */ }
-      const blog = await blogRecipe(found, pre?.title || "");
-      if (blog) found = { ...blog, source: blog.source + " · blog de l’auteur", video: blog.video, igUrl: u.href };
-    }
-    let r;
+    const ig = /(^|\.)instagram\.com$/i.test(u.hostname), yt = /(^|\.)(?:youtube\.com|youtu\.be)$/i.test(u.hostname);
+    let found: any, r: any, dm = "", auteur = "";
+    if (ig || yt) {
+      const post = ig ? await instagram(u) : await youtube(u);
+      auteur = (ig ? "Reel de @" : "Vidéo de ") + (post.author || "?"); if (auteur.endsWith("?")) auteur = "";
+      const f = await film(u, post, say);
+      if (f.site) found = { ...f.site, source: f.site.source + " · blog de l’auteur", igUrl: u.href };
+      else {
+        const photo = await picture(post.image), best = f.best, miss = lacks(best);
+        const reply = { kind: "recipe", ...(best || { title: "", ingredients: [], steps: [] }), source: post.source, photo, photoUrl: post.image || "", url: "", video: u.href, videoDirect: false, manque: miss, dm: f.dm, auteur, checks };
+        // L'ancienne version de l'app ne connaît pas les fiches incomplètes : elle reçoit un message.
+        if (body.v !== 2 && !best?.ingredients.length) throw new Problem("La légende ne contient pas la recette (souvent « en commentaire » ou « en bio »). Faites des captures.");
+        if (photo && !miss.length) (reply as any).cadre = await plate(photo);
+        return json(reply);
+      }
+    } else found = await page(u);
     if (found.structured) {
-      r = found.structured;
-      // Mode strict : on resserre aussi les recettes déjà structurées (titre, ingrédients, étapes).
+      const full = r = found.structured;
       try {
         const short = clean(await gemini([{ text: `Titre : ${r.title}\nPortions : ${r.servings}\nIngrédients :\n${r.ingredients.join("\n")}\nÉtapes :\n${r.steps.join("\n")}` }]));
-        if (short.ingredients.length && short.steps.length) r = { ...r, ...short, servings: short.servings || r.servings, prep: short.prep || r.prep, cook: short.cook || r.cook };
+        if (short.ingredients.length && short.steps.length) {
+          // Site en français : ingrédients et quantités restent exactement ceux du créateur.
+          r = { ...r, ...short, ingredients: found.french ? full.ingredients : short.ingredients, servings: short.servings || r.servings, prep: short.prep || r.prep, cook: short.cook || r.cook, title: found.french ? full.title : short.title || r.title };
+          if (found.french && !faithful(short.steps, [...full.steps, ...full.ingredients])) r.steps = full.steps;
+        }
       } catch { r = { ...r, steps: r.steps.filter((x: string) => !/^(personnellement|perso|astuce|note|bon app)/i.test(x)) }; }
       if (!CATEGORIES.includes(r.category)) r.category = "Plat principal";
+      if (found.author && !found.source.toLowerCase().includes(found.author.toLowerCase()) && body.v === 2) found.source = found.author.slice(0, 60);
     } else {
-      try {
-        r = pre || clean(await gemini([{ text: found.text }]));
-      } catch (e) {
+      try { r = clean(await gemini([{ text: found.text }])); }
+      catch (e) {
         if (!(e instanceof NoKey)) throw e;
-        return json({ kind: "text", text: found.text, source: found.source, photo: await picture(found.image), photoUrl: found.image || "", video: ig ? u.href : "" });
+        return json({ kind: "text", text: found.text, source: found.source, photo: await picture(found.image), photoUrl: found.image || "", video: "" });
       }
-      if (!r.ingredients.length && !r.steps.length)
-        throw new Problem(ig ? "La légende ne contient pas la recette (souvent « en commentaire » ou « en bio »). Faites des captures." : "Pas de recette trouvée sur cette page.");
+      if (!r.ingredients.length && !r.steps.length) throw new Problem("Pas de recette trouvée sur cette page.");
     }
-    const video = found.video || (ig ? u.href : "");
-    return json({ kind: "recipe", ...r, source: found.source, photo: await picture(found.image), photoUrl: found.image || "",
+    const video = found.video || (ig || yt ? u.href : ""), photo = await picture(found.image);
+    return json({ kind: "recipe", ...r, source: found.source, photo, photoUrl: found.image || "", cadre: photo && body.v === 2 ? await plate(photo) : undefined, manque: lacks(r), auteur, checks,
       url: found.igUrl ? found.url : "", video, videoDirect: /\.(mp4|webm|m4v)(\?|$)/i.test(video) });
   } catch (e) {
-    if (e instanceof NoKey) return json({ error: e.message, nokey: true }, 503);
-    return json({ error: e instanceof Problem ? e.message : "Lecture impossible : " + String(e).slice(0, 160) }, 422);
+    if (e instanceof NoKey) return json({ error: e.message, nokey: true, checks }, 503);
+    return json({ error: e instanceof Problem ? e.message : "Lecture impossible : " + String(e).slice(0, 160), checks }, 422);
   }
 }
 
@@ -424,10 +604,10 @@ async function caller(req: Request): Promise<{ id: string } | Response> {
   return json({ error: "Ce compte n’a pas accès à l’import en ligne des recettes.", auth: "member" }, 403);
 }
 
-// --- Limite de débit par utilisateur : 8 imports par minute et 40 par heure. ---
+// --- Limite de débit par utilisateur : 8 lectures par minute et 80 par heure. ---
 // Compteur en mémoire de l'instance : il suffit à freiner un usage abusif d'un compte ;
 // une instance neuve repart de zéro (limite « au mieux », sans table ni service payant).
-const LIMITS = [{ ms: 60_000, max: 8 }, { ms: 3_600_000, max: 40 }];
+const LIMITS = [{ ms: 60_000, max: 8 }, { ms: 3_600_000, max: 80 }];
 const hits = new Map<string, number[]>();
 function limited(id: string, now = Date.now()) {
   const list = (hits.get(id) || []).filter((t) => now - t < LIMITS[LIMITS.length - 1].ms);
@@ -447,5 +627,15 @@ Deno.serve(async (req) => {
   if (wait) return json({ error: wait === 1 ? "Trop d’imports en peu de temps. Réessayez dans une minute." : "Limite d’imports atteinte pour l’heure. Réessayez plus tard." }, 429);
   let body;
   try { body = await req.json(); } catch { return json({ error: "Requête illisible." }, 400); }
-  return run(body);
+  if (!body.flux) return run(body);
+  // Réponse au fil de l'eau (une ligne JSON par vérification, la fiche à la fin).
+  const enc = new TextEncoder();
+  return new Response(new ReadableStream({
+    async start(c) {
+      const line = (o: unknown) => { try { c.enqueue(enc.encode(JSON.stringify(o) + "\n")); } catch { /* l'app a fermé la page */ } };
+      const r = await run(body, (check) => line({ check }));
+      line(await r.json());
+      try { c.close(); } catch { /* déjà fermé */ }
+    },
+  }), { headers: { ...CORS, "Content-Type": "application/x-ndjson", "Cache-Control": "no-store" } });
 });

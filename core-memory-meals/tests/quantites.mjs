@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {extract, ingredient, scaled} from "../public/recipe.js";
+import {extract, ingredient, scaled} from "../public/table/recette.js";
 
 for (const [source, attendu] of [
   ["1/2 courgette", "1 courgette"],

@@ -1,6 +1,6 @@
 {
   "id": "./",
-  "name": "Core Memory Meals — Mon carnet de recettes",
+  "name": "Core Memory Meals",
   "short_name": "Core Memory Meals",
   "lang": "fr",
   "start_url": "./",
@@ -15,8 +15,8 @@
     }
   },
   "display": "standalone",
-  "background_color": "#f7f8f5",
-  "theme_color": "#f7f8f5",
+  "background_color": "#0b0b0d",
+  "theme_color": "#0b0b0d",
   "icons": [
     {
       "src": "./assets/icon-192.png",
@@ -31,5 +31,5 @@
       "purpose": "any maskable"
     }
   ],
-  "description": "Carnet de recettes : importer depuis Instagram, un site, des captures ou un texte."
+  "description": "Le carnet de recettes de la famille : parler, importer, cuisiner."
 }

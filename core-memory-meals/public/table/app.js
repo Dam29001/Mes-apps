@@ -1,0 +1,227 @@
+// Core Memory Meals V2 « Ma table » : navigation, gestes et minuteurs.
+import { $, S, carnet, illisible, trouver, ouvrirCarnet, garder, aimer, supprimer, exporter, restaurer, synchroniser, lireMuse, doublon, dire, aller, lienSur, assiette } from "./noyau.js";
+import { validRecipe, minuteur, chrono, blank } from "./recette.js";
+import { smallPhoto } from "./nuage.js";
+import * as V from "./vues.js";
+import { vueParler, peindre, taire, vider, saisieParler, photoParler, actionsParler } from "./parler.js";
+import { vueImporter, recevoir, nouvelImport, actionsImporter, joindre, envoyerLien, saisieImporter, lireLien } from "./importer.js";
+
+const doux = matchMedia("(prefers-reduced-motion:reduce)");
+let vue = "", id = "", portions = 0, coches = new Set(), etape = 0, idees = [], charge = false, attente = null, hautTable = 0;
+const minuteurs = new Map(); // étape → { reste, marche, fin, fini }
+
+function lireAdresse() {
+  let [, v = "", i = ""] = location.hash.split("/");
+  try { i = decodeURIComponent(i); } catch { i = ""; }
+  return [v, i];
+}
+function html() {
+  const r = trouver(id);
+  if (illisible && vue !== "reglages") return `<div class="rien depart"><h2>Carnet illisible</h2><p>Restaure ta copie de sécurité pour le retrouver.</p><a class="go" href="#/reglages">Restaurer</a></div>`;
+  switch (vue) {
+    case "recette": return r ? V.vueFiche(r, { portions, coches }) : null;
+    case "cuisine": return r?.steps.length ? V.vueCuisine(r, etape, { portions, temps: minuteurs }) : null;
+    case "verifier": return S.brouillon ? V.vueFiche(S.brouillon, { portions, coches, neuf: true }) : null;
+    case "modifier": { const x = id ? r : S.brouillon; return x ? V.vueModifier((edite = edite?.id === x.id ? edite : structuredClone(x)), !id) : null; }
+    case "decouvrir": return V.vueDecouvrir(idees);
+    case "idee": { const x = idees.find((y) => y.id === id); return x ? V.vueIdee(x, charge) : null; }
+    case "parler": return vueParler();
+    case "importer": return vueImporter();
+    case "reglages": return V.vueReglages(attente);
+    default: return V.vueTable();
+  }
+}
+let edite = null;
+S.rendu = () => {
+  const h = html();
+  if (h === null) { history.replaceState(null, "", "#/"); vue = ""; id = ""; return S.rendu(); }
+  $("#app").innerHTML = h; document.body.dataset.vue = vue || "table";
+  $("#maj").hidden = vue !== "reglages";
+  if (vue === "parler") peindre();
+  if (vue === "modifier") cadrer();
+};
+const NOMS = { recette: "Recette", cuisine: "En cuisine", verifier: "À garder", modifier: "Modifier", decouvrir: "Découvrir", idee: "Découvrir", parler: "Parler", importer: "Importer", reglages: "Réglages" };
+
+// Passage d'un écran à l'autre. L'assiette touchée grandit jusqu'à la fiche.
+function naviguer() {
+  if (location.hash.startsWith("#partage?")) return partage();
+  const [v, i] = lireAdresse(), avant = vue, avantId = id;
+  if (v === "partage") return;
+  if (!avant) hautTable = scrollY;
+  if (avant === "parler" && v !== "parler") taire();
+  if (v !== "modifier") edite = null;
+  if (v === "importer" && avant !== "importer") nouvelImport();
+  const change = () => {
+    vue = NOMS[v] ? v : ""; id = i;
+    if (["recette", "verifier"].includes(vue) && !(avant === "cuisine" && avantId === id)) { const r = vue === "verifier" ? S.brouillon : trouver(id); portions = Number(r?.servings) || 0; coches = new Set(); }
+    if (vue === "cuisine" && avant !== "cuisine") { etape = 0; minuteurs.clear(); if (!portions) portions = Number(trouver(id)?.servings) || 0; veiller(true); }
+    if (avant === "cuisine" && vue !== "cuisine") { minuteurs.clear(); veiller(false); }
+    S.rendu();
+    document.title = (NOMS[vue] || "Ma table") + " · Core Memory Meals";
+    scrollTo(0, vue ? 0 : hautTable);
+  };
+  const plat = (x) => document.querySelector(`[data-plat="${CSS.escape(x)}"] .as`);
+  const ouvre = ["recette", "idee"].includes(v) && ["", "decouvrir"].includes(avant), ferme = ["recette", "idee"].includes(avant) && ["", "decouvrir"].includes(NOMS[v] ? v : "");
+  if (!document.startViewTransition || doux.matches || !(ouvre || ferme) || document.hidden) return change();
+  if (ouvre) plat(i)?.style.setProperty("view-transition-name", "plat");
+  const t = document.startViewTransition(() => { change(); if (ferme) plat(avantId)?.style.setProperty("view-transition-name", "plat"); });
+  t.finished.finally(() => plat(ferme ? avantId : i)?.style.removeProperty("view-transition-name"));
+}
+function partage() {
+  const f = new URLSearchParams(location.hash.slice("#partage?".length));
+  history.replaceState(null, "", "#/");
+  recevoir(["title", "text", "url"].map((k) => (f.get(k) || "").trim()).filter(Boolean).join("\n"));
+}
+
+// ---------- Minuteurs ----------
+let horloge, verrou, son;
+async function veiller(on) {
+  try { if (on) verrou = await navigator.wakeLock?.request("screen"); else { await verrou?.release(); verrou = null; } } catch { /* écran non verrouillable */ }
+}
+function sonner() {
+  navigator.vibrate?.([300, 150, 300, 150, 600]);
+  if (!son) return;
+  for (let i = 0; i < 6; i++) { const o = son.createOscillator(), g = son.createGain(), t = son.currentTime + i * 0.35; o.frequency.value = i % 2 ? 1046 : 784; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.4, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3); o.connect(g).connect(son.destination); o.start(t); o.stop(t + 0.32); }
+}
+function battre() {
+  let actif = false;
+  for (const [i, m] of minuteurs) {
+    if (!m.marche) continue;
+    m.reste = (m.fin - Date.now()) / 1000; actif = true;
+    if (m.reste <= 0) { Object.assign(m, { marche: false, fini: true, reste: 0 }); sonner(); dire(`Étape ${i + 1} : c’est prêt.`); if (vue === "cuisine") S.rendu(); continue; }
+    if (vue !== "cuisine") continue;
+    if (i === etape) { const b = $("#mn .tab"); if (b) b.textContent = chrono(Math.ceil(m.reste)); }
+    else { const b = document.querySelector(`[data-t="${i}"]`); if (b) b.textContent = chrono(Math.ceil(m.reste)); }
+  }
+  if (!actif) { clearInterval(horloge); horloge = null; }
+}
+function allerEtape(n) {
+  const r = trouver(id); if (!r) return;
+  if (n >= r.steps.length) return aller("#/recette/" + encodeURIComponent(id));
+  if (n < 0 || n === etape) return;
+  const sens = Math.sign(n - etape), vieux = getComputedStyle($(".tourne") || document.body).rotate;
+  etape = n; S.rendu();
+  if (doux.matches) return;
+  const p = $("#pas"), a = $(".tourne"), courbe = "cubic-bezier(.22,1,.36,1)";
+  p.animate([{ opacity: 0, transform: `translateX(${sens * 28}px)` }, { opacity: 1, transform: "none" }], { duration: 260, easing: courbe });
+  if (vieux && vieux !== "none") a.animate([{ rotate: vieux }, { rotate: getComputedStyle(a).rotate }], { duration: 520, easing: courbe });
+}
+
+// ---------- Cadrage de la photo ----------
+function cadrer() {
+  const boite = $("#cadreur"), img = boite?.querySelector("img"), z = $("#zoom"); if (!img) return;
+  const poser = (c) => { edite.cadre = c; img.style.cssText = `width:${50 / c.r}%;transform:translate(${-c.x * 100}%,${-c.y * 100}%)`; boite.firstElementChild.classList.replace("bord", "cadre"); };
+  const pret = () => {
+    const a = img.naturalHeight / img.naturalWidth, max = Math.min(0.5, a / 2), min = 0.08;
+    const borner = (c) => { const r = Math.min(max, Math.max(min, c.r)); return { r, x: Math.min(1 - r, Math.max(r, c.x)), y: Math.min(1 - r / a, Math.max(r / a, c.y)) }; };
+    let c = borner(edite.cadre || { x: 0.5, y: 0.5, r: max });
+    z.value = Math.round((max - c.r) / (max - min) * 100);
+    z.oninput = () => poser((c = borner({ ...c, r: max - z.value / 100 * (max - min) })));
+    boite.onpointerdown = (e) => {
+      e.preventDefault(); boite.setPointerCapture(e.pointerId); let x = e.clientX, y = e.clientY; const L = boite.clientWidth;
+      boite.onpointermove = (m) => { const k = 2 * c.r / L; c = borner({ ...c, x: c.x - (m.clientX - x) * k, y: c.y - (m.clientY - y) * k / a }); x = m.clientX; y = m.clientY; poser(c); };
+      boite.onpointerup = boite.onpointercancel = () => { boite.onpointermove = null; };
+    };
+  };
+  if (img.complete && img.naturalWidth) pret(); else img.onload = pret;
+}
+function lireForme() {
+  for (const el of $("#forme").elements) if (el.name) edite[el.name] = ["ingredients", "steps", "equipment"].includes(el.name) ? el.value.split("\n").map((s) => s.trim()).filter(Boolean) : el.value.trim();
+}
+
+// ---------- Actions ----------
+const A = {
+  ...actionsParler, ...actionsImporter,
+  chercher() { S.chercher = !S.chercher; if (!S.chercher) Object.assign(S, { q: "", cat: "", fav: false, appareil: "" }); S.rendu(); $("#q")?.focus(); },
+  tout() { Object.assign(S, { cat: "", fav: false, appareil: "" }); S.rendu(); },
+  toutvoir() { Object.assign(S, { q: "", cat: "", fav: false, appareil: "", chercher: false }); S.rendu(); },
+  fav() { S.fav = !S.fav; S.rendu(); }, cat(v) { S.cat = S.cat === v ? "" : v; S.rendu(); }, app(v) { S.appareil = S.appareil === v ? "" : v; S.rendu(); },
+  aimer(_, b) { const on = aimer(id); b.setAttribute("aria-pressed", !!on); if (!doux.matches) b.firstElementChild.animate([{ scale: 1 }, { scale: 1.35 }, { scale: 1 }], { duration: 320, easing: "cubic-bezier(.34,1.56,.64,1)" }); },
+  plus() { portions++; garderVue(); }, moins() { portions = Math.max(1, portions - 1); garderVue(); },
+  supprimer() { const r = trouver(id); if (confirm(`Supprimer « ${r.title} » pour toute la famille ?`) && supprimer(id)) { aller("#/"); dire("Recette supprimée."); } },
+  jeter() { S.brouillon = null; aller("#/"); },
+  corriger() { aller("#/modifier"); },
+  async garder(_, b) { b.disabled = true; const r = await garder(S.brouillon); b.disabled = false; if (!r) return; S.brouillon = null; if (S.origine === "parler") vider(); history.replaceState(null, "", "#/"); aller("#/recette/" + encodeURIComponent(r.id)); dire("Sur ta table."); },
+  annuler() { edite = null; aller(id ? "#/recette/" + encodeURIComponent(id) : S.origine === "parler" ? "#/parler" : "#/verifier"); },
+  async enregistrer(_, b) {
+    lireForme();
+    if (!edite.title) { $("#forme").title.focus(); return dire("Donne un nom au plat."); }
+    if (edite.servings && !/^[1-9]\d?$/.test(edite.servings)) { $("#forme").servings.focus(); return dire("Personnes : un nombre entre 1 et 99."); }
+    for (const k of ["url", "video"]) if (edite[k] && !lienSur(edite[k])) return dire("Vérifie le lien, ou laisse-le vide.");
+    if (!validRecipe(edite)) return dire("Un champ n’est pas lisible. Vérifie la recette.");
+    const j = !id && doublon(edite); if (j && !confirm(`« ${j.title} » est déjà sur ta table. L’ajouter quand même ?`)) return;
+    b.disabled = true; const r = await garder(edite); b.disabled = false; if (!r) return;
+    if (!id && S.origine === "parler") vider();
+    edite = null; S.brouillon = null; history.replaceState(null, "", "#/"); aller("#/recette/" + encodeURIComponent(r.id)); dire(id ? "Enregistré." : "Sur ta table.");
+  },
+  avant() { allerEtape(etape - 1); }, apres() { allerEtape(etape + 1); }, versetape(v) { allerEtape(+v); },
+  minuteur() {
+    son ||= new (window.AudioContext || window.webkitAudioContext)(); son.resume?.();
+    const m = minuteurs.get(etape);
+    if (!m) { const s = minuteur(trouver(id).steps[etape]); minuteurs.set(etape, { reste: s, marche: true, fin: Date.now() + s * 1000 }); }
+    else if (m.fini) { minuteurs.delete(etape); return allerEtape(etape + 1); }
+    else if (m.marche) { m.marche = false; m.reste = (m.fin - Date.now()) / 1000; } else { m.marche = true; m.fin = Date.now() + m.reste * 1000; }
+    horloge ||= setInterval(battre, 250); S.rendu();
+  },
+  async prendre() {
+    const x = idees.find((y) => y.id === id); if (charge) return; charge = true; S.rendu();
+    try {
+      const { r } = await lireLien(x.url);
+      Object.assign(r, { photo: x.photo, cadre: x.cadre, source: x.source, kcal: r.kcal || String(x.kcal || ""), proteines: r.proteines || String(x.proteines || ""), total: r.total || x.total });
+      charge = false; const g = await garder(r); if (g) { aller("#/recette/" + encodeURIComponent(g.id)); dire("Sur ta table."); }
+    } catch (e) { charge = false; S.rendu(); dire(e.login ? e.message : "Lecture impossible. Ouvre l’original en haut à droite."); }
+  },
+  exporter() {
+    const u = URL.createObjectURL(new Blob([JSON.stringify(exporter(), null, 2)], { type: "application/json" })), a = document.createElement("a");
+    a.href = u; a.download = "core-memory-meals-" + new Date().toISOString().slice(0, 10) + ".json"; a.click(); setTimeout(() => URL.revokeObjectURL(u), 10000);
+  },
+  async ouirestaurer() { const l = attente; attente = null; if (await restaurer(l)) { aller("#/"); dire("Carnet restauré."); } }, nonrestaurer() { attente = null; S.rendu(); },
+};
+const garderVue = () => { const y = scrollY; S.rendu(); scrollTo(0, y); };
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-a]"); if (!b || b.disabled) return;
+  if (b.tagName === "A") e.preventDefault();
+  A[b.dataset.a]?.(b.dataset.v, b);
+});
+document.addEventListener("submit", (e) => { e.preventDefault(); if (e.target.id === "lire") envoyerLien($("#lien").value); });
+document.addEventListener("paste", (e) => { if (e.target.id !== "lien") return; const t = e.clipboardData?.getData("text/plain") || ""; if (/https?:\/\//.test(t)) { e.preventDefault(); envoyerLien(t); } });
+document.addEventListener("input", (e) => {
+  const el = e.target;
+  if (el.id === "q") { S.q = el.value; $("#table").innerHTML = V.corpsTable(); }
+  else if (el.id === "ecrit") saisieParler(el); else if (el.id === "texte" || el.id === "lien") saisieImporter(el);
+});
+document.addEventListener("change", async (e) => {
+  const el = e.target;
+  if (el.dataset.coche !== undefined) return el.checked ? coches.add(+el.dataset.coche) : coches.delete(+el.dataset.coche);
+  if (el.id === "joindre") return joindre(el.files);
+  if (el.id === "photoparler" && el.files[0]) return photoParler(el.files[0]);
+  if (el.dataset.photo !== undefined && el.files[0]) { try { lireForme(); edite.photo = await smallPhoto(el.files[0], 900); delete edite.cadre; garderVue(); } catch { dire("Photo illisible. Essaie un fichier JPEG ou PNG."); } }
+  if (el.id === "restaurer" && el.files[0]) {
+    try {
+      const b = JSON.parse(await el.files[0].text());
+      if (b.format !== "mijote" || b.version !== 1 || !Array.isArray(b.recipes) || !b.recipes.every(validRecipe) || new Set(b.recipes.map((r) => r.id)).size !== b.recipes.length) throw 0;
+      attente = b.recipes; S.rendu();
+    } catch { dire("Ce fichier n’est pas une copie de Core Memory Meals."); }
+  }
+});
+document.addEventListener("error", (e) => { if (e.target.tagName === "IMG" && e.target.closest(".as")) { e.target.closest(".as").classList.add("perdue"); e.target.remove(); } }, true);
+// En cuisine : glisser à gauche ou à droite change d'étape.
+let depart = null;
+document.addEventListener("pointerdown", (e) => { depart = vue === "cuisine" && !e.target.closest(".barre") ? [e.clientX, e.clientY] : null; });
+document.addEventListener("pointerup", (e) => { if (!depart) return; const dx = e.clientX - depart[0], dy = e.clientY - depart[1]; depart = null; if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.6) allerEtape(etape + (dx < 0 ? 1 : -1)); });
+document.addEventListener("keydown", (e) => { if (vue === "cuisine" && !e.target.closest("input,textarea")) { if (e.key === "ArrowRight") allerEtape(etape + 1); if (e.key === "ArrowLeft") allerEtape(etape - 1); } });
+
+addEventListener("hashchange", naviguer);
+addEventListener("carnet", () => { if (["", "decouvrir", "reglages"].includes(vue) && document.activeElement?.id !== "q") garderVue(); });
+let L0 = document.documentElement.clientWidth;
+addEventListener("resize", () => { if (document.documentElement.clientWidth === L0) return; L0 = document.documentElement.clientWidth; if (["", "decouvrir", "cuisine"].includes(vue)) garderVue(); });
+const reveil = () => { if (document.hidden) return; synchroniser().then(() => vue === "reglages" && S.rendu()); lireMuse(); if (vue === "cuisine") veiller(true); };
+document.addEventListener("visibilitychange", reveil); addEventListener("online", reveil);
+
+// Partage Android (?title=…&text=…&url=…) : traité une seule fois, puis retiré de l'adresse.
+{ const q = new URLSearchParams(location.search); if (["title", "text", "url"].some((k) => q.get(k))) { const p = new URLSearchParams(); for (const k of ["title", "text", "url"]) if (q.get(k)) p.set(k, q.get(k)); history.replaceState(null, "", location.pathname + "#partage?" + p); } }
+await ouvrirCarnet();
+document.fonts?.load("600 15px Figtree").then(() => vue === "" && garderVue());
+idees = await fetch("./decouvrir.json").then((r) => r.json()).then((l) => l.map((x) => ({ ...blank(), ...x }))).catch(() => []);
+naviguer(); reveil();
+navigator.serviceWorker?.register("./sw.js").catch(() => {});

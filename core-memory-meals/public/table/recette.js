@@ -232,3 +232,72 @@ export function validRecipe(r) {
       (/^[1-9]\d*$/.test(r.servings) && Number.isSafeInteger(+r.servings)))
   );
 }
+
+// ---------- V2 : temps, minuteurs, ingrédients d'une étape, liens partagés, dictée ----------
+// « 1 h 20 », « 30 min », « 1 h » → minutes. 0 si inconnu.
+export function enMinutes(s) {
+  const t = String(s || "").toLowerCase();
+  const h = t.match(/(\d+)\s*h(?:eures?)?\s*(\d{1,2})?/), m = t.match(/(\d+)\s*min/);
+  return h ? +h[1] * 60 + +(h[2] || (m ? m[1] : 0)) : m ? +m[1] : 0;
+}
+export const minutes = (r) => enMinutes(r.total) || enMinutes(r.prep) + enMinutes(r.cook);
+export const dureeCourte = (min) => (!min ? "" : min < 60 ? min + " min" : Math.floor(min / 60) + " h" + (min % 60 ? " " + String(min % 60).padStart(2, "0") : ""));
+
+// Première durée d'une étape, en secondes. « 3 à 4 min » → 3 min : mieux vaut regarder trop tôt que trop tard.
+export function minuteur(etape) {
+  const m = String(etape || "").match(/(\d+(?:[.,]\d+)?)(?:\s*(?:à|-|–)\s*\d+(?:[.,]\d+)?)?\s*(heures?|h|minutes?|min|secondes?|sec|s)(?![a-zà-ÿ])(?:\s*(\d{1,2})(?!\s*(?:°|g\b|ml|cl|dl)))?/i);
+  if (!m) return 0;
+  const n = +m[1].replace(",", "."), u = m[2].toLowerCase();
+  const s = u[0] === "h" ? n * 3600 + +(m[3] || 0) * 60 : u[0] === "m" ? n * 60 : n;
+  return s >= 10 && s <= 3 * 3600 ? Math.round(s) : 0;
+}
+export const chrono = (s) => (s >= 3600 ? Math.floor(s / 3600) + ":" + String(Math.floor((s % 3600) / 60)).padStart(2, "0") : Math.floor(s / 60)) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+
+const VIDES = new Set("les des une aux avec pour env environ sans dans par sur ou et du de la le un frais fraiche fraiches liquide nature moulu moulue rape rapee hache hachee petit petite petits petites gros grosse grand grande cuillere cuilleres soupe cafe paquet botte bouquet gousse gousses tranche tranches feuille feuilles tige tiges pincee verre tasse blanc blancs chacun chacune facultatif gout cuisson saisir decorer grille grillee fort forte doux douce kit thai grains graines jus poitrine poitrines".split(" "));
+const mots = (s) => (normalize(String(s)).replace(/œ/g, "oe").match(/[a-z]{3,}/g) || []).map((w) => w.replace(/(?:es|s|x)$/, "")).filter((w) => w.length > 2 && !VIDES.has(w));
+// Lignes d'ingrédients utiles à cette étape, dans l'ordre de la recette.
+export function ingredientsDe(etape, lignes, max = 3) {
+  const dits = new Set(mots(etape).map((w) => w.slice(0, 6)));
+  return lignes.filter((l) => mots(ingredient(l).name || l).slice(0, 3).some((w) => dits.has(w.slice(0, 6)))).slice(0, max);
+}
+
+// Tous les liens d'un texte partagé (réponse de Muse, légende…), sans doublon ni ponctuation finale.
+export function liens(texte) {
+  const out = [];
+  for (const m of String(texte || "").matchAll(/https?:\/\/[^\s<>"«»]+/gi)) {
+    let u = m[0].replace(/[.,;!?*\]]+$/, "");
+    while (u.endsWith(")") && u.split(")").length > u.split("(").length) u = u.slice(0, -1);
+    try { new URL(u); if (!out.includes(u)) out.push(u); } catch { /* pas une adresse */ }
+  }
+  return out;
+}
+
+// Dictée : une quantité que tu n'as pas dite n'existe pas. On compare chaque nombre au texte parlé.
+const DITS = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, quinze: 15, vingt: 20, trente: 30, quarante: 40, cinquante: 50, soixante: 60, cent: 100, demi: 0.5, demie: 0.5, moitie: 0.5, quart: 0.25 };
+export function nombresDits(texte) {
+  const t = normalize(String(texte || "")), out = new Set();
+  for (const m of t.matchAll(/\d+(?:[.,]\d+)?(?:\s*\/\s*\d+)?/g)) out.add(amount(m[0]));
+  const w = t.match(/[a-z]+/g) || [];
+  w.forEach((x, i) => {
+    if (DITS[x] === undefined) return;
+    out.add(DITS[x]);
+    if (w[i + 1] === "cent" || w[i + 1] === "cents") out.add(DITS[x] * 100);
+    if (DITS[x] >= 20 && DITS[w[i + 1]] < 20) out.add(DITS[x] + DITS[w[i + 1]]);
+  });
+  return out;
+}
+export function quantiteDite(quantite, texte) {
+  const nb = String(quantite || "").match(/\d+\s*\/\s*\d+|\d+(?:[.,]\d+)?|[¼½¾]/g);
+  if (!nb) return !!String(quantite || "").trim(); // « un peu », « au goût » : gardé tel quel
+  const dits = nombresDits(texte);
+  return nb.every((n) => dits.has(amount(n)));
+}
+
+// Ce qui manque pour cuisiner, en mots simples.
+export function manque(r) {
+  const out = [], ing = r.ingredients || [];
+  if (ing.length < 2) out.push("les ingrédients");
+  else if (ing.filter((l) => /\d|[¼½¾⅓⅔]|\b(?:une?|demi|quelques|pinc[ée]e|go[uû]t|sel|poivre|huile|eau)\b/i.test(l)).length < ing.length * 0.6) out.push("les quantités");
+  if (!(r.steps || []).length) out.push("les étapes");
+  return out;
+}

@@ -36,6 +36,7 @@
   shown?.remove()
   shown=null
   if(bar&&panel.contains(bar))anchor.after(bar)
+  panel.removeAttribute('data-plein')
   highlight(null)
  }
  function leave(){
@@ -61,6 +62,8 @@
   if(!a||e.defaultPrevented||e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||a.hasAttribute('download')||a.target==='_blank')return
   const url=new URL(a.href)
   if(url.origin!==root.origin)return
+  // Une app qui change d'écran par son adresse (#/…) garde la main sur ses propres liens.
+  if(a.ownerDocument!==document&&url.pathname===a.ownerDocument.location.pathname)return
   if(panel.open&&url.pathname===root.pathname&&!bar?.contains(a)){e.preventDefault();leave();return}
   const name=pages.get(url.pathname)
   if(!name){if(a.ownerDocument===document)cancelPending();return}
@@ -100,6 +103,7 @@
    shown?.remove()
    shown=frame
    panel.querySelector('strong').textContent=name
+   panel.toggleAttribute('data-plein',name==='Recettes') // « Ma table » prend tout l'écran, avec son propre retour
    if(bar&&!panel.contains(bar))panel.append(bar)
    if(!panel.open)panel.showModal()
    delete frame.dataset.loading

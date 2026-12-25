@@ -58,3 +58,7 @@ html:has(#moduleView[open]){overflow:hidden}
 .pc .tsk-state[data-state=retry]{color:#ffadb2}
 .pc.open .pc-next,.pc.open .pc-count{display:none!important}
 .pc.open .pc-logo{align-self:flex-start;margin-top:12px}
+/* Recettes « Ma table » : plein écran, sans l'en-tête ni la barre latérale (choix A de Damien, 25.12.26) */
+html #moduleView[data-plein]:is([open],#moduleView){padding:0!important;background:#0b0b0d!important}
+#moduleView[data-plein]>:is(header,nav.flow-bar){display:none!important}
+html #moduleView[data-plein]>iframe:not([data-loading]){margin-left:0!important;width:100%!important;background:#0b0b0d}
