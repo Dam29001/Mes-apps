@@ -17,10 +17,10 @@ D = json.load(open(os.environ["DONNEES"])) if os.environ.get("DONNEES") else {
 # Faux Supabase : lit la copie ci-dessus, n'envoie jamais rien.
 FAUX = "window.__D=" + json.dumps(D).replace("</", "<\\/") + """;window.__ecrits=[];
 window.supabase={createClient(){
- const from=t=>{let l=[...(window.__D[t]||[])],un=false,ecrit=false;const val=(r,c)=>c.includes('->>')?r[c.split('->>')[0]]?.[c.split('->>')[1]]:r[c]
+ const from=t=>{let l=[...(window.__D[t]||[])],un=false,ecrit=false,pret=false;const val=(r,c)=>c.includes('->>')?r[c.split('->>')[0]]?.[c.split('->>')[1]]:r[c]
   const q=new Proxy({},{get(_,k){
-   if(k==='then')return(ok,ko)=>Promise.resolve({data:ecrit?null:un?l[0]||null:l,error:null,count:l.length}).then(ok,ko)
-   return(...a)=>{
+   if(k==='then')return pret&&((ok,ko)=>Promise.resolve({data:ecrit?null:un?l[0]||null:l,error:null,count:l.length}).then(ok,ko))
+   return(...a)=>{pret=true // comme le vrai : pas de réponse avant select/upsert
     if(k==='eq')l=l.filter(r=>String(val(r,a[0]))===String(a[1]))
     else if(k==='neq')l=l.filter(r=>val(r,a[0])!==a[1])
     else if(k==='in')l=l.filter(r=>a[1].includes(val(r,a[0])))
@@ -64,8 +64,10 @@ with sync_playwright() as p:
         page.goto(base + chemin); page.wait_for_timeout(1800)
         if sortie: page.screenshot(path=f"{sortie}/{nom}.png")
         large = page.evaluate("document.documentElement.scrollWidth")
+        if page.get_by_text("Chargement…", exact=True).locator("visible=true").count(): erreurs_charge = ["reste sur Chargement…"]
+        else: erreurs_charge = []
         garde = page.evaluate("[...document.scripts].some(s=>/garde\\.js/.test(s.src))")
-        erreurs = [f"erreur : {x}" for x in pannes] + ([f"déborde : {large}px"] if large > 390 else [])
+        erreurs = [f"erreur : {x}" for x in pannes] + ([f"déborde : {large}px"] if large > 390 else []) + erreurs_charge
         if garde:
             ctx.set_offline(True); page.wait_for_timeout(300)
             if not page.locator(".garde").is_visible(): erreurs.append("hors ligne non signalé")
