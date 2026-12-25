@@ -402,28 +402,53 @@ const plateSchema = { type: "OBJECT", properties: { box_2d: { type: "ARRAY", ite
 async function gemini(parts: any[], search = false, how: { rules?: string; schema?: any } = {}): Promise<any> {
   const key = Deno.env.get("GEMINI_API_KEY");
   if (!key) throw new NoKey("Analyse indisponible (clé manquante).");
-  for (const model of MODELS) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: "POST",
-      headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: how.rules || RULES }] },
-        contents: [{ role: "user", parts }],
-        ...(search
-          ? { tools: [{ google_search: {} }], generationConfig: { temperature: 0 } }
-          : { generationConfig: { temperature: 0.1, responseMimeType: "application/json", responseSchema: how.schema || schema } }),
-      }),
-      signal: AbortSignal.timeout(60000),
-    });
-    if (r.ok) {
-      const j = await r.json();
-      const t = j.candidates?.[0]?.content?.parts?.map((p: any) => p.text || "").join("") || "{}";
-      return search ? t : JSON.parse(t);
+  // Un modèle refuse, sature ou tarde : on passe au suivant, puis on retente une fois ceux qui saturaient.
+  const debut = Date.now(), raisons: string[] = [];
+  let essais = MODELS;
+  for (let tour = 0; tour < 2 && essais.length; tour++) {
+    const encore: string[] = [];
+    for (const model of essais) {
+      const reste = 100_000 - (Date.now() - debut); if (reste < 5_000) break;
+      try {
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: "POST",
+          headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: how.rules || RULES }] },
+            contents: [{ role: "user", parts }],
+            ...(search
+              ? { tools: [{ google_search: {} }], generationConfig: { temperature: 0 } }
+              : { generationConfig: { temperature: 0.1, responseMimeType: "application/json", responseSchema: how.schema || schema } }),
+          }),
+          signal: AbortSignal.timeout(Math.min(60_000, reste)),
+        });
+        if (r.ok) {
+          const j = await r.json();
+          const t = j.candidates?.[0]?.content?.parts?.map((p: any) => p.text || "").join("") || "{}";
+          return search ? t : JSON.parse(t);
+        }
+        raisons.push(`${model} ${r.status}`); await r.body?.cancel();
+        if (r.status >= 500) encore.push(model);
+      } catch (e) { raisons.push(`${model} ${(e as Error).name}`); }
     }
-    if (r.status === 429) continue; // quota de ce modèle atteint : on essaie le suivant
-    if (r.status !== 404 && r.status !== 400) break;
+    essais = encore;
+    if (essais.length && !tour) await new Promise((ok) => setTimeout(ok, 1500));
   }
-  throw new Problem("Gemini ne répond pas pour le moment. Réessaie dans une minute.");
+  console.warn("gemini", raisons.join(", ")); // la cause reste dans les journaux, jamais la clé
+  throw new Problem(raisons.length && raisons.every((x) => x.endsWith(" 429")) ? "Gemini a atteint sa limite gratuite. Réessaie dans une minute, ou demain." : "Gemini est surchargé. Réessaie dans une minute.");
+}
+// Sans Gemini : les ingrédients écrits dans une légende, repris mot pour mot. Rien n'est deviné, le reste est annoncé manquant.
+function surLegende(t: string): Fiche | null {
+  const l = t.split(/\n+/).map((x) => x.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, " ").replace(/#[\p{L}\d_]+/gu, " ").replace(/\s@[\w.]+(?=\s*$)/, "").replace(/^[\s•·*–-]+/, "").replace(/\s+/g, " ").trim()).filter((x) => x.length > 1);
+  const ingredients: string[] = []; let servings = "";
+  for (const x of l) {
+    const p = x.match(/(?:^pour\s+|\()(\d+)\s*(?:parts?|portions?|pi[èe]ces?|personnes?)/i); if (p) servings ||= p[1];
+    if (p || /\d\s*kcal/i.test(x) || /^\d{1,2}\s*[.)]\s/.test(x)) continue;
+    if (/livre de recettes|disponible|\blien\b|abonne|commente|enregistre/i.test(x)) { if (ingredients.length) break; continue; }
+    if (x.length < 90 && (/^(?:\d|[¼½¾⅓⅔])/.test(x) || (ingredients.length && !/[.!?:]$/.test(x)))) ingredients.push(x);
+  }
+  const title = (l[0] || "").replace(/\s*recette\s*[^\p{L}]*$/iu, "").slice(0, 60);
+  return ingredients.length > 1 ? { title, category: "Plat principal", servings, prep: "", cook: "", ingredients, steps: [] } : null;
 }
 
 function clean(x: any) {
@@ -480,7 +505,9 @@ async function film(u: URL, post: any, say: Say) {
   let done = false;
   // 1. Légende
   if (post.text?.trim()) {
-    const r = clean(await gemini([{ text: post.text }]));
+    let r: Fiche;
+    try { r = clean(await gemini([{ text: post.text }])); }
+    catch (e) { const x = e instanceof NoKey ? null : surLegende(post.text); if (!x) throw e; r = x; } // Gemini absent : la légende seule
     done = add(r);
     say({ id: "legende", ok: !!read(r), note: read(r) || (dm ? "renvoie au DM" : "pas de recette") });
   } else say({ id: "legende", ok: false, note: "non lisible" });

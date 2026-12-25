@@ -163,10 +163,18 @@ export function vueBiblio() {
   return `${b.cherche ? champ("bq", b.q, "Plat ou ingrédient", "bchercher") : enTete(famillelien, "", importerlien + `<button class="rond" data-a="bchercher" aria-label="Chercher">${ic("loupe")}</button>` + reglageslien) + "<h1>Bibliothèque</h1>"}
     ${filtres}<div id="biblio">${corpsBiblio()}</div><div class="pied"></div>${dock("bibliotheque")}`;
 }
-export function vueIdee(r, charge) {
-  return `${enTete(croix(S.liste, "Revenir"), "", `<a class="rond" href="${esc(r.url)}" target="_blank" rel="noreferrer" aria-label="Ouvrir l’original">${ic("sortie", 20)}</a><button class="rond coeur" data-a="coeur" data-v="${esc(r.id)}" aria-pressed="${estAime(r)}" aria-label="Favori">${ic("coeur")}</button>`)}
-  ${heros(r)}<section class="fiche"><h2 class="nom">${esc(r.title)}</h2><p class="src">${esc(r.source)}</p>${chiffres(r)}</section>
-  <div class="barre">${r.insta ? `<a class="second" href="${esc(r.url)}" target="_blank" rel="noreferrer">${ic("lecture", 16)}Vidéo</a>` : ""}<button class="go" data-a="prendre" ${charge ? "disabled" : ""}>${charge ? "Lecture de la recette…" : "Mettre sur ma table"}</button></div>`;
+// Tout se lit ici : description, étapes et vidéo. La mettre sur ta table reste un choix. `lu` = ce que la lecture du lien a ajouté.
+export function vueIdee(x, { charge, film, lit, lu, erreur }) {
+  const d = deja(x), plus = d || lu, plein = (k) => (plus?.[k]?.length ? plus[k] : x[k] || []);
+  const r = { ...x, ...Object.fromEntries(["ingredients", "steps", "servings", "kcal", "proteines", "total", "prep", "cook"].map((k) => [k, plein(k)])) }, reel = x.insta && film;
+  return `${enTete(croix(S.liste, "Revenir"), "", `<a class="rond" href="${esc(x.url)}" target="_blank" rel="noreferrer" aria-label="Ouvrir l’original">${ic("sortie", 20)}</a><button class="rond coeur" data-a="coeur" data-v="${esc(x.id)}" aria-pressed="${estAime(x)}" aria-label="Favori">${ic("coeur")}</button>`)}
+  ${reel ? `<iframe class="film" src="https://www.instagram.com/reel/${encodeURIComponent(x.insta)}/embed/" title="Vidéo : ${esc(x.title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>` : heros(x)}
+  <section class="fiche"><h2 class="nom">${esc(x.title)}</h2><p class="src">${esc(x.source)}</p>${chiffres(r)}
+  ${r.ingredients.length ? `<div class="titre"><h3>Ingrédients</h3>${Number(r.servings) ? `<span class="pour">Pour ${esc(r.servings)}</span>` : ""}</div><ul class="ing lue">${r.ingredients.map((l) => `<li>${lie(l)}</li>`).join("")}</ul>` : ""}
+  ${r.steps.length ? `<div class="titre"><h3>Étapes</h3></div><ol class="etapes">${r.steps.map((l) => `<li>${lie(l)}</li>`).join("")}</ol>` : ""}
+  ${x.texte ? `<p class="note legende">${esc(x.texte)}</p>` : ""}
+  ${r.steps.length || d ? "" : `${erreur ? `<p class="alerte" role="status">${esc(erreur)}</p>` : ""}<button class="second lire" data-a="etapes" ${lit ? "disabled" : ""}>${ic(lit ? "attente" : "livres", 20)}${lit ? "Lecture en cours…" : erreur ? "Réessayer" : r.ingredients.length ? "Chercher les étapes" : "Lire la recette ici"}</button>`}</section>
+  <div class="barre">${x.insta ? `<button class="second" data-a="film" aria-pressed="${!!film}">${ic(film ? "photo" : "lecture", 16)}${film ? "Photo" : "Vidéo"}</button>` : ""}${d ? `<a class="go" href="#/${d.steps.length ? "cuisine" : "recette"}/${encodeURIComponent(d.id)}">${d.steps.length ? "Cuisiner" : "Ouvrir ma recette"}</a>` : `<button class="go" data-a="prendre" ${charge ? "disabled" : ""}>${charge ? "Lecture de la recette…" : "Mettre sur ma table"}</button>`}</div>`;
 }
 
 // ---------- Modifier ----------

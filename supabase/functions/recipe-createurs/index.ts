@@ -203,7 +203,7 @@ async function trier(l: string[]): Promise<{ recette: boolean; titre: string }[]
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: "POST", headers: { "x-goog-api-key": cle, "Content-Type": "application/json" }, signal: AbortSignal.timeout(25000),
         body: JSON.stringify({ systemInstruction: { parts: [{ text: TRI }] }, contents: [{ role: "user", parts: [{ text: l.map((t, i) => `${i + 1}. ${t.slice(0, 420)}`).join("\n\n") }] }], generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: SCHEMA } }) });
-      if (!r.ok) { if ([429, 404, 400].includes(r.status)) continue; break; }
+      if (!r.ok) { console.warn("gemini", m, r.status); await r.body?.cancel(); continue; }
       const d = JSON.parse((await r.json()).candidates[0].content.parts.map((p: any) => p.text || "").join(""));
       return repli.map((x, i) => { const y = d.find((z: any) => z.n === i + 1); return y ? { recette: !!y.recette && !!String(y.titre).trim(), titre: String(y.titre).trim().slice(0, 90) } : x; });
     } catch { /* modèle suivant */ }
@@ -236,7 +236,7 @@ async function lire(corps: any) {
   const instas = pubs.map((x, i) => ({ x, t: tri[i] })).filter((y) => y.t.recette);
   const hote = origine.replace(/^https?:\/\/(www\.)?/, "");
   const recettes = [
-    ...await Promise.all(instas.map(async ({ x, t }) => ({ id: x.code, titre: t.titre, lien: `https://www.instagram.com/${x.video ? "reel" : "p"}/${x.code}/`, photo: await photo(x.image), date: x.date, src: "instagram" }))),
+    ...await Promise.all(instas.map(async ({ x, t }) => ({ id: x.code, titre: t.titre, lien: `https://www.instagram.com/${x.video ? "reel" : "p"}/${x.code}/`, photo: await photo(x.image), date: x.date, src: "instagram", texte: x.legende.slice(0, 2200) }))),
     ...art.map((x, i) => ({ x, t: tri[pubs.length + i] })).filter((y) => Deno.env.get("GEMINI_API_KEY") ? y.t.recette : true)
       .map(({ x }) => ({ id: "s" + [...x.lien].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36), titre: x.titre.slice(0, 120), lien: x.lien, photo: x.image, date: x.date, src: "site" })),
   ].sort((a, b) => b.date - a.date);

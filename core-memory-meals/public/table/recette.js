@@ -301,3 +301,29 @@ export function manque(r) {
   if (!(r.steps || []).length) out.push("les étapes");
   return out;
 }
+// La légende d'un Reel, rangée sans service : portions, kcal, ingrédients, étapes. Le reste devient la description.
+const PUB = /livre de recettes|disponible (?:juste )?ici|lien (?:dans|en) |abonne|commente|enregistre|partage[zr]?\b|like\b|code promo|\bcode [A-Z]+\d/i;
+export function legende(t) {
+  const r = { servings: "", kcal: "", proteines: "", ingredients: [], steps: [], texte: "" }, reste = [];
+  let zone = "", pour = 1;
+  for (const brut of String(t || "").split(/\n+/)) {
+    const l = brut.replace(/[\p{Extended_Pictographic}\uFE0F\u200D\u20E3\u{1F1E6}-\u{1F1FF}]/gu, " ").replace(/#[\p{L}\d_]+/gu, " ").replace(/\s@[\w.]+(?=\s*$)/, "").replace(/^[\s•·*–—-]+/, "").replace(/\s+/g, " ").trim();
+    if (l.length < 2) continue;
+    if (/\d\s*kcal/i.test(l)) {
+      r.kcal ||= l.match(/(\d+)\s*kcal/i)[1]; r.proteines ||= l.match(/(\d+)\s*g?\s*(?:P\b|(?:de )?prot)/i)?.[1] || "";
+      r.servings ||= l.match(/(\d+)\s*(?:parts?|portions?|pi[èe]ces?|personnes?)/i)?.[1] || ""; continue;
+    }
+    const p = l.match(/^(?:pour\s+)?(\d+)\s*(?:parts?|portions?|pi[èe]ces?|personnes?|pers\.?)\s*:?$/i); if (p) { r.servings = p[1]; continue; }
+    const tete = l.match(/^(ingr[ée]dients?|[ée]tapes?|pr[ée]paration|instructions?|recette)\b[^:]{0,24}:?$/i); if (tete) { zone = /^ing/i.test(tete[1]) ? "ing" : /^rec/i.test(tete[1]) ? zone : "eta"; continue; }
+    if (PUB.test(l)) { zone = "fin"; continue; }
+    if (zone === "fin") continue;
+    const n = l.match(/^\d{1,2}\s*[.)]\s+(.+)/); if (n || zone === "eta") { zone = "eta"; r.steps.push((n ? n[1] : l)); continue; }
+    if (/^(?:\d|[¼½¾⅓⅔])/.test(l) && l.length < 90) { zone = "ing"; r.ingredients.push(l); continue; }
+    if (zone === "ing" && l.length < 90 && !/[.!?]$/.test(l)) { r.ingredients.push(l); continue; }
+    if (pour) { pour = 0; if (l.length < 90) continue; } // la première ligne est le titre
+    reste.push(l);
+  }
+  if (r.ingredients.length < 2) { reste.unshift(...r.ingredients); r.ingredients = []; }
+  r.texte = reste.join("\n").slice(0, 900);
+  return r;
+}
