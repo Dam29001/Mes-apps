@@ -5,7 +5,8 @@
 // chacune annoncée à l'app dès qu'elle est faite. Ce qui manque est dit, jamais inventé.
 // La clé Gemini reste secrète (GEMINI_API_KEY). Aucune donnée n'est stockée ici.
 const PUBLISHABLE = "sb_publishable_VSal70syHDNt3GMsVMKPxw_oe31qY58";
-const MODELS = [Deno.env.get("GEMINI_MODEL"), "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"].filter(Boolean) as string[];
+// gemini-2.5-flash n'est plus dans la liste : Google le renvoie vers 3.5 flash-lite, ce serait essayer deux fois le même.
+const MODELS = [...new Set([Deno.env.get("GEMINI_MODEL"), "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-helium"].filter(Boolean))] as string[];
 const CATEGORIES = ["Petit déjeuner", "Entrée", "Plat principal", "Pâtes", "Salade", "Soupe", "Accompagnement", "Dessert", "Goûter", "Apéritif", "Boisson", "Sauce"];
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -128,15 +129,17 @@ async function movie(url: string) {
 }
 // Secours facultatif : si le secret FIRECRAWL_API_KEY existe, Firecrawl lit la publication et ses commentaires.
 async function service(capability: string, options: Record<string, unknown>) {
-  const key = Deno.env.get("FIRECRAWL_API_KEY");
+  const key = (Deno.env.get("FIRECRAWL_API_KEY") || "").match(/fc-[\w-]{8,}/)?.[0]; // une ligne entière collée par erreur marche aussi
   if (!key) return null;
   try {
     const r = await fetch("https://api.firecrawl.dev/v2/scrape", {
       method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
       body: JSON.stringify({ alexandria: { provider: "scrapecreators", capability, options } }), signal: AbortSignal.timeout(30000),
     });
-    return r.ok ? (await r.json())?.data?.alexandria?.[0]?.data ?? null : null;
-  } catch { return null; }
+    const d = r.ok ? (await r.json())?.data?.alexandria?.[0]?.data ?? null : null;
+    if (!d) console.warn("firecrawl", capability, r.status);
+    return d;
+  } catch (e) { console.warn("firecrawl", capability, (e as Error).name); return null; }
 }
 const unescapeJs = (s: string) => { let t = s; for (let i = 0; i < 2 && t.includes("\\"); i++) { try { t = JSON.parse('"' + t.replace(/(?<!\\)"/g, '\\"') + '"'); } catch { t = t.replace(/\\u0026/g, "&").replace(/\\\//g, "/"); } } return t; };
 
@@ -379,10 +382,13 @@ Une quantité absente de la source reste absente : écris l'ingrédient seul. Ne
 Si aucune recette n'est présente (par exemple « recette en commentaire » ou « lien en bio »), isRecipe = false et listes vides.`;
 
 const part = { type: "OBJECT", properties: { recette: { type: "BOOLEAN" }, note: { type: "STRING" }, ingredients: { type: "ARRAY", items: { type: "STRING" } }, steps: { type: "ARRAY", items: { type: "STRING" } } }, required: ["recette", "note", "ingredients", "steps"] };
-const filmSchema = { type: "OBJECT", properties: { title: { type: "STRING" }, servings: { type: "INTEGER" }, ecran: part, paroles: part, motcle: { type: "STRING" } }, required: ["title", "ecran", "paroles"] };
+const filmSchema = { type: "OBJECT", properties: { title: { type: "STRING" }, servings: { type: "INTEGER" }, ecran: part, paroles: part,
+  gestes: { type: "ARRAY", items: { type: "OBJECT", properties: { moment: { type: "STRING" }, geste: { type: "STRING" }, net: { type: "BOOLEAN" } }, required: ["moment", "geste", "net"] } }, motcle: { type: "STRING" } }, required: ["title", "ecran", "paroles", "gestes"] };
 const FILM = `Regarde et écoute cette vidéo de cuisine. Sépare deux sources.
 « ecran » : uniquement ce qui est ÉCRIT à l'image (sous-titres, étiquettes, listes). « paroles » : uniquement ce qui est DIT à voix haute (pas les chansons).
 Pour chacune : recette = vrai si elle donne des ingrédients ou des étapes ; note = 2 à 5 mots en français (ex. « ingrédients et gestes », « musique seulement », « aucun texte ») ; ingredients et steps selon tes règles, sans rien déduire de l'image.
+« gestes » : ce que la personne FAIT à l'image, dans l'ordre, 10 au plus. moment = MM:SS où on le voit ; geste = une action à l'impératif (tutoiement), 16 mots au plus, avec les ingrédients de la légende que tu reconnais ; net = vrai seulement si tu vois clairement l'action.
+Dans « gestes », aucune durée, température ni quantité, sauf si elle est écrite ou dite. Ce qui n'est pas montré n'existe pas : ne comble aucun trou. Ignore la dégustation et la présentation.
 motcle : le mot à écrire en commentaire pour recevoir la recette, si la vidéo le demande, sinon vide.`;
 const voixSchema = { type: "OBJECT", properties: { titre: { type: "STRING" }, categorie: { type: "STRING", enum: CATEGORIES }, portions: { type: "STRING" }, prep: { type: "STRING" }, cuisson: { type: "STRING" },
   ingredients: { type: "ARRAY", items: { type: "OBJECT", properties: { nom: { type: "STRING" }, quantite: { type: "STRING" } }, required: ["nom", "quantite"] } }, etapes: { type: "ARRAY", items: { type: "STRING" } } }, required: ["titre", "categorie", "ingredients", "etapes"] };
@@ -397,6 +403,13 @@ Ajoute le remplaçant avec des quantités réalistes pour le même nombre de per
 Toutes les autres lignes restent mot pour mot : ne reformule pas, ne change aucune quantité, n'ajoute rien d'autre.
 Ingrédients : un par ligne, « quantité unité ingrédient », unités métriques. Étapes nouvelles : une action, 20 mots au plus, à l'impératif (tutoiement).
 title : le nom du plat adapté, 2 à 6 mots. isRecipe = false si le remplacement n'a pas de sens ou n'est pas comestible.`;
+// Mixer : deux recettes existantes. L'IA ne renvoie que des numéros de lignes ; l'app recopie le texte d'origine. Rien ne peut donc être inventé.
+const nombres = { type: "ARRAY", items: { type: "INTEGER" } };
+const mixSchema = { type: "OBJECT", properties: { possible: { type: "BOOLEAN" }, retireIngredients: nombres, retireEtapes: nombres, ajouteIngredients: nombres, ajouteEtapes: nombres }, required: ["possible", "retireIngredients", "retireEtapes", "ajouteIngredients", "ajouteEtapes"] };
+const MIXER = `Deux recettes, A et B, aux lignes numérotées. La demande dit quel élément de A est remplacé par un élément de B, ou simplement ajouté. Réponds uniquement par des numéros de lignes.
+retireIngredients et retireEtapes : lignes de A qui ne servent qu'à l'élément retiré, avec son liquide de cuisson et sa garniture. Un ingrédient de A encore utile ailleurs reste. Une étape de A qui parle aussi d'autre chose, comme le dressage, reste. Rien à retirer si la demande est un simple ajout.
+ajouteIngredients et ajouteEtapes : lignes de B nécessaires pour préparer l'élément demandé, du début à la fin. Si l'élément est tout le plat B, prends toutes ses lignes de cuisine. Laisse la publicité, les conseils et les appels à commenter.
+possible = faux si l'élément à retirer n'est pas dans A ou si l'élément demandé n'est pas dans B.`;
 const plateSchema = { type: "OBJECT", properties: { box_2d: { type: "ARRAY", items: { type: "INTEGER" } } }, required: ["box_2d"] };
 
 async function gemini(parts: any[], search = false, how: { rules?: string; schema?: any } = {}): Promise<any> {
@@ -502,7 +515,7 @@ async function film(u: URL, post: any, say: Say) {
   let best: Fiche | null = null, dm = keyword(post.text || "");
   const add = (r: Fiche | null) => { best = merge(best, r); return !lacks(best).length; };
   const read = (r: Fiche) => (r.ingredients.length || r.steps.length ? (lacks(r).length ? "sans " + lacks(r).map((x) => x.replace(/^les /, "")).join(" ni ") : "recette complète") : "");
-  let done = false;
+  let done = false, clipLu = false, gestes: string[] = [];
   // 1. Légende
   if (post.text?.trim()) {
     let r: Fiche;
@@ -517,12 +530,17 @@ async function film(u: URL, post: any, say: Say) {
     if (!clip) { say({ id: "ecran", ok: false, note: "vidéo non accessible" }); say({ id: "paroles", ok: false, note: "vidéo non accessible" }); }
     else {
       try {
-        const f = await gemini([clip, { text: FILM }], false, { schema: filmSchema });
+        const f = await gemini([clip, { text: FILM + (post.text?.trim() ? "\nLégende, pour reconnaître les ingrédients :\n" + post.text.slice(0, 3000) : "") }], false, { schema: filmSchema });
         for (const [id, x] of [["ecran", f.ecran], ["paroles", f.paroles]] as const) {
           const r = clean({ ...x, title: f.title, servings: f.servings }), got = read(r);
           if (x?.recette && got) done = add(r) || done;
           say({ id, ok: !!(x?.recette && got), note: x?.recette && got ? got : String(x?.note || "rien").slice(0, 40) });
         }
+        clipLu = true;
+        // Les gestes vus servent en dernier recours. Un chiffre qui n'est ni écrit ni dit est retiré.
+        const dits = [post.text || "", ...[f.ecran, f.paroles].flatMap((x: any) => [...(x?.ingredients || []), ...(x?.steps || [])]).map(String)];
+        gestes = (Array.isArray(f.gestes) ? f.gestes : []).filter((g: any) => g?.net === true && /^\d{1,2}:\d{2}/.test(String(g.moment)) && String(g.geste || "").trim())
+          .map((g: any) => String(g.geste).trim()).filter((g: string) => faithful([g], dits)).slice(0, 12);
         dm ||= String(f.motcle || "").trim().toUpperCase().slice(0, 24);
       } catch { say({ id: "ecran", ok: false, note: "lecture impossible" }); say({ id: "paroles", ok: false, note: "lecture impossible" }); }
     }
@@ -542,7 +560,11 @@ async function film(u: URL, post: any, say: Say) {
     say({ id: "site", ok: !!site, note: site ? site.source : "recette non trouvée" });
   }
   if (site) return { site, dm: "" };
-  return { best: best as Fiche | null, dm };
+  // 6. Aucune étape écrite ni dite : ce que la vidéo montre, annoncé comme tel.
+  let vues = false; const b = best as Fiche | null;
+  if (gestes.length > 1 && b && !b.steps.length) { b.steps = gestes; vues = true; }
+  if (clipLu) say({ id: "gestes", ok: vues, note: vues ? `${gestes.length} gestes vus` : b?.steps.length ? "pas nécessaire" : "pas assez nets" });
+  return { best: b, dm, vues };
 }
 
 async function run(body: any, tell?: Say) {
@@ -559,6 +581,17 @@ async function run(body: any, tell?: Say) {
       const x = await gemini([{ text: `Titre : ${de.title}\nPersonnes : ${de.servings || "inconnu"}\nIngrédients :\n${de.ingredients.join("\n")}\nÉtapes :\n${de.steps.join("\n")}\n\nÀ remplacer : ${enlever}\nRemplaçant : ${mettre}` }], false, { rules: ADAPTER }), r = clean(x);
       if (x.isRecipe === false || !r.ingredients.length || !r.steps.length) throw new Problem("Ce remplacement ne marche pas dans cette recette. Essaie autre chose.");
       return json({ kind: "adapte", title: r.title || de.title, ingredients: r.ingredients, steps: r.steps });
+    }
+    // Mixer : on renvoie des numéros de lignes vérifiés, jamais du texte.
+    if (body.mixer && typeof body.mixer === "object") {
+      const a = clean(body.mixer.a || {}), b = clean(body.mixer.b || {}), demande = String(body.mixer.demande || "").trim().slice(0, 300);
+      if (!demande || !a.ingredients.length || !a.steps.length || !b.ingredients.length || !b.steps.length) throw new Problem("Il faut deux recettes complètes et ta demande.");
+      const num = (l: string[]) => l.map((x, i) => `${i + 1}. ${x}`).join("\n"), fiche = (n: string, f: Fiche) => `RECETTE ${n} : ${f.title}\nIngrédients :\n${num(f.ingredients)}\nÉtapes :\n${num(f.steps)}`;
+      const x = await gemini([{ text: `${fiche("A", a)}\n\n${fiche("B", b)}\n\nDemande : ${demande}` }], false, { rules: MIXER, schema: mixSchema });
+      const lignes = (l: any, max: number) => [...new Set((Array.isArray(l) ? l : []).map(Number))].filter((n) => Number.isInteger(n) && n >= 1 && n <= max).map((n) => n - 1).sort((p, q) => p - q);
+      const plan = { retireIngredients: lignes(x.retireIngredients, a.ingredients.length), retireEtapes: lignes(x.retireEtapes, a.steps.length), ajouteIngredients: lignes(x.ajouteIngredients, b.ingredients.length), ajouteEtapes: lignes(x.ajouteEtapes, b.steps.length) };
+      if (x.possible === false || !plan.ajouteEtapes.length || !plan.ajouteIngredients.length) throw new Problem("Je ne trouve pas cet élément dans tes deux recettes.");
+      return json({ kind: "mix", ...plan });
     }
     // Fichiers joints (captures, PDF, vidéo) et texte, pour créer ou compléter une fiche.
     const files = [...(Array.isArray(body.images) ? body.images : []), ...(Array.isArray(body.files) ? body.files : [])].slice(0, 8)
@@ -586,7 +619,7 @@ async function run(body: any, tell?: Say) {
       if (f.site) found = { ...f.site, source: f.site.source + " · blog de l’auteur", igUrl: u.href };
       else {
         const photo = await picture(post.image), best = f.best, miss = lacks(best);
-        const reply = { kind: "recipe", ...(best || { title: "", ingredients: [], steps: [] }), source: post.source, photo, photoUrl: post.image || "", url: "", video: u.href, videoDirect: false, manque: miss, dm: f.dm, auteur, checks };
+        const reply = { kind: "recipe", ...(best || { title: "", ingredients: [], steps: [] }), source: post.source, photo, photoUrl: post.image || "", url: "", video: u.href, videoDirect: false, manque: miss, dm: f.dm, vues: !!f.vues, auteur, checks };
         // L'ancienne version de l'app ne connaît pas les fiches incomplètes : elle reçoit un message.
         if (body.v !== 2 && !best?.ingredients.length) throw new Problem("La légende ne contient pas la recette (souvent « en commentaire » ou « en bio »). Faites des captures.");
         if (photo && !miss.length) (reply as any).cadre = await plate(photo);

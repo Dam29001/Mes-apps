@@ -1,5 +1,6 @@
 // Les écrans : ma table, la fiche, la cuisine, découvrir, bibliothèque, modifier, réglages.
 import { $, esc, ic, S, carnet, aimes, trouver, assiette, photo, image, lienSur, famille, doublon, enTete, croix, dock, famillelien, importerlien, reglageslien, large, lie } from "./noyau.js";
+import { lecture } from "./lectures.js";
 import { minutes, dureeCourte, scaled, normalize, minuteur, chrono, ingredientsDe, manque, blank } from "./recette.js";
 import { categories } from "./nuage.js";
 import { createurs, nouveautes, deja, listeCreateurs } from "./createurs.js";
@@ -61,7 +62,7 @@ export function vueTable() {
     return `${enTete(`<button class="rond" data-a="fincombo" aria-label="Annuler le combo">${ic("x")}</button>`)}<h1>Choisis tes plats</h1><p class="astuce">2 à 4 recettes à cuisiner ensemble.</p>
     <div id="table">${corpsTable()}</div><p class="pied"></p><div class="barre"><button class="go" data-a="regrouper" ${n < 2 ? "disabled" : ""}>${ic("combo", 24)}${n < 2 ? (n ? "Encore un plat" : "Touche 2 plats") : `Regrouper les étapes (${n})`}</button></div>`;
   }
-  const combo = carnet.filter((r) => r.steps.length && !r.combo).length > 1 ? `<button class="combo" data-a="combo">${ic("combo", 24)}Combo</button>` : "";
+  const combo = `<button class="rond plusse" data-a="plustable" aria-label="Mixer, regrouper ou ajouter">${ic("plus", 26)}</button>`;
   return `${S.chercher ? recherche : enTete(famillelien, "", importerlien + `<button class="rond" data-a="chercher" aria-label="Chercher">${ic("loupe")}</button>` + reglageslien) + `<div class="tete"><h1>Ma table</h1>${combo}</div>`}
     ${carnet.length && !S.chercher ? `<p class="astuce">Appui long sur un plat : modifier ou supprimer.</p>` : ""}<div id="table">${corpsTable()}</div><p class="pied"><a href="#/reglages">Réglages du carnet</a></p>${dock("table")}`;
 }
@@ -81,13 +82,13 @@ export function vueFiche(r, { portions, coches, neuf }) {
   ${neuf || S.liste === "#/" ? `<div class="grande">${assiette(r, "zoom")}</div>` : heros(r)}
   <section class="fiche"><h2 class="nom">${esc(r.title || "Sans titre")}</h2>${r.source ? `<p class="src">${esc(origine(r))}</p>` : ""}${chiffres(r)}
   ${neuf ? "" : `<div class="deux gere"><a class="second" href="#/modifier/${encodeURIComponent(r.id)}">${ic("crayon", 20)}Modifier</a><button class="second danger" data-a="supprimer" data-v="${esc(r.id)}">${ic("corbeille", 20)}Supprimer</button></div>`}
-  ${jumelle ? `<p class="alerte">Déjà sur ta table : « ${esc(jumelle.title)} ».</p>` : ""}${trou.length ? `<p class="alerte">Il manque ${esc(trou.join(" et "))}.</p>` : ""}
+  ${jumelle ? `<p class="alerte">Déjà sur ta table : « ${esc(jumelle.title)} ».</p>` : ""}${trou.length ? `<p class="alerte">Il manque ${esc(trou.join(" et "))}.</p>` : ""}${!neuf && !r.steps.length && lecture(r).erreur ? `<p class="alerte" role="status">${esc(lecture(r).erreur)}</p>` : ""}
   ${v ? (film ? `<video controls playsinline preload="none" src="${esc(v)}" ${image(r) ? `poster="${esc(image(r))}"` : ""}></video>` : `<a class="ligne" href="${esc(v)}" target="_blank" rel="noreferrer">${ic("video", 20)}Voir la vidéo</a>`) : ""}
   <div class="titre"><h3>Ingrédients</h3>${base ? `<span class="parts"><button data-a="moins" aria-label="Une portion de moins" ${portions <= 1 ? "disabled" : ""}>${ic("moins", 18)}</button><b aria-live="polite">${portions} pers.</b><button data-a="plus" aria-label="Une portion de plus">${ic("plus", 18)}</button></span>` : ""}</div>
   ${r.combo ? ingredientsCombo(r, portions, coches) : `<ul class="ing">${r.ingredients.map((l, i) => `<li><label><input type="checkbox" data-coche="${i}" ${coches.has(i) ? "checked" : ""}><span>${lie(scaled(l, base, portions))}</span></label></li>`).join("") || "<li>À compléter</li>"}</ul>`}
   <div class="titre"><h3>Étapes</h3></div>${r.combo ? etapesCombo(r) : `<ol class="etapes">${r.steps.map((l) => `<li>${lie(l)}</li>`).join("") || "<li>À compléter</li>"}</ol>`}
   ${r.notes ? `<p class="note">${esc(r.notes)}</p>` : ""}</section>
-  <div class="barre">${neuf ? `<button class="second" data-a="corriger">Corriger</button><button class="go" data-a="garder">Mettre sur ma table</button>` : r.steps.length ? `<a class="go" href="#/cuisine/${encodeURIComponent(r.id)}">Cuisiner</a>` : `<a class="go" href="#/modifier/${encodeURIComponent(r.id)}">Compléter la recette</a>`}</div>`;
+  <div class="barre">${neuf ? `<button class="second" data-a="corriger">Corriger</button><button class="go" data-a="garder">Mettre sur ma table</button>` : r.steps.length ? `<a class="go" href="#/cuisine/${encodeURIComponent(r.id)}">Cuisiner</a>` : lienOrigine(r) ? `<a class="second" href="#/modifier/${encodeURIComponent(r.id)}">Écrire</a><button class="go" data-a="completer" ${lecture(r).lit ? "disabled" : ""}>${lecture(r).lit ? "Je lis la vidéo…" : "Trouver les étapes"}</button>` : `<a class="go" href="#/modifier/${encodeURIComponent(r.id)}">Compléter la recette</a>`}</div>`;
 }
 
 // ---------- En cuisine : une action par écran, l'assiette tourne ----------
@@ -166,14 +167,14 @@ export function vueBiblio() {
 // Tout se lit ici : description, étapes et vidéo. La mettre sur ta table reste un choix. `lu` = ce que la lecture du lien a ajouté.
 export function vueIdee(x, { charge, film, lit, lu, erreur }) {
   const d = deja(x), plus = d || lu, plein = (k) => (plus?.[k]?.length ? plus[k] : x[k] || []);
-  const r = { ...x, ...Object.fromEntries(["ingredients", "steps", "servings", "kcal", "proteines", "total", "prep", "cook"].map((k) => [k, plein(k)])) }, reel = x.insta && film;
+  const r = { ...x, ...Object.fromEntries(["ingredients", "steps", "servings", "kcal", "proteines", "total", "prep", "cook", "notes"].map((k) => [k, plein(k)])) }, reel = x.insta && film;
   return `${enTete(croix(S.liste, "Revenir"), "", `<a class="rond" href="${esc(x.url)}" target="_blank" rel="noreferrer" aria-label="Ouvrir l’original">${ic("sortie", 20)}</a><button class="rond coeur" data-a="coeur" data-v="${esc(x.id)}" aria-pressed="${estAime(x)}" aria-label="Favori">${ic("coeur")}</button>`)}
   ${reel ? `<iframe class="film" src="https://www.instagram.com/reel/${encodeURIComponent(x.insta)}/embed/" title="Vidéo : ${esc(x.title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>` : heros(x)}
   <section class="fiche"><h2 class="nom">${esc(x.title)}</h2><p class="src">${esc(x.source)}</p>${chiffres(r)}
   ${r.ingredients.length ? `<div class="titre"><h3>Ingrédients</h3>${Number(r.servings) ? `<span class="pour">Pour ${esc(r.servings)}</span>` : ""}</div><ul class="ing lue">${r.ingredients.map((l) => `<li>${lie(l)}</li>`).join("")}</ul>` : ""}
   ${r.steps.length ? `<div class="titre"><h3>Étapes</h3></div><ol class="etapes">${r.steps.map((l) => `<li>${lie(l)}</li>`).join("")}</ol>` : ""}
-  ${x.texte ? `<p class="note legende">${esc(x.texte)}</p>` : ""}
-  ${r.steps.length || d ? "" : `${erreur ? `<p class="alerte" role="status">${esc(erreur)}</p>` : ""}<button class="second lire" data-a="etapes" ${lit ? "disabled" : ""}>${ic(lit ? "attente" : "livres", 20)}${lit ? "Lecture en cours…" : erreur ? "Réessayer" : r.ingredients.length ? "Chercher les étapes" : "Lire la recette ici"}</button>`}</section>
+  ${r.steps.length && r.notes && !d ? `<p class="note">${esc(r.notes)}</p>` : ""}${x.texte ? `<p class="note legende">${esc(x.texte)}</p>` : ""}
+  ${r.steps.length || d ? "" : `${erreur ? `<p class="alerte" role="status">${esc(erreur)}</p>` : ""}<button class="second lire" data-a="etapes" ${lit ? "disabled" : ""}>${ic(lit ? "attente" : "livres", 20)}${lit ? "Je cherche les étapes dans la vidéo…" : erreur ? "Réessayer" : r.ingredients.length ? "Chercher les étapes" : "Lire la recette ici"}</button>`}</section>
   <div class="barre">${x.insta ? `<button class="second" data-a="film" aria-pressed="${!!film}">${ic(film ? "photo" : "lecture", 16)}${film ? "Photo" : "Vidéo"}</button>` : ""}${d ? `<a class="go" href="#/${d.steps.length ? "cuisine" : "recette"}/${encodeURIComponent(d.id)}">${d.steps.length ? "Cuisiner" : "Ouvrir ma recette"}</a>` : `<button class="go" data-a="prendre" ${charge ? "disabled" : ""}>${charge ? "Lecture de la recette…" : "Mettre sur ma table"}</button>`}</div>`;
 }
 

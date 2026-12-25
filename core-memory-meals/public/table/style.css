@@ -191,3 +191,12 @@ body:is([data-vue=table],[data-vue=createurs],[data-vue=createur],[data-vue=deco
 ::view-transition-group(plat){animation-duration:.42s;animation-timing-function:cubic-bezier(.22,1,.36,1)}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.24s}
 @media(prefers-reduced-motion:reduce){*,::before{animation:none!important;transition-duration:.01ms!important}.onde.on i{transform:scaleY(.7)}}
+
+/* Mixer */
+.plusse{background:var(--go);color:var(--sur-go)}.plusse:active{scale:.92}
+.mix{display:flex;align-items:flex-start;justify-content:center;gap:4px;padding:12px 16px 0}.mx{flex:1;min-width:0;display:grid;justify-items:center;gap:2px;text-align:center}.mx .plato{width:min(100%,calc(150*var(--k)));aspect-ratio:1;transition:transform .45s cubic-bezier(.2,.8,.2,1)}.mx .plato.vide{display:grid;place-items:center;border:2px dashed #ff8a4a99;color:var(--feu);box-shadow:none}.mx i{margin-top:12px;font-style:normal;font-size:14px;color:var(--or)}.mx b{font-size:17px;line-height:1.2}.mix .et{flex:none;width:30px;margin-top:calc(62*var(--k));color:var(--pale);transition:opacity .3s}
+.tourne-mix .et{opacity:0}.tourne-mix .mx:first-child .plato{transform:translateX(calc(38*var(--k)))}.tourne-mix .mx:last-child .plato{transform:translateX(calc(-38*var(--k)))}.tourne-mix .plato .as{animation:tour 2.4s linear infinite}
+.mx-f textarea{width:100%;font-size:17px;line-height:1.35}.jetons{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.jetons button{min-height:44px;padding:0 15px;border-radius:22px;background:#181a1e;box-shadow:inset 0 0 0 1px #2e3138;font-size:16px;color:var(--doux)}.jetons button:active{scale:.96}
+.grille-mx{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 12px;padding:6px 0 12px}.grille-mx .plato{width:100%;aspect-ratio:1}.grille-mx b{display:block;margin-top:10px;font-size:14.5px;line-height:1.2}#mxliste{margin-top:14px;min-height:180px}#mxliste .go{width:100%}
+.mxl{list-style:none;padding:0}.mxl button{display:flex;gap:12px;width:100%;min-height:48px;padding:11px 0;border-top:1px solid var(--trait);font-size:16.5px;line-height:1.4;text-align:left}.mxl .coche{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#ffffff1f;color:#fff}.mxl .plus .coche{background:var(--go);color:var(--sur-go)}.mxl .moins{color:#a79d98}.mxl .moins span:last-child{text-decoration:line-through}.mxl .moins .coche{background:none;box-shadow:inset 0 0 0 1.5px #6b6361}
+@media (prefers-reduced-motion:reduce){.tourne-mix .plato .as{animation:none}.mx .plato{transition:none}}

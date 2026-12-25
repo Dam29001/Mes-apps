@@ -5,7 +5,7 @@ import { cloudImport, fichierPourNuage, categories, guessCategory, smallPhoto } 
 import { enTete, croix } from "./noyau.js";
 import { suivre, suivreEnFond, rouvrirEchec, createur } from "./createurs.js";
 
-const NOMS = { legende: "Légende", ecran: "Texte à l’écran", paroles: "Paroles", commentaires: "Commentaires", site: "Site du créateur" };
+const NOMS = { legende: "Légende", ecran: "Texte à l’écran", paroles: "Paroles", commentaires: "Commentaires", site: "Site du créateur", gestes: "Gestes de la vidéo" };
 const SOCIAL = /(^|\.)(instagram\.com|youtube\.com|youtu\.be|tiktok\.com)$/i;
 const vide = () => ({ etat: "saisie", lien: "", texte: "", ecrire: false, checks: {}, r: null, manque: [], dm: "", auteur: "", erreur: "", quoi: "", file: [], stop: false });
 let I = vide(), tour = 0;
@@ -43,6 +43,7 @@ async function versFiche(d, avant) {
   if (avant) { r.id = avant.id; r.cree = avant.cree; r.photo = avant.photo; r.cadre = avant.cadre; r.video = avant.video; r.videoDirect = avant.videoDirect; }
   for (const k of ["total", "kcal", "proteines"]) if (d[k]) r[k] = String(d[k]);
   if (d.repos) r.notes = [r.notes, `Avec le repos : ${d.repos}.`].filter(Boolean).join("\n");
+  if (d.vues) r.notes = [r.notes, "Étapes relevées en regardant la vidéo. Vérifie-les avant de cuisiner."].filter(Boolean).join("\n");
   if (d.cadre && d.cadre.r > 0.1 && d.cadre.r <= 0.6) r.cadre = d.cadre;
   if (lienSur(d.video)) { r.video = lienSur(d.video); r.videoDirect = !!d.videoDirect; }
   if (!r.photo && d.photo) { try { r.photo = await smallPhoto(d.photo); } catch { /* photo illisible */ } }

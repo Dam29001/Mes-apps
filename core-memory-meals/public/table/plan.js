@@ -1,6 +1,6 @@
 // Combo : ranger les étapes de plusieurs recettes dans un seul ordre, pour tout servir ensemble.
 // Aucun texte n'est réécrit : seules la place et l'heure de chaque étape changent.
-import { minuteur, enMinutes, minutes } from "./recette.js";
+import { minuteur, enMinutes, minutes, mots, ingredient, ingredientsDe } from "./recette.js";
 
 // Une étape « seule » cuit ou repose sans toi : on glisse les gestes d'un autre plat dedans.
 const SEULE = /mijot|repos|gonfl|refroid|au frais|au four|enfourn|marin|infus|\bl[eè]ve(?:r|nt)?\b|petit feu|feu doux|couvre|cong[eé]l|bouillir|cui[st]\b.*\beau\b/i;
@@ -16,7 +16,8 @@ export function durees(r) {
 }
 
 // On part du service et on remonte le temps : chaque étape se fait le plus tard possible, une seule à la fois.
-export function planifier(plats) {
+// `dernier` : le plat 0 finit le repas (« sers sur… »), tout le reste doit être prêt avant.
+export function planifier(plats, dernier = false) {
   const ops = plats.map(durees), n = ops.map((l) => l.length), libre = ops.map(() => 0), out = [];
   let toi = 0, avant = -1;
   const reste = (i) => ops[i].slice(0, n[i]).reduce((s, o) => s + o.mains + o.attente, 0);
@@ -24,6 +25,7 @@ export function planifier(plats) {
     const e = --n[i], o = ops[i][e], fin = Math.max(toi, libre[i] + o.attente) + o.mains;
     toi = libre[i] = fin; avant = i; out.push({ p: i, e, fin, ...o });
   };
+  if (dernier && n[0]) { placer(0); libre.fill(toi); }
   // La dernière étape de chaque plat se fait au moment de servir.
   const servir = ops.map((_, i) => i).filter((i) => n[i] > 1 && !ops[i][n[i] - 1].attente).sort((a, b) => reste(b) - reste(a));
   servir.forEach(placer);
@@ -67,4 +69,18 @@ export function court(t) {
 export function ecarts(avant, apres) {
   const cle = (s) => s.toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, " ").trim(), a = new Set(avant.map(cle)), b = new Set(apres.map(cle));
   return { moins: avant.filter((x) => !b.has(cle(x))), plus: apres.filter((x) => !a.has(cle(x))) };
+}
+
+// ---------- Mixer deux recettes ----------
+// Sans IA : ce que la phrase demande de retirer, repéré par les mots. L'aperçu permet de corriger.
+export function choisirLignes(a, b, demande) {
+  const t = String(demande).replace(/[’]/g, "'"), m = t.match(/(?:à|a) la place\s*(?:de |d'|du |des |:)?\s*:?\s*(.+?)(?:,|\s+mets\b|\s+je\b|\s+on\b|\s+avec\b|$)/i) || t.match(/rempla\w+\s+(.+?)\s+par\b/i) || t.match(/(?:retire|enl[èe]ve|sans)\s+(.+?)(?:,|\s+et\b|\s+mets\b|$)/i);
+  const w = new Set(m ? mots(m[1]) : []), dit = (l) => mots(l).some((x) => w.has(x)), retireIngredients = a.ingredients.map((l, i) => (dit(l) ? i : -1)).filter((i) => i >= 0);
+  const reste = a.ingredients.filter((_, i) => !retireIngredients.includes(i)), PUB = /commente|comment [“"«]|kommentiere|follow @|abonne|link in bio|livre de recettes/i, tout = (l) => l.map((x, i) => (PUB.test(x) ? -1 : i)).filter((i) => i >= 0);
+  return { retireIngredients, retireEtapes: a.steps.map((l, i) => (dit(l) && !ingredientsDe(l, reste).length ? i : -1)).filter((i) => i >= 0), ajouteIngredients: tout(b.ingredients), ajouteEtapes: tout(b.steps) };
+}
+// Une étape gardée qui nomme encore l'élément retiré (« sers sur la polenta ») : le texte reste, l'app ajoute « (ici : … ) ».
+export function adapterEtape(l, retires, gardes, nom) {
+  const g = new Set(gardes.flatMap((x) => mots(ingredient(x).name))), w = retires.flatMap((x) => mots(ingredient(x).name)).filter((x) => !g.has(x)), dedans = mots(l);
+  return w.some((x) => dedans.includes(x)) ? l.replace(/\s*([.!]?)\s*$/, ` (ici : ${nom})$1`) : l;
 }
