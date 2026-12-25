@@ -24,6 +24,7 @@ const TRAITS = {
   toque: '<path d="M17 21a1 1 0 0 0 1-1v-5.300c0-.5.300-.9.700-1.100a4 4 0 0 0-2.100-7.600 5 5 0 0 0-9.200 0 4 4 0 0 0-2.100 7.600c.4.200.7.600.7 1.100V20a1 1 0 0 0 1 1zM6 17h12"/>',
   tour: '<path d="M3 12a9 9 0 0 1 15.500-6.200L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.500 6.200L3 16M3 21v-5h5"/>',
   combo: '<circle cx="8.500" cy="12" r="6.500"/><path d="M13 6.200a6.500 6.500 0 1 1 0 11.600"/>',
+  reglages: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
   change: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
   son: '<path d="M11 5 6 9H2v6h4l5 4zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>', attente: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
 };
@@ -100,6 +101,7 @@ export const large = () => Math.min(document.documentElement.clientWidth, 560);
 export const enTete = (g, m = "", d = "") => `<header class="haut">${g}<b class="mil">${m}</b><span class="dr">${d}</span></header>`;
 export const famillelien = `<a class="retour" href="../../">${ic("retour", 20)}Famille</a>`;
 export const importerlien = `<a class="rond" href="#/importer" aria-label="Importer une recette">${ic("lien")}</a>`;
+export const reglageslien = `<a class="rond" href="#/reglages" aria-label="Réglages">${ic("reglages")}</a>`;
 export const croix = (h, nom = "Fermer") => `<a class="rond" href="${h}" aria-label="${nom}">${ic("x")}</a>`;
 export const dock = (ici) => `<nav class="dock" aria-label="Recettes">${[["createurs", "#/createurs", "toque", "Pour toi"], ["decouvrir", "#/decouvrir", "boussole", "Découvrir"], ["parler", "#/parler", "mic", "Parler"], ["bibliotheque", "#/bibliotheque", "livres", "Bibliothèque"], ["table", "#/", "assiette", "Ma table"]]
   .map(([v, h, i, t]) => `<a ${v === "parler" ? 'class="mic" data-a="parler" ' : ""}href="${h}"${v === ici ? ' aria-current="page"' : ""}>${ic(i, v === "parler" ? 28 : 22)}<span>${t}</span></a>`).join("")}</nav>`;

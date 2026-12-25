@@ -1,8 +1,8 @@
 // Créateurs : tu suis quelqu'un avec son lien Instagram, ses recettes arrivent dans Découvrir.
 // La liste est commune à la famille (docs, household/recettes_createurs) ; chaque téléphone lit les recettes lui-même.
-import { $, esc, ic, S, carnet, aimes, image, rangerImage, jeterImages, dire, aller, doublon, enTete, croix, dock, famillelien } from "./noyau.js";
+import { $, esc, ic, S, carnet, aimes, image, rangerImage, jeterImages, dire, aller, doublon, enTete, croix, dock, famillelien, reglageslien, volet, fermer } from "./noyau.js";
 import { blank, mots } from "./recette.js";
-import { cloudCreateur, session, docs, smallPhoto } from "./nuage.js";
+import { cloudCreateur, session, docs, smallPhoto, categories, guessCategory } from "./nuage.js";
 
 const CLE = "mijote.createurs.v1", JOUR = 12 * 3600_000, MAX = 48;
 const lire = () => { try { const x = JSON.parse(localStorage.getItem(CLE)); return Array.isArray(x?.liste) ? x : null; } catch { return null; } };
@@ -63,24 +63,33 @@ const envoyer = async (l) => { try { if (l.length && (await session())) await do
 
 // ---------- Suivre, relire, retirer ----------
 let A = { etat: "saisie", lien: "", site: "", erreur: "", checks: [], handle: "" }, tour = 0;
-export const nouveau = () => { if (A.etat !== "lecture") A = { etat: "saisie", lien: "", site: "", erreur: "", checks: [], handle: "" }; };
+let tenir = false; // un échec arrivé en arrière-plan reste affiché quand on touche le logo
+export const nouveau = () => { if (tenir) { tenir = false; return; } if (A.etat !== "lecture") A = { etat: "saisie", lien: "", site: "", erreur: "", checks: [], handle: "" }; };
 export async function suivre(lien, site = "") {
   lien = String(lien || "").trim();
   if (!lien && !site) return dire("Colle le lien de son profil Instagram.");
   const moi = ++tour; Object.assign(A, { etat: "lecture", lien, site, erreur: "", checks: [] }); S.rendu();
   try {
-    const d = await cloudCreateur({ lien, site }), id = (d.handle || d.site.replace(/^https?:\/\/(www\.)?/, "")).toLowerCase(), avant = createur(id);
-    const c = await ranger(id, d, avant);
-    if (moi !== tour) return;
-    const { [id]: _, ...reste } = E.supprimes;
-    if (!noter([c, ...E.liste.filter((x) => x.id !== id)], reste)) return;
-    A.etat = "saisie"; nouveau(); envoyer([partage(c)]);
-    aller("#/createur/" + encodeURIComponent(id));
+    const c = await ajouter(lien, site, () => moi === tour); if (!c) return;
+    A.etat = "saisie"; nouveau(); aller("#/createur/" + encodeURIComponent(c.id));
   } catch (e) {
     if (moi !== tour) return;
     Object.assign(A, { etat: "echec", erreur: e.message, checks: e.checks || [], handle: e.handle || "" }); S.rendu();
   }
 }
+async function ajouter(lien, site, encore = () => true) {
+  const d = await cloudCreateur({ lien, site }), id = (d.handle || d.site.replace(/^https?:\/\/(www\.)?/, "")).toLowerCase(), c = await ranger(id, d, createur(id));
+  if (!encore()) return null;
+  const { [id]: _, ...reste } = E.supprimes;
+  if (!noter([c, ...E.liste.filter((x) => x.id !== id)], reste)) return null;
+  envoyer([partage(c)]); return c;
+}
+// Depuis le bouton + : on ajoute le créateur sans quitter la page. Faux si la lecture a échoué.
+export async function suivreEnFond(lien) {
+  try { const c = await ajouter(lien, ""); if (c) { dire(c.nom + " est ajouté."); dispatchEvent(new Event("carnet")); } return true; }
+  catch (e) { if (A.etat !== "lecture") Object.assign(A, { etat: "echec", lien, site: "", erreur: e.message, checks: e.checks || [], handle: e.handle || "" }); return false; }
+}
+export const rouvrirEchec = () => { tenir = location.hash !== "#/suivre"; aller("#/suivre"); };
 async function relire(c) {
   const d = await cloudCreateur({ lien: c.handle ? "@" + c.handle : c.site, site: c.handle ? c.site : "" });
   const n = await ranger(c.id, d, c); if (createur(c.id)) noter(E.liste.map((x) => (x.id === c.id ? n : x)));
@@ -112,11 +121,16 @@ export const actionsCreateurs = {
   resuivre() { suivre(A.lien, $("#sonsite")?.value); },
   recommencer() { A.etat = "saisie"; nouveau(); S.rendu(); },
   async relirecreateur(id, b) { b.disabled = true; b.lastChild.textContent = "Lecture…"; try { await relire(createur(id)); dire("Recettes à jour."); } catch (e) { dire(e.message); } S.rendu(); },
+  ptcat(v) { S.pt = v; S.rendu(); scrollTo(0, 0); },
   retirer(id) {
-    const c = createur(id); if (!c || !confirm(`Ne plus suivre ${c.nom} ? Les recettes déjà sur ta table restent.`)) return;
+    const c = createur(id); if (!c) return;
+    volet(`<div class="vtete"><h2>Retirer ${esc(c.nom)} ?</h2><button class="rond" data-a="fermer" aria-label="Fermer">${ic("x")}</button></div><p class="aide">Ses recettes quittent Pour toi, pour toute la famille. Celles de ta table restent.</p><div class="deux"><button class="second" data-a="fermer">Garder</button><button class="go rouge" data-a="ouiretirer" data-v="${esc(id)}">${ic("corbeille", 20)}Retirer</button></div>`);
+  },
+  ouiretirer(id) {
+    const c = createur(id); fermer(); if (!c) return;
     jeterImages(c.recettes.map((r) => `c:${id}:${r.id}`)); const t = Date.now();
     noter(E.liste.filter((x) => x.id !== id), { ...E.supprimes, [id]: t }); envoyer([{ coll: "recettes_createurs", id, data: { supprime: true, maj: t } }]);
-    aller("#/createurs"); dire(`${c.nom} est retiré.`);
+    if (location.hash === "#/reglages") S.rendu(); else aller(S.retour); dire(`${c.nom} est retiré.`);
   },
 };
 
@@ -144,17 +158,28 @@ function formulaire() {
     <p class="aide">Un Reel, un @nom ou son site marchent aussi.</p>
     ${reste.length ? `<div class="titre"><h3>Pour commencer</h3></div>${reste.map(([h, n, q]) => `<button class="ligne" data-a="suivre" data-v="@${h}">${ic("plus", 20)}<span><b>${esc(n)}</b>, ${esc(q)}</span></button>`).join("")}` : ""}</section>`;
 }
-// Tes créateurs en haut, leurs recettes dessous, et rien d'autre. Toucher un visage ne montre que ses recettes.
-const plusLien = `<button class="rond ajout" data-a="ajouterlien" aria-label="Coller le lien d’une recette">${ic("plus", 26)}</button>`;
+// Pour toi : des recettes et rien d'autre. Un bouton + pour ajouter, les créateurs se rangent dans Réglages.
+const plusLien = `<button class="rond ajout" data-a="ajouterlien" aria-label="Ajouter une recette ou un créateur">${ic("plus", 26)}</button>`;
+const lien = (x) => { const d = deja(x); return d ? "#/recette/" + encodeURIComponent(d.id) : "#/idee/" + encodeURIComponent(x.id); };
+export const rayon = (x) => deja(x)?.category || guessCategory({ title: x.title }); // avant l'import, seul le titre est connu
+S.pt = ""; S.retour = "#/createurs";
 export function vueCreateurs(cartes, c) {
-  const l = E.liste; if (!l.length) return `${enTete(famillelien, "", plusLien)}<h1>Pour toi</h1>${formulaire()}${dock("createurs")}`;
-  const tout = c ? recettesDe(c) : nouveautes(), toi = c || tout.length < 6 ? [] : suggestions(), r = toi.length === 5 ? tout.filter((x) => !toi.some((y) => y.id === x.id)) : tout, ig = c && (c.handle ? "https://www.instagram.com/" + c.handle + "/" : c.site);
-  const lien = (x) => { const d = deja(x); return d ? "#/recette/" + encodeURIComponent(d.id) : "#/idee/" + encodeURIComponent(x.id); };
-  const tete = (h, on, img, nom, x = "") => `<a href="${h}" ${on ? 'aria-current="true"' : ""} ${x}>${img}<b>${esc(nom)}</b></a>`;
-  return `${enTete(famillelien, "", c ? `<a class="rond" href="${esc(ig)}" target="_blank" rel="noreferrer" aria-label="Ouvrir ${c.handle ? "son Instagram" : "son site"}">${ic("sortie", 20)}</a>${plusLien}` : plusLien)}<h1>Pour toi</h1>
-    <nav class="visages" data-rang="v" aria-label="Tes créateurs">${l.length > 1 ? tete("#/createurs", !c, `<span class="ph">${ic("toque", 28)}</span>`, "Tous") : ""}${l.map((x) => tete(x === c && l.length === 1 ? "#/createurs" : "#/createur/" + encodeURIComponent(x.id), x === c, portrait(x), x.nom)).join("")}${tete("#/suivre", false, `<span class="ph plus">${ic("plus", 26)}</span>`, "Ajouter")}</nav>
-    ${toi.length === 5 ? `<h2 class="sect">Suggestions du jour</h2>${cartes(toi, { une: true, lien })}<h2 class="sect">Toutes leurs recettes</h2>` : ""}
-    ${r.length ? cartes(r, { nom: !c, lien }) : `<div class="rien"><p>${(c ? [c] : l).some((x) => x.vu) ? "Pas de recette dans les dernières publications." : "Les recettes arrivent…"}</p></div>`}
-    ${c ? `<div class="actes bas"><button data-a="relirecreateur" data-v="${esc(c.id)}">${ic("tour", 18)}<span>Relire</span></button><button data-a="retirer" data-v="${esc(c.id)}">${ic("corbeille", 18)}<span>Ne plus suivre</span></button></div>` : ""}<div class="pied"></div>${dock("createurs")}`;
+  if (c) return vueCreateur(cartes, c);
+  const tete = `${enTete(famillelien, "", plusLien + reglageslien)}<h1>Pour toi</h1>`, tout = nouveautes();
+  if (!tout.length) return `${tete}<div class="rien">${ic("toque", 40)}<p>${!E.liste.length ? "Ajoute un créateur que tu aimes : ses recettes arrivent ici." : E.liste.some((x) => x.vu) ? "Pas de recette dans les dernières publications." : "Les recettes arrivent…"}</p>${E.liste.length ? "" : `<button class="go" data-a="ajouterlien">Ajouter un créateur</button>`}</div>${dock("createurs")}`;
+  const la = new Map(tout.map((x) => [x.id, rayon(x)])), cats = categories.filter((k) => [...la.values()].includes(k)), cat = cats.includes(S.pt) ? S.pt : "";
+  const toi = cat || tout.length < 6 ? [] : suggestions(), r = cat ? tout.filter((x) => la.get(x.id) === cat) : toi.length === 5 ? tout.filter((x) => !toi.some((y) => y.id === x.id)) : tout;
+  return `${tete}${cats.length > 1 ? `<nav class="onglets" data-rang="p" aria-label="Catégories">${["", ...cats].map((k) => `<button data-a="ptcat" data-v="${esc(k)}" aria-pressed="${k === cat}">${esc(k || "Tout")}</button>`).join("")}</nav>` : ""}
+    ${toi.length === 5 ? `<h2 class="sect">Suggestions du jour</h2>${cartes(toi, { une: true, lien })}<h2 class="sect">Toutes les recettes</h2>` : ""}
+    ${cartes(r, { une: !!cat, lien })}<div class="pied"></div>${dock("createurs")}`;
 }
-export const vueSuivre = () => `${enTete(croix("#/createurs", "Revenir à Pour toi"), "Nouveau créateur")}${formulaire()}`;
+// Un seul créateur, ouvert depuis Réglages.
+function vueCreateur(cartes, c) {
+  const r = recettesDe(c), ou = c.handle ? "https://www.instagram.com/" + c.handle + "/" : c.site;
+  return `${enTete(croix(S.retour, "Revenir"), "", `<a class="rond" href="${esc(ou)}" target="_blank" rel="noreferrer" aria-label="Ouvrir ${c.handle ? "son Instagram" : "son site"}">${ic("sortie", 20)}</a>`)}<h1>${esc(c.nom)}</h1>
+    ${r.length ? cartes(r, { nom: false, lien }) : `<div class="rien"><p>${c.vu ? "Pas de recette dans les dernières publications." : "Les recettes arrivent…"}</p></div>`}
+    <div class="actes bas"><button data-a="relirecreateur" data-v="${esc(c.id)}">${ic("tour", 18)}<span>Relire</span></button><button data-a="retirer" data-v="${esc(c.id)}">${ic("corbeille", 18)}<span>Retirer</span></button></div><div class="pied"></div>${dock("createurs")}`;
+}
+// La liste dans Réglages : voir, ajouter, retirer.
+export const listeCreateurs = () => `<div class="titre"><h3>Tes créateurs</h3></div>${E.liste.map((c) => { const n = c.recettes.length; return `<div class="ligne qui"><a href="#/createur/${encodeURIComponent(c.id)}">${portrait(c)}<span><b>${esc(c.nom)}</b><i>${n ? `${n} recette${n > 1 ? "s" : ""}` : c.vu ? "Aucune recette lue" : "Pas encore lu"}</i></span></a><button class="rond" data-a="retirer" data-v="${esc(c.id)}" aria-label="Retirer ${esc(c.nom)}">${ic("corbeille", 20)}</button></div>`; }).join("")}<a class="ligne plus-c" href="#/suivre">${ic("plus", 22)}Ajouter un créateur</a>`;
+export const vueSuivre = () => `${enTete(croix(S.retour, "Revenir"), "Nouveau créateur")}${formulaire()}`;

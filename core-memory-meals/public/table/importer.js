@@ -3,7 +3,7 @@ import { $, esc, ic, S, dire, aller, garder, doublon, lienSur } from "./noyau.js
 import { blank, fromStructured, extract, liens, manque } from "./recette.js";
 import { cloudImport, fichierPourNuage, categories, guessCategory, smallPhoto } from "./nuage.js";
 import { enTete, croix } from "./noyau.js";
-import { suivre } from "./createurs.js";
+import { suivre, suivreEnFond, rouvrirEchec, createur } from "./createurs.js";
 
 const NOMS = { legende: "Légende", ecran: "Texte à l’écran", paroles: "Paroles", commentaires: "Commentaires", site: "Site du créateur" };
 const SOCIAL = /(^|\.)(instagram\.com|youtube\.com|youtu\.be|tiktok\.com)$/i;
@@ -94,15 +94,24 @@ function terminer(X) {
 export function ouvrirPret() {
   const X = prets.shift() || [...cours][0]; if (!X) return dire("Je lis encore la recette.");
   if (X.etat === "pret") { S.brouillon = X.r; S.origine = "importer"; peindreLogo(); return aller("#/verifier"); }
+  if (X.createur) { peindreLogo(); return rouvrirEchec(); }
   I = X; X.ouvre = true; peindreLogo(); aller("#/importer"); S.rendu();
 }
 // Pour une lecture lancée ailleurs dans l'app : le logo s'illumine pareil.
 export async function pendant(p) { autres++; peindreLogo(); try { return await p; } finally { autres--; peindreLogo(); } }
+// Un créateur : profil Instagram, @nom, ou page d'accueil de son site.
+const versCreateur = (t, l) => { t = t.trim(); if (!l.length) return /^@?[\w.-]{2,40}\/?$/.test(t) && /[@_.\d]/.test(t) ? t.replace(/\/$/, "") : ""; return l.length === 1 && (estProfil(l[0]) || !social(l[0]) && new URL(l[0]).pathname === "/") ? l[0] : ""; };
+async function creer(q) {
+  dire("Je cherche ses recettes. Continue ta visite.");
+  if (await pendant(suivreEnFond(q))) return;
+  prets.push({ createur: true }); peindreLogo(); dire("Créateur non trouvé. Touche le logo.");
+}
 // Bouton + : la lecture démarre sans quitter l'écran. Renvoie une phrase si le lien ne va pas.
 export function enFond(t) {
-  const l = liens(t).slice(0, 60); if (!l.length) return "Colle une adresse complète, qui commence par https://";
+  const l = liens(t).slice(0, 60), q = versCreateur(t, l);
+  if (q) { const h = q.replace(/[?#].*$/, "").replace(/^https?:\/\/(?:www\.)?(?:instagram\.com\/)?|^@|\/$/gi, "").replace(/\/$/, "").toLowerCase(), c = createur(h); if (c) return `${c.nom} est déjà dans tes créateurs.`; creer(q); return ""; }
+  if (!l.length) return "Colle un lien, ou écris le @nom d’un créateur.";
   if (l.length === 1) {
-    if (estProfil(l[0])) { aller("#/suivre"); suivre(l[0]); return ""; }
     const d = doublon({ id: "", title: "", url: l[0] }); if (d) return `Déjà sur ta table : « ${d.title} ».`;
     if ([...cours].some((X) => X.lien === l[0]) || suite.some((x) => x[0] === l[0])) return "Ce lien est déjà en lecture.";
   }

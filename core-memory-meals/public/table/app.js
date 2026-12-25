@@ -65,6 +65,7 @@ function naviguer() {
   if (["createurs", "createur", "decouvrir"].includes(v)) relireAnciens();
   if (avant === "parler" && v !== "parler") taire();
   if (v !== "modifier") edite = null;
+  if (["suivre", "createur"].includes(v) && !["suivre", "createur", "idee", "recette"].includes(avant)) S.retour = avant === "reglages" ? "#/reglages" : "#/createurs";
   if (v === "importer" && avant !== "importer") nouvelImport();
   if (v) S.choix = null;
   fermer();
@@ -179,7 +180,7 @@ const A = {
   supprimer(v) { const r = trouver(v); if (r) volet(`${teteVolet(r)}<p class="aide">La supprimer ? Elle disparaît pour toute la famille.</p><div class="deux"><button class="second" data-a="fermer">Garder</button><button class="go rouge" data-a="ouisupprimer" data-v="${esc(v)}">${ic("corbeille", 20)}Supprimer</button></div>`); },
   ouisupprimer(v) { if (!supprimer(v)) return; fermer(); if (vue === "recette") aller(S.liste); else garderVue(); dire("Recette supprimée."); },
   fermer, versmodifier(v) { aller("#/modifier/" + encodeURIComponent(v)); },
-  ajouterlien() { volet(`<div class="vtete"><h2>Ajouter une recette</h2><button class="rond" data-a="fermer" aria-label="Fermer">${ic("x")}</button></div><form id="fond"><input id="lienfond" class="long" type="text" inputmode="url" autocomplete="off" placeholder="Colle le lien ici" aria-label="Lien de la recette"><p class="alerte" id="fondmot" role="alert" hidden></p><button class="go">Lire la recette</button></form><p class="aide">Instagram, YouTube ou un site. La lecture se fait en arrière-plan.</p>`); $("#lienfond").focus(); },
+  ajouterlien() { volet(`<div class="vtete"><h2>Ajouter</h2><button class="rond" data-a="fermer" aria-label="Fermer">${ic("x")}</button></div><form id="fond"><input id="lienfond" class="long" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Lien ou @créateur" aria-label="Lien d’une recette, ou créateur"><p class="alerte" id="fondmot" role="alert" hidden></p><button class="go">Ajouter</button></form><p class="aide">Une recette : colle son lien.<br>Un créateur : son profil Instagram ou son @nom.</p>`); $("#lienfond").focus(); },
   logo() { ouvrirPret(); },
   jeter() { S.brouillon = null; aller("#/"); },
   corriger() { aller("#/modifier"); },
