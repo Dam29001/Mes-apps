@@ -87,10 +87,11 @@ function terminer(X) {
   const suivi = L.includes(X), s = suivi ? statut(X) : X.etat;
   if (ici(X)) X.vu = true;
   if (s === "pret" && ici(X)) { I = vide(); montrerRecette(X); }
+  else if (s === "table" && ici(X)) { I = vide(); aller("#/recette/" + encodeURIComponent(X.r.id)); dire("Dans ta Bibliothèque."); }
   else if (ici(X)) S.rendu();
   else if (!enCours(X)) {
     if (!suivi) prets.push(X); navigator.vibrate?.(20);
-    dire(s === "table" ? `« ${X.r.title} » est sur ta table.` : s === "deja" ? "Déjà sur ta table." : s === "pret" ? "Recette prête." : X.manque.length ? "Il manque " + X.manque.join(" et ") + "." : "Lecture impossible.");
+    dire(s === "table" ? `« ${X.r.title} » est ${X.table ? "sur ta table" : "dans ta Bibliothèque"}.` : s === "deja" ? "Déjà dans ta Bibliothèque." : s === "pret" ? "Recette prête." : X.manque.length ? "Il manque " + X.manque.join(" et ") + "." : "Lecture impossible.");
   }
   if (suivi) { noterPhoto(X); noter(); }
   pomper(); peindreLogo();
@@ -108,13 +109,13 @@ export function pomper() {
   const apres = L.filter((x) => x.etat === "attente" && x.apres > t).map((x) => x.apres);
   if (apres.length) reveil = setTimeout(pomper, Math.min(...apres) - t + 50);
 }
-function ajouter(liens, auto = false) {
+function ajouter(liens, auto = false, table = false) {
   const t = Date.now(); // même heure pour tout le lot : la liste garde ton ordre
   return liens.map((lien) => {
     const v = parLien(lien); if (v && (enCours(v) || statut(v) === "pret")) return v;
     if (v) oter(v);
-    const X = { ...vide(), id: crypto.randomUUID(), t, lien, etat: "attente", auto, coupes: 0, apres: 0, debut: 0, vu: false };
-    const d = auto && doublon({ id: "", title: "", url: lien }); if (d) Object.assign(X, { etat: "deja", titre: d.title });
+    const X = { ...vide(), id: crypto.randomUUID(), t, lien, etat: "attente", auto, table, coupes: 0, apres: 0, debut: 0, vu: false };
+    const d = doublon({ id: "", title: "", url: lien }); if (d) Object.assign(X, { etat: "deja", titre: d.title });
     ajouterLigne(X); return X;
   });
 }
@@ -128,7 +129,7 @@ export function ouvrirPret() {
 }
 function ouvrirLigne(X) {
   const s = statut(X); X.vu = !enCours(X); noter(); peindreLogo();
-  if (s === "table" || s === "deja") { const r = trouver(X.r?.id) || doublon({ id: "", title: X.titre || "", url: X.lien }); return r ? aller("#/recette/" + encodeURIComponent(r.id)) : dire("Cette recette n’est plus sur ta table."); }
+  if (s === "table" || s === "deja") { const r = trouver(X.r?.id) || doublon({ id: "", title: X.titre || "", url: X.lien }); return r ? aller("#/recette/" + encodeURIComponent(r.id)) : dire("Cette recette n’est plus dans ta Bibliothèque."); }
   if (s === "pret") return montrerRecette(X);
   if (X.r) X.r.photo = image(X.r) || X.r.photo;
   I = X; X.ouvre = true; aller("#/importer"); S.rendu();
@@ -143,23 +144,23 @@ async function creer(q) {
   prets.push({ createur: true }); peindreLogo(); dire("Créateur non trouvé. Touche le logo.");
 }
 // Bouton + : la lecture démarre sans quitter l'écran. Renvoie une phrase si le lien ne va pas.
-export function enFond(t) {
+export function enFond(t, table = false) {
   const l = liens(t).slice(0, 60), q = versCreateur(t, l);
   if (q) { const h = q.replace(/[?#].*$/, "").replace(/^https?:\/\/(?:www\.)?(?:instagram\.com\/)?|^@|\/$/gi, "").replace(/\/$/, "").toLowerCase(), c = createur(h); if (c) return `${c.nom} est déjà dans tes créateurs.`; creer(q); return ""; }
   if (!l.length) return "Colle un lien, ou écris le @nom d’un créateur.";
   if (l.length === 1) {
-    const d = doublon({ id: "", title: "", url: l[0] }); if (d) return `Déjà sur ta table : « ${d.title} ».`;
+    const d = doublon({ id: "", title: "", url: l[0] }); if (d) return `Déjà dans ta Bibliothèque : « ${d.title} ».`;
     const v = parLien(l[0]); if (v && enCours(v)) return "Ce lien est déjà en lecture."; if (v && statut(v) === "pret") return "Cette recette est déjà prête.";
   }
-  ajouter(l, l.length > 1); pomper(); peindreLogo(); dire(l.length > 1 ? l.length + " liens ajoutés au suivi." : "Lecture lancée. Suis-la en bas.");
+  ajouter(l, l.length > 1, table); pomper(); peindreLogo(); dire(l.length > 1 ? l.length + " liens ajoutés au suivi." : "Lecture lancée. Suis-la en bas.");
   return "";
 }
 
 async function montrer(X, x) {
   X.r = x.r; X.manque = x.manque; X.dm = x.dm || X.dm; X.auteur = x.auteur || X.auteur;
   X.etat = x.manque.length ? "partiel" : "pret";
-  // Une collection : les recettes complètes vont seules sur la table, sauf si elles y sont déjà.
-  if (X.auto && X.etat === "pret") { if (doublon(X.r)) { X.etat = "deja"; X.titre = X.r.title; } else if (await garder(X.r)) dispatchEvent(new Event("carnet")); }
+  // Un lien complet va seul dans la Bibliothèque. Déjà là sous un autre lien : une collection passe, un lien seul te demande.
+  if (L.includes(X) && X.etat === "pret") { if (doublon(X.r)) { if (X.auto) { X.etat = "deja"; X.titre = X.r.title; } } else if (await garder({ ...X.r, horsTable: !X.table })) dispatchEvent(new Event("carnet")); }
   terminer(X);
 }
 const rater = (X, e) => { X.erreur = e.message; X.etat = "partiel"; terminer(X); };
@@ -212,7 +213,7 @@ function seulOuListe(l) {
   if (l.length > 60) dire("Je prends les 60 premiers liens.");
   const t = ajouter(l.slice(0, 60), l.length > 1);
   if (l.length > 1) { I = vide(); pomper(); S.rendu(); return peindreLogo(); }
-  I = t[0]; if (statut(I) === "pret") return ouvrirLigne(I);
+  I = t[0]; if (["pret", "deja"].includes(statut(I))) return ouvrirLigne(I);
   if (I.etat === "attente") lire(I); else S.rendu();
 }
 export function recevoir(texte) { // lien(s) ou texte partagé depuis Android
