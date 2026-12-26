@@ -28,7 +28,7 @@ export function vueImporter() {
     const a = arret(I);
     return `${enTete(sortir, "", boutonOrigine(lienSur(I.lien)))}${p ? `<img class="reel" src="${esc(p)}" alt="">` : ""}
     <section class="fiche ${p ? "sous" : ""}">${I.auteur ? `<p class="src">${esc(I.auteur)}</p>` : ""}<h2 class="nom">${esc(I.manque.length ? "Il manque " + I.manque.join(" et ") : a ? "Recette introuvable" : I.erreur || "Recette introuvable")}</h2>${a ? `<p class="raison">Arrêt à l’étape <b>${esc(a.nom)}</b> : ${esc(a.note)}</p>` : I.manque.length && I.erreur ? `<p>${esc(I.erreur)}</p>` : ""}${Object.keys(I.checks).length ? verifs() : ""}</section>
-    <div class="barre haute"><p>${I.dm ? `Commente <b>${esc(I.dm)}</b> sur Instagram, puis joins le DM reçu.` : "Joins la recette reçue ou des captures."}</p>${fichiers(I.dm ? "Joindre le DM" : "Joindre un fichier")}<div class="liens"><button class="texte" data-a="coller">Coller du texte</button>${qq ? `<button class="texte" data-a="quandmeme">Garder ainsi</button>` : `<button class="texte" data-a="relancer">Réessayer</button>`}</div></div>`;
+    <div class="barre haute"><p>${I.dm ? `Commente <b>${esc(I.dm)}</b> sur Instagram, puis joins le DM reçu.` : "Joins la recette reçue ou des captures."}</p>${fichiers(I.dm ? "Joindre le DM" : "Joindre un fichier")}<div class="liens"><button class="texte" data-a="coller">Coller du texte</button>${qq ? `<button class="texte" data-a="quandmeme">Garder ainsi</button>` : `<button class="texte" data-a="relancer">Réessayer</button>`}<button class="texte danger" data-a="jeterpartiel">${ic("x", 18)}Supprimer</button></div></div>`;
   }
   return `${tete}<section class="fiche saisie"><h2 class="nom">Colle un lien</h2><form id="lire"><input id="lien" type="text" inputmode="url" autocomplete="off" value="${esc(I.lien)}" placeholder="Instagram, YouTube, site de recettes" aria-label="Lien de la recette"><button class="go">Lire la recette</button></form>
   <p class="aide">Plusieurs liens d’un coup ? Colle-les ensemble.</p>
@@ -241,6 +241,7 @@ export const actionsImporter = {
   listeimports() { I = vide(); S.rendu(); peindreLogo(); scrollTo(0, 0); },
   autrelien() { I = vide(); S.rendu(); peindreLogo(); $("#lien")?.focus(); },
   ouvririmport(v) { const X = L.find((x) => x.id === v); if (X) ouvrirLigne(X); },
+  jeterpartiel() { const X = I; I = vide(); actionsImporter.oterimport(L.includes(X) ? X.id : X.de); aller(S.liste); dire("Import supprimé."); },
   oterimport(v) { const X = L.find((x) => x.id === v); if (!X) return; X.n = ++tour; cours.delete(X); oter(X); pomper(); peindreLogo(); },
 };
 // Recette refusée ou gardée sous « À garder » : sa ligne du suivi s'en va avec elle.

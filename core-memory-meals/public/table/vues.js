@@ -128,11 +128,12 @@ export const boutonTemps = (t, s) => (!t ? `${ic("lecture", 18)}Lancer ${chrono(
 export const qui = (r) => origine(r).replace(/^Instagram\s*·\s*/, "").replace(/\s+·\s+[^·]*$/, "");
 export const estAime = (r) => !!(trouver(r.id) || deja(r))?.favorite || aimes.some((x) => x.id === r.id);
 const fait = (r) => fois((trouver(r.id) || deja(r))?.id);
+// `croix` : supprimer d'un appui, seulement sur tes recettes (Bibliothèque et Favoris).
 // `une` : une grande photo toutes les 5 recettes. `h` = hauteur / largeur des autres.
-export function cartes(items, { lien, une = false, h = 1.2, nom = true }) {
+export function cartes(items, { lien, une = false, h = 1.2, nom = true, croix: ote = false }) {
   return `<div class="cartes">${items.map((r, i) => {
     const g = une && i % 5 === 0, t = titre(r) || "Sans titre", temps = dureeCourte(minutes(r)), q = nom ? qui(r) : "", on = estAime(r);
-    return `<article class="carte${g ? " grand" : ""}"><a href="${lien(r)}" data-plat="${esc(r.id)}">${photo(r, g ? 0.72 : h)}<b>${esc(t)}</b>${q || temps ? `<span class="sous-t">${esc(q)}${temps ? `<i>${temps}</i>` : ""}</span>` : ""}</a><button class="aime" data-a="coeur" data-v="${esc(r.id)}" aria-pressed="${on}" aria-label="Favori : ${esc(t)}">${ic("coeur", 24)}</button>${fait(r) ? `<i class="faite" role="img" aria-label="Déjà cuisinée">${ic("ok", 16)}</i>` : ""}</article>`;
+    return `<article class="carte${g ? " grand" : ""}"><a href="${lien(r)}" data-plat="${esc(r.id)}">${photo(r, g ? 0.72 : h)}<b>${esc(t)}</b>${q || temps ? `<span class="sous-t">${esc(q)}${temps ? `<i>${temps}</i>` : ""}</span>` : ""}</a><button class="aime" data-a="coeur" data-v="${esc(r.id)}" aria-pressed="${on}" aria-label="Favori : ${esc(t)}">${ic("coeur", 24)}</button>${ote ? `<button class="aime oter" data-a="otercarte" data-v="${esc(r.id)}" aria-label="Supprimer : ${esc(t)}">${ic("x", 24)}</button>` : ""}${fait(r) ? `<i class="faite" role="img" aria-label="Déjà cuisinée">${ic("ok", 16)}</i>` : ""}</article>`;
   }).join("")}</div>`;
 }
 const versFiche = (r) => { const d = trouver(r.id) || deja(r); return d ? "#/recette/" + encodeURIComponent(d.id) : "#/idee/" + encodeURIComponent(r.id); };
@@ -175,7 +176,7 @@ const FACETTES = {
 const passe = (r, sauf = "") => { const b = S.b, q = normalize(b.q.trim()); return (!b.fav || estAime(r)) && (!b.fait || !!fait(r) === (b.fait === "oui")) && Object.entries(FACETTES).every(([k, [, f]]) => k === sauf || !b[k] || f(r).includes(b[k])) && (!q || normalize([r.title, titreVu(r), r.category, r.source, ...r.ingredients].join(" ")).includes(q)); };
 export function corpsBiblio() {
   const l = gardees().filter((r) => passe(r)), b = S.b, filtre = b.q || b.fait || Object.keys(FACETTES).some((k) => b[k]);
-  if (l.length) return cartes(l, { lien: versFiche, h: 1 });
+  if (l.length) return cartes(l, { lien: versFiche, h: 1, croix: true });
   return `<div class="rien">${ic(b.fav ? "coeur" : "livres", 40)}<p>${b.fav && !gardees().some(estAime) ? "Aucun favori. Touche le cœur d’une recette." : b.fait === "oui" && !gardees().some(fait) ? "Rien de cuisiné encore. Touche « Terminé » à la dernière étape." : filtre ? "Aucune recette trouvée." : "Colle le lien d’une recette : elle arrive ici."}</p>${filtre ? `<button class="texte" data-a="btout">Tout revoir</button>` : b.fav ? "" : `<button class="go" data-a="versimporter">${ic("lien", 20)}Coller un lien</button>`}</div>`;
 }
 export function vueBiblio() {

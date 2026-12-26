@@ -1,5 +1,5 @@
 // Core Memory Meals V2 « Ma table » : navigation, gestes et minuteurs.
-import { $, S, carnet, illisible, trouver, ouvrirCarnet, garder, poser, poserTout, surTable, aimes, aimer, aimerIdee, supprimer, exporter, restaurer, synchroniser, synchroniserFaites, cuisinee, lireMuse, doublon, dire, aller, lienSur, image, esc, ic, assiette, volet, bulle, fermer } from "./noyau.js";
+import { $, S, carnet, illisible, trouver, ouvrirCarnet, garder, poser, poserTout, surTable, aimes, aimer, aimerIdee, supprimer, remettre, exporter, restaurer, synchroniser, synchroniserFaites, cuisinee, lireMuse, doublon, dire, aller, lienSur, image, esc, ic, assiette, volet, bulle, fermer } from "./noyau.js";
 import { validRecipe, minuteur, chrono, blank } from "./recette.js";
 import { smallPhoto, cloudCreateur } from "./nuage.js";
 import * as V from "./vues.js";
@@ -166,6 +166,15 @@ const A = {
     if (!r && aimes.some((a) => a.id === v)) otees.set(v, x); // retouchable tant que la carte est à l'écran
     const on = r ? aimer(r.id) : await aimerIdee(x);
     battreCoeur(b, on); if (on && !r) dire("Dans ta Bibliothèque.");
+  },
+  // La croix d'une carte : supprimée tout de suite, « Annuler » la remet comme avant.
+  async otercarte(v, b) {
+    const r = trouver(v), x = r || idee(v); if (!x) return; b.disabled = true;
+    const garde = { ...x, photo: image(x) || x.photo || "" }, carte = b.closest(".carte");
+    if (!doux.matches) await carte.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: 0.9 }], { duration: 160, easing: "ease-in", fill: "forwards" }).finished.catch(() => {});
+    if (r) { if (!supprimer(v)) return garderVue(); } else if (aimes.some((a) => a.id === v)) await aimerIdee(x);
+    navigator.vibrate?.(10); garderVue();
+    dire(r ? "Recette supprimée pour la famille." : "Retirée de tes favoris.", async () => { if (r) await remettre(garde); else if (!aimes.some((a) => a.id === v)) await aimerIdee(garde); if (LISTES.includes(vue)) garderVue(); });
   },
   bchercher() { S.b.cherche = !S.b.cherche; S.b.q = ""; S.rendu(); $("#bq")?.focus(); },
   bvider() { Object.assign(S.b, { q: "", cherche: false, fait: "", ouvert: "", cat: "", qui: "", temps: "", app: "" }); }, btout() { A.bvider(); S.rendu(); },
