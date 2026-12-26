@@ -6,6 +6,7 @@ import { categories } from "./nuage.js";
 import { createurs, nouveautes, deja, listeCreateurs } from "./createurs.js";
 import { titre, titreVu, traduite, choixLangue } from "./langue.js";
 import { lignes } from "./suivi.js";
+import { extrait, vueExtrait, etatExtrait } from "./extraits.js";
 import { etapesCombo, ingredientsCombo, platDe } from "./combo.js";
 export { enTete, croix };
 
@@ -105,6 +106,7 @@ export function vueFiche(r, { portions, coches, neuf, film: ouvert }) {
 
 // ---------- En cuisine : une action par écran, l'assiette tourne ----------
 export function vueCuisine(r, e, { portions, temps }) {
+  const x = extrait(r, e), film = x?.src && x.p; // l'extrait du Reel, si le geste de cette étape y est montré
   r = traduite(r);
   const n = r.steps.length, etape = r.steps[e], base = Number(r.servings), k = large() / 390, L = large(), s = minuteur(etape), t = temps.get(e);
   const D = 572 * k, ray = D / 2 + 20 * k, pas = Math.min(8.5, 62 / Math.max(1, n - 1)), src = lienOrigine(r), plat = platDe(r, e), combo = r.id === "combo";
@@ -113,9 +115,9 @@ export function vueCuisine(r, e, { portions, temps }) {
   const autres = [...temps].filter(([i, x]) => i !== e && !x.fini);
   const long = etape.length > 110 ? "long" : etape.length > 70 ? "moyen" : "";
   return `${enTete(croix(combo ? "#/combo" : "#/recette/" + encodeURIComponent(r.id), "Quitter la cuisine"), `${e + 1} sur ${n}`, boutonOrigine(src))}
-  <div class="pas" id="pas">${plat ? `<b class="quel">${esc(plat.nom)}</b>` : ""}<h2 class="${long}">${lie(etape)}</h2>${ingredientsDe(etape, plat ? plat.ingredients : r.ingredients).map((l) => `<p>${lie(scaled(l, base, portions))}</p>`).join("")}
-  ${autres.map(([i, x]) => `<button class="ailleurs" data-a="versetape" data-v="${i}">${ic("attente", 18)}${esc(platDe(r, i)?.nom || `Étape ${i + 1}`)} : <b data-t="${i}">${chrono(Math.max(0, x.reste))}</b></button>`).join("")}</div>
-  <div class="plateau" style="--d:${D.toFixed(0)}px"><svg width="${L}" height="${(ray + 30).toFixed(0)}" aria-hidden="true">${pts}</svg><div class="tourne" style="--a:${-20 - e * 24}deg">${assiette(plat ? plat.r : r)}</div></div>
+  ${film ? vueExtrait(x) : ""}<div class="pas${film ? " dessous" : ""}" id="pas">${plat ? `<b class="quel">${esc(plat.nom)}</b>` : ""}<h2 class="${long}">${lie(etape)}</h2>${ingredientsDe(etape, plat ? plat.ingredients : r.ingredients).map((l) => `<p>${lie(scaled(l, base, portions))}</p>`).join("")}
+  ${autres.map(([i, x]) => `<button class="ailleurs" data-a="versetape" data-v="${i}">${ic("attente", 18)}${esc(platDe(r, i)?.nom || `Étape ${i + 1}`)} : <b data-t="${i}">${chrono(Math.max(0, x.reste))}</b></button>`).join("")}${etatExtrait(x)}</div>
+  ${film ? "" : `<div class="plateau" style="--d:${D.toFixed(0)}px"><svg width="${L}" height="${(ray + 30).toFixed(0)}" aria-hidden="true">${pts}</svg><div class="tourne" style="--a:${-20 - e * 24}deg">${assiette(plat ? plat.r : r)}</div></div>`}
   <div class="barre cuis"><button class="rond plein" data-a="avant" aria-label="Étape précédente" ${e ? "" : "disabled"}>${ic("retour", 26)}</button>
   ${s || t ? `<button class="go" data-a="minuteur" id="mn">${boutonTemps(t, s)}</button><button class="rond plein" data-a="apres" aria-label="${e === n - 1 ? "Terminer" : "Étape suivante"}">${ic(e === n - 1 ? "ok" : "suite", 26)}</button>`
       : `<button class="go" data-a="apres">${e === n - 1 ? "Bon appétit" : "Suivant"}</button>`}</div>`;

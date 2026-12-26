@@ -230,3 +230,10 @@ body[data-suivi]:is([data-vue=table],[data-vue=createurs],[data-vue=createur],[d
 .verif.la b{color:var(--feu)}.verif.la span{color:var(--encre);font-weight:600}.verif.la .ic{animation:tour 1.6s linear infinite}.verif.stop b,.verif.stop .ic{color:#ff8d80}.verif.stop span{color:#ffc4bb}
 .imp small b{display:block;color:var(--doux);font-weight:600}.imp:is(.lecture,.partiel)>button:first-child{padding:10px 0}
 @media (prefers-reduced-motion:reduce){.verif.la .ic{animation:none}}
+
+/* En cuisine : l'extrait du Reel, et la description de l'étape dessous */
+.extrait{position:absolute;inset:0 0 auto;height:50dvh;overflow:hidden;background:#141112;-webkit-mask-image:linear-gradient(#0007,#000 22%,#000 78%,#0000);mask-image:linear-gradient(#0007,#000 22%,#000 78%,#0000)}
+.extrait video{width:100%;height:100%;object-fit:cover;display:block}.extrait i{position:absolute;left:50%;top:50%;translate:-50% -50%;width:68px;height:68px;border-radius:50%;display:grid;place-items:center;background:var(--go);color:var(--sur-go);opacity:0;scale:.8;transition:opacity .16s,scale .2s cubic-bezier(.22,1,.36,1);pointer-events:none}.extrait i .ic{margin-left:4px}.extrait.arret i{opacity:1;scale:1}
+.haut:has(+.extrait) :is(.ic,.mil){filter:drop-shadow(0 1px 3px #000d)}
+.pas.dessous{margin-top:calc(50dvh - 82px);max-height:calc(50dvh - 92px);overflow:auto;touch-action:pan-y;scrollbar-width:none;padding-bottom:20px}.dessous h2{font-size:28px}.dessous .moyen{font-size:25px}.dessous .long{font-size:21px}
+.prepa{display:flex;align-items:center;gap:8px;min-height:44px;margin-top:8px;font-size:15px;color:var(--pale);text-align:left}p.prepa .ic{animation:tour 1.6s linear infinite}
