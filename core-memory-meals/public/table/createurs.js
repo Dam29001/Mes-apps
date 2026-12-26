@@ -1,7 +1,7 @@
 // Créateurs : tu suis quelqu'un avec son lien Instagram, ses recettes arrivent dans Découvrir.
 // La liste est commune à la famille (docs, household/recettes_createurs) ; chaque téléphone lit les recettes lui-même.
 import { $, esc, ic, S, carnet, aimes, image, rangerImage, jeterImages, dire, aller, doublon, trouver, enTete, croix, dock, famillelien, reglageslien, volet, bulle, fermer } from "./noyau.js";
-import { blank, mots, legende, normalize } from "./recette.js";
+import { blank, mots, legende } from "./recette.js";
 import { langue, LANGUES } from "./langue.js";
 import { cloudCreateur, session, docs, smallPhoto, categories, guessCategory } from "./nuage.js";
 
@@ -131,7 +131,7 @@ export const actionsCreateurs = {
   ptc(v) { S.pt = v; fermer(); S.rendu(); scrollTo(0, 0); }, ptq(v) { S.pc = v; fermer(); S.rendu(); scrollTo(0, 0); },
   retirer(id) {
     const c = createur(id); if (!c) return;
-    volet(`<div class="vtete"><h2>Retirer ${esc(c.nom)} ?</h2><button class="rond" data-a="fermer" aria-label="Fermer">${ic("x")}</button></div><p class="aide">Ses recettes quittent Pour toi, pour toute la famille. Celles de ta table restent.</p><div class="deux"><button class="second" data-a="fermer">Garder</button><button class="go rouge" data-a="ouiretirer" data-v="${esc(id)}">${ic("corbeille", 20)}Retirer</button></div>`);
+    volet(`<div class="vtete"><h2>Retirer ${esc(c.nom)} ?</h2><button class="rond" data-a="fermer" aria-label="Fermer">${ic("x")}</button></div><p class="aide">Ses recettes quittent Découvrir, pour toute la famille. Celles de ta Bibliothèque restent.</p><div class="deux"><button class="second" data-a="fermer">Garder</button><button class="go rouge" data-a="ouiretirer" data-v="${esc(id)}">${ic("corbeille", 20)}Retirer</button></div>`);
   },
   ouiretirer(id) {
     const c = createur(id); fermer(); if (!c) return;
@@ -165,49 +165,46 @@ function formulaire() {
     <p class="aide">Un Reel, un @nom ou son site marchent aussi.</p>
     ${reste.length ? `<div class="titre"><h3>Pour commencer</h3></div>${reste.map(([h, n, q]) => `<button class="ligne" data-a="suivre" data-v="@${h}">${ic("plus", 20)}<span><b>${esc(n)}</b>, ${esc(q)}</span></button>`).join("")}` : ""}</section>`;
 }
-// Pour toi : des recettes et rien d'autre. Un bouton + pour ajouter, les créateurs se rangent dans Réglages.
+// Découvrir : des recettes et rien d'autre. Un bouton + pour ajouter, les créateurs se rangent dans Réglages.
+const loupe = `<button class="rond" data-a="dchercher" aria-label="Chercher un plat">${ic("loupe")}</button>`;
 const plusLien = `<button class="rond ajout" data-a="ajouterlien" aria-label="Ajouter une recette ou un créateur">${ic("plus", 26)}</button>`;
 const lien = (x) => (x.createur ? "#/idee/" : "#/recette/") + encodeURIComponent(x.id); // un créateur : description et vidéo, même si la recette est déjà sur ta table
 export const rayon = (x) => (trouver(x.id) || deja(x))?.category || guessCategory({ title: x.title }); // avant l'import, seul le titre est connu
 // Rien à montrer : la lecture a échoué (raison et bouton), n'a rien trouvé, ou n'est pas finie.
 const vide = (c) => (c.erreur ? `<h2>Lecture impossible</h2><p>${esc(c.erreur)}</p><button class="go" data-a="relirecreateur" data-v="${esc(c.id)}">${ic("tour", 20)}<span>Réessayer</span></button>` : `<p>${c.vu ? "Pas de recette dans les dernières publications." : "Les recettes arrivent…"}</p>`);
-// Tes recettes (importées, dictées, Muse) sont mêlées à celles des créateurs, la plus récente d'abord. Une recette présente des deux côtés n'est montrée qu'une fois.
-const MIENNES = { id: "~moi", nom: "Mes recettes" };
-function toutes() {
-  const n = nouveautes(), prises = new Set(n.map((x) => deja(x)?.id)), quand = (x) => x.date || x.cree || 0;
-  return [...n, ...carnet.filter((r) => !r.combo && !prises.has(r.id))].sort((a, b) => quand(b) - quand(a));
-}
-const estDe = (x, c) => (c.id === MIENNES.id ? !x.createur || !!deja(x) : x.createur ? x.createur === c.id : !!c.handle && normalize(x.source).split(/[^a-z0-9._]+/).includes(c.handle.toLowerCase()));
+// Découvrir : seulement les recettes des créateurs, la plus récente d'abord. Les tiennes sont dans la Bibliothèque.
+const toutes = () => nouveautes().sort((a, b) => (b.date || 0) - (a.date || 0));
+const estDe = (x, c) => x.createur === c.id;
 // Les deux filtres se croisent : chacun ne propose que ce qui existe avec l'autre.
 S.pc = "";
-const choisi = () => [MIENNES, ...E.liste].find((c) => c.id === S.pc);
+const choisi = () => createur(S.pc);
 function tri() {
   const tout = toutes().map((x) => [x, rayon(x)]), de = (c, k) => tout.filter(([x, y]) => (!c || estDe(x, c)) && (!k || y === k)).map(([x]) => x);
   if (!choisi() || !de(choisi()).length) S.pc = "";
   if (S.pt && !de(choisi(), S.pt).length) S.pt = "";
-  return { tout: de(), r: de(choisi(), S.pt), cats: categories.map((k) => [k, de(choisi(), k)]).filter(([, l]) => l.length), quis: [MIENNES, ...E.liste].map((c) => [c, de(c, S.pt)]).filter(([, l]) => l.length) };
+  return { tout: de(), r: de(choisi(), S.pt), cats: categories.map((k) => [k, de(choisi(), k)]).filter(([, l]) => l.length), quis: E.liste.map((c) => [c, de(c, S.pt)]).filter(([, l]) => l.length) };
 }
 const choix = (a, tous, la, l) => [["", tous, l.flatMap((x) => x[2])], ...l].map(([v, nom, r, img]) => { const p = img || r.map(image).find(Boolean); return `<button data-a="${a}" data-v="${esc(v)}" aria-pressed="${v === la}">${p && v ? `<img src="${esc(p)}" alt="">` : `<span>${ic("toque", 20)}</span>`}<b>${esc(nom)}</b><i>${r.length}</i></button>`; }).join("");
 const CHEVRON = `<svg class="ic" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
 const filtre = (a, nom, v) => `<button data-a="${a}" aria-haspopup="dialog" class="${v ? "mis" : ""}"${v ? ` aria-label="${esc(nom + " : " + v)}"` : ""}><span>${esc(v || nom)}</span>${CHEVRON}</button>`;
-S.pt = ""; S.retour = "#/createurs";
+S.pt = ""; S.retour = "#/decouvrir";
 export function vueCreateurs(cartes, c) {
   if (c) return vueCreateur(cartes, c);
-  const tete = `${enTete(famillelien, "", plusLien + reglageslien)}<h1>Pour toi</h1>`, { tout, r: vus } = tri();
+  const tete = `${enTete(famillelien, "", loupe + plusLien + reglageslien)}<h1>Découvrir</h1>`, { tout, r: vus } = tri();
   const rien = nouveautes().length ? "" : `<div class="rien">${ic("toque", 40)}${E.liste.length ? vide(E.liste.find((x) => x.erreur) || E.liste.find((x) => x.vu) || E.liste[0]) : `<p>Ajoute un créateur que tu aimes : ses recettes arrivent ici.</p><button class="go" data-a="ajouterlien" data-v="createur">Ajouter un créateur</button>`}</div>`;
-  if (!tout.length) return `${tete}${rien}${dock("createurs")}`;
+  if (!tout.length) return `${tete}${rien}${dock("decouvrir")}`;
   // Sans filtre : les 3 dernières arrivées, 5 suggestions, puis le reste. Avec un filtre : tout, la plus récente d'abord.
   const f = S.pt || S.pc, neuves = f || tout.length < 6 ? [] : tout.slice(0, 3), idees = neuves.length ? suggestions(5, neuves) : [], toi = idees.length === 5 ? idees : [];
   const pris = new Set([...neuves, ...toi].map((x) => x.id)), r = vus.filter((x) => !pris.has(x.id)), sect = (t, l, o) => (l.length ? `${t ? `<h2 class="sect">${t}</h2>` : ""}${cartes(l, { une: true, lien, ...o })}` : "");
   return `${tete}<div class="filtres">${filtre("ptcat", "Catégorie", S.pt)}${filtre("ptqui", "Créateur", choisi()?.nom)}<button data-a="ptlangue" class="lg" aria-haspopup="dialog" aria-label="Langue des recettes : ${LANGUES[langue()][1]}"><span>${LANGUES[langue()][0]}</span>${CHEVRON}</button></div>
-    ${rien}${sect("Les plus récentes", neuves)}${sect("Suggestions du jour", toi)}${sect(neuves.length ? "Toutes les recettes" : "", r)}<div class="pied"></div>${dock("createurs")}`;
+    ${rien}${sect("Les plus récentes", neuves)}${sect("Suggestions du jour", toi)}${sect(neuves.length ? "Toutes les recettes" : "", r)}<div class="pied"></div>${dock("decouvrir")}`;
 }
 // Un seul créateur, ouvert depuis Réglages.
 function vueCreateur(cartes, c) {
   const r = recettesDe(c), ou = c.handle ? "https://www.instagram.com/" + c.handle + "/" : c.site;
   return `${enTete(croix(S.retour, "Revenir"), "", `<a class="rond" href="${esc(ou)}" target="_blank" rel="noreferrer" aria-label="Ouvrir ${c.handle ? "son Instagram" : "son site"}">${ic("sortie", 20)}</a>`)}<h1>${esc(c.nom)}</h1>
     ${r.length ? cartes(r, { nom: false, lien }) : `<div class="rien">${vide(c)}</div>`}
-    <div class="actes bas"><button data-a="relirecreateur" data-v="${esc(c.id)}">${ic("tour", 18)}<span>Relire</span></button><button data-a="retirer" data-v="${esc(c.id)}">${ic("corbeille", 18)}<span>Retirer</span></button></div><div class="pied"></div>${dock("createurs")}`;
+    <div class="actes bas"><button data-a="relirecreateur" data-v="${esc(c.id)}">${ic("tour", 18)}<span>Relire</span></button><button data-a="retirer" data-v="${esc(c.id)}">${ic("corbeille", 18)}<span>Retirer</span></button></div><div class="pied"></div>${dock("decouvrir")}`;
 }
 // La liste dans Réglages : voir, ajouter, retirer.
 export const listeCreateurs = () => `<div class="titre"><h3>Tes créateurs</h3></div>${E.liste.map((c) => { const n = c.recettes.length; return `<div class="ligne qui"><a href="#/createur/${encodeURIComponent(c.id)}">${portrait(c)}<span><b>${esc(c.nom)}</b><i>${n ? `${n} recette${n > 1 ? "s" : ""}` : c.erreur ? "Lecture impossible" : c.vu ? "Aucune recette lue" : "Pas encore lu"}</i></span></a><button class="rond" data-a="retirer" data-v="${esc(c.id)}" aria-label="Retirer ${esc(c.nom)}">${ic("corbeille", 20)}</button></div>`; }).join("")}<a class="ligne plus-c" href="#/suivre">${ic("plus", 22)}Ajouter un créateur</a>`;

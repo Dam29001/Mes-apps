@@ -1,5 +1,5 @@
 // Core Memory Meals V2 « Ma table » : navigation, gestes et minuteurs.
-import { $, S, carnet, illisible, trouver, ouvrirCarnet, garder, poser, poserTout, surTable, aimes, aimer, aimerIdee, supprimer, exporter, restaurer, synchroniser, lireMuse, doublon, dire, aller, lienSur, image, esc, ic, assiette, volet, bulle, fermer } from "./noyau.js";
+import { $, S, carnet, illisible, trouver, ouvrirCarnet, garder, poser, poserTout, surTable, aimes, aimer, aimerIdee, supprimer, exporter, restaurer, synchroniser, synchroniserFaites, cuisinee, lireMuse, doublon, dire, aller, lienSur, image, esc, ic, assiette, volet, bulle, fermer } from "./noyau.js";
 import { validRecipe, minuteur, chrono, blank } from "./recette.js";
 import { smallPhoto, cloudCreateur } from "./nuage.js";
 import * as V from "./vues.js";
@@ -14,7 +14,7 @@ import { vueCombo, recetteCombo, saisieCombo, actionsCombo, creerCombo, revoir }
 
 const doux = matchMedia("(prefers-reduced-motion:reduce)");
 let vue = "", id = "", portions = 0, coches = new Set(), etape = 0, charge = false, attente = null;
-const LISTES = ["", "decouvrir", "createurs", "createur", "bibliotheque"], hauts = new Map(), otees = new Map();
+const LISTES = ["", "decouvrir", "createur", "bibliotheque", "favoris"], hauts = new Map(), otees = new Map();
 Object.assign(S, { choix: null, dq: "", dcherche: false, trouve: null });
 const idee = (i) => [...(S.trouve || []), ...createurs().flatMap(recettesDe), ...aimes.map((x) => ({ ...blank(), ...x }))].find((y) => y.id === i) || otees.get(i);
 const plat = (i) => (i === "combo" ? recetteCombo() : trouver(i)); // le combo en cours se cuisine sans être gardé
@@ -24,7 +24,7 @@ const minuteurs = new Map(); // étape → { reste, marche, fin, fini }
 function lireAdresse() {
   let [, v = "", i = ""] = location.hash.split("/");
   try { i = decodeURIComponent(i); } catch { i = ""; }
-  return [v, i];
+  return [v === "createurs" ? "decouvrir" : v, i]; // « Pour toi » est devenu Découvrir
 }
 function html() {
   const r = vue === "cuisine" ? plat(id) : trouver(id);
@@ -34,11 +34,10 @@ function html() {
     case "cuisine": return r?.steps.length ? V.vueCuisine(r, etape, { portions, temps: minuteurs }) : null;
     case "verifier": return S.brouillon ? V.vueFiche(S.brouillon, { portions, coches, neuf: true, film: film === vue }) : null;
     case "modifier": { const x = id ? r : S.brouillon; return x ? V.vueModifier((edite = edite?.id === x.id ? edite : structuredClone(x)), !id) : null; }
-    case "decouvrir": return V.vueDecouvrir();
+    case "decouvrir": return S.dcherche ? V.vueDecouvrir() : vueCreateurs(V.cartes);
     case "idee": { const x = idee(id); return x ? V.vueIdee(x, { charge, film: film === id, ...lecture(x) }) : null; }
-    case "createurs": return vueCreateurs(V.cartes);
     case "createur": { const c = createur(id); return c ? vueCreateurs(V.cartes, c) : null; }
-    case "bibliotheque": return V.vueBiblio();
+    case "bibliotheque": case "favoris": S.b.fav = vue === "favoris"; return V.vueBiblio();
     case "combo": return vueCombo(coches);
     case "mixer": return vueMixer();
     case "suivre": return vueSuivre();
@@ -60,7 +59,7 @@ S.rendu = () => {
   if (vue === "parler") peindre();
   if (vue === "modifier") cadrer();
 };
-const NOMS = { recette: "Recette", cuisine: "En cuisine", verifier: "À garder", modifier: "Modifier", decouvrir: "Découvrir", idee: "Découvrir", createurs: "Pour toi", createur: "Pour toi", bibliotheque: "Bibliothèque", combo: "Combo", mixer: "Mixer", suivre: "Nouveau créateur", parler: "Parler", importer: "Importer", reglages: "Réglages" };
+const NOMS = { recette: "Recette", cuisine: "En cuisine", verifier: "À garder", modifier: "Modifier", decouvrir: "Découvrir", idee: "Découvrir", createur: "Découvrir", bibliotheque: "Bibliothèque", favoris: "Favoris", combo: "Combo", mixer: "Mixer", suivre: "Nouveau créateur", parler: "Parler", importer: "Importer", reglages: "Réglages" };
 
 // Passage d'un écran à l'autre. L'assiette touchée grandit jusqu'à la fiche.
 function naviguer() {
@@ -68,11 +67,12 @@ function naviguer() {
   const [v, i] = lireAdresse(), avant = vue, avantId = id;
   if (v === "partage") return;
   if (LISTES.includes(avant)) hauts.set(avant + "/" + avantId, scrollY);
-  if (v === "suivre" && avant !== "suivre" || v === "createurs") nouveau();
-  if (["createurs", "createur", "decouvrir"].includes(v)) relireAnciens();
+  if (v === "suivre" && avant !== "suivre" || v === "decouvrir") nouveau();
+  if (["createur", "decouvrir"].includes(v)) relireAnciens();
+  if (["bibliotheque", "favoris"].includes(v) && ["bibliotheque", "favoris"].includes(avant) && v !== avant) A.bvider(); // chaque onglet repart sans filtre
   if (avant === "parler" && v !== "parler") taire();
   if (v !== "modifier") edite = null;
-  if (["suivre", "createur"].includes(v) && !["suivre", "createur", "idee", "recette"].includes(avant)) S.retour = avant === "reglages" ? "#/reglages" : "#/createurs";
+  if (["suivre", "createur"].includes(v) && !["suivre", "createur", "idee", "recette"].includes(avant)) S.retour = avant === "reglages" ? "#/reglages" : "#/decouvrir";
   film = "";
   if (v === "importer" && avant !== "importer") nouvelImport();
   if (v) S.choix = null;
@@ -126,8 +126,7 @@ function battre() {
 }
 function allerEtape(n) {
   const r = plat(id); if (!r) return;
-  if (n >= r.steps.length) return id === "combo" ? void creerCombo() : aller("#/recette/" + encodeURIComponent(id));
-  if (n < 0 || n === etape) return;
+  if (n < 0 || n === etape || n >= r.steps.length) return; // glisser ne termine pas : il faut toucher « Terminé »
   const sens = Math.sign(n - etape), vieux = getComputedStyle($(".tourne") || document.body).rotate;
   etape = n; S.rendu();
   if (doux.matches) return;
@@ -169,8 +168,8 @@ const A = {
     battreCoeur(b, on); if (on && !r) dire("Dans ta Bibliothèque.");
   },
   bchercher() { S.b.cherche = !S.b.cherche; S.b.q = ""; S.rendu(); $("#bq")?.focus(); },
-  btout() { Object.assign(S.b, { q: "", cherche: false, fav: false, ouvert: "", cat: "", qui: "", temps: "", app: "" }); S.rendu(); },
-  bfav() { S.b.fav = !S.b.fav; S.rendu(); }, bouvre(v) { S.b.ouvert = S.b.ouvert === v ? "" : v; S.rendu(); },
+  bvider() { Object.assign(S.b, { q: "", cherche: false, fait: "", ouvert: "", cat: "", qui: "", temps: "", app: "" }); }, btout() { A.bvider(); S.rendu(); },
+  bfait(v) { S.b.fait = S.b.fait === v ? "" : v; S.rendu(); }, bouvre(v) { S.b.ouvert = S.b.ouvert === v ? "" : v; S.rendu(); },
   bchoix(v) { const b = S.b; b[b.ouvert] = b[b.ouvert] === v ? "" : v; if (b[b.ouvert]) b.ouvert = ""; S.rendu(); },
   dchercher() { S.dcherche = !S.dcherche; S.dq = ""; S.trouve = null; S.rendu(); $("#dq")?.focus(); },
   async chezeux(_, b) {
@@ -217,12 +216,20 @@ const A = {
     if (!id && S.origine === "parler") vider();
     edite = null; S.brouillon = null; history.replaceState(null, "", "#/"); aller("#/recette/" + encodeURIComponent(r.id)); dire(id ? "Enregistré." : biblio ? "Dans ta Bibliothèque." : "Sur ta table.");
   },
+  // Dernière étape : la recette est comptée comme cuisinée. La croix, elle, quitte sans rien compter.
+  async fini(_, b) {
+    if (b) b.disabled = true; let ids = [id];
+    if (id === "combo") { const r = await creerCombo(); if (!r) { if (b) b.disabled = false; return; } ids = [...new Set([r.id, ...r.combo.plats.map((p) => p.id)])].filter(trouver); }
+    else aller("#/recette/" + encodeURIComponent(id));
+    const defaire = cuisinee(ids); navigator.vibrate?.(20);
+    dire("Bon appétit ! Rangée dans Cuisinées.", () => { defaire(); if (vue === "recette" || LISTES.includes(vue)) garderVue(); });
+  },
   avant() { allerEtape(etape - 1); }, apres() { allerEtape(etape + 1); }, versetape(v) { allerEtape(+v); },
   minuteur() {
     son ||= new (window.AudioContext || window.webkitAudioContext)(); son.resume?.();
     const m = minuteurs.get(etape);
     if (!m) { const s = minuteur(plat(id).steps[etape]); minuteurs.set(etape, { reste: s, marche: true, fin: Date.now() + s * 1000 }); }
-    else if (m.fini) { minuteurs.delete(etape); return allerEtape(etape + 1); }
+    else if (m.fini) { minuteurs.delete(etape); return etape === plat(id).steps.length - 1 ? S.rendu() : allerEtape(etape + 1); }
     else if (m.marche) { m.marche = false; m.reste = (m.fin - Date.now()) / 1000; } else { m.marche = true; m.fin = Date.now() + m.reste * 1000; }
     horloge ||= setInterval(battre, 250); S.rendu();
   },
@@ -345,13 +352,13 @@ addEventListener("traduit", () => { if ([...LISTES, "recette", "idee", "cuisine"
 addEventListener("carnet", () => { if ([...LISTES, "reglages"].includes(vue) && !/^(?:q|dq|bq|profil|sonsite)$/.test(document.activeElement?.id || "")) garderVue(); });
 let L0 = document.documentElement.clientWidth;
 addEventListener("resize", () => { if (document.documentElement.clientWidth === L0) return; L0 = document.documentElement.clientWidth; if (["", "cuisine"].includes(vue)) garderVue(); });
-const reveil = () => { if (document.hidden) return; pomper(); peindreLogo(); synchroniser().then(() => vue === "reglages" && S.rendu()); lireMuse(); synchroniserLectures(); synchroniserCreateurs().then(() => ["createurs", "createur", "decouvrir"].includes(vue) && relireAnciens()); if (vue === "cuisine") veiller(true); };
+const reveil = () => { if (document.hidden) return; pomper(); peindreLogo(); synchroniser().then(() => vue === "reglages" && S.rendu()); lireMuse(); synchroniserLectures(); synchroniserFaites(); synchroniserCreateurs().then(() => ["createur", "decouvrir"].includes(vue) && relireAnciens()); if (vue === "cuisine") veiller(true); };
 document.addEventListener("visibilitychange", reveil); addEventListener("online", reveil);
 
 // Partage Android (?title=…&text=…&url=…) : traité une seule fois, puis retiré de l'adresse.
 { const q = new URLSearchParams(location.search); if (["title", "text", "url"].some((k) => q.get(k))) { const p = new URLSearchParams(); for (const k of ["title", "text", "url"]) if (q.get(k)) p.set(k, q.get(k)); history.replaceState(null, "", location.pathname + "#partage?" + p); } }
-// L'app s'ouvre sur « Pour toi ».
-if (!location.hash) history.replaceState(null, "", location.pathname + location.search + "#/createurs");
+// L'app s'ouvre sur la Bibliothèque.
+if (!location.hash) history.replaceState(null, "", location.pathname + location.search + "#/bibliotheque");
 peindreLogo();
 await ouvrirCarnet();
 document.fonts?.load("600 15px Figtree").then(() => vue === "" && garderVue());

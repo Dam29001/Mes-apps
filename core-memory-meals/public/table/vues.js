@@ -1,5 +1,5 @@
 // Les écrans : ma table, la fiche, la cuisine, découvrir, bibliothèque, modifier, réglages.
-import { $, esc, ic, S, carnet, surTable, aimes, trouver, assiette, photo, image, lienSur, famille, doublon, enTete, croix, dock, famillelien, importerlien, reglageslien, large, lie, lecteur, boutonOrigine } from "./noyau.js";
+import { $, esc, ic, S, carnet, surTable, aimes, trouver, assiette, photo, image, lienSur, famille, doublon, enTete, croix, dock, famillelien, importerlien, reglageslien, large, lie, lecteur, boutonOrigine, fois } from "./noyau.js";
 import { lecture } from "./lectures.js";
 import { minutes, dureeCourte, scaled, normalize, minuteur, chrono, ingredientsDe, manque, blank } from "./recette.js";
 import { categories } from "./nuage.js";
@@ -93,7 +93,7 @@ export function vueFiche(r, { portions, coches, neuf, film: ouvert }) {
   const src = lienOrigine(r), base = Number(r.servings), v = lienSur(r.video), film = r.videoDirect || /\.(?:mp4|webm|m4v)(?:$|[?#])/i.test(v), trou = manque(r), lu = film ? "" : lecteur(r);
   return `${enTete(neuf ? `<button class="rond" data-a="jeter" aria-label="Ne pas garder">${ic("x")}</button>` : croix(S.liste, "Revenir"), neuf ? "À garder ?" : "", `${lu ? (ouvert ? versPhoto : "") : boutonOrigine(src)}${neuf ? "" : `<button class="rond coeur" data-a="aimer" aria-pressed="${!!r.favorite}" aria-label="Favori">${ic("coeur")}</button>`}`)}
   ${lu && ouvert ? cadreFilm(r, lu) : `<div class="scene">${neuf || S.liste === "#/" ? `<div class="grande">${assiette(r, "zoom")}</div>` : heros(r)}${lu ? jouer : ""}</div>`}
-  <section class="fiche"><h2 class="nom">${esc(r.title || "Sans titre")}</h2>${r.source ? `<p class="src">${lu ? `<a href="${esc(src)}" target="_blank" rel="noreferrer">${esc(origine(r))}</a>` : esc(origine(r))}</p>` : ""}${r.combo ? "" : choixLangue()}${chiffres(r)}
+  <section class="fiche"><h2 class="nom">${esc(r.title || "Sans titre")}</h2>${r.source ? `<p class="src">${lu ? `<a href="${esc(src)}" target="_blank" rel="noreferrer">${esc(origine(r))}</a>` : esc(origine(r))}</p>` : ""}${r.combo ? "" : choixLangue()}${chiffres(r)}${!neuf && fois(r.id) ? `<p class="dejafait">${ic("ok", 18)}Cuisinée ${fois(r.id)} fois</p>` : ""}
   ${neuf ? "" : `<div class="deux gere">${tableOuPas(r)}<a class="second" href="#/modifier/${encodeURIComponent(r.id)}">${ic("crayon", 20)}Modifier</a><button class="second danger" data-a="supprimer" data-v="${esc(r.id)}">${ic("corbeille", 20)}Supprimer</button></div>`}
   ${jumelle ? `<p class="alerte">Déjà dans ta Bibliothèque : « ${esc(jumelle.title)} ».</p>` : ""}${trou.length ? `<p class="alerte">Il manque ${esc(trou.join(" et "))}.</p>` : ""}${!neuf && !r.steps.length && lecture(r).erreur ? `<p class="alerte" role="status">${esc(lecture(r).erreur)}</p>` : ""}
   ${v && !lu ? (film ? `<video controls playsinline preload="none" src="${esc(v)}" ${image(r) ? `poster="${esc(image(r))}"` : ""}></video>` : `<a class="ligne" href="${esc(v)}" target="_blank" rel="noreferrer">${ic("video", 20)}Voir la vidéo</a>`) : ""}
@@ -114,45 +114,46 @@ export function vueCuisine(r, e, { portions, temps }) {
   for (let i = 0; i < n; i++) { const a = ((i - e) * pas - 90) * Math.PI / 180; pts += `<circle cx="${(L / 2 + ray * Math.cos(a)).toFixed(1)}" cy="${(ray + 14 + ray * Math.sin(a)).toFixed(1)}" r="${i === e ? 10 : 5.5}" class="${i < e ? "fait" : i === e ? "la" : ""}"/>`; }
   const autres = [...temps].filter(([i, x]) => i !== e && !x.fini);
   const long = etape.length > 110 ? "long" : etape.length > 70 ? "moyen" : "";
-  return `${enTete(croix(combo ? "#/combo" : "#/recette/" + encodeURIComponent(r.id), "Quitter la cuisine"), `${e + 1} sur ${n}`, boutonOrigine(src))}
+  return `${enTete(boutonOrigine(src) || "<span></span>", `${e + 1} sur ${n}`, croix(combo ? "#/combo" : "#/recette/" + encodeURIComponent(r.id), "Annuler et revenir à la recette"))}
   ${film ? vueExtrait(x) : ""}<div class="pas${film ? " dessous" : ""}" id="pas">${plat ? `<b class="quel">${esc(plat.nom)}</b>` : ""}<h2 class="${long}">${lie(etape)}</h2>${ingredientsDe(etape, plat ? plat.ingredients : r.ingredients).map((l) => `<p>${lie(scaled(l, base, portions))}</p>`).join("")}
   ${autres.map(([i, x]) => `<button class="ailleurs" data-a="versetape" data-v="${i}">${ic("attente", 18)}${esc(platDe(r, i)?.nom || `Étape ${i + 1}`)} : <b data-t="${i}">${chrono(Math.max(0, x.reste))}</b></button>`).join("")}${etatExtrait(x)}</div>
   ${film ? "" : `<div class="plateau" style="--d:${D.toFixed(0)}px"><svg width="${L}" height="${(ray + 30).toFixed(0)}" aria-hidden="true">${pts}</svg><div class="tourne" style="--a:${-20 - e * 24}deg">${assiette(plat ? plat.r : r)}</div></div>`}
   <div class="barre cuis"><button class="rond plein" data-a="avant" aria-label="Étape précédente" ${e ? "" : "disabled"}>${ic("retour", 26)}</button>
-  ${s || t ? `<button class="go" data-a="minuteur" id="mn">${boutonTemps(t, s)}</button><button class="rond plein" data-a="apres" aria-label="${e === n - 1 ? "Terminer" : "Étape suivante"}">${ic(e === n - 1 ? "ok" : "suite", 26)}</button>`
-      : `<button class="go" data-a="apres">${e === n - 1 ? "Bon appétit" : "Suivant"}</button>`}</div>`;
+  ${s || t ? `<button class="go" data-a="minuteur" id="mn">${boutonTemps(t, s)}</button>${e === n - 1 ? `<button class="second fini" data-a="fini">Terminé</button>` : `<button class="rond plein" data-a="apres" aria-label="Étape suivante">${ic("suite", 26)}</button>`}`
+      : `${e === n - 1 ? `<button class="go" data-a="fini">${ic("ok", 22)}Terminé</button>` : `<button class="go" data-a="apres">Suivant</button>`}`}</div>`;
 }
 export const boutonTemps = (t, s) => (!t ? `${ic("lecture", 18)}Lancer ${chrono(s)}` : t.fini ? `${ic("ok", 20)}C’est prêt` : `${ic(t.marche ? "pause" : "lecture", 18)}<span class="tab">${chrono(Math.max(0, t.reste))}</span>`);
 
 // ---------- Les cartes : de grandes photos, un cœur, deux lignes de texte ----------
 export const qui = (r) => origine(r).replace(/^Instagram\s*·\s*/, "").replace(/\s+·\s+[^·]*$/, "");
 export const estAime = (r) => !!(trouver(r.id) || deja(r))?.favorite || aimes.some((x) => x.id === r.id);
+const fait = (r) => fois((trouver(r.id) || deja(r))?.id);
 // `une` : une grande photo toutes les 5 recettes. `h` = hauteur / largeur des autres.
 export function cartes(items, { lien, une = false, h = 1.2, nom = true }) {
   return `<div class="cartes">${items.map((r, i) => {
     const g = une && i % 5 === 0, t = titre(r) || "Sans titre", temps = dureeCourte(minutes(r)), q = nom ? qui(r) : "", on = estAime(r);
-    return `<article class="carte${g ? " grand" : ""}"><a href="${lien(r)}" data-plat="${esc(r.id)}">${photo(r, g ? 0.72 : h)}<b>${esc(t)}</b>${q || temps ? `<span class="sous-t">${esc(q)}${temps ? `<i>${temps}</i>` : ""}</span>` : ""}</a><button class="aime" data-a="coeur" data-v="${esc(r.id)}" aria-pressed="${on}" aria-label="Favori : ${esc(t)}">${ic("coeur", 24)}</button></article>`;
+    return `<article class="carte${g ? " grand" : ""}"><a href="${lien(r)}" data-plat="${esc(r.id)}">${photo(r, g ? 0.72 : h)}<b>${esc(t)}</b>${q || temps ? `<span class="sous-t">${esc(q)}${temps ? `<i>${temps}</i>` : ""}</span>` : ""}</a><button class="aime" data-a="coeur" data-v="${esc(r.id)}" aria-pressed="${on}" aria-label="Favori : ${esc(t)}">${ic("coeur", 24)}</button>${fait(r) ? `<i class="faite" role="img" aria-label="Déjà cuisinée">${ic("ok", 16)}</i>` : ""}</article>`;
   }).join("")}</div>`;
 }
 const versFiche = (r) => { const d = trouver(r.id) || deja(r); return d ? "#/recette/" + encodeURIComponent(d.id) : "#/idee/" + encodeURIComponent(r.id); };
 const champ = (id, v, t, a) => `<div class="cherche"><label>${ic("loupe", 20)}<input id="${id}" type="search" value="${esc(v)}" placeholder="${t}" aria-label="${t}" enterkeyhint="search"></label><button class="rond" data-a="${a}" aria-label="Fermer la recherche">${ic("x")}</button></div>`;
 
-// ---------- Découvrir : de vraies recettes, chez leur créateur ----------
+// ---------- Découvrir, loupe ouverte : chercher chez les créateurs, puis dans leurs sites ----------
 export function corpsDecouvrir() {
   const q = normalize(S.dq.trim()), l = [...(S.trouve && q ? S.trouve : []), ...nouveautes()];
-  const vus = l.filter((x, i, t) => !deja(x) && t.findIndex((y) => y.url === x.url) === i && (!q || S.trouve?.includes(x) || normalize([x.title, titreVu(x), x.source].join(" ")).includes(q)));
+  const vus = l.filter((x, i, t) => t.findIndex((y) => y.url === x.url) === i && (!q || S.trouve?.includes(x) || normalize([x.title, titreVu(x), x.source].join(" ")).includes(q)));
   if (vus.length) return cartes(vus.slice(0, 60), { lien: versFiche, une: true });
-  return `<div class="rien"><p>${q ? "Aucune recette trouvée." : createurs().length ? "Tu as déjà tout gardé." : "Ajoute un créateur pour voir ses recettes."}</p></div>`;
+  return `<div class="rien"><p>${createurs().length ? "Aucune recette trouvée." : "Ajoute un créateur pour voir ses recettes."}</p></div>`;
 }
 export function vueDecouvrir() {
   const c = createurs(), sites = c.some((x) => x.site);
-  return `${S.dcherche ? champ("dq", S.dq, "Quel plat ?", "dchercher") : enTete(famillelien, "", `<button class="rond" data-a="dchercher" aria-label="Chercher un plat">${ic("loupe")}</button>` + reglageslien) + "<h1>Découvrir</h1>"}
-    <div id="idees">${corpsDecouvrir()}</div>${S.dcherche && sites ? `<p class="pied court"><button class="texte" data-a="chezeux">Chercher aussi dans leurs sites</button></p>` : ""}
-    ${c.length ? "" : `<div class="ailes"><a class="ligne" href="#/createurs">${ic("toque", 20)}Ajouter ton créateur préféré</a></div>`}<div class="pied"></div>${dock("decouvrir")}`;
+  return `${champ("dq", S.dq, "Quel plat ?", "dchercher")}
+    <div id="idees">${corpsDecouvrir()}</div>${sites ? `<p class="pied court"><button class="texte" data-a="chezeux">Chercher aussi dans leurs sites</button></p>` : ""}
+    ${c.length ? "" : `<div class="ailes"><button class="ligne" data-a="ajouterlien" data-v="createur">${ic("toque", 20)}Ajouter ton créateur préféré</button></div>`}<div class="pied"></div>${dock("decouvrir")}`;
 }
 
-// ---------- Bibliothèque : tout ce que tu as gardé ou aimé, avec un filtre ----------
-S.b = { q: "", cherche: false, fav: false, ouvert: "", cat: "", qui: "", temps: "", app: "" };
+// ---------- Bibliothèque : tout ce que tu as gardé ou aimé. Favoris : la même page, cœurs seulement ----------
+S.b = { q: "", cherche: false, fav: false, fait: "", ouvert: "", cat: "", qui: "", temps: "", app: "" };
 // Une recette aimée reçue d'un autre téléphone n'a pas sa photo : on reprend celle de son créateur.
 const aimees = () => aimes.filter((x) => !deja(x)).map((x) => ({ ...blank(), ...x, photo: image(x) ? x.photo : createurs().find((c) => c.id === x.createur)?.recettes.find((r) => x.id === x.createur + "~" + r.id)?.photo || "" }));
 export const gardees = () => [...carnet.map((r) => [r.cree || 0, r]), ...aimees().map((r) => [r.aime || 0, r])].sort((a, b) => b[0] - a[0]).map((x) => x[1]);
@@ -171,20 +172,20 @@ const FACETTES = {
   temps: ["Temps", (r) => { const m = minutes(r); return m ? [15, 30, 60].filter((x) => m <= x).map((x) => (x === 60 ? "1 h ou moins" : x + " min ou moins")) : []; }],
   app: ["Matériel", (r) => r.equipment],
 };
-const passe = (r, sauf = "") => { const b = S.b, q = normalize(b.q.trim()); return (!b.fav || estAime(r)) && Object.entries(FACETTES).every(([k, [, f]]) => k === sauf || !b[k] || f(r).includes(b[k])) && (!q || normalize([r.title, titreVu(r), r.category, r.source, ...r.ingredients].join(" ")).includes(q)); };
+const passe = (r, sauf = "") => { const b = S.b, q = normalize(b.q.trim()); return (!b.fav || estAime(r)) && (!b.fait || !!fait(r) === (b.fait === "oui")) && Object.entries(FACETTES).every(([k, [, f]]) => k === sauf || !b[k] || f(r).includes(b[k])) && (!q || normalize([r.title, titreVu(r), r.category, r.source, ...r.ingredients].join(" ")).includes(q)); };
 export function corpsBiblio() {
-  const l = gardees().filter((r) => passe(r)), b = S.b, filtre = b.q || b.fav || Object.keys(FACETTES).some((k) => b[k]);
+  const l = gardees().filter((r) => passe(r)), b = S.b, filtre = b.q || b.fait || Object.keys(FACETTES).some((k) => b[k]);
   if (l.length) return cartes(l, { lien: versFiche, h: 1 });
-  return `<div class="rien">${ic(b.fav ? "coeur" : "livres", 40)}<p>${b.fav && !gardees().some(estAime) ? "Aucun favori. Touche le cœur d’une recette." : filtre ? "Aucune recette trouvée." : "Colle le lien d’une recette : elle arrive ici."}</p>${filtre ? `<button class="texte" data-a="btout">Tout revoir</button>` : `<button class="go" data-a="versimporter">${ic("lien", 20)}Coller un lien</button>`}</div>`;
+  return `<div class="rien">${ic(b.fav ? "coeur" : "livres", 40)}<p>${b.fav && !gardees().some(estAime) ? "Aucun favori. Touche le cœur d’une recette." : b.fait === "oui" && !gardees().some(fait) ? "Rien de cuisiné encore. Touche « Terminé » à la dernière étape." : filtre ? "Aucune recette trouvée." : "Colle le lien d’une recette : elle arrive ici."}</p>${filtre ? `<button class="texte" data-a="btout">Tout revoir</button>` : b.fav ? "" : `<button class="go" data-a="versimporter">${ic("lien", 20)}Coller un lien</button>`}</div>`;
 }
 export function vueBiblio() {
-  const b = S.b, tout = gardees();
+  const b = S.b, tout = gardees().filter((r) => !b.fav || estAime(r));
   // On ne propose que des choix qui donnent au moins une recette.
   const choix = (k) => { const n = new Map(); for (const r of tout.filter((r) => passe(r, k))) for (const v of FACETTES[k][1](r)) n.set(v, (n.get(v) || 0) + 1); if (b[k] && !n.has(b[k])) n.set(b[k], 0); return [...n].sort(k === "temps" ? (x, y) => x[1] - y[1] : (x, y) => y[1] - x[1]); };
-  const filtres = tout.length ? `<div class="onglets" data-rang="b"><button data-a="bfav" aria-pressed="${b.fav}">${ic("coeur", 18)}Favoris</button>${Object.entries(FACETTES).filter(([k]) => b[k] || choix(k).length).map(([k, [t]]) => `<button data-a="bouvre" data-v="${k}" aria-expanded="${b.ouvert === k}" aria-pressed="${!!b[k]}">${esc(b[k] || t)}<svg class="ic chev" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>`).join("")}</div>
+  const filtres = tout.length ? `<div class="onglets" data-rang="b">${[["oui", "Cuisinées"], ["non", "À essayer"]].map(([v, t]) => `<button data-a="bfait" data-v="${v}" aria-pressed="${b.fait === v}">${t}</button>`).join("")}${Object.entries(FACETTES).filter(([k]) => b[k] || choix(k).length).map(([k, [t]]) => `<button data-a="bouvre" data-v="${k}" aria-expanded="${b.ouvert === k}" aria-pressed="${!!b[k]}">${esc(b[k] || t)}<svg class="ic chev" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>`).join("")}</div>
     ${b.ouvert ? `<div class="choix" data-rang="c">${choix(b.ouvert).map(([v, n]) => `<button data-a="bchoix" data-v="${esc(v)}" aria-pressed="${b[b.ouvert] === v}">${esc(v)}<i>${n}</i></button>`).join("")}</div>` : ""}` : "";
-  return `${b.cherche ? champ("bq", b.q, "Plat ou ingrédient", "bchercher") : enTete(famillelien, "", importerlien + `<button class="rond" data-a="bchercher" aria-label="Chercher">${ic("loupe")}</button>` + reglageslien) + "<h1>Bibliothèque</h1>"}
-    ${filtres}<div id="suivis" class="reste" data-reste>${lignes(true)}</div><div id="biblio">${corpsBiblio()}</div><div class="pied"></div>${dock("bibliotheque")}`;
+  return `${b.cherche ? champ("bq", b.q, "Plat ou ingrédient", "bchercher") : enTete(famillelien, "", importerlien + `<button class="rond" data-a="bchercher" aria-label="Chercher">${ic("loupe")}</button>` + reglageslien) + `<h1>${b.fav ? "Favoris" : "Bibliothèque"}</h1>`}
+    ${filtres}${b.fav ? "" : `<div id="suivis" class="reste" data-reste>${lignes(true)}</div>`}<div id="biblio">${corpsBiblio()}</div><div class="pied"></div>${dock(b.fav ? "favoris" : "bibliotheque")}`;
 }
 // Tout se lit ici : description, étapes et vidéo. La mettre sur ta table reste un choix. `lu` = ce que la lecture du lien a ajouté.
 export function vueIdee(x, { charge, film, lit, lu, erreur }) {
