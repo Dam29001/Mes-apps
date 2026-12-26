@@ -7,6 +7,7 @@
 // Le même fichier sert le Dashboard perso (moi/) et le Dashboard famille (index.html) :
 // il crée lui-même la page, il ne faut qu'un bouton #bsOpen. Famille : fenêtre plein écran. Perso : page principale (24.12.26),
 // posée dans .perso-main ; le micro n'y démarre qu'au toucher, jamais tout seul à l'arrivée. #ensOpen montre la frise.
+// Idée déjà en cours : le même geste, sous son titre, l'envoie à une IA avec tout son fil (bsEnvoi, appelé par brainstorm-idees.js).
 // L'idée est gardée dans Supabase (docs · app moi · coll brainstorm) avant l'envoi, pour ne rien perdre.
 // L'IA range chaque idée dans les projets (voir « Brainstorm » dans AGENTS.md). Idées et chiffres : brainstorm-idees.js. Style : shared/brainstorm.css.
 // Pièces jointes (Caméra, Galerie) : photo ou fichier, 4 max. Les photos sont réduites (1600 px, JPEG 0,80)
@@ -23,6 +24,8 @@ const GAL='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="
 const FIN='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>'
 const DOC='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>'
 const MIC='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>'
+const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.9 5.6 3.9 8.6 9.5 9.5-5.6.9-8.6 3.9-9.5 9.5-.9-5.6-3.9-8.6-9.5-9.5 5.6-.9 8.6-3.9 9.5-9.5Z"/></svg>'
+const LOGOS=NAMES.map(n=>'<button type="button" role="menuitem" data-ai="'+n+'" aria-label="'+n+'"><img alt="" draggable="false" src="'+logo(n)+'"></button>').join('')
 const R=document.documentElement, ICI=R.dataset.space==='perso'&&document.querySelector('.perso-main')
 if(!$('brainstorm')){
  const d=document.createElement(ICI?'div':'dialog');d.id='brainstorm';if(ICI){d.className='bs-ici';d.setAttribute('role','region')}d.setAttribute('aria-labelledby','bsTitle')
@@ -36,8 +39,8 @@ if(!$('brainstorm')){
  +'<div id="bsFiles" class="bs-files" aria-label="Pièces jointes" hidden></div>'
  +'<div class="bs-bar"><button type="button" id="bsMic" aria-label="Démarrer la dictée"><span class="bs-wave"><b></b><b></b><b></b><b></b></span>'+MIC+'</button>'
  +'<button type="button" id="bsAgent" aria-haspopup="menu" aria-controls="bsPick"></button>'
- +'<div class="bs-sendwrap"><button type="button" id="bsSend"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.9 5.6 3.9 8.6 9.5 9.5-5.6.9-8.6 3.9-9.5 9.5-.9-5.6-3.9-8.6-9.5-9.5 5.6-.9 8.6-3.9 9.5-9.5Z"/></svg><span>Envoyer</span></button>'
- +'<div id="bsPick" class="bs-pick" role="menu" aria-label="Envoyer cette idée à" hidden>'+NAMES.map(n=>'<button type="button" role="menuitem" data-ai="'+n+'" aria-label="'+n+'"><img alt="" draggable="false" src="'+logo(n)+'"></button>').join('')+'</div></div></div></div>'
+ +'<div class="bs-sendwrap"><button type="button" id="bsSend">'+STAR+'<span>Envoyer</span></button>'
+ +'<div id="bsPick" class="bs-pick" role="menu" aria-label="Envoyer cette idée à" hidden>'+LOGOS+'</div></div></div></div>'
  +'<p id="bsError" role="alert"></p><p id="bsNote" role="status"></p>'
  +'<div class="bs-quick pas" style="--i:4"><button type="button" id="bsCamBtn">'+CAM+'<span>Caméra<small>Prendre une photo</small></span></button><button type="button" id="bsGalBtn">'+GAL+'<span>Galerie<small>Photo ou fichier</small></span></button></div>'
  +'<input type="file" id="bsCam" accept="image/*" capture="environment" hidden><input type="file" id="bsGal" accept="image/*,application/pdf,.txt,.md" multiple hidden>'
@@ -47,7 +50,8 @@ if(!$('brainstorm')){
 }
 const box=$('brainstorm'), filesBox=$('bsFiles'), text=$('bsText'), live=$('bsLive'), show=$('bsShow'), fin=$('bsFinal'), mic=$('bsMic'), state=$('bsState'), note=$('bsNote'), err=$('bsError'), send=$('bsSend'), pick=$('bsPick')
 const DRAFT='brainstorm-draft', MAIN='Grok'
-$('bsAgent').innerHTML='<img alt="" data-ai="'+MAIN+'" draggable="false" src="'+logo(MAIN)+'"><span>'+MAIN+'</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>'
+const AGENT='<img alt="" data-ai="'+MAIN+'" draggable="false" src="'+logo(MAIN)+'"><span>'+MAIN+'</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>'
+$('bsAgent').innerHTML=AGENT
 $('bsAgent').setAttribute('aria-label','Envoyer à une autre IA que '+MAIN)
 send.setAttribute('aria-label','Envoyer à '+MAIN+' · appui long pour une autre IA')
 try{text.value=localStorage.getItem(DRAFT)||''}catch{}
@@ -248,7 +252,10 @@ async function launch(who,ideas,pieces,at){
  }
  // Claude : la routine travaille en arrière-plan. Pas reliée : on ouvre Claude, ou un lien si le navigateur bloque l'ouverture.
  if(await invoke('claude-dispatch',{text:prompt(ideas,pieces,at)}).then(d=>d?.ok===true,()=>false))return '✓ Lancé dans Claude · rien d’autre à faire'
- const url=link(who,ideas,pieces,at), w=window.open(url,'_blank')
+ return ouvreClaude(link(who,ideas,pieces,at))
+}
+function ouvreClaude(url){
+ const w=window.open(url,'_blank')
  if(w){try{w.opener=null}catch{};return 'Claude pas encore relié · il s’ouvre, appuie sur envoyer'}
  const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent='Claude pas encore relié · ouvrir Claude ›'
  return a
@@ -276,19 +283,73 @@ async function go(who){
   note.replaceChildren(await launch(who,ideas,pieces,at))
  }finally{bsIdees.fini();busy=false;send.removeAttribute('aria-busy')}
 }
-// Appui court : Grok Bot. Appui long (0,5 s) : les logos, un appui envoie cette idée à l'IA choisie.
-let timer=null, long=false
-const openPick=()=>{long=true;note.textContent='';pick.hidden=false;try{navigator.vibrate&&navigator.vibrate(15)}catch{};pick.querySelector('[data-ai='+MAIN+']').focus()}
-$('bsAgent').onclick=()=>{if(!pick.hidden){pick.hidden=true;return}openPick();long=false}
-send.addEventListener('pointerdown',e=>{if(e.button)return;long=false;clearTimeout(timer);timer=setTimeout(openPick,500)})
-const cancel=()=>clearTimeout(timer)
-send.addEventListener('pointerup',cancel);send.addEventListener('pointerleave',cancel);send.addEventListener('pointercancel',cancel)
-send.addEventListener('contextmenu',e=>e.preventDefault())
-send.addEventListener('click',e=>{if(long){e.preventDefault();long=false;return}if(!pick.hidden){pick.hidden=true;return}go(MAIN)})
-send.addEventListener('keydown',e=>{if(e.key==='ArrowUp'){e.preventDefault();openPick()}})
-pick.querySelectorAll('button').forEach(b=>b.onclick=()=>{pick.hidden=true;send.focus();go(b.dataset.ai)})
-box.addEventListener('pointerdown',e=>{if(!pick.hidden&&!pick.contains(e.target)&&!send.contains(e.target)&&!$('bsAgent').contains(e.target))pick.hidden=true})
-pick.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();pick.hidden=true;send.focus()}})
+// ---------- Idée en cours : la renvoyer avec tout son fil ----------
+// texte(0) = demande complète, texte(1) à texte(3) = de plus en plus courtes, pour tenir dans l'adresse de ChatGPT ou de Claude.
+const adresse=(who,texte)=>[0,1,2,3].map(n=>OPEN[who]+encodeURIComponent(texte(n))).find((u,n)=>n===3||u.length<=MAXQ)
+// Un autre passage (tri, autre appareil) a pu modifier l'idée : on ajoute au contenu relu à l'instant, seulement s'il n'a pas bougé.
+async function noter(id,entree){
+ const client=await maClient(), ligne=q=>q.eq('app','moi').eq('coll','brainstorm').eq('id',id)
+ for(let n=0;n<3;n++){
+  const now=await ligne(client.from('docs').select('data,updated_at')).single();if(now.error)throw now.error
+  const fil=[...[].concat(now.data.data.fil||[]),entree]
+  const r=await ligne(client.from('docs').update({data:{...now.data.data,fil},updated_at:new Date().toISOString()})).eq('updated_at',now.data.updated_at).select('id')
+  if(r.error)throw r.error
+  if(r.data.length===1)return fil
+ }
+ throw new Error('idée modifiée ailleurs')
+}
+async function reprendre(x,who,texte){
+ if(busy)return
+ busy=true;stop()
+ const dire=m=>bsIdees.dire(x.id,m), entree={at:Date.now(),ia:who}
+ let ok='', copie=false
+ try{
+  if(who==='ChatGPT'){
+   // La copie d'abord : une fois ChatGPT ouvert, le navigateur la refuse. L'ouverture suit tout de suite l'appui.
+   try{await navigator.clipboard.writeText(texte(0));copie=true}catch{}
+   window.open(adresse(who,texte),'_blank','noopener')
+   ok='✓ ChatGPT s’ouvre avec ton idée'+(copie?' · fil complet copié, colle-le s’il en a besoin':'')
+  }
+  bsIdees.part(x.id,who)
+  if(who==='Grok'){
+   const projets=[...new Set([].concat(x.data.tri||[]).map(t=>t.projet).filter(Boolean))]
+   const d=await invoke('grok-dispatch',{action:'custom_task',...(projets.length===1?{project:projets[0]}:{}),title:'Reprendre : '+(x.data.titre||x.titre),details:texte(0),source:'brainstorm'}).catch(()=>null)
+   if(d?.ok===true)ok='✓ Envoyé à Grok Bot avec tout le fil';else dire('Pas parti : Grok Bot ne répond pas. Réessaie ou choisis une autre IA.')
+  }else if(who==='Gemini'){
+   const d=await invoke('Ask',{app:'household',contents:[{role:'user',parts:[{text:texte(0)}]}]}).catch(()=>null)
+   entree.mot=(d?.content?.parts||[]).filter(p=>p.text&&!p.thought).map(p=>p.text).join('').replace(/\*\*/g,'').trim().slice(0,900)
+   if(entree.mot)ok='✓ Gemini a répondu, juste en dessous';else dire('Gemini n’a pas répondu. Réessaie ou choisis une autre IA.')
+  }else if(who==='Claude'){
+   if(await invoke('claude-dispatch',{text:texte(0)}).then(d=>d?.ok===true,()=>false))ok='✓ Lancé dans Claude avec tout le fil'
+   else dire(ouvreClaude(adresse(who,texte)))
+  }
+  if(!ok)return
+  dire(ok)
+  try{bsIdees.note(x.id,await noter(x.id,entree))}catch{dire(ok+(entree.mot?' : '+entree.mot:'')+' (envoi pas noté dans le fil)')}
+ }finally{busy=false;bsIdees.fini()}
+}
+// Appui court : Grok Bot. Appui long (0,5 s) : les logos, un appui envoie cette idée à l'IA choisie. Même geste pour une idée neuve et une idée en cours.
+function geste(send,agent,pick,envoie){
+ let timer=null, long=false
+ const openPick=()=>{long=true;note.textContent='';pick.hidden=false;try{navigator.vibrate&&navigator.vibrate(15)}catch{};pick.querySelector('[data-ai='+MAIN+']').focus()}
+ agent.onclick=()=>{if(!pick.hidden){pick.hidden=true;return}openPick();long=false}
+ send.addEventListener('pointerdown',e=>{if(e.button)return;long=false;clearTimeout(timer);timer=setTimeout(openPick,500)})
+ const cancel=()=>clearTimeout(timer)
+ send.addEventListener('pointerup',cancel);send.addEventListener('pointerleave',cancel);send.addEventListener('pointercancel',cancel)
+ send.addEventListener('contextmenu',e=>e.preventDefault())
+ send.addEventListener('click',e=>{if(long){e.preventDefault();long=false;return}if(!pick.hidden){pick.hidden=true;return}envoie(MAIN)})
+ send.addEventListener('keydown',e=>{if(e.key==='ArrowUp'){e.preventDefault();openPick()}})
+ pick.querySelectorAll('button').forEach(b=>b.onclick=()=>{pick.hidden=true;send.focus();envoie(b.dataset.ai)})
+ pick.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();pick.hidden=true;send.focus()}})
+}
+geste(send,$('bsAgent'),pick,go)
+box.addEventListener('pointerdown',e=>box.querySelectorAll('.bs-pick:not([hidden])').forEach(p=>{if(!p.parentNode.contains(e.target)&&!e.target.closest('[aria-controls="'+p.id+'"]'))p.hidden=true}))
+window.bsEnvoi={
+ boutons:'<button type="button" class="bs-agent" aria-haspopup="menu" aria-controls="bdPick" aria-label="Envoyer à une autre IA que '+MAIN+'">'+AGENT+'</button>'
+  +'<div class="bs-sendwrap"><button type="button" class="bs-send" aria-label="Envoyer à '+MAIN+' avec tout le fil · appui long pour une autre IA">'+STAR+'<span>Envoyer à une IA</span></button><div id="bdPick" class="bs-pick" role="menu" aria-label="Envoyer cette idée en cours à" hidden>'+LOGOS+'</div></div>',
+ brancher:(zone,envoie)=>geste(zone.querySelector('.bs-send'),zone.querySelector('.bs-agent'),zone.querySelector('.bs-pick'),envoie),
+ reprendre
+}
 document.querySelector('.bs-talk').onclick=e=>{if(e.target===text)return;if(rec)stop();text.focus();const n=text.value.length;try{text.setSelectionRange(n,n)}catch{}}
 const visible=()=>ICI?R.dataset.page==='brainstorm':box.open
 function montre(micro){note.textContent='';err.textContent='';pick.hidden=true;if(!ICI){box.showModal();box.scrollTop=0}drawFiles();fit();entrer();if(micro)listen();else idle();bsIdees.ouvre(ROOT)}
