@@ -2,8 +2,8 @@
 import { $, esc, ic, S, dire, aller, garder, doublon, lienSur, image, trouver } from "./noyau.js";
 import { blank, fromStructured, extract, liens, manque } from "./recette.js";
 import { cloudImport, repriseImport, fichierPourNuage, categories, guessCategory, smallPhoto } from "./nuage.js";
-import { enTete, croix } from "./noyau.js";
-import { NOMS, L, enCours, statut, noter, noterPhoto, ajouterLigne, oter, parLien, lignes, aVoir, peindreSuivi } from "./suivi.js";
+import { enTete, croix, boutonOrigine } from "./noyau.js";
+import { NOMS, L, enCours, statut, noter, noterPhoto, ajouterLigne, oter, parLien, lignes, aVoir, peindreSuivi, etapeDe, pourquoi, temps, tarde, arret } from "./suivi.js";
 import { suivre, suivreEnFond, rouvrirEchec, createur } from "./createurs.js";
 
 const SOCIAL = /(^|\.)(instagram\.com|youtube\.com|youtu\.be|tiktok\.com)$/i;
@@ -14,17 +14,20 @@ const social = (u) => SOCIAL.test(hote(u));
 
 const fichiers = (t) => `<label class="go">${ic("trombone", 20)}${t}<input type="file" id="joindre" multiple accept="image/*,application/pdf,video/mp4,video/webm,video/quicktime,text/plain"></label>`;
 function verifs() {
-  return Object.entries(NOMS).map(([k, n]) => { const c = I.checks[k], fini = I.etat !== "lecture"; return `<p class="verif ${c ? (c.ok ? "oui" : "non") : "att"}"><b>${ic(c ? (c.ok ? "ok" : "x") : fini ? "moins" : "attente", 20)}${n}</b><span>${esc(c?.note || (fini ? "pas nécessaire" : ""))}</span></p>`; }).join("");
+  // En lecture : l'étape en cours et son temps. À l'arrêt : l'étape exacte, et celles jamais atteintes.
+  const fini = I.etat !== "lecture", ici = fini ? "" : etapeDe(I), a = arret(I);
+  return Object.entries(NOMS).map(([k, n]) => { const c = I.checks[k], stop = a?.k === k, la = k === ici; return `<p class="verif ${stop ? "stop" : la ? "la" : c ? (c.ok ? "oui" : "non") : "att"}"><b>${ic(stop ? "x" : c ? (c.ok ? "ok" : "x") : la ? "tour" : fini ? "moins" : "attente", 20)}${n}</b><span>${la ? temps(I) : esc(stop && !c ? "arrêt ici" : c?.note || (fini ? (a ? "pas atteinte" : "pas nécessaire") : ""))}</span></p>`; }).join("");
 }
 export function vueImporter() {
   // Depuis une ligne du suivi, la croix ramène à la liste ; ailleurs, elle quitte la page.
   const sortir = L.length > 1 && L.includes(I) ? `<button class="rond" data-a="listeimports" aria-label="Revenir à tes imports">${ic("x")}</button>` : croix(S.liste, "Revenir");
   const tete = enTete(sortir, "Importer");
-  if (I.etat === "lecture") return `${tete}<div class="lit">${ic("tour", 44)}</div><section class="fiche"><h2 class="nom" role="status">${esc(I.quoi)}</h2>${social(I.lien) ? verifs() : ""}<p class="aide">Tu peux quitter l’app : la lecture continue.</p>${L.includes(I) ? `<button class="go autre" data-a="autrelien">${ic("plus", 20)}Ajouter un autre lien</button>` : ""}</section>`;
+  if (I.etat === "lecture") return `${tete}<div class="lit">${ic("tour", 44)}</div><section class="fiche"><h2 class="nom" role="status">${esc(I.quoi)}</h2>${L.includes(I) && !I.ailleurs ? `<p class="raison">${esc(pourquoi(I))}${tarde(I)}</p>` : ""}${social(I.lien) ? verifs() : L.includes(I) && !I.ailleurs ? `<p class="verif la"><b>${ic("tour", 20)}Lecture du site</b><span>${temps(I)}</span></p>` : ""}<p class="aide">Tu peux quitter l’app : la lecture continue.</p>${L.includes(I) ? `<button class="go autre" data-a="autrelien">${ic("plus", 20)}Ajouter un autre lien</button>` : ""}</section>`;
   if (I.etat === "partiel") {
     const p = I.r && (I.r.photo || ""), qq = I.r && (I.r.ingredients.length || I.r.steps.length);
-    return `${enTete(sortir, "", lienSur(I.lien) ? `<a class="rond" href="${esc(I.lien)}" target="_blank" rel="noreferrer" aria-label="Ouvrir l’original">${ic("sortie", 20)}</a>` : "")}${p ? `<img class="reel" src="${esc(p)}" alt="">` : ""}
-    <section class="fiche ${p ? "sous" : ""}">${I.auteur ? `<p class="src">${esc(I.auteur)}</p>` : ""}<h2 class="nom">${esc(I.manque.length ? "Il manque " + I.manque.join(" et ") : I.erreur || "Recette introuvable")}</h2>${Object.keys(I.checks).length ? verifs() : I.manque.length && I.erreur ? `<p>${esc(I.erreur)}</p>` : ""}</section>
+    const a = arret(I);
+    return `${enTete(sortir, "", boutonOrigine(lienSur(I.lien)))}${p ? `<img class="reel" src="${esc(p)}" alt="">` : ""}
+    <section class="fiche ${p ? "sous" : ""}">${I.auteur ? `<p class="src">${esc(I.auteur)}</p>` : ""}<h2 class="nom">${esc(I.manque.length ? "Il manque " + I.manque.join(" et ") : a ? "Recette introuvable" : I.erreur || "Recette introuvable")}</h2>${a ? `<p class="raison">Arrêt à l’étape <b>${esc(a.nom)}</b> : ${esc(a.note)}</p>` : I.manque.length && I.erreur ? `<p>${esc(I.erreur)}</p>` : ""}${Object.keys(I.checks).length ? verifs() : ""}</section>
     <div class="barre haute"><p>${I.dm ? `Commente <b>${esc(I.dm)}</b> sur Instagram, puis joins le DM reçu.` : "Joins la recette reçue ou des captures."}</p>${fichiers(I.dm ? "Joindre le DM" : "Joindre un fichier")}<div class="liens"><button class="texte" data-a="coller">Coller du texte</button>${qq ? `<button class="texte" data-a="quandmeme">Garder ainsi</button>` : `<button class="texte" data-a="relancer">Réessayer</button>`}</div></div>`;
   }
   return `${tete}<section class="fiche saisie"><h2 class="nom">Colle un lien</h2><form id="lire"><input id="lien" type="text" inputmode="url" autocomplete="off" value="${esc(I.lien)}" placeholder="Instagram, YouTube, site de recettes" aria-label="Lien de la recette"><button class="go">Lire la recette</button></form>
@@ -167,18 +170,18 @@ const rater = (X, e) => { X.erreur = e.message; X.etat = "partiel"; terminer(X);
 async function lire(X) {
   // Déjà lancée puis coupée il y a moins de 10 minutes : on reprend son résultat, sans relire (ni repayer) la vidéo.
   const reprise = X.debut && Date.now() - X.debut < 600_000;
-  Object.assign(X, { etat: "lecture", erreur: "", dm: "", r: null, manque: [], vu: false, quoi: social(X.lien) ? "Je cherche la recette…" : "Lecture de " + hote(X.lien) });
+  Object.assign(X, { etat: "lecture", ailleurs: false, erreur: "", dm: "", r: null, manque: [], vu: false, quoi: social(X.lien) ? "Je cherche la recette…" : "Lecture de " + hote(X.lien) });
   if (!reprise) { X.checks = {}; X.debut = 0; }
-  const suivi = { id: X.id, debut: X.debut }; X.debut ||= Date.now();
+  const suivi = { id: X.id, debut: X.debut }; X.debut ||= Date.now(); X.depuis = Date.now();
   const moi = debuter(X); noter(); voir(X);
   try {
-    const x = await lireLien(X.lien, (c) => { if (moi !== X.n) return; if (c.auteur) X.auteur = c.auteur; else X.checks[c.id] = c; noter(); voir(X); }, suivi);
+    const x = await lireLien(X.lien, (c) => { if (moi !== X.n) return; if (c.auteur) X.auteur = c.auteur; else { X.checks[c.id] = c; X.depuis = Date.now(); } noter(); voir(X); }, suivi);
     if (moi === X.n) await montrer(X, x);
   } catch (e) {
     if (moi !== X.n) return;
     for (const c of e.checks || []) X.checks[c.id] = c;
     if ((e.coupe || e.attendre) && X.coupes < 6) { // coupée ou trop de lectures à la fois : elle attend son tour
-      X.coupes++; X.etat = "attente"; X.apres = Date.now() + (e.attendre ? 20_000 : 2_000); if (e.attendre) X.debut = 0;
+      X.coupes++; X.etat = "attente"; X.motif = e.attendre ? "Trop de lectures d’un coup" : "Connexion coupée"; X.apres = Date.now() + (e.attendre ? 20_000 : 2_000); if (e.attendre) X.debut = 0;
       cours.delete(X); noter(); voir(X); return pomper();
     }
     X.debut = 0; rater(X, e);
@@ -189,7 +192,7 @@ async function lireFichiers(liste) {
   try {
     const files = [];
     for (const f of [...liste].slice(0, 8)) if (f.type === "text/plain") textes.push(await f.text()); else files.push(f);
-    Object.assign(X, { etat: "lecture", quoi: "Lecture de tes fichiers…" }); const l = X.lien; X.lien = ""; voir(X); X.lien = l;
+    Object.assign(X, { etat: "lecture", ailleurs: true, quoi: "Lecture de tes fichiers…" }); const l = X.lien; X.lien = ""; voir(X); X.lien = l;
     const prets = []; for (const f of files) prets.push(await fichierPourNuage(f));
     if (prets.reduce((n, f) => n + f.data.length, 0) > 20_000_000) throw Error("Fichiers trop lourds ensemble. Joins-les en deux fois.");
     const d = await cloudImport({ files: prets, text: textes.join("\n"), partiel: avant ? { title: avant.title, ingredients: avant.ingredients, steps: avant.steps } : undefined }, AbortSignal.timeout(120000));
@@ -199,7 +202,7 @@ async function lireFichiers(liste) {
   } catch (e) { if (moi === X.n) { if (avant) X.r = avant; rater(X, e); } }
 }
 async function lireTexte(t) {
-  const X = I, moi = debuter(X), avant = X.r; Object.assign(X, { etat: "lecture", quoi: "Je range ta recette…", texte: t }); const l = X.lien; X.lien = ""; voir(X); X.lien = l;
+  const X = I, moi = debuter(X), avant = X.r; Object.assign(X, { etat: "lecture", ailleurs: true, quoi: "Je range ta recette…", texte: t }); const l = X.lien; X.lien = ""; voir(X); X.lien = l;
   let r;
   try { r = await versFiche(await cloudImport({ text: t, partiel: avant ? { title: avant.title, ingredients: avant.ingredients, steps: avant.steps } : undefined }, AbortSignal.timeout(60000)), avant); }
   catch (e) { if (moi !== X.n) return; if (e.final) return rater(X, e); r = { ...extract(t, {}), notes: "" }; if (avant) Object.assign(r, { id: avant.id, photo: avant.photo, video: avant.video, source: avant.source }); r.category = guessCategory(r); }

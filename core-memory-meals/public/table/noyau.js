@@ -32,9 +32,11 @@ export const ic = (n, t = 22) => `<svg class="ic" width="${t}" height="${t}" vie
 export const lienSur = (s) => { try { const u = new URL(s); return /^https?:$/.test(u.protocol) ? u.href : ""; } catch { return ""; } };
 
 let fin;
-export function dire(t) {
+// `annuler` : un geste qui se défait. Le message reste alors plus longtemps, avec son bouton.
+export function dire(t, annuler) {
   const el = $("#notice"); el.textContent = t; el.classList.add("on");
-  clearTimeout(fin); fin = setTimeout(() => el.classList.remove("on"), 3200);
+  if (annuler) { const b = document.createElement("button"); b.textContent = "Annuler"; b.onclick = () => { el.classList.remove("on"); annuler(); }; el.append(b); }
+  clearTimeout(fin); fin = setTimeout(() => el.classList.remove("on"), annuler ? 7000 : 3200);
 }
 export const aller = (h) => { if (location.hash === h) dispatchEvent(new HashChangeEvent("hashchange")); else location.hash = h; };
 
@@ -111,6 +113,14 @@ export function photo(r, h = 1, classe = "") {
 // ---------- En-tête et barre d'onglets ----------
 export const large = () => Math.min(document.documentElement.clientWidth, 560);
 export const enTete = (g, m = "", d = "") => `<header class="haut">${g}<b class="mil">${m}</b><span class="dr">${d}</span></header>`;
+// Un film se reconnaît à son triangle ; les autres liens gardent la flèche.
+const estFilm = (u) => /(?:instagram\.com\/(?:[\w.]+\/)?(?:reels?|tv)|youtube\.com|youtu\.be|tiktok\.com)\//i.test(u);
+export const boutonOrigine = (u) => (u ? `<a class="rond" href="${esc(u)}" target="_blank" rel="noreferrer" aria-label="${estFilm(u) ? "Voir la vidéo" : "Ouvrir l’original"}">${ic(estFilm(u) ? "lecture" : "sortie", estFilm(u) ? 24 : 20)}</a>` : "");
+// La vidéo lue dans l'app : adresse du lecteur d'Instagram ou de YouTube, sinon rien.
+export function lecteur(r) {
+  const u = lienSur(r?.video) || (estFilm(r?.url || "") ? lienSur(r.url) : ""), i = r?.insta || u.match(/instagram\.com\/(?:[\w.]+\/)?(?:p|reels?|tv)\/([\w-]+)/i)?.[1], y = u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/))([\w-]{6,})/i)?.[1];
+  return i ? `https://www.instagram.com/reel/${encodeURIComponent(i)}/embed/` : y ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(y)}?playsinline=1` : "";
+}
 export const famillelien = `<a class="retour" href="../../">${ic("retour", 20)}Famille</a>`;
 export const importerlien = `<a class="rond" href="#/importer" aria-label="Importer une recette">${ic("lien")}</a>`;
 export const reglageslien = `<a class="rond" href="#/reglages" aria-label="Réglages">${ic("reglages")}</a>`;
@@ -164,6 +174,11 @@ export async function garder(r) {
 export function poser(id, oui) {
   if (!ecrire(carnet.map((r) => (r.id === id ? { ...r, horsTable: !oui, maj: Date.now() } : r)))) return false;
   pousser(trouver(id)); return true;
+}
+// Toute la table d'un coup : les recettes restent dans la Bibliothèque. Rend ce qui a bougé, pour pouvoir annuler.
+export function poserTout(ids, oui) {
+  const l = new Set(ids); if (!l.size || !ecrire(carnet.map((r) => (l.has(r.id) ? { ...r, horsTable: !oui, maj: Date.now() } : r)))) return false;
+  for (const id of l) if (trouver(id)) pousser(trouver(id)); return true;
 }
 export function aimer(id) {
   if (ecrire(carnet.map((r) => (r.id === id ? { ...r, favorite: !r.favorite } : r)))) pousserFavoris();
