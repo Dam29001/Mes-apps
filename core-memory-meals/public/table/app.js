@@ -237,9 +237,13 @@ const A = {
   },
   // Le + d'une recette : elle est choisie en premier, les autres s'ajoutent d'un appui.
   cumuler(v) { const y = scrollY; navigator.vibrate?.(10); A.combo(v); scrollTo(0, y); },
-  // Vider la table : rien n'est supprimé, et un appui remet tout.
+  // Vider la table : la table est partagée, on demande d'abord. Rien n'est supprimé, et un appui remet tout.
   toutoter() {
-    const ids = surTable().map((r) => r.id); if (!poserTout(ids, false)) return;
+    const l = surTable(), n = l.length; if (!n) return;
+    volet(`<div class="vtete"><h2>Vider Ma table ?</h2><button class="rond" data-a="fermer" aria-label="Fermer">${ic("x")}</button></div><div class="plats-v" aria-hidden="true">${l.slice(0, 4).map((r) => `<span class="plato">${assiette(r)}</span>`).join("")}${n > 4 ? `<b>+${n - 4}</b>` : ""}</div><p class="aide">${n > 1 ? `Les ${n} plats seront retirés` : "Le plat sera retiré"} pour <b>toute la famille</b>. ${n > 1 ? "Les recettes restent" : "La recette reste"} dans la Bibliothèque.</p><div class="deux"><button class="second" data-a="fermer">Garder</button><button class="go rouge" data-a="ouitoutoter">Tout effacer</button></div>`);
+  },
+  ouitoutoter() {
+    const ids = surTable().map((r) => r.id); fermer(); if (!poserTout(ids, false)) return;
     navigator.vibrate?.(10); Object.assign(S, { q: "", cat: "", fav: false, appareil: "" }); garderVue();
     dire("Table vidée. Tes recettes restent dans la Bibliothèque.", () => { if (poserTout(ids, true)) garderVue(); });
   },
