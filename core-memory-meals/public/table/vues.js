@@ -1,5 +1,5 @@
 // Les écrans : ma table, la fiche, la cuisine, découvrir, bibliothèque, modifier, réglages.
-import { $, esc, ic, S, carnet, surTable, aimes, trouver, assiette, photo, image, lienSur, famille, doublon, enTete, croix, dock, famillelien, importerlien, reglageslien, large, lie } from "./noyau.js";
+import { $, esc, ic, S, carnet, surTable, aimes, trouver, assiette, photo, image, lienSur, famille, doublon, enTete, croix, dock, famillelien, importerlien, reglageslien, large, lie, lecteur, boutonOrigine } from "./noyau.js";
 import { lecture } from "./lectures.js";
 import { minutes, dureeCourte, scaled, normalize, minuteur, chrono, ingredientsDe, manque, blank } from "./recette.js";
 import { categories } from "./nuage.js";
@@ -27,6 +27,7 @@ export function table(items, { lien, fin = "", choix = null }) {
   // La grande assiette du service va à une recette qui a une photo.
   items = [...items];
   for (let i = 0; i < items.length; i += 6) if (!image(items[i])) { const j = items.findIndex((r, x) => x > i && x < i + 6 && image(r)); if (j > 0) [items[i], items[j]] = [items[j], items[i]]; }
+  const mixable = (r) => r.steps.length && !r.combo, plusUn = carnet.filter(mixable).length > 1;
   let plats = "", noms = "", bas = 0;
   for (let i = 0; i < n; i++) {
     const bloc = Math.floor(i / 6), mir = bloc % 2, [px, py, pd, a, po, arc] = PLACES[i % 6], r = items[i];
@@ -37,6 +38,8 @@ export function table(items, { lien, fin = "", choix = null }) {
     const min = minutes(r), temps = dureeCourte(min), t = titre(r) || "Sans titre";
     const rang = choix ? choix.indexOf(r.id) : -1, prise = !choix ? "" : (rang >= 0 ? " pris" : "") + (r.steps.length && !r.combo ? "" : " non");
     plats += `<a class="plat${prise}" style="${st}" href="${lien(r, i)}" data-plat="${esc(r.id)}" ${choix ? `data-a="choisir" data-v="${esc(r.id)}" role="checkbox" aria-checked="${rang >= 0}"` : ""} aria-label="${esc(t)}${temps ? ", " + temps : ""}${r.favorite ? ", favori" : ""}">${assiette(r)}${rang >= 0 ? `<i class="num">${rang + 1}</i>` : ""}</a>`;
+    // Le + de chaque recette, sur le bord de l'assiette tourné vers le milieu de l'écran.
+    if (rang < 0 && plusUn && mixable(r)) { const c = d / 2 * 0.707, g = x > large() / 2 ? -1 : 1; plats += `<button class="cumul" style="left:${(x + g * c - 24).toFixed(1)}px;top:${(y - c - 24).toFixed(1)}px" data-a="${choix ? "choisir" : "cumuler"}" data-v="${esc(r.id)}" aria-label="Ajouter ${esc(t)} à un mélange"><i>${ic("plus", 20)}</i></button>`; }
     const taille = (pd > 150 ? 15 : 14) * Math.min(k, 1.15), ray = d / 2 + taille + 2 * k, max = ray * arc - (temps ? 58 : 0);
     const debut = mir ? 100 - po : po;
     noms += `<path id="n${i}" d="M${(x - ray).toFixed(1)} ${y.toFixed(1)}A${ray.toFixed(1)} ${ray.toFixed(1)} 0 0 0 ${(x + ray).toFixed(1)} ${y.toFixed(1)}"/><text font-size="${taille}"><textPath href="#n${i}" startOffset="${debut}%">${r.favorite ? '<tspan class="or">♥ </tspan>' : ""}${esc(couper(t, max, `600 ${taille}px Figtree`))}${temps ? `<tspan class="or" dx="7">${temps}</tspan>` : ""}</textPath></text>`;
@@ -45,7 +48,8 @@ export function table(items, { lien, fin = "", choix = null }) {
 }
 export function filtrer() {
   const q = normalize(S.q.trim());
-  return (S.choix ? carnet : surTable()).filter((r) => (!S.fav || r.favorite) && (!S.cat || (r.category || "Plat principal") === S.cat) && (!S.appareil || r.equipment.includes(S.appareil)) &&
+  // En choisissant, les plats de la table gardent leur place ; le reste de la Bibliothèque suit.
+  return (S.choix ? [...surTable(), ...carnet.filter((r) => r.horsTable)] : surTable()).filter((r) => (!S.fav || r.favorite) && (!S.cat || (r.category || "Plat principal") === S.cat) && (!S.appareil || r.equipment.includes(S.appareil)) &&
     (!q || normalize([r.title, titreVu(r), r.category, r.source, ...r.ingredients].join(" ")).includes(q)));
 }
 export function corpsTable() {
@@ -61,12 +65,12 @@ export function vueTable() {
     <div class="onglets">${onglet("tout", "", "Tout", !S.fav && !S.cat && !S.appareil)}${onglet("fav", "", "Favoris", S.fav)}${cats.map((c) => onglet("cat", c, c, S.cat === c)).join("")}${app.map((c) => onglet("app", c, c, S.appareil === c)).join("")}</div>` : "";
   if (S.choix) {
     const n = S.choix.length;
-    return `${enTete(`<button class="rond" data-a="fincombo" aria-label="Annuler le combo">${ic("x")}</button>`)}<h1>Choisis tes plats</h1><p class="astuce">2 à 4 recettes à cuisiner ensemble.</p>
-    <div id="table">${corpsTable()}</div><p class="pied"></p><div class="barre"><button class="go" data-a="regrouper" ${n < 2 ? "disabled" : ""}>${ic("combo", 24)}${n < 2 ? (n ? "Encore un plat" : "Touche 2 plats") : `Regrouper les étapes (${n})`}</button></div>`;
+    return `${enTete(`<button class="rond" data-a="fincombo" aria-label="Annuler le combo">${ic("x")}</button>`)}<h1>Choisis tes plats</h1><p class="astuce">2 pour mixer, jusqu’à 4 pour cuisiner ensemble.</p>
+    <div id="table">${corpsTable()}</div><p class="pied"></p><div class="barre">${n === 2 ? `<button class="second" data-a="mixerchoix">${ic("combo", 22)}Mixer</button>` : ""}<button class="go" data-a="regrouper" ${n < 2 ? "disabled" : ""}>${n < 2 ? (n ? "Touche un autre +" : "Touche 2 plats") : ic("couverts", 22) + (n === 2 ? "Cuisiner les 2" : `Cuisiner les ${n} ensemble`)}</button></div>`;
   }
   const combo = `<button class="rond plusse" data-a="plustable" aria-label="Ajouter à ma table">${ic("plus", 26)}</button>`;
-  return `${S.chercher ? recherche : enTete(famillelien, "", importerlien + `<button class="rond" data-a="chercher" aria-label="Chercher">${ic("loupe")}</button>` + reglageslien) + `<div class="tete"><h1>Ma table</h1>${combo}</div>`}
-    ${la.length && !S.chercher ? `<p class="astuce">Appui long sur un plat : modifier ou retirer.</p>` : ""}<div id="table">${corpsTable()}</div><p class="pied"><a href="#/reglages">Réglages du carnet</a></p>${dock("table")}`;
+  return `${S.chercher ? recherche : enTete(famillelien, "", importerlien + `<button class="rond" data-a="chercher" aria-label="Chercher">${ic("loupe")}</button>` + reglageslien) + `<div class="tete"><h1>Ma table</h1><span>${la.length ? `<button class="texte" data-a="toutoter">Tout effacer</button>` : ""}${combo}</span></div>`}
+    ${la.length && !S.chercher ? `<p class="astuce">+ : mixer. Appui long : modifier ou retirer.</p>` : ""}<div id="table">${corpsTable()}</div><p class="pied"><a href="#/reglages">Réglages du carnet</a></p>${dock("table")}`;
 }
 
 // ---------- La fiche ----------
@@ -77,18 +81,21 @@ export const chiffres = (r) => {
 const origine = (r) => { const t = String(r.source || "").split(/\s+sur Instagram|[:"«]/)[0].trim(); return t.length > 46 ? t.slice(0, 44) + "…" : t; };
 // L’assiette reste sur Ma table ; ailleurs, la fiche s’ouvre sur la photo en grand.
 const heros = (r) => `<div class="heros">${photo(r)}</div>`;
+const cadreFilm = (r, src) => `<iframe class="film" src="${esc(src)}" title="Vidéo : ${esc(r.title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+const jouer = `<button class="jouer" data-a="film" aria-label="Lire la vidéo">${ic("lecture", 34)}</button>`;
+const versPhoto = `<button class="rond" data-a="film" aria-label="Revenir à la photo">${ic("photo", 22)}</button>`;
 const lienOrigine = (r) => lienSur(r.url) || lienSur(r.video);
 const tableOuPas = (r) => `<button class="second pose" data-a="poser" data-v="${esc(r.id)}" aria-pressed="${!r.horsTable}">${ic(r.horsTable ? "assiette" : "moins", 20)}${r.horsTable ? "Mettre sur ma table" : "Retirer de ma table"}</button>`;
 const motGarder = () => (S.origine === "importer" ? "Garder la recette" : "Mettre sur ma table");
-export function vueFiche(r, { portions, coches, neuf }) {
+export function vueFiche(r, { portions, coches, neuf, film: ouvert }) {
   const jumelle = neuf && doublon(r); r = traduite(r);
-  const src = lienOrigine(r), base = Number(r.servings), v = lienSur(r.video), film = r.videoDirect || /\.(?:mp4|webm|m4v)(?:$|[?#])/i.test(v), trou = manque(r);
-  return `${enTete(neuf ? `<button class="rond" data-a="jeter" aria-label="Ne pas garder">${ic("x")}</button>` : croix(S.liste, "Revenir"), neuf ? "À garder ?" : "", `${src ? `<a class="rond" href="${esc(src)}" target="_blank" rel="noreferrer" aria-label="Ouvrir l’original">${ic("sortie", 20)}</a>` : ""}${neuf ? "" : `<button class="rond coeur" data-a="aimer" aria-pressed="${!!r.favorite}" aria-label="Favori">${ic("coeur")}</button>`}`)}
-  ${neuf || S.liste === "#/" ? `<div class="grande">${assiette(r, "zoom")}</div>` : heros(r)}
-  <section class="fiche"><h2 class="nom">${esc(r.title || "Sans titre")}</h2>${r.source ? `<p class="src">${esc(origine(r))}</p>` : ""}${r.combo ? "" : choixLangue()}${chiffres(r)}
+  const src = lienOrigine(r), base = Number(r.servings), v = lienSur(r.video), film = r.videoDirect || /\.(?:mp4|webm|m4v)(?:$|[?#])/i.test(v), trou = manque(r), lu = film ? "" : lecteur(r);
+  return `${enTete(neuf ? `<button class="rond" data-a="jeter" aria-label="Ne pas garder">${ic("x")}</button>` : croix(S.liste, "Revenir"), neuf ? "À garder ?" : "", `${lu ? (ouvert ? versPhoto : "") : boutonOrigine(src)}${neuf ? "" : `<button class="rond coeur" data-a="aimer" aria-pressed="${!!r.favorite}" aria-label="Favori">${ic("coeur")}</button>`}`)}
+  ${lu && ouvert ? cadreFilm(r, lu) : `<div class="scene">${neuf || S.liste === "#/" ? `<div class="grande">${assiette(r, "zoom")}</div>` : heros(r)}${lu ? jouer : ""}</div>`}
+  <section class="fiche"><h2 class="nom">${esc(r.title || "Sans titre")}</h2>${r.source ? `<p class="src">${lu ? `<a href="${esc(src)}" target="_blank" rel="noreferrer">${esc(origine(r))}</a>` : esc(origine(r))}</p>` : ""}${r.combo ? "" : choixLangue()}${chiffres(r)}
   ${neuf ? "" : `<div class="deux gere">${tableOuPas(r)}<a class="second" href="#/modifier/${encodeURIComponent(r.id)}">${ic("crayon", 20)}Modifier</a><button class="second danger" data-a="supprimer" data-v="${esc(r.id)}">${ic("corbeille", 20)}Supprimer</button></div>`}
   ${jumelle ? `<p class="alerte">Déjà dans ta Bibliothèque : « ${esc(jumelle.title)} ».</p>` : ""}${trou.length ? `<p class="alerte">Il manque ${esc(trou.join(" et "))}.</p>` : ""}${!neuf && !r.steps.length && lecture(r).erreur ? `<p class="alerte" role="status">${esc(lecture(r).erreur)}</p>` : ""}
-  ${v ? (film ? `<video controls playsinline preload="none" src="${esc(v)}" ${image(r) ? `poster="${esc(image(r))}"` : ""}></video>` : `<a class="ligne" href="${esc(v)}" target="_blank" rel="noreferrer">${ic("video", 20)}Voir la vidéo</a>`) : ""}
+  ${v && !lu ? (film ? `<video controls playsinline preload="none" src="${esc(v)}" ${image(r) ? `poster="${esc(image(r))}"` : ""}></video>` : `<a class="ligne" href="${esc(v)}" target="_blank" rel="noreferrer">${ic("video", 20)}Voir la vidéo</a>`) : ""}
   <div class="titre"><h3>Ingrédients</h3>${base ? `<span class="parts"><button data-a="moins" aria-label="Une portion de moins" ${portions <= 1 ? "disabled" : ""}>${ic("moins", 18)}</button><b aria-live="polite">${portions} pers.</b><button data-a="plus" aria-label="Une portion de plus">${ic("plus", 18)}</button></span>` : ""}</div>
   ${r.combo ? ingredientsCombo(r, portions, coches) : `<ul class="ing">${r.ingredients.map((l, i) => `<li><label><input type="checkbox" data-coche="${i}" ${coches.has(i) ? "checked" : ""}><span>${lie(scaled(l, base, portions))}</span></label></li>`).join("") || "<li>À compléter</li>"}</ul>`}
   <div class="titre"><h3>Étapes</h3></div>${r.combo ? etapesCombo(r) : `<ol class="etapes">${r.steps.map((l) => `<li>${lie(l)}</li>`).join("") || "<li>À compléter</li>"}</ol>`}
@@ -105,7 +112,7 @@ export function vueCuisine(r, e, { portions, temps }) {
   for (let i = 0; i < n; i++) { const a = ((i - e) * pas - 90) * Math.PI / 180; pts += `<circle cx="${(L / 2 + ray * Math.cos(a)).toFixed(1)}" cy="${(ray + 14 + ray * Math.sin(a)).toFixed(1)}" r="${i === e ? 10 : 5.5}" class="${i < e ? "fait" : i === e ? "la" : ""}"/>`; }
   const autres = [...temps].filter(([i, x]) => i !== e && !x.fini);
   const long = etape.length > 110 ? "long" : etape.length > 70 ? "moyen" : "";
-  return `${enTete(croix(combo ? "#/combo" : "#/recette/" + encodeURIComponent(r.id), "Quitter la cuisine"), `${e + 1} sur ${n}`, src ? `<a class="rond" href="${esc(src)}" target="_blank" rel="noreferrer" aria-label="Ouvrir l’original">${ic("sortie", 20)}</a>` : "")}
+  return `${enTete(croix(combo ? "#/combo" : "#/recette/" + encodeURIComponent(r.id), "Quitter la cuisine"), `${e + 1} sur ${n}`, boutonOrigine(src))}
   <div class="pas" id="pas">${plat ? `<b class="quel">${esc(plat.nom)}</b>` : ""}<h2 class="${long}">${lie(etape)}</h2>${ingredientsDe(etape, plat ? plat.ingredients : r.ingredients).map((l) => `<p>${lie(scaled(l, base, portions))}</p>`).join("")}
   ${autres.map(([i, x]) => `<button class="ailleurs" data-a="versetape" data-v="${i}">${ic("attente", 18)}${esc(platDe(r, i)?.nom || `Étape ${i + 1}`)} : <b data-t="${i}">${chrono(Math.max(0, x.reste))}</b></button>`).join("")}</div>
   <div class="plateau" style="--d:${D.toFixed(0)}px"><svg width="${L}" height="${(ray + 30).toFixed(0)}" aria-hidden="true">${pts}</svg><div class="tourne" style="--a:${-20 - e * 24}deg">${assiette(plat ? plat.r : r)}</div></div>
@@ -180,15 +187,15 @@ export function vueBiblio() {
 // Tout se lit ici : description, étapes et vidéo. La mettre sur ta table reste un choix. `lu` = ce que la lecture du lien a ajouté.
 export function vueIdee(x, { charge, film, lit, lu, erreur }) {
   const d = deja(x), plus = d || lu, plein = (k) => (plus?.[k]?.length ? plus[k] : x[k] || []);
-  const r = traduite({ ...x, vo: x.vo || plus?.vo, ...Object.fromEntries(["ingredients", "steps", "servings", "kcal", "proteines", "total", "prep", "cook", "notes"].map((k) => [k, plein(k)])) }), reel = x.insta && film;
-  return `${enTete(croix(S.liste, "Revenir"), "", `<a class="rond" href="${esc(x.url)}" target="_blank" rel="noreferrer" aria-label="Ouvrir l’original">${ic("sortie", 20)}</a><button class="rond coeur" data-a="coeur" data-v="${esc(x.id)}" aria-pressed="${estAime(x)}" aria-label="Favori">${ic("coeur")}</button>`)}
-  ${reel ? `<iframe class="film" src="https://www.instagram.com/reel/${encodeURIComponent(x.insta)}/embed/" title="Vidéo : ${esc(x.title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>` : heros(x)}
-  <section class="fiche"><h2 class="nom">${esc(r.title)}</h2><p class="src">${esc(x.source)}</p>${choixLangue()}${chiffres(r)}
+  const r = traduite({ ...x, vo: x.vo || plus?.vo, ...Object.fromEntries(["ingredients", "steps", "servings", "kcal", "proteines", "total", "prep", "cook", "notes"].map((k) => [k, plein(k)])) }), ecran = lecteur(x);
+  return `${enTete(croix(S.liste, "Revenir"), "", `${ecran ? (film ? versPhoto : "") : boutonOrigine(x.url)}<button class="rond coeur" data-a="coeur" data-v="${esc(x.id)}" aria-pressed="${estAime(x)}" aria-label="Favori">${ic("coeur")}</button>`)}
+  ${ecran && film ? cadreFilm(x, ecran) : `<div class="scene">${heros(x)}${ecran ? jouer : ""}</div>`}
+  <section class="fiche"><h2 class="nom">${esc(r.title)}</h2><p class="src">${ecran ? `<a href="${esc(x.url)}" target="_blank" rel="noreferrer">${esc(x.source)}</a>` : esc(x.source)}</p>${choixLangue()}${chiffres(r)}
   ${r.ingredients.length ? `<div class="titre"><h3>Ingrédients</h3>${Number(r.servings) ? `<span class="pour">Pour ${esc(r.servings)}</span>` : ""}</div><ul class="ing lue">${r.ingredients.map((l) => `<li>${lie(l)}</li>`).join("")}</ul>` : ""}
   ${r.steps.length ? `<div class="titre"><h3>Étapes</h3></div><ol class="etapes">${r.steps.map((l) => `<li>${lie(l)}</li>`).join("")}</ol>` : ""}
   ${r.steps.length && r.notes && !d ? `<p class="note">${esc(r.notes)}</p>` : ""}${r.texte ? `<p class="note legende">${esc(r.texte)}</p>` : ""}
   ${r.steps.length || d ? "" : `${erreur ? `<p class="alerte" role="status">${esc(erreur)}</p>` : ""}<button class="second lire" data-a="etapes" ${lit ? "disabled" : ""}>${ic(lit ? "attente" : "livres", 20)}${lit ? "Je cherche les étapes dans la vidéo…" : erreur ? "Réessayer" : r.ingredients.length ? "Chercher les étapes" : "Lire la recette ici"}</button>`}</section>
-  <div class="barre">${x.insta ? `<button class="second" data-a="film" aria-pressed="${!!film}">${ic(film ? "photo" : "lecture", 16)}${film ? "Photo" : "Vidéo"}</button>` : ""}${d ? `<a class="go" href="#/${d.steps.length ? "cuisine" : "recette"}/${encodeURIComponent(d.id)}">${d.steps.length ? "Cuisiner" : "Ouvrir ma recette"}</a>` : `<button class="go" data-a="prendre" ${charge ? "disabled" : ""}>${charge ? "Lecture de la recette…" : "Mettre sur ma table"}</button>`}</div>`;
+  <div class="barre">${d ? `<a class="go" href="#/${d.steps.length ? "cuisine" : "recette"}/${encodeURIComponent(d.id)}">${d.steps.length ? "Cuisiner" : "Ouvrir ma recette"}</a>` : `<button class="go" data-a="prendre" ${charge ? "disabled" : ""}>${charge ? "Lecture de la recette…" : "Mettre sur ma table"}</button>`}</div>`;
 }
 
 // ---------- Modifier ----------

@@ -220,3 +220,13 @@ body:is([data-vue=table],[data-vue=createurs],[data-vue=createur],[data-vue=deco
 .autre{margin-top:22px;width:100%}
 @media (prefers-reduced-motion:reduce){.six .ici,.rd.lecture::before{animation:none}}
 body[data-suivi]:is([data-vue=table],[data-vue=createurs],[data-vue=createur],[data-vue=decouvrir],[data-vue=bibliotheque]) #app{padding-bottom:64px}
+
+/* Le + de chaque plat, vider la table, lecture de la vidéo, suivi précis */
+.cumul{position:absolute;z-index:2;width:48px;height:48px;display:grid;place-items:center}.cumul i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--go);color:var(--sur-go);box-shadow:0 0 0 3px var(--fond),0 5px 12px #000a;transition:scale .14s}.cumul:active i{scale:.86}.cumul .ic{stroke-width:2.8}
+.tete>span{display:flex;align-items:center;gap:6px}
+#notice button{min-height:44px;margin:-10px -8px -10px 8px;padding:0 10px;color:var(--feu);font-weight:700}
+.scene{position:relative}.jouer{position:absolute;z-index:2;left:50%;top:50%;translate:-50% -50%;width:76px;height:76px;border-radius:50%;display:grid;place-items:center;background:var(--go);color:var(--sur-go);box-shadow:0 8px 26px #000a;transition:scale .14s}.jouer:active{scale:.92}.jouer .ic{margin-left:4px}.src a{display:inline-flex;align-items:center;min-height:44px;margin:-10px 0;text-decoration:underline;text-decoration-color:#ffb98f66;text-underline-offset:4px}
+.raison{margin-top:10px;color:var(--doux);font-size:16px}.raison b{color:var(--encre)}
+.verif.la b{color:var(--feu)}.verif.la span{color:var(--encre);font-weight:600}.verif.la .ic{animation:tour 1.6s linear infinite}.verif.stop b,.verif.stop .ic{color:#ff8d80}.verif.stop span{color:#ffc4bb}
+.imp small b{display:block;color:var(--doux);font-weight:600}.imp:is(.lecture,.partiel)>button:first-child{padding:10px 0}
+@media (prefers-reduced-motion:reduce){.verif.la .ic{animation:none}}

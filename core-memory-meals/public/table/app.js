@@ -1,5 +1,5 @@
 // Core Memory Meals V2 « Ma table » : navigation, gestes et minuteurs.
-import { $, S, carnet, illisible, trouver, ouvrirCarnet, garder, poser, aimes, aimer, aimerIdee, supprimer, exporter, restaurer, synchroniser, lireMuse, doublon, dire, aller, lienSur, image, esc, ic, assiette, volet, bulle, fermer } from "./noyau.js";
+import { $, S, carnet, illisible, trouver, ouvrirCarnet, garder, poser, poserTout, surTable, aimes, aimer, aimerIdee, supprimer, exporter, restaurer, synchroniser, lireMuse, doublon, dire, aller, lienSur, image, esc, ic, assiette, volet, bulle, fermer } from "./noyau.js";
 import { validRecipe, minuteur, chrono, blank } from "./recette.js";
 import { smallPhoto, cloudCreateur } from "./nuage.js";
 import * as V from "./vues.js";
@@ -29,9 +29,9 @@ function html() {
   const r = vue === "cuisine" ? plat(id) : trouver(id);
   if (illisible && vue !== "reglages") return `<div class="rien depart"><h2>Carnet illisible</h2><p>Restaure ta copie de sécurité pour le retrouver.</p><a class="go" href="#/reglages">Restaurer</a></div>`;
   switch (vue) {
-    case "recette": return r ? V.vueFiche(r, { portions, coches }) : null;
+    case "recette": return r ? V.vueFiche(r, { portions, coches, film: film === id }) : null;
     case "cuisine": return r?.steps.length ? V.vueCuisine(r, etape, { portions, temps: minuteurs }) : null;
-    case "verifier": return S.brouillon ? V.vueFiche(S.brouillon, { portions, coches, neuf: true }) : null;
+    case "verifier": return S.brouillon ? V.vueFiche(S.brouillon, { portions, coches, neuf: true, film: film === vue }) : null;
     case "modifier": { const x = id ? r : S.brouillon; return x ? V.vueModifier((edite = edite?.id === x.id ? edite : structuredClone(x)), !id) : null; }
     case "decouvrir": return V.vueDecouvrir();
     case "idee": { const x = idee(id); return x ? V.vueIdee(x, { charge, film: film === id, ...lecture(x) }) : null; }
@@ -71,7 +71,7 @@ function naviguer() {
   if (avant === "parler" && v !== "parler") taire();
   if (v !== "modifier") edite = null;
   if (["suivre", "createur"].includes(v) && !["suivre", "createur", "idee", "recette"].includes(avant)) S.retour = avant === "reglages" ? "#/reglages" : "#/createurs";
-  if (v !== "idee") film = "";
+  film = "";
   if (v === "importer" && avant !== "importer") nouvelImport();
   if (v) S.choix = null;
   fermer();
@@ -225,13 +225,21 @@ const A = {
     horloge ||= setInterval(battre, 250); S.rendu();
   },
   langue(v) { choisirLangue(v); fermer(); garderVue(); },
-  film() { film = film === id ? "" : id; S.rendu(); scrollTo(0, 0); },
+  film() { const k = id || vue; film = film === k ? "" : k; S.rendu(); scrollTo(0, 0); },
   async etapes() { // lire la recette complète sans la mettre sur la table
     const x = idee(id); if (!x || lecture(x).lit) return;
     const p = lireEtapes(x).catch(() => {}); garderVue(); await p; if (vue === "idee" && id === x.id) garderVue();
   },
   async completer() { // la recette est sur la table, sans étapes : on les cherche et on les enregistre
     const v = id, p = completer(v).then((r) => dire(r ? "Étapes ajoutées." : "Recette introuvable."), (e) => dire(e.message)); garderVue(); await p; if (vue === "recette" && id === v) garderVue();
+  },
+  // Le + d'une recette : elle est choisie en premier, les autres s'ajoutent d'un appui.
+  cumuler(v) { const y = scrollY; navigator.vibrate?.(10); A.combo(v); scrollTo(0, y); },
+  // Vider la table : rien n'est supprimé, et un appui remet tout.
+  toutoter() {
+    const ids = surTable().map((r) => r.id); if (!poserTout(ids, false)) return;
+    navigator.vibrate?.(10); Object.assign(S, { q: "", cat: "", fav: false, appareil: "" }); garderVue();
+    dire("Table vidée. Tes recettes restent dans la Bibliothèque.", () => { if (poserTout(ids, true)) garderVue(); });
   },
   plustable() { volet(V.voletTable()); },
   // Poser ou retirer : la recette reste toujours dans la Bibliothèque.

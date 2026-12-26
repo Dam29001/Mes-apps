@@ -63,6 +63,7 @@ const pret = (k, x) => { M[k] = structuredClone(completee(x)); M.erreur = ""; };
 
 export const actionsMixer = {
   mixer(v) { tour++; const r = v && trouver(v); M = { a: r ? structuredClone(r) : null, b: null, demande: "", etat: "choix", quoi: "", erreur: "", plan: null, sansIA: false }; fermer(); aller("#/mixer"); },
+  mixerchoix() { const [x, y] = S.choix.map(trouver); S.choix = null; this.mixer(x.id); M.b = structuredClone(y); },
   mxchoisir(k) { place = k; q = ""; volet(`<div class="vtete"><h2>${k === "a" ? "Ma base" : "J’ajoute"}</h2><button class="rond" data-a="fermer" aria-label="Fermer">${ic("x")}</button></div><label class="champ">Chercher, ou coller un lien<input id="mxq" autocomplete="off" enterkeyhint="search" placeholder="Plat, créateur ou lien"></label><div class="vscroll" id="mxliste">${liste()}</div>`); },
   mxprendre(v) { const r = toutes().find((x) => x.id === v); if (!r) return; pret(place, r); fermer(); S.rendu(); },
   mxlien() { const url = q.match(/https?:\/\/\S+/)[0]; pret(place, { ...blank(), id: "lien:" + url, url }); fermer(); S.rendu(); },
