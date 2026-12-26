@@ -243,7 +243,9 @@ body[data-suivi]:is([data-vue=table],[data-vue=favoris],[data-vue=createur],[dat
 .faite{position:absolute;left:10px;top:10px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--ok);color:#06210f;box-shadow:0 2px 8px #0009;pointer-events:none}.faite .ic{stroke-width:3.2}
 .dejafait{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:16px;font-weight:600;color:var(--ok)}.barre .fini{flex:none;padding:0 18px}
 
-/* La croix d'une carte, en face du cœur. La coche « cuisinée » descend en bas de la photo. */
-.oter{right:auto;left:2px}.carte:has(.oter) .ph::after{background:radial-gradient(circle at 100% 0,#000a,#0000 92px),radial-gradient(circle at 0 0,#000a,#0000 92px)}
-.carte:has(.oter) .faite{top:0;margin-top:100%;translate:0 calc(-100% - 10px)}
+/* Bibliothèque et Favoris : l'appui long sort une croix ronde sur la photo, assombrie le temps du choix */
+#biblio .carte a{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}#biblio .carte a.tenu{scale:.96;transition-duration:.45s}
+.carte .ph img{transition:filter .18s}.ote .ph img{filter:brightness(.42)}
+.jette{position:absolute;z-index:2;left:0;top:0;width:100%;aspect-ratio:1;display:grid;place-items:center;pointer-events:none}.jette i{pointer-events:auto;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:#e5484d;color:#fff;box-shadow:0 6px 20px #000b;animation:sortir .24s cubic-bezier(.34,1.56,.64,1)}.jette .ic{stroke-width:2.6}.jette:active i{scale:.9}
+@keyframes sortir{from{scale:.4;opacity:0}}@media (prefers-reduced-motion:reduce){.jette i{animation:none}}
 .liens{gap:4px}.liens .texte{white-space:nowrap}.liens .danger{display:inline-flex;align-items:center;gap:6px;color:#ff8d80}
