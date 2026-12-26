@@ -13,6 +13,7 @@ const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Expose-Headers": "x-extraits",
 };
 const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
 const BROWSER = "Mozilla/5.0 (Linux; Android 15; Pixel 9a) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36";
@@ -119,13 +120,17 @@ const b64 = (buf: Uint8Array) => {
 };
 // Vidéo courte (14 Mo au plus) pour la montrer à Gemini : texte à l'écran et paroles.
 async function movie(url: string) {
+  const v = await octets(url);
+  return v ? { inlineData: { mimeType: v.type, data: b64(v.buf) } } : null;
+}
+async function octets(url: string) {
   if (!url) return null;
   try {
     const { r } = await safeFetch(url, { headers: { "User-Agent": BROWSER }, signal: AbortSignal.timeout(25000) });
     const type = (r.headers.get("Content-Type") || "").split(";")[0];
     if (!r.ok || !type.startsWith("video/") || +(r.headers.get("Content-Length") || 0) > 14_000_000) { await r.body?.cancel(); return null; }
     const buf = new Uint8Array(await r.arrayBuffer());
-    return buf.length && buf.length <= 14_000_000 ? { inlineData: { mimeType: type, data: b64(buf) } } : null;
+    return buf.length && buf.length <= 14_000_000 ? { type, buf } : null;
   } catch { return null; }
 }
 // Secours facultatif : si le secret FIRECRAWL_API_KEY existe, Firecrawl lit la publication et ses commentaires.
@@ -594,6 +599,30 @@ async function film(u: URL, post: any, say: Say) {
   return { best: b, dm, vues };
 }
 
+// --- En cuisine : où voit-on chaque étape dans le Reel ? Rend la vidéo, et le passage de chaque étape dans l'en-tête x-extraits. ---
+const extraitSchema = { type: "OBJECT", properties: { passages: { type: "ARRAY", items: { type: "OBJECT", properties: { etape: { type: "INTEGER" }, debut: { type: "STRING" }, fin: { type: "STRING" }, visible: { type: "BOOLEAN" } }, required: ["etape", "debut", "fin", "visible"] } } }, required: ["passages"] };
+const EXTRAITS = `Tu reçois une vidéo de cuisine et les étapes numérotées de sa recette.
+Pour chaque étape, donne le passage où l'on VOIT le mieux ce geste précis : debut et fin en MM:SS, 3 à 5 secondes.
+visible = vrai seulement si le geste de cette étape est clairement à l'image, avec les bons ingrédients. Sinon visible = faux : ne propose jamais un passage voisin, le plat fini ou la dégustation à la place.
+Une étape a un seul passage. Ne change ni l'ordre ni les numéros.`;
+const secondes = (t: unknown) => { const m = String(t).match(/^(\d{1,2}):(\d{2})(?:\.\d+)?$/); return m && +m[2] < 60 ? +m[1] * 60 + +m[2] : -1; };
+async function extraits(x: any) {
+  const u = await safeTarget(String(x.url || ""));
+  if (!/(^|\.)instagram\.com$/i.test(u.hostname)) throw new Problem("Seuls les Reels Instagram donnent des extraits.");
+  const steps: string[] = (Array.isArray(x.steps) ? x.steps : []).slice(0, 40).map((s: unknown) => String(s).slice(0, 400));
+  const v = await octets((await instagram(u)).video);
+  if (!v) throw new Problem("Instagram ne donne pas cette vidéo.");
+  let l: ([number, number] | null)[] | null = null; // sans étapes : un autre téléphone connaît déjà les passages, seule la vidéo est demandée
+  if (steps.length) {
+    const d = await gemini([{ inlineData: { mimeType: v.type, data: b64(v.buf) } }, { text: "Étapes :\n" + steps.map((s, i) => `${i + 1}. ${s}`).join("\n") }], false, { rules: EXTRAITS, schema: extraitSchema });
+    l = steps.map((_, i) => {
+      const p = (Array.isArray(d.passages) ? d.passages : []).find((y: any) => y?.etape === i + 1 && y.visible === true), a = secondes(p?.debut), b = secondes(p?.fin);
+      return a < 0 || b < a ? null : [a, Math.min(a + 6, Math.max(a + 2, b))];
+    });
+  }
+  return new Response(v.buf, { headers: { ...CORS, "Content-Type": v.type, "Cache-Control": "no-store", "x-extraits": JSON.stringify(l) } });
+}
+
 async function run(body: any, tell?: Say, qui?: (auteur: string) => void) {
   const checks: Check[] = [];
   const say: Say = (c) => { checks.push(c); tell?.(c); };
@@ -601,6 +630,7 @@ async function run(body: any, tell?: Say, qui?: (auteur: string) => void) {
     // Dictée : la voix devient ingrédients et étapes.
     if (typeof body.dictee === "string" && body.dictee.trim())
       return json({ kind: "dictee", ...(await gemini([{ text: body.dictee.slice(0, 8000) }], false, { rules: VOIX, schema: voixSchema })) });
+    if (body.extraits && typeof body.extraits === "object") return await extraits(body.extraits);
     // Combo : remplacer un élément d'une recette (« polenta » par « mille-feuille »).
     if (body.adapter && typeof body.adapter === "object") {
       const a = body.adapter, de = clean(a), enlever = String(a.enlever || "").trim().slice(0, 160), mettre = String(a.mettre || "").trim().slice(0, 160);

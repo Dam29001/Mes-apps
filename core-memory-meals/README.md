@@ -13,7 +13,7 @@ Barre : Pour toi, Découvrir, Parler, Bibliothèque, Ma table. L’app s’ouvre
 - **Bibliothèque** : tout le carnet et les recettes aimées, la plus récente d’abord. Filtres combinés : favoris, plat, créateur, temps, matériel. Seuls les choix qui donnent une recette sont proposés. En haut, « Liens en attente » : les liens en lecture ou incomplets. Une lecture finie restée « à garder » y entre à l’ouverture (`rattraper()`).
 - **Cœur** : sur chaque carte et chaque fiche. Une recette aimée hors du carnet garde sa carte (titre, lien, photo) dans la Bibliothèque ; mise sur la table, elle garde son cœur.
 - **Vidéo** : le bouton lecture sur la photo ouvre la vidéo dans la page (`lecteur` dans `noyau.js`, Instagram et YouTube). Le nom du créateur ouvre l’original.
-- **En cuisine** : une action par écran, ingrédients de l’étape, minuteur tiré du texte (il continue à l’étape suivante), glisser à gauche ou à droite.
+- **En cuisine** : une action par écran, ingrédients de l’étape, minuteur tiré du texte (il continue à l’étape suivante), glisser à gauche ou à droite. Recette venue d’un Reel : l’extrait qui montre l’étape tourne en boucle sans le son, sa description est dessous ; toucher = pause. Geste non filmé, YouTube ou site : la photo du plat reste.
 - **Parler** : la dictée est rangée en ingrédients et étapes. Une quantité qui n’a pas été dite reste « combien ? », jamais inventée (`quantiteDite`).
 - **Importer** : lien, plusieurs liens d’un coup (réponse de Muse), texte, captures, PDF ou courte vidéo. Partage Android : `./?text=…`. Chaque lien a sa ligne dans « Tes imports » (en attente, étape en cours, prête, ce qui manque) et un rond dans la barre au-dessus des onglets. Deux lectures à la fois. En lecture : l’étape, le temps total et la raison de l’attente (`pourquoi`, `attend` dans `suivi.js`). À l’échec : l’étape exacte de l’arrêt (`arret`). Une recette complète va seule dans la Bibliothèque, pas sur la table ; si une recette du même nom y est déjà, l’app demande. Le suivi est gardé sur le téléphone : app fermée ou nouveau partage, rien n’est perdu, la lecture reprend à la réouverture. Une aura tourne autour du logo, il devient vert quand c’est prêt.
 - **Pour toi** (code `createurs`) : les recettes de tes créateurs et les tiennes (importées, dictées), sans doublon. D’abord les 3 plus récentes (date de publication, ou date d’ajout pour les tiennes), puis 5 suggestions du jour : pas encore gardées, proches de ce que tu gardes ou aimes. La catégorie est devinée d’après le titre tant que la recette n’est pas importée. Leurs recettes sont relues deux fois par jour, les anciennes restent (48 au plus).
@@ -33,6 +33,7 @@ Barre : Pour toi, Découvrir, Parler, Bibliothèque, Ma table. L’app s’ouvre
 | `table/vues.js` | écrans : table, fiche, cuisine, découvrir, bibliothèque, modifier, réglages |
 | `table/createurs.js` | créateurs : suivre, relire, partager la liste, écrans |
 | `table/combo.js`, `table/plan.js` | combo : écran, remplacer · ordre des étapes (calcul seul, testé) |
+| `table/extraits.js` | extraits du Reel en cuisine : passages gardés (`mijote.extraits.v1`, partagés dans `recettes_extraits`), 12 vidéos au plus sur le téléphone |
 | `table/parler.js`, `table/importer.js` | dictée, import et ses vérifications |
 | `table/suivi.js` | suivi des imports : lignes gardées (`mijote.suivi.v1`, 40 au plus ; finies : 1 jour, à voir : 7 jours) et barre au-dessus des onglets |
 | `table/noyau.js` | carnet, photos (IndexedDB), partage en famille, doublons, dépôt Muse |
@@ -62,6 +63,8 @@ Chaque résultat est envoyé tout de suite à l’app. S’il manque quelque cho
 Lecture coupée : l’app envoie un numéro `suivi`. La fonction va au bout même si le téléphone est parti et note chaque vérification puis la fiche dans `docs` (`household` / `recettes_imports`). L’app la reprend à la réouverture, sans deuxième lecture, puis efface la ligne ; les lignes oubliées partent après 2 jours.
 
 Secrets : `GEMINI_API_KEY` (obligatoire), `FIRECRAWL_API_KEY` (facultatif : lit la vidéo et les commentaires quand Instagram refuse l’accès sans compte, environ 2 crédits par Reel).
+
+Extraits : `{ extraits: { url, steps } }` renvoie la vidéo du Reel et, dans l’en-tête `x-extraits`, le passage `[début, fin]` de chaque étape, ou `null` si le geste n’est pas filmé. Sans `steps`, la vidéo seule, sans IA.
 
 Combo : `{ adapter: { title, servings, ingredients, steps, enlever, mettre } }` renvoie la recette adaptée (`kind: "adapte"`).
 

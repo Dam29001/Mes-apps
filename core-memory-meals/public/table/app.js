@@ -9,6 +9,7 @@ import { vueCreateurs, vueSuivre, createur, createurs, deja, recettesDe, nouveau
 import { vueImporter, recevoir, nouvelImport, actionsImporter, joindre, joindreEnFond, envoyerLien, saisieImporter, lireLien, enFond, ouvrirPret, pendant, peindreLogo, pomper, jeterImport, rattraper } from "./importer.js";
 import { lecture, lireEtapes, completee, completer, synchroniserLectures } from "./lectures.js";
 import { vueMixer, saisieMixer, actionsMixer } from "./mixer.js";
+import { extrait, preparer, boucler, actionsExtraits } from "./extraits.js";
 import { vueCombo, recetteCombo, saisieCombo, actionsCombo, creerCombo, revoir } from "./combo.js";
 
 const doux = matchMedia("(prefers-reduced-motion:reduce)");
@@ -52,7 +53,8 @@ S.rendu = () => {
   const h = html();
   if (h === null) { history.replaceState(null, "", "#/"); vue = ""; id = ""; return S.rendu(); }
   const rangs = [...document.querySelectorAll("[data-rang]")].map((x) => [x.dataset.rang, x.scrollLeft]);
-  $("#app").innerHTML = h; document.body.dataset.vue = vue || "table";
+  const lue = $("#extrait");
+  $("#app").innerHTML = h; if (vue === "cuisine") boucler(lue, extrait(plat(id), etape)); document.body.dataset.vue = vue || "table";
   for (const [k, x] of rangs) { const el = document.querySelector(`[data-rang="${k}"]`); if (el) el.scrollLeft = x; }
   $("#maj").hidden = vue !== "reglages";
   if (vue === "parler") peindre();
@@ -79,7 +81,7 @@ function naviguer() {
     vue = NOMS[v] ? v : ""; id = i;
     if (LISTES.includes(vue)) S.liste = "#/" + vue + (id ? "/" + encodeURIComponent(id) : "");
     if (["recette", "verifier"].includes(vue) && !(avant === "cuisine" && avantId === id)) { const r = vue === "verifier" ? S.brouillon : trouver(id); portions = Number(r?.servings) || 0; coches = new Set(); }
-    if (vue === "cuisine" && avant !== "cuisine") { etape = 0; minuteurs.clear(); if (!portions || id === "combo") portions = Number(plat(id)?.servings) || 0; veiller(true); }
+    if (vue === "cuisine" && avant !== "cuisine") { etape = 0; minuteurs.clear(); if (!portions || id === "combo") portions = Number(plat(id)?.servings) || 0; veiller(true); preparer(plat(id)); }
     if (avant === "cuisine" && vue !== "cuisine") { minuteurs.clear(); veiller(false); }
     S.rendu();
     document.title = (NOMS[vue] || "Ma table") + " · Core Memory Meals";
@@ -131,7 +133,7 @@ function allerEtape(n) {
   if (doux.matches) return;
   const p = $("#pas"), a = $(".tourne"), courbe = "cubic-bezier(.22,1,.36,1)";
   p.animate([{ opacity: 0, transform: `translateX(${sens * 28}px)` }, { opacity: 1, transform: "none" }], { duration: 260, easing: courbe });
-  if (vieux && vieux !== "none") a.animate([{ rotate: vieux }, { rotate: getComputedStyle(a).rotate }], { duration: 520, easing: courbe });
+  if (a && vieux && vieux !== "none") a.animate([{ rotate: vieux }, { rotate: getComputedStyle(a).rotate }], { duration: 520, easing: courbe });
 }
 
 // ---------- Cadrage de la photo ----------
@@ -158,7 +160,7 @@ function lireForme() {
 
 // ---------- Actions ----------
 const A = {
-  ...actionsParler, ...actionsImporter, ...actionsCreateurs, ...actionsCombo, ...actionsMixer,
+  ...actionsParler, ...actionsImporter, ...actionsCreateurs, ...actionsCombo, ...actionsMixer, ...actionsExtraits, extraitencore() { preparer(plat(id), true); },
   // Un cœur, partout pareil : recette du carnet, ou carte gardée dans la Bibliothèque.
   async coeur(v, b) {
     const x = idee(v), r = trouver(v) || (x && deja(x)); if (!r && !x) return;
@@ -334,6 +336,7 @@ document.addEventListener("pointerup", (e) => { if (!depart) return; const dx = 
 document.addEventListener("keydown", (e) => { if (vue === "cuisine" && !e.target.closest("input,textarea")) { if (e.key === "ArrowRight") allerEtape(etape + 1); if (e.key === "ArrowLeft") allerEtape(etape - 1); } });
 
 addEventListener("hashchange", naviguer);
+addEventListener("extraits", () => { if (vue === "cuisine") S.rendu(); });
 addEventListener("traduit", () => { if ([...LISTES, "recette", "idee", "cuisine", "verifier"].includes(vue) && !/^(?:q|dq|bq)$/.test(document.activeElement?.id || "")) garderVue(); });
 addEventListener("carnet", () => { if ([...LISTES, "reglages"].includes(vue) && !/^(?:q|dq|bq|profil|sonsite)$/.test(document.activeElement?.id || "")) garderVue(); });
 let L0 = document.documentElement.clientWidth;

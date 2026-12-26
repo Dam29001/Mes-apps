@@ -145,6 +145,16 @@ export async function cloudImport(payload, signal, suivre) {
   throw new CloudError(data.error || "Lecture en ligne indisponible.", { final: res.status === 422 && !!data.error, attendre: res.status === 429, checks: data.checks });
 }
 
+// Les extraits d'un Reel : la vidéo, et le passage [début, fin] de chaque étape (ou null). Sans étapes : la vidéo seule.
+export async function cloudExtraits(url, steps) {
+  const token = await accessToken(); if (!token) throw new CloudError(LOGIN, { login: true });
+  let res; try { res = await fetch(ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json", apikey: KEY, Authorization: "Bearer " + token }, body: JSON.stringify({ extraits: { url, steps } }), signal: AbortSignal.timeout(150000) }); }
+  catch (e) { throw new CloudError(e.name === "TimeoutError" ? "La lecture a pris trop de temps." : "Pas de connexion."); }
+  if (!res.ok || !/^video\//.test(res.headers.get("Content-Type") || "")) { let d = {}; try { d = await res.json(); } catch { /* réponse vide */ } throw new CloudError(d.error || "Extraits indisponibles."); }
+  let m = null; try { m = JSON.parse(res.headers.get("x-extraits")); } catch { /* sans passages */ }
+  return { m, film: await res.blob() };
+}
+
 // Un créateur (lien Instagram, @nom ou site), ou un plat cherché dans les sites des créateurs suivis.
 export async function cloudCreateur(payload) {
   const token = await accessToken();
