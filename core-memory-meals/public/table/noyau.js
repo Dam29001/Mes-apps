@@ -136,7 +136,7 @@ export const famillelien = `<a class="retour" href="../../">${ic("retour", 20)}F
 export const importerlien = `<a class="rond" href="#/importer" aria-label="Importer une recette">${ic("lien")}</a>`;
 export const reglageslien = `<a class="rond" href="#/reglages" aria-label="Réglages">${ic("reglages")}</a>`;
 export const croix = (h, nom = "Fermer") => `<a class="rond" href="${h}" aria-label="${nom}">${ic("x")}</a>`;
-export const dock = (ici) => `<nav class="dock" aria-label="Recettes">${[["createurs", "#/createurs", "toque", "Pour toi"], ["decouvrir", "#/decouvrir", "boussole", "Découvrir"], ["parler", "#/parler", "mic", "Parler"], ["bibliotheque", "#/bibliotheque", "livres", "Bibliothèque"], ["table", "#/", "assiette", "Ma table"]]
+export const dock = (ici) => `<nav class="dock" aria-label="Recettes">${[["bibliotheque", "#/bibliotheque", "livres", "Bibliothèque"], ["favoris", "#/favoris", "coeur", "Favoris"], ["parler", "#/parler", "mic", "Parler"], ["decouvrir", "#/decouvrir", "boussole", "Découvrir"], ["table", "#/", "assiette", "Ma table"]]
   .map(([v, h, i, t]) => `<a ${v === "parler" ? 'class="mic" data-a="parler" ' : ""}href="${h}"${v === ici ? ' aria-current="page"' : ""}>${ic(i, v === "parler" ? 28 : 22)}<span>${t}</span></a>`).join("")}</nav>`;
 
 // ---------- Carnet ----------
@@ -261,6 +261,29 @@ async function pousserFavoris() {
   localStorage.setItem(SYNC, JSON.stringify({ ...f, favoris: maj }));
   try { const s = await session(); if (s) await docs.ecrire([{ coll: "recettes_favoris", id: s.id, data: { ids: carnet.filter((r) => r.favorite).map((r) => r.id), idees: aimes.map((x) => ({ ...x, photo: /^idb:/.test(x.photo || "") ? "" : x.photo })), maj } }]); } catch { /* idem */ }
 }
+// ---------- Cuisinées : ce que tu as terminé, compté par personne (docs, recettes_cuisinees) ----------
+const FAITES = "mijote.cuisinees.v1";
+const lireFaites = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {});
+let faites = lireFaites(memoire(FAITES, {})); // recette → { n: fois, t: dernière fois, maj }
+export const fois = (id) => faites[id]?.n || 0;
+function noterFaites(x) { faites = x; try { localStorage.setItem(FAITES, JSON.stringify(x)); } catch { /* reste en mémoire */ } }
+const pousserFaites = async () => { try { const s = await session(); if (s) await docs.ecrire([{ coll: "recettes_cuisinees", id: s.id, data: { liste: faites } }]); } catch { /* renvoyé au prochain réveil */ } };
+// « Terminé » : compte une fois de plus. Rend de quoi l'annuler.
+export function cuisinee(ids) {
+  const t = Date.now(), avant = ids.map((id) => [id, faites[id]]);
+  noterFaites({ ...faites, ...Object.fromEntries(ids.map((id) => [id, { n: fois(id) + 1, t, maj: t }])) }); pousserFaites();
+  return () => { noterFaites({ ...faites, ...Object.fromEntries(avant.map(([id, x]) => [id, { n: x?.n || 0, t: x?.t || 0, maj: Date.now() }])) }); pousserFaites(); };
+}
+export async function synchroniserFaites() { // recette par recette, la dernière modification gagne
+  try {
+    const s = navigator.onLine && (await session()); if (!s) return;
+    const la = lireFaites((await docs.lire("recettes_cuisinees", s.id))[0]?.data?.liste), tout = { ...faites }; let ici = false;
+    for (const [id, x] of Object.entries(la)) if (Number.isInteger(x?.n) && x.n >= 0 && (x.maj || 0) > (tout[id]?.maj || 0)) { tout[id] = x; ici = true; }
+    if (ici) { noterFaites(tout); dispatchEvent(new Event("carnet")); }
+    if (Object.entries(tout).some(([id, x]) => (x.maj || 0) > (la[id]?.maj || 0))) await pousserFaites();
+  } catch { /* hors ligne */ }
+}
+
 let encours;
 export function synchroniser() { return (encours ||= echanger().finally(() => { encours = null; })); }
 async function echanger() {

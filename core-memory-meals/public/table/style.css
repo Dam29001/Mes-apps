@@ -145,7 +145,7 @@ details{display:grid;gap:14px}details>*+*{margin-top:14px}summary{min-height:48p
 /* Logo : au repos sur les pages à onglets ; pendant un import, une aura tourne autour et il reste à l'écran. */
 #logo{position:absolute;z-index:6;left:50%;top:calc(10px + env(safe-area-inset-top));translate:-50%;width:40px;height:40px;border-radius:50%;display:none}
 #logo img{position:relative;display:block;width:40px;height:40px;border-radius:50%}
-body:is([data-vue=table],[data-vue=createurs],[data-vue=createur],[data-vue=decouvrir],[data-vue=bibliotheque]) #logo{display:block}
+body:is([data-vue=table],[data-vue=favoris],[data-vue=createur],[data-vue=decouvrir],[data-vue=bibliotheque]) #logo{display:block}
 #logo:is(.aura,.pret){position:fixed}body:is([data-vue=recette],[data-vue=idee],[data-vue=combo]) #logo:is(.aura,.pret){display:block}body:has(.cherche) #logo{display:none!important}
 #logo::before,#logo::after{content:"";position:absolute;inset:-5px;border-radius:50%;opacity:0;transition:opacity .3s}
 #logo::before{background:conic-gradient(#ff8a4a00 8%,#ff8a4a 55%,#ffe0c8 78%,#ff8a4a00 96%)}#logo::after{inset:-15px;z-index:-1;background:conic-gradient(#ff8a4a00 5%,#ff7a35 60%,#ffb98f 78%,#ff8a4a00 98%);filter:blur(9px)}
@@ -215,11 +215,11 @@ body:is([data-vue=table],[data-vue=createurs],[data-vue=createur],[data-vue=deco
 .rd.lecture::before{content:"";position:absolute;inset:-3px;border-radius:50%;padding:3px;background:conic-gradient(#ff8a4a00 15%,var(--feu));mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:tour 1.1s linear infinite}
 .rd>b{position:absolute;right:-3px;bottom:-3px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--ok);color:#06210e;border:2px solid var(--fond)}.rd.partiel>b{background:#ffb98f;color:#2b1206}.rd .ic{stroke-width:2.2}.rd>b .ic{stroke-width:4}.rd.attente{opacity:.55}
 #suivi{position:fixed;z-index:3;left:50%;translate:-50%;bottom:calc(92px + env(safe-area-inset-bottom));width:min(100%,560px);height:84px;padding:0 20px 24px;display:none;align-items:center;gap:12px;background:#0b0b0d;border-top:1px solid var(--trait);color:var(--encre)}
-#suivi[hidden]{display:none!important}body:is([data-vue=table],[data-vue=createurs],[data-vue=createur],[data-vue=decouvrir],[data-vue=bibliotheque]) #suivi{display:flex}
+#suivi[hidden]{display:none!important}body:is([data-vue=table],[data-vue=favoris],[data-vue=createur],[data-vue=decouvrir],[data-vue=bibliotheque]) #suivi{display:flex}
 #suivi .rds{flex:1;display:flex;gap:9px}#suivi .rd{width:36px;height:36px}#suivi .rd>b{width:17px;height:17px}#suivi b{font-weight:700;font-size:16px}#suivi>.ic{color:var(--pale)}
 .autre{margin-top:22px;width:100%}
 @media (prefers-reduced-motion:reduce){.six .ici,.rd.lecture::before{animation:none}}
-body[data-suivi]:is([data-vue=table],[data-vue=createurs],[data-vue=createur],[data-vue=decouvrir],[data-vue=bibliotheque]) #app{padding-bottom:64px}
+body[data-suivi]:is([data-vue=table],[data-vue=favoris],[data-vue=createur],[data-vue=decouvrir],[data-vue=bibliotheque]) #app{padding-bottom:64px}
 
 /* Le + de chaque plat, vider la table, lecture de la vidéo, suivi précis */
 .cumul{position:absolute;z-index:2;width:48px;height:48px;display:grid;place-items:center}.cumul i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--go);color:var(--sur-go);box-shadow:0 0 0 3px var(--fond),0 5px 12px #000a;transition:scale .14s}.cumul:active i{scale:.86}.cumul .ic{stroke-width:2.8}
@@ -238,3 +238,7 @@ body[data-suivi]:is([data-vue=table],[data-vue=createurs],[data-vue=createur],[d
 .haut:has(+.extrait) :is(.ic,.mil){filter:drop-shadow(0 1px 3px #000d)}
 .pas.dessous{margin-top:calc(50dvh - 82px);max-height:calc(50dvh - 92px);overflow:auto;touch-action:pan-y;scrollbar-width:none;padding-bottom:20px}.dessous h2{font-size:28px}.dessous .moyen{font-size:25px}.dessous .long{font-size:21px}
 .prepa{display:flex;align-items:center;gap:8px;min-height:44px;margin-top:8px;font-size:15px;color:var(--pale);text-align:left}p.prepa .ic{animation:tour 1.6s linear infinite}
+
+/* Cuisinées : une coche sur la photo, une ligne dans la fiche, « Terminé » à la dernière étape */
+.faite{position:absolute;left:10px;top:10px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--ok);color:#06210f;box-shadow:0 2px 8px #0009;pointer-events:none}.faite .ic{stroke-width:3.2}
+.dejafait{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:16px;font-weight:600;color:var(--ok)}.barre .fini{flex:none;padding:0 18px}
