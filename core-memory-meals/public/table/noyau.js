@@ -66,6 +66,17 @@ async function rangerPhoto(r) {
 // Images des recettes de créateurs : même magasin, clé « c:créateur:recette ».
 export async function rangerImage(cle, src) { await magasin("photos", "readwrite", (s) => s.put(src, cle)); PHOTOS.set(cle, src); return "idb:" + cle; }
 export function jeterImages(cles) { if (!cles.length) return; cles.forEach((c) => PHOTOS.delete(c)); magasin("photos", "readwrite", (s) => { cles.forEach((c) => s.delete(c)); }).catch(() => {}); }
+// Vidéos des étapes : dans le magasin « copies », jamais chargées en mémoire à l'ouverture. Les 12 dernières restent.
+const FILM = "film:", MAX_FILMS = 12;
+export const lireFilm = async (cle) => { try { return (await magasin("copies", "readonly", (s) => s.get(FILM + cle)))?.film || null; } catch { return null; } };
+export async function rangerFilm(cle, film) {
+  try {
+    await magasin("copies", "readwrite", (s) => s.put({ film, t: Date.now() }, FILM + cle));
+    const cles = (await magasin("copies", "readonly", (s) => s.getAllKeys())).filter((k) => String(k).startsWith(FILM)); if (cles.length <= MAX_FILMS) return;
+    const ages = []; for (const k of cles) ages.push([k, (await magasin("copies", "readonly", (s) => s.get(k)))?.t || 0]);
+    await magasin("copies", "readwrite", (s) => { ages.sort((a, b) => a[1] - b[1]).slice(0, cles.length - MAX_FILMS).forEach(([k]) => s.delete(k)); });
+  } catch { /* plus de place : la vidéo sert cette fois, sans être gardée */ }
+}
 export const image = (r) => {
   const p = r?.photo || "";
   if (p.startsWith("idb:")) return PHOTOS.get(p.slice(4)) || "";
