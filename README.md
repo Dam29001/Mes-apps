@@ -11,6 +11,7 @@ Les applications web, publiées avec GitHub Pages :
 | Carnet voiture | [`carnet/`](carnet/) | Pleins, trajets, entretien, statistiques |
 | Olympe | [`olympe/`](olympe/) | Programme sportif et séances chronométrées |
 | Recettes (Core Memory Meals) | [`core-memory-meals/`](core-memory-meals/) | Carnet de recettes, enregistré sur l'appareil ([guide](core-memory-meals/README.md)) |
+| Allemand | [`allemand/`](allemand/) | Cours d'allemand de A1 à B2 avec Easy German : test de niveau, leçons, écoute, révisions |
 
 - Le code est public, mais il ne contient aucune donnée personnelle.
 - Les données des Dashboards, de Carnet voiture et Olympe sont dans une base Supabase, protégée par connexion et par des règles d'accès (RLS) : chaque adresse e-mail n'ouvre que les apps pour lesquelles elle a été autorisée.
