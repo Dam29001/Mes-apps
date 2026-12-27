@@ -397,6 +397,7 @@ html.tablet .app{zoom:.8}
  <a href="#accueil" data-go="accueil" aria-label="Accueil : agenda et à venir"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /> <path d="M14 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /> <path d="M4 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /> <path d="M14 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /></svg></a>
  <a href="#taches" data-go="taches" aria-label="Tâches"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5.5l1.5 1.5l2.5 -2.5" /> <path d="M3.5 11.5l1.5 1.5l2.5 -2.5" /> <path d="M3.5 17.5l1.5 1.5l2.5 -2.5" /> <path d="M11 6l9 0" /> <path d="M11 12l9 0" /> <path d="M11 18l9 0" /></svg></a>
  <a href="#linge" data-go="linge" aria-label="Linge"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -14" /> <path d="M8 14a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /> <path d="M8 6h.01" /> <path d="M11 6h.01" /> <path d="M14 6h2" /> <path d="M8 14c1.333 -.667 2.667 -.667 4 0c1.333 .667 2.667 .667 4 0" /></svg></a>
+ <a href="#a-deux" data-go="a-deux" aria-label="À deux"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572" /></svg></a>
  <a href="#brainstorm" id="bsOpen" aria-haspopup="dialog" aria-label="Brainstorm" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 3 -3a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3a3 3 0 0 1 -3 -3l0 -5" /> <path d="M5 10a7 7 0 0 0 14 0" /> <path d="M8 21l8 0" /> <path d="M12 17l0 4" /></svg></a>
  <hr>
  <a href="carnet/" aria-label="Carnet voiture"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /> <path d="M15 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /> <path d="M5 17h-2v-6l2 -5h9l4 5h1a2 2 0 0 1 2 2v4h-2m-4 0h-6m-6 -6h15m-6 0v-5" /></svg></a>
@@ -451,10 +452,15 @@ html.tablet .app{zoom:.8}
   <div class="hero-wrap"><div class="hero"><p class="sum" id="sumLin" aria-live="polite">Linge : …</p><i class="cap bl" aria-hidden="true"></i><i class="cap br" aria-hidden="true"></i></div></div>
   <div class="body"><div class="lingecard"><div id="linen" class="midnight-widget"></div></div></div>
  </section>
+
+ <section class="page" id="a-deux" data-page="a-deux" aria-labelledby="hDeux" hidden>
+  <div class="head"><div><h1 id="hDeux">À deux</h1></div></div>
+  <div class="body"><div id="adeux"></div></div>
+ </section>
 </main>
 </div>
 <nav class="dock" aria-label="Navigation">
- <div class="dock-pill"><div class="dock-views" data-slide data-items="[data-go]"><a href="#accueil" data-go="accueil" aria-label="Accueil"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /> <path d="M14 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /> <path d="M4 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /> <path d="M14 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /></svg></a><a href="#taches" data-go="taches" aria-label="Tâches"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5.5l1.5 1.5l2.5 -2.5" /> <path d="M3.5 11.5l1.5 1.5l2.5 -2.5" /> <path d="M3.5 17.5l1.5 1.5l2.5 -2.5" /> <path d="M11 6l9 0" /> <path d="M11 12l9 0" /> <path d="M11 18l9 0" /></svg></a><a href="#linge" data-go="linge" aria-label="Linge"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -14" /> <path d="M8 14a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /> <path d="M8 6h.01" /> <path d="M11 6h.01" /> <path d="M14 6h2" /> <path d="M8 14c1.333 -.667 2.667 -.667 4 0c1.333 .667 2.667 .667 4 0" /></svg></a></div><span class="dock-sep" aria-hidden="true"></span><a href="carnet/" aria-label="Carnet voiture"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /> <path d="M15 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /> <path d="M5 17h-2v-6l2 -5h9l4 5h1a2 2 0 0 1 2 2v4h-2m-4 0h-6m-6 -6h15m-6 0v-5" /></svg></a><a href="olympe/" aria-label="Olympe"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h1" /> <path d="M6 8h-2a1 1 0 0 0 -1 1v6a1 1 0 0 0 1 1h2" /> <path d="M6 7v10a1 1 0 0 0 1 1h1a1 1 0 0 0 1 -1v-10a1 1 0 0 0 -1 -1h-1a1 1 0 0 0 -1 1" /> <path d="M9 12h6" /> <path d="M15 7v10a1 1 0 0 0 1 1h1a1 1 0 0 0 1 -1v-10a1 1 0 0 0 -1 -1h-1a1 1 0 0 0 -1 1" /> <path d="M18 8h2a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-2" /> <path d="M22 12h-1" /></svg></a><a href="core-memory-meals/" aria-label="Recettes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3v12h-5c-.023 -3.681 .184 -7.406 5 -12m0 12v6h-1v-3m-10 -14v17m-3 -17v3a3 3 0 1 0 6 0v-3" /></svg></a></div>
+ <div class="dock-pill"><div class="dock-views" data-slide data-items="[data-go]"><a href="#accueil" data-go="accueil" aria-label="Accueil"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /> <path d="M14 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /> <path d="M4 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /> <path d="M14 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /></svg></a><a href="#taches" data-go="taches" aria-label="Tâches"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5.5l1.5 1.5l2.5 -2.5" /> <path d="M3.5 11.5l1.5 1.5l2.5 -2.5" /> <path d="M3.5 17.5l1.5 1.5l2.5 -2.5" /> <path d="M11 6l9 0" /> <path d="M11 12l9 0" /> <path d="M11 18l9 0" /></svg></a><a href="#linge" data-go="linge" aria-label="Linge"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -14" /> <path d="M8 14a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /> <path d="M8 6h.01" /> <path d="M11 6h.01" /> <path d="M14 6h2" /> <path d="M8 14c1.333 -.667 2.667 -.667 4 0c1.333 .667 2.667 .667 4 0" /></svg></a><a href="#a-deux" data-go="a-deux" aria-label="À deux"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572" /></svg></a></div><span class="dock-sep" aria-hidden="true"></span><a href="carnet/" aria-label="Carnet voiture"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /> <path d="M15 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /> <path d="M5 17h-2v-6l2 -5h9l4 5h1a2 2 0 0 1 2 2v4h-2m-4 0h-6m-6 -6h15m-6 0v-5" /></svg></a><a href="olympe/" aria-label="Olympe"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h1" /> <path d="M6 8h-2a1 1 0 0 0 -1 1v6a1 1 0 0 0 1 1h2" /> <path d="M6 7v10a1 1 0 0 0 1 1h1a1 1 0 0 0 1 -1v-10a1 1 0 0 0 -1 -1h-1a1 1 0 0 0 -1 1" /> <path d="M9 12h6" /> <path d="M15 7v10a1 1 0 0 0 1 1h1a1 1 0 0 0 1 -1v-10a1 1 0 0 0 -1 -1h-1a1 1 0 0 0 -1 1" /> <path d="M18 8h2a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-2" /> <path d="M22 12h-1" /></svg></a><a href="core-memory-meals/" aria-label="Recettes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3v12h-5c-.023 -3.681 .184 -7.406 5 -12m0 12v6h-1v-3m-10 -14v17m-3 -17v3a3 3 0 1 0 6 0v-3" /></svg></a></div>
  <button type="button" id="iaOpen" aria-haspopup="dialog" aria-label="IA"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -4" /><path d="M12 2v2" /><path d="M9 12v9" /><path d="M15 12v9" /><path d="M5 16l4 -2" /><path d="M15 14l4 2" /><path d="M9 18h6" /><path d="M10 8v.01" /><path d="M14 8v.01" /></svg></button>
  <button type="button" class="dock-act" id="dockAct" aria-label="Brainstorm" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 3 -3a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3a3 3 0 0 1 -3 -3l0 -5" /> <path d="M5 10a7 7 0 0 0 14 0" /> <path d="M8 21l8 0" /> <path d="M12 17l0 4" /></svg></button>
 </nav>
@@ -467,6 +473,7 @@ html.tablet .app{zoom:.8}
 <script src="household/linen.js?v=fond1"></script>
 <script src="shared/agenda-chat.js?v=pour1"></script>
 <script src="shared/maison.js?v=2"></script>
+<script src="shared/a-deux.js?v=1"></script>
 <script src="moi/pages/ia.js?v=lignes1"></script>
 <script>
 ;(()=>{
@@ -489,7 +496,7 @@ const diff=k=>Math.round((dateOf(k)-dateOf(day(Date.now())))/864e5)
 let client=null, events=[], chosen=new Date(), tasks=[]
 
 // ---------- Navigation : le rail change de vue sans recharger ----------
-const PAGES=['accueil','taches','linge'],ORDER=PAGES
+const PAGES=['accueil','taches','linge','a-deux'],ORDER=PAGES
 let cur=null
 function go(name,first){
  if(!PAGES.includes(name))name='accueil'
@@ -525,7 +532,7 @@ function play(scope,swiped){
 const setN=(id,v)=>{$(id).dataset.to=v;$(id).textContent=still.matches?v:0}
 
 // ---------- Agenda Family (mêmes règles que le Dashboard famille) ----------
-const FR=[[/^on[- ]?call\b:?\s*/i,'Piquet : '],[/^holiday\b:?\s*/i,'Vacances : '],[/^trip\b:?\s*/i,'Voyage : '],[/^dog daycare\b/i,'Pension du chien'],[/^pediatrician\b:?\s*/i,'Pédiatre : '],[/^dentist( appointment)?\b:?\s*/i,'Dentiste : '],[/^doctor( appointment)?\b:?\s*/i,'Médecin : '],[/^pick up bread\b/i,'Chercher le pain'],[/^pick up\b\s*/i,'Chercher '],[/^christmas dinner\b/i,'Souper de Noël'],[/^birthday\b:?\s*/i,'Anniversaire : '],[/^recycling\b/i,'Recyclage'],[/\bweek\b/gi,'semaine'],[/\bgermany\b/gi,'Allemagne'],[/\bfor\b/gi,'pour'],[/^(\S+) money$/i,'Argent de $1']]
+const FR=[[/^on[- ]?call\b:?\s*/i,'Piquet : '],[/^holiday\b:?\s*/i,'Vacances : '],[/^trip\b:?\s*/i,'Voyage : '],[/^dog daycare\b/i,'Pension du chien'],[/^pediatrician\b:?\s*/i,'Pédiatre : '],[/^dentist( appointment)?\b:?\s*/i,'Dentiste : '],[/^doctor( appointment)?\b:?\s*/i,'Médecin : '],[/^pick up bread\b/i,'Chercher le pain'],[/^pick up\b\s*/i,'Chercher '],[/^christmas dinner\b/i,'Souper de Noël'],[/^birthday\b:?\s*/i,'Anniversaire : '],[/^recycling\b/i,'Recyclage'],[/^sunday for two\b/i,'Dimanche à deux'],[/^last day: first date again$/i,'Dernier jour : refaire notre 1er rendez-vous'],[/^last day: somewhere new$/i,'Dernier jour : un nouveau lieu'],[/^last day: learn together$/i,'Dernier jour : apprendre à deux'],[/^read the memory jar\b/i,'Lire le bocal à souvenirs'],[/\bweek\b/gi,'semaine'],[/\bgermany\b/gi,'Allemagne'],[/\bfor\b/gi,'pour'],[/^(\S+) money$/i,'Argent de $1']]
 const fr=t=>FR.reduce((s,[re,to])=>s.replace(re,to),String(t||'')).replace(/\s+:\s*$/,'').trim()
 const kind=e=>e.end===e.start?'one':/piquet|on[- ]?call/i.test(e.title)?'piq':/pension|daycare/i.test(e.title)?'dog':/voyage|trip|allemagne/i.test(e.title)?'trip':/vacances|holiday|vacation|congé/i.test(e.title)?'hol':'other'
 // Vacances, piquet, voyages, pension : des périodes, montrées à part des rendez-vous.
@@ -748,6 +755,8 @@ $('wkTray').addEventListener('keydown',e=>{const el=e.target.closest('.wk-event'
 
 // Ajout, modification et projets de la maison (shared/maison.js), repris de Household.
 const maison=Maison.mount({client:()=>client,perso:()=>prive,projects:$('maison'),add:$('taskAdd'),onChange:()=>load()})
+// À deux : les envies du couple pour 2027 (shared/a-deux.js).
+const aDeux=ADeux.mount($('adeux'),{client:()=>client,status:$('status')})
 // Onglet IA : lu à l’ouverture seulement.
 $('iaOpen').addEventListener('click',async()=>{if(!client)return;const r=await dashboardIA.docs(client);dashboardIA.refresh(r.error?null:r.data,[],famDoc)})
 let famDoc=null
@@ -819,14 +828,15 @@ async function load(first){
  if(busy)return;busy=true
  try{
   client=await maClient()
-  const [cal,tk,lin,moi,qu,hp,ft]=await Promise.all([
+  const [cal,tk,lin,moi,qu,hp,ft,ad]=await Promise.all([
    client.from('docs').select('app,coll,id,data,updated_at').eq('app','household').eq('coll','calendar').in('id',['family','personal']),
    client.from('docs').select('app,coll,id,data').in('app',['household','carnet']).eq('coll','tasks'),
    client.from('docs').select('data').eq('app','household').eq('coll','linge').eq('id','etat').maybeSingle(),
    client.rpc('is_member',{a:'moi'}),
    client.from('docs').select('id,data').eq('app','household').eq('coll','agenda_queue'),
    client.from('docs').select('id,data').eq('app','household').eq('coll','projects'),
-   client.from('docs').select('id').eq('app','household').eq('coll','agenda_fait')
+   client.from('docs').select('id').eq('app','household').eq('coll','agenda_fait'),
+   client.from('docs').select('id,data').eq('app','household').eq('coll','couple')
   ])
   if(cal.error||tk.error)throw cal.error||tk.error
   const cals=cal.data||[],fam=cals.find(d=>d.id==='family')
@@ -838,6 +848,7 @@ async function load(first){
   tasks=[];for(const doc of tk.data||[]){const t=doc.data||{};if(doc.app==='household'&&!t.done&&(prive||t.pour!=='perso'))tasks.push({doc:{...doc,data:{...t,id:doc.id}},home:true,title:t.t||t.title,due:t.due,rec:t.rec,prio:t.prio,color:'#b8c0ca',app:t.pour==='perso'?'Perso':'Maison'});if(doc.app==='carnet'&&!t.fait)tasks.push({doc,key:'fait',title:t.texte,color:'#a78bfa',href:'carnet/',app:'Carnet voiture'})}
   tasks.sort((a,b)=>(b.prio==='h')-(a.prio==='h')||String(a.due||'9').localeCompare(String(b.due||'9')))
   maison.show(hp.error?[]:hp.data)
+  aDeux.show(ad.error?null:ad.data)
   $('bsOpen').hidden=$('bsTop').hidden=$('dockAct').hidden=moi.data!==true
   $('today').textContent=new Date().toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase())
   window.FOYER=(await Promise.resolve(client.from('docs').select('data').eq('app','household').eq('coll','config').eq('id','famille').maybeSingle()).catch(()=>null))?.data?.data||null
@@ -859,8 +870,8 @@ document.addEventListener('DOMContentLoaded',()=>load(true),{once:true})
 <script src="shared/relief.js?v=fluide3"></script>
 <script src="moi/pages/brainstorm-idees.js?v=renvoi1"></script>
 <script src="moi/pages/brainstorm.js?v=renvoi1"></script>
-<script src="shared/update.js?v=orange1" data-app="Dashboard famille" data-mount="#dashboardEdit" data-files="shared/space.css shared/usage-shortcuts.js shared/braise.css shared/argent.css shared/safelight.css shared/finitions.css shared/agenda-chat.js shared/flow.css shared/flow.js shared/modules.css shared/modules.js shared/maison.js moi/pages/ia.js shared/ia.css shared/fond.css shared/brainstorm.css moi/pages/brainstorm.js moi/pages/brainstorm-idees.js index.html"></script>
+<script src="shared/update.js?v=orange1" data-app="Dashboard famille" data-mount="#dashboardEdit" data-files="shared/space.css shared/usage-shortcuts.js shared/braise.css shared/argent.css shared/safelight.css shared/finitions.css shared/agenda-chat.js shared/flow.css shared/flow.js shared/modules.css shared/modules.js shared/maison.js shared/a-deux.js moi/pages/ia.js shared/ia.css shared/fond.css shared/brainstorm.css moi/pages/brainstorm.js moi/pages/brainstorm-idees.js index.html"></script>
 <script src="shared/usage-shortcuts.js?v=ligne4"></script>
-<script src="shared/flow.js?v=perso1"></script>
+<script src="shared/flow.js?v=deux1"></script>
 </body>
 </html>
