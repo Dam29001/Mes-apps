@@ -242,3 +242,12 @@ body[data-suivi]:is([data-vue=table],[data-vue=favoris],[data-vue=createur],[dat
 /* Cuisinées : une coche sur la photo, une ligne dans la fiche, « Terminé » à la dernière étape */
 .faite{position:absolute;left:10px;top:10px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--ok);color:#06210f;box-shadow:0 2px 8px #0009;pointer-events:none}.faite .ic{stroke-width:3.2}
 .dejafait{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:16px;font-weight:600;color:var(--ok)}.barre .fini{flex:none;padding:0 18px}
+
+/* Collections et file d'attente */
+.vers>b{flex:1;min-width:0;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--or)}.vers>.ic:first-child{color:var(--or)}.vers>.ic:last-child{color:var(--pale)}.gere+.vers{margin-top:10px}
+.dans{display:flex;align-items:center;gap:6px;color:var(--or)!important;font-size:14px;font-weight:600}.dans.vide{color:var(--pale)!important;font-weight:400}.fiche>.dans{margin:4px 0 6px}
+.attend{width:auto;margin:0 20px 10px}.attend span{flex:1}.attend>.ic:first-child,.attend b{color:var(--feu)}.attend>.ic:last-child{color:var(--pale)}
+.choix .gerer{display:flex;align-items:center;gap:6px;color:var(--or);font-weight:600}
+.cols{max-height:44dvh;overflow:auto}.cols span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cols [aria-pressed=true]{color:var(--feu)}
+.colform{display:grid;grid-template-columns:1fr 50px;gap:10px;align-items:center;margin-top:14px}.colform input{min-width:0;height:50px;padding:0 14px;background:#ffffff0d;border:1.5px solid #ffffff2b;border-radius:12px;font-size:17px}.colform input:focus{outline:0;border-color:var(--feu)}.colform button{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:var(--go);color:var(--sur-go)}.colform button:active{scale:.92}.colform .alerte{grid-column:1/-1;margin:0}
+.colrang{display:flex;align-items:center;gap:14px;min-height:60px;border-top:1px solid var(--trait)}.colrang b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:18px;font-weight:600}.colrang>.ic{color:var(--or)}.colrang i{font-style:normal;color:var(--pale)}.colrang .rond+.rond{margin:0 -10px 0 -14px}

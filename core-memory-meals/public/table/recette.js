@@ -272,6 +272,29 @@ export function liens(texte) {
   return out;
 }
 
+// ---------- Collections et file d'attente : calcul seul ----------
+export const nomCollection = (s) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, 30);
+// Téléphone et famille : ligne par ligne, la dernière modification gagne. Une collection supprimée reste une ligne `supprime`.
+export function fusionner(ici, la) {
+  const tout = new Map(ici.map((c) => [c.id, c])), loin = new Map(); let change = false;
+  for (const c of la) {
+    if (!c?.id || !nomCollection(c.nom)) continue;
+    loin.set(c.id, c.maj || 0);
+    if (!tout.has(c.id) || (c.maj || 0) > (tout.get(c.id).maj || 0)) { tout.set(c.id, { ...c, nom: nomCollection(c.nom) }); change = true; }
+  }
+  const liste = [...tout.values()];
+  return { liste, change, envoyer: liste.filter((c) => !loin.has(c.id) || (c.maj || 0) > loin.get(c.id)) };
+}
+// Ajoute des liens à la file, sans doublon. `cle` rend l'adresse simplifiée ; `pris` dit où le lien est déjà, ou "".
+export function mettreEnFile(file, nouveaux, col, cle, pris) {
+  const vus = new Set(file.map((x) => cle(x.lien))), neufs = [], refus = [];
+  for (const lien of nouveaux) {
+    const k = cle(lien), ou = vus.has(k) ? "file" : pris(lien);
+    if (ou) refus.push(ou); else { vus.add(k); neufs.push({ id: crypto.randomUUID(), lien, col }); }
+  }
+  return { file: [...file, ...neufs], neufs, refus };
+}
+
 // Dictée : une quantité que tu n'as pas dite n'existe pas. On compare chaque nombre au texte parlé.
 const DITS = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, quinze: 15, vingt: 20, trente: 30, quarante: 40, cinquante: 50, soixante: 60, cent: 100, demi: 0.5, demie: 0.5, moitie: 0.5, quart: 0.25 };
 export function nombresDits(texte) {
