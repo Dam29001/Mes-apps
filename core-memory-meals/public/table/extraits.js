@@ -20,6 +20,15 @@ export function extrait(r, e) {
   const k = cleLien(u), x = E[k], su = x?.h === empreinte(o.r.steps);
   return { k, src: su && films.get(k) || "", p: su ? x.m[o.i] : null, lit: cours.has(k), erreur: rates.get(k) || "" };
 }
+// Pas d'extrait : la photo que le site montre à cette étape. Restée sur le site, donc absente hors ligne.
+const absentes = new Set();
+export function photoEtape(r, e) {
+  const o = origine(r, e), l = o?.r.photos, u = l?.length === o?.r.steps.length ? lienSur(l?.[o.i]) : "";
+  return u && !absentes.has(u) ? u : "";
+}
+addEventListener("error", (e) => { if (e.target.id !== "photoetape") return; absentes.add(e.target.getAttribute("src")); dispatchEvent(new Event("extraits")); }, true);
+addEventListener("online", () => absentes.clear());
+export const vuePhoto = (u) => `<div class="extrait"><img id="photoetape" src="${esc(u)}" alt="" referrerpolicy="no-referrer" decoding="async"></div>`;
 async function preparerUn(r, force) {
   const u = reel(r), k = cleLien(u); if (!u || cours.has(k) || rates.has(k) && !force) return;
   const h = empreinte(r.steps); if (E[k]?.h === h && films.has(k)) return;

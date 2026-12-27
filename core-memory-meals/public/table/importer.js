@@ -69,6 +69,7 @@ async function versFiche(d, avant) {
   for (const k of ["total", "kcal", "proteines"]) if (d[k]) r[k] = String(d[k]);
   if (d.repos) r.notes = [r.notes, `Avec le repos : ${d.repos}.`].filter(Boolean).join("\n");
   if (d.vues) r.notes = [r.notes, "Étapes relevées en regardant la vidéo. Vérifie-les avant de cuisiner."].filter(Boolean).join("\n");
+  if (Array.isArray(d.photos) && d.photos.length === r.steps.length) r.photos = d.photos.map(lienSur); // une photo par étape, celle du site
   if (d.cadre && d.cadre.r > 0.1 && d.cadre.r <= 0.6) r.cadre = d.cadre;
   if (lienSur(d.video)) { r.video = lienSur(d.video); r.videoDirect = !!d.videoDirect; }
   if (!r.photo && d.photo) { try { r.photo = await smallPhoto(d.photo); } catch { /* photo illisible */ } }

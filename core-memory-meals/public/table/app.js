@@ -155,7 +155,10 @@ function cadrer() {
   if (img.complete && img.naturalWidth) pret(); else img.onload = pret;
 }
 function lireForme() {
+  const avant = edite.steps, photos = edite.photos;
   for (const el of $("#forme").elements) if (el.name) edite[el.name] = ["ingredients", "steps", "equipment"].includes(el.name) ? el.value.split("\n").map((s) => s.trim()).filter(Boolean) : el.value.trim();
+  // La photo suit le texte de son étape ; une étape réécrite perd la sienne.
+  if (photos?.length && photos.length === avant.length) { const l = edite.steps.map((t) => photos[avant.indexOf(t)] || ""); edite.photos = l.some(Boolean) ? l : []; }
 }
 
 // ---------- Actions ----------

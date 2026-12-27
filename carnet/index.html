@@ -149,7 +149,7 @@ html{scroll-behavior:smooth}
 .toast{display:block!important;opacity:0;pointer-events:none;transform:translate(-50%,12px);transition:opacity .2s,transform .25s cubic-bezier(.2,.7,.2,1)}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 /* Le menu commun retire le centrage : sans cette ligne, le message sort de l’écran à gauche. */
-html.flow-standalone .toast{left:50%;width:max-content;max-width:calc(100vw - 24px)}
+html[data-flow-app=carnet].flow-standalone .toast{left:50%;width:max-content;max-width:calc(100vw - 24px)}
 .go{position:relative}
 details[open]>.body{animation:fxUp .25s cubic-bezier(.2,.7,.2,1)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
