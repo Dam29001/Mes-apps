@@ -3,7 +3,7 @@ import { $, esc, ic, S, dire, aller, garder, doublon, lienSur, image, trouver, m
 import { blank, fromStructured, extract, liens, manque, mettreEnFile } from "./recette.js";
 import { cloudImport, repriseImport, fichierPourNuage, categories, guessCategory, smallPhoto } from "./nuage.js";
 import { enTete, croix, boutonOrigine } from "./noyau.js";
-import { NOMS, L, enCours, statut, noter, noterPhoto, ajouterLigne, oter, parLien, lignes, aVoir, peindreSuivi, etapeDe, pourquoi, temps, tarde, arret, court } from "./suivi.js";
+import { NOMS, L, enCours, statut, noter, noterPhoto, ajouterLigne, oter, parLien, lignes, aVoir, peindreSuivi, etapeDe, pourquoi, temps, tarde, arret, court, rien } from "./suivi.js";
 import { nomCol, dans, choisirCollection, garderVue } from "./collections.js";
 import { suivre, suivreEnFond, rouvrirEchec, createur } from "./createurs.js";
 
@@ -14,7 +14,7 @@ let vers = ""; // collection choisie au-dessus du champ, le temps de la visite
 const hote = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
 const social = (u) => SOCIAL.test(hote(u));
 
-const fichiers = (t) => `<label class="go">${ic("trombone", 20)}${t}<input type="file" id="joindre" multiple accept="image/*,application/pdf,video/mp4,video/webm,video/quicktime,text/plain"></label>`;
+const fichiers = (t, c = "go") => `<label class="${c}">${ic("trombone", 20)}${t}<input type="file" id="joindre" multiple accept="image/*,application/pdf,video/mp4,video/webm,video/quicktime,text/plain"></label>`;
 function verifs() {
   // En lecture : l'étape en cours et son temps. À l'arrêt : l'étape exacte, et celles jamais atteintes.
   const fini = I.etat !== "lecture", ici = fini ? "" : etapeDe(I), a = arret(I);
@@ -49,10 +49,10 @@ export function vueImporter() {
   if (I.etat === "lecture") return `${tete}<div class="lit">${ic("tour", 44)}</div><section class="fiche"><h2 class="nom" role="status">${esc(I.quoi)}</h2>${L.includes(I) && !I.ailleurs ? `<p class="raison">${esc(pourquoi(I))}${tarde(I)}</p>` : ""}${social(I.lien) ? verifs() : L.includes(I) && !I.ailleurs ? `<p class="verif la"><b>${ic("tour", 20)}Lecture du site</b><span>${temps(I)}</span></p>` : ""}<p class="aide">Tu peux quitter l’app : la lecture continue.</p>${L.includes(I) ? `<button class="go autre" data-a="autrelien">${ic("plus", 20)}Ajouter un autre lien</button>` : ""}</section>`;
   if (I.etat === "partiel") {
     const p = I.r && (I.r.photo || ""), qq = I.r && (I.r.ingredients.length || I.r.steps.length);
-    const a = arret(I);
+    const a = arret(I), nul = rien(I);
     return `${enTete(sortir, "", boutonOrigine(lienSur(I.lien)))}${p ? `<img class="reel" src="${esc(p)}" alt="">` : ""}
     <section class="fiche ${p ? "sous" : ""}">${I.auteur ? `<p class="src">${esc(I.auteur)}</p>` : ""}${dans(I.col)}<h2 class="nom">${esc(I.manque.length ? "Il manque " + I.manque.join(" et ") : a ? "Recette introuvable" : I.erreur || "Recette introuvable")}</h2>${a ? `<p class="raison">Arrêt à l’étape <b>${esc(a.nom)}</b> : ${esc(a.note)}</p>` : I.manque.length && I.erreur ? `<p>${esc(I.erreur)}</p>` : ""}${Object.keys(I.checks).length ? verifs() : ""}</section>
-    <div class="barre haute"><p>${I.dm ? `Commente <b>${esc(I.dm)}</b> sur Instagram, puis joins le DM reçu.` : "Joins la recette reçue ou des captures."}</p>${fichiers(I.dm ? "Joindre le DM" : "Joindre un fichier")}<div class="liens"><button class="texte" data-a="coller">Coller du texte</button>${qq ? `<button class="texte" data-a="quandmeme">Garder ainsi</button>` : `<button class="texte" data-a="relancer">Réessayer</button>`}<button class="texte danger" data-a="jeterpartiel">${ic("x", 18)}Supprimer</button></div></div>`;
+    <div class="barre haute"><p>${I.dm ? `Commente <b>${esc(I.dm)}</b> sur Instagram, puis joins le DM reçu.` : "Joins la recette reçue ou des captures."}</p>${nul ? `<button class="go rouge" data-a="jeterpartiel">${ic("x", 20)}Supprimer cet import</button>` : ""}${fichiers(I.dm ? "Joindre le DM" : "Joindre un fichier", nul ? "second" : "go")}<div class="liens"><button class="texte" data-a="coller">Coller du texte</button>${qq ? `<button class="texte" data-a="quandmeme">Garder ainsi</button>` : `<button class="texte" data-a="relancer">Réessayer</button>`}${nul ? "" : `<button class="texte danger" data-a="jeterpartiel">${ic("x", 18)}Supprimer</button>`}</div></div>`;
   }
   return `${tete}<section class="fiche saisie"><h2 class="nom">Colle un lien</h2><button class="ligne vers" data-a="colvers">${ic("dossier", 20)}<span>Collection</span><b>${esc(nomCol(I.col || vers) || "Aucune")}</b>${ic("bas", 16)}</button><form id="lire"><input id="lien" type="text" inputmode="url" autocomplete="off" value="${esc(I.lien)}" placeholder="Instagram, YouTube, site de recettes" aria-label="Lien de la recette"><button class="go">Lire la recette</button></form>
   <p class="aide">Plusieurs liens d’un coup ? Colle-les ensemble.</p>
@@ -279,8 +279,9 @@ export const actionsImporter = {
   listeimports() { I = vide(); S.rendu(); peindreLogo(); scrollTo(0, 0); },
   autrelien() { I = vide(); S.rendu(); peindreLogo(); $("#lien")?.focus(); },
   ouvririmport(v) { const X = L.find((x) => x.id === v); if (X) ouvrirLigne(X); },
-  jeterpartiel() { const X = I; I = vide(); actionsImporter.oterimport(L.includes(X) ? X.id : X.de); aller(S.liste); dire("Import supprimé."); },
-  oterimport(v) { const X = L.find((x) => x.id === v); if (!X) return; X.n = ++tour; cours.delete(X); oter(X); pomper(); peindreLogo(); },
+  jeterpartiel() { const X = I; I = vide(); actionsImporter.oterimport(L.includes(X) ? X.id : X.de); aller(S.liste); },
+  oterimport(v) { const X = L.find((x) => x.id === v); if (!X) return; const court = X.etat === "lecture" || X.etat === "attente"; X.n = ++tour; cours.delete(X); oter(X); pomper(); peindreLogo();
+    dire("Import supprimé.", () => { if (L.includes(X)) return; if (court) X.etat = "attente"; ajouterLigne(X); noterPhoto(X); pomper(); peindreLogo(); }); },
 };
 // Recette refusée ou gardée sous « À garder » : sa ligne du suivi s'en va avec elle.
 export function jeterImport(id) { const X = L.find((x) => x.r?.id === id); if (X) { oter(X); peindreLogo(); } }

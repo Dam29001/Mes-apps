@@ -6,6 +6,8 @@ import { dans } from "./collections.js";
 export const NOMS = { legende: "Légende", site: "Site du créateur", commentaires: "Commentaires", ecran: "Texte à l’écran", paroles: "Paroles", gestes: "Gestes de la vidéo" };
 const CLE = "mijote.suivi.v1", MAX = 40, JOUR = 86_400_000;
 export let L = [];
+// Rien trouvé du tout, ni ingrédients ni étapes : on propose de supprimer, pas de compléter.
+export const rien = (x) => x.etat === "partiel" && !x.r?.ingredients?.length && !x.r?.steps?.length;
 export const enCours = (x) => x.etat === "attente" || x.etat === "lecture";
 // Une recette prête, une fois dans la Bibliothèque, le reste (même si elle est supprimée plus tard).
 export function statut(x) {
@@ -67,10 +69,10 @@ const rond = (x, s = statut(x)) => {
   return `<span class="rd ${s}"><span>${src ? `<img src="${esc(src)}" alt="">` : ic(/instagram|youtu|tiktok/.test(x.lien) ? "video" : "lien", 20)}</span>${m ? `<b>${ic(m, 12)}</b>` : ""}</span>`;
 };
 const ligne = (x) => {
-  const s = statut(x), n = etapeDe(x), a = arret(x);
+  const s = statut(x), n = etapeDe(x), a = arret(x), nul = s === "partiel" && rien(x);
   const sous = s === "lecture" ? (social(x) ? pas(x) : "") + `<small><b>${social(x) ? NOMS[n] || "Presque fini" : "Lecture du site"} · ${temps(x)}</b>${esc(pourquoi(x))}${tarde(x)}</small>` : s === "attente" ? `<small data-attend="${esc(x.id)}">${esc(attend(x))}</small>`
     : s === "partiel" ? `<small><b>${esc(x.manque.length ? "Il manque " + x.manque.join(" et ") : "Recette introuvable")}</b>${a ? `Arrêt à « ${esc(a.nom)} » : ${esc(a.note)}` : ""}</small>` : `<small>${ETAT[s]}</small>`;
-  return `<div class="imp ${s}"><button data-a="ouvririmport" data-v="${esc(x.id)}"${s === "attente" ? " disabled" : ""}>${rond(x, s)}<span class="tx"><strong>${esc(nom(x))}</strong>${sous}${["table", "deja"].includes(s) ? "" : dans(x.col)}</span>${{ pret: "<em>À garder</em>", partiel: "<em>Compléter</em>" }[s] || ""}</button><button class="ot" data-a="oterimport" data-v="${esc(x.id)}" aria-label="Retirer ${esc(nom(x))} du suivi">${ic("x", 18)}</button></div>`;
+  return `<div class="imp ${s}"><button data-a="ouvririmport" data-v="${esc(x.id)}"${s === "attente" ? " disabled" : ""}>${rond(x, s)}<span class="tx"><strong>${esc(nom(x))}</strong>${sous}${["table", "deja"].includes(s) ? "" : dans(x.col)}</span>${nul ? "" : { pret: "<em>À garder</em>", partiel: "<em>Compléter</em>" }[s] || ""}</button><button class="ot${nul ? " jeter" : ""}" data-a="oterimport" data-v="${esc(x.id)}" aria-label="${nul ? "Supprimer" : "Retirer"} ${esc(nom(x))} du suivi">${nul ? "Supprimer" : ic("x", 18)}</button></div>`;
 };
 // `reste` : dans la Bibliothèque, seulement les liens qui n’y sont pas encore.
 export function lignes(reste = false) {
