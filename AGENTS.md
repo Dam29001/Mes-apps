@@ -97,7 +97,7 @@ Ouvre seulement le fichier de la page concernée. `cockpit/` tient dans un seul 
 | Mes-apps | Dashboard famille (ex-bêta : Accueil, Tâches, Linge, À deux ; `#projets` renvoie au Dashboard perso) | `index.html` (une seule page ; `beta/` redirige ici) |
 | Mes-apps | Boutons, onglets et transitions Safelight du Dashboard famille | `shared/safelight.css` (mouvement repris de la barre latérale, sans la modifier) |
 | Mes-apps | Dashboard famille › Tâches : ajout, modification et projets maison (repris de Household, mêmes données) | `shared/maison.js` |
-| Mes-apps | Dashboard famille › À deux (27.12.26) : 3 gestes du dimanche, 3 envies de l’année, dessins SVG et bocal qui se remplit. Tient sur un écran de téléphone : à garder | `shared/a-deux.js` |
+| Mes-apps | Dashboard famille › À deux (27.12.26) : 3 gestes du dimanche, 3 envies de l’année, dessins SVG et bocal qui se remplit. Tient sur un écran de téléphone : à garder. `rappel` = la ligne en haut des deux Dashboards, pour Damien seul (`is_member('moi')`), jusqu’à ce que tout soit coché ; règles dans `quoi` | `shared/a-deux.js` |
 | Mes-apps | Couleurs Braise du Dashboard famille (orange fondu sur fond sombre) ; Linge : attribut `braise` dans `household/linen.js` | `shared/braise.css` |
 | Mes-apps | Dashboard perso › Ensemble : tuiles, frise des projets et fiche (volet du bas) | `moi/pages/projets.js` ; matière orange des barres : `shared/fusion.webp` |
 | Mes-apps | Ancien Dashboard famille (onglet IA, vue agrandie) | `classique.html` + `shared/dashboard-family.js` |

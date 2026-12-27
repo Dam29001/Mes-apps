@@ -50,6 +50,7 @@ const DESSIN={
   +[[26,20,-24,1],[43,10,14,2],[56,21,34,0]].map(([x,y,a,c])=>'<rect x="-5.5" y="-3.5" width="11" height="7" rx="1.2" transform="translate('+x+' '+y+') rotate('+a+')" fill="'+PAPIER[c]+'"/>').join('')
   +'<g transform="rotate(9 86 52)"><path d="M69 28H97L103 34V78H69Z" fill="#fff1e6"/><path d="M97 28V34H103Z" fill="#e0b39a"/>'+coeur(86,43,1.5,'#ff8a4a')+'<path d="M75 57H97M75 63.5H97M75 70H89" stroke="#d9a98b" stroke-width="2.2" stroke-linecap="round"/></g>')
 }
+const today=()=>iso(new Date())
 const CHAQUE=[['r','Rituel'],['m','Marche'],['s','Souvenir']]
 const FOIS=[
  {id:'lieu',nom:'Un nouveau lieu',fin:AN+'-06-30',idee:'Une ville, un sentier ou un café.',champ:'Où ?'},
@@ -125,12 +126,11 @@ const CSS=`#adeux{max-width:460px;margin:0 auto;color:var(--ink,#f2f4f3);font:50
 .ad-lus small{display:block;color:#9499a1;font-size:13px}
 @media (prefers-reduced-motion:reduce){#adeux *,#adeux *::before{transition:none!important}#adeux button:active{transform:none!important}#adeuxDlg[open]{animation:none}}`
 
-function mount(box,{client,status}){
+function mount(box,{client,status,onChange}){
  document.head.append(Object.assign(document.createElement('style'),{textContent:CSS}))
  const dlg=document.createElement('dialog');dlg.id='adeuxDlg';dlg.setAttribute('aria-labelledby','adeuxH');document.body.append(dlg)
  const still=matchMedia('(prefers-reduced-motion: reduce)')
- let docs={},sur={},wk=null,busy=0,file=Promise.resolve()
- const today=()=>iso(new Date())
+ let docs={},sur={},wk=null,busy=0,lu=false,file=Promise.resolve()
  // Semaine en cours : du lundi au dimanche. -1 avant le lundi 28 décembre 2026.
  const now=()=>{const t=today(),i=DIM.findIndex(k=>t<=k);if(i<0)return N-1;const lun=at(DIM[0]);lun.setDate(lun.getDate()-6);return i||t>=iso(lun)?i:-1}
  const get=id=>docs[id]||{}
@@ -186,6 +186,7 @@ function mount(box,{client,status}){
   box.querySelectorAll('.ad-52 i').forEach((x,i)=>{const w=get(DIM[i]);['s','m','r'].forEach((c,j)=>x.children[j].className=w[c]?c:'')})
   q('.ad-n b').textContent=DIM.filter(plein).length
   q('.ad-fois').innerHTML=route()+FOIS.map(envie).join('')
+  if(lu)onChange?.(docs)
  }
 
  // ---------- Fenêtre : une seule, pour le souvenir et les 3 envies ----------
@@ -249,7 +250,59 @@ function mount(box,{client,status}){
   put(k,{...get(k),[c]:!get(k)[c]})
  })
  paint()
- return{show(rows){if(busy||!rows)return;docs=Object.fromEntries(rows.map(r=>[r.id,r.data||{}]));sur={...docs};if(!dlg.open)paint()}}
+ return{show(rows){if(busy||!rows)return;docs=Object.fromEntries(rows.map(r=>[r.id,r.data||{}]));sur={...docs};lu=true;if(!dlg.open)paint()}}
 }
-window.ADeux={mount}
+
+// ---------- Rappel pour Damien : une ligne en haut des deux Dashboards, qui reste tant que ce n’est pas fait ----------
+const RCSS=`#adRappel{display:flex;align-items:center;gap:12px;min-height:56px;margin:0 0 10px;padding:4px 0 4px 2px;border-bottom:1px solid var(--trait,#2b2e34);color:#f2f4f3;font:500 15px/1.25 Figtree,system-ui,sans-serif;text-decoration:none;-webkit-tap-highlight-color:transparent;transition:opacity .16s}
+#adRappel#adRappel[hidden]{display:none!important}
+html .perso-main>#adRappel#adRappel:not([hidden]){display:flex!important}
+#adRappel:active{opacity:.7}
+#adRappel:focus-visible{outline:2px solid #ffb78a;outline-offset:2px;border-radius:10px}
+#adRappel svg{display:block;width:100%;height:auto;overflow:visible}
+.ar-c{flex:none;width:24px}
+.ar-c path{fill:none;stroke:#ff9a5c;stroke-width:1.8;stroke-linejoin:round}
+.hot .ar-c path{fill:#ff8a4a;stroke:#ff8a4a}
+.ar-t{flex:1;min-width:0}
+.ar-t b{display:block;font-weight:600}
+.ar-t small{color:var(--mute,#9499a1);font-size:14px;font-weight:500}
+.hot .ar-t small{color:#ffb98f}
+.ar-d{flex:none;display:flex;gap:6px}
+.ar-d i{position:relative;width:36px;font-style:normal}
+.ar-d i.fait>svg{opacity:.4}
+.ar-d i.un{width:58px}
+.ar-d u{position:absolute;right:-3px;bottom:-2px;display:grid;place-items:center;width:16px;height:16px;border-radius:50%;background:#c9480f}
+.ar-d u svg{width:11px!important;fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-reduced-motion:reduce){#adRappel{transition:none}}`
+const jours=k=>Math.round((at(k)-at(today()))/864e5)
+const dans=n=>n===0?'ce soir, 18:00':n===1?'demain, 18:00':'dans '+n+' jours'
+// Ce qu’il faut montrer maintenant : 1. le dimanche du jour, 2. une date de l’année à moins de 14 jours ou dépassée,
+// 3. le dimanche passé pas complet (jusqu’au mercredi), 4. le prochain dimanche. Rien si tout est fait.
+function quoi(docs){
+ const get=k=>docs[k]||{},plein=k=>CHAQUE.every(([c])=>get(k)[c]),t=today(),i=DIM.findIndex(k=>t<=k),pas=k=>CHAQUE.filter(([c])=>!get(k)[c]).length
+ const dim=(k,titre,sous,hot)=>({titre,sous,hot,dessins:CHAQUE.map(([c])=>[c==='s'?bocal(DIM.filter(x=>get(x).s).length):DESSIN[c],get(k)[c]])})
+ if(i>=0&&DIM[i]===t)return plein(t)?null:dim(t,'Dimanche à deux',pas(t)<3?'encore '+pas(t)+' à cocher':dans(0),true)
+ const f=FOIS.find(f=>!get(f.id).fait&&jours(f.fin)<=14)
+ if(f){const n=jours(f.fin);return{titre:f.nom,sous:n<0?'en retard':n===0?'aujourd’hui':'encore '+n+' jour'+(n>1?'s':''),hot:n<=3,dessins:[[f.id==='appr'?DESSIN.appr(get(f.id).n||0):DESSIN[f.id],false]]}}
+ const avant=i>0?DIM[i-1]:i<0?DIM[N-1]:''
+ if(avant&&jours(avant)>=-3&&!plein(avant))return dim(avant,'Dimanche '+jour(avant),'encore '+pas(avant)+' à cocher',true)
+ return i<0?null:dim(DIM[i],'Dimanche à deux',dans(jours(DIM[i])),false)
+}
+// Seulement les coches, jamais le texte des souvenirs : affichage immédiat à l’ouverture suivante.
+const CLE='adeux-rappel'
+const garde=d=>{try{d?localStorage.setItem(CLE,JSON.stringify(Object.fromEntries(Object.entries(d).map(([k,{r,m,s,fait,n}])=>[k,{r,m,s,fait,n}])))):localStorage.removeItem(CLE)}catch{}}
+function rappel(hote,href){
+ document.head.append(Object.assign(document.createElement('style'),{textContent:RCSS}))
+ const a=document.createElement('a');a.id='adRappel';a.href=href;a.hidden=true;hote.prepend(a)
+ const paint=d=>{
+  const q=d&&quoi(d);a.hidden=!q;if(!q)return
+  a.classList.toggle('hot',!!q.hot);a.setAttribute('aria-label','Rappel À deux : '+q.titre+', '+q.sous)
+  a.innerHTML='<span class="ar-c"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg></span><span class="ar-t"><b>'+q.titre+'</b><small>'+q.sous+'</small></span><span class="ar-d">'+q.dessins.map(([x,ok])=>'<i class="'+(ok?'fait':'')+(q.dessins.length<2?' un':'')+'">'+x+(ok?'<u>'+TICK+'</u>':'')+'</i>').join('')+'</span>'
+ }
+ try{paint(JSON.parse(localStorage.getItem(CLE)))}catch{}
+ // `docs` = null : ce compte n’est pas celui de Damien, rien ne s’affiche et rien n’est gardé.
+ return d=>{garde(d);paint(d)}
+}
+const parId=rows=>Object.fromEntries(rows.map(r=>[r.id,r.data||{}]))
+window.ADeux={mount,rappel,parId}
 })()
