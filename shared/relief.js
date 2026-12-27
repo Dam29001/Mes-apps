@@ -1,6 +1,6 @@
 // Relief 3D tactile : pastille unique qui glisse dans les onglets / segments ([data-slide]).
 // Pose --i (index actif) et --n (nombre) ; le glissement est fait en CSS par transform (shared/relief.css).
-// Pose aussi --sy (défilement) pour que la vue arrière recule autour du centre de l'écran.
+// Pose aussi le centre de l'écran sur la vue arrière, pour qu'elle recule autour de lui.
 ;(()=>{
  const reduit=matchMedia('(prefers-reduced-motion: reduce)')
  const ACTIF='[aria-current=page],[aria-current=true],[aria-pressed=true],[aria-selected=true]'
@@ -44,7 +44,8 @@
  new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>n.nodeType===1&&scan(n)))).observe(document.documentElement,{childList:true,subtree:true})
  // Retour arrière (bfcache) : la pastille revient sur l'onglet de la page.
  addEventListener('pageshow',()=>document.querySelectorAll('[data-slide]').forEach(b=>place(b)))
- // Posé au toucher, pas à chaque image du défilement : sinon toute la page est recalculée pendant qu'elle défile.
- const sy=()=>document.documentElement.style.setProperty('--sy',scrollY+'px')
+ // Posé au toucher et sur la vue arrière seulement : une variable sur <html> fait recalculer toute la page au moment où le doigt lance le défilement.
+ let y0=0
+ const sy=()=>{if(scrollY===y0)return;y0=scrollY;document.querySelectorAll('.layer-back,body>.app,body>main').forEach(e=>e.style.transformOrigin='50% calc('+y0+'px + 50vh)')}
  for(const e of ['pointerdown','keydown'])addEventListener(e,sy,{passive:true,capture:true});sy()
 })()

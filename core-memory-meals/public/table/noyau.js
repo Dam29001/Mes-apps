@@ -20,17 +20,23 @@ const TRAITS = {
   crayon: '<path d="M17 3a2.800 2.800 0 0 1 4 4L7.500 20.500 2 22l1.500-5.500z"/>', corbeille: '<path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/>',
   couverts: '<path d="M4 3v6q3 4 6 0V3M7 3v18M19 21V3q-6 4-5 12h5"/>', video: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 11 6-4v10l-6-4z"/>',
   assiette: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="5"/>',
+  livres: '<path d="m16 6 4 14M12 6v14M8 8v12M4 4v16"/>',
   toque: '<path d="M17 21a1 1 0 0 0 1-1v-5.300c0-.5.300-.9.700-1.100a4 4 0 0 0-2.100-7.600 5 5 0 0 0-9.200 0 4 4 0 0 0-2.100 7.600c.4.200.7.600.7 1.100V20a1 1 0 0 0 1 1zM6 17h12"/>',
   tour: '<path d="M3 12a9 9 0 0 1 15.500-6.200L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.500 6.200L3 16M3 21v-5h5"/>',
+  combo: '<circle cx="8.500" cy="12" r="6.500"/><path d="M13 6.200a6.500 6.500 0 1 1 0 11.600"/>',
+  reglages: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  change: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>', dossier: '<path d="M3 7a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', bas: '<path d="m6 9 6 6 6-6"/>',
   son: '<path d="M11 5 6 9H2v6h4l5 4zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>', attente: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
 };
 export const ic = (n, t = 22) => `<svg class="ic" width="${t}" height="${t}" viewBox="0 0 24 24" aria-hidden="true">${TRAITS[n]}</svg>`;
 export const lienSur = (s) => { try { const u = new URL(s); return /^https?:$/.test(u.protocol) ? u.href : ""; } catch { return ""; } };
 
 let fin;
-export function dire(t) {
+// `annuler` : un geste qui se défait. Le message reste alors plus longtemps, avec son bouton.
+export function dire(t, annuler) {
   const el = $("#notice"); el.textContent = t; el.classList.add("on");
-  clearTimeout(fin); fin = setTimeout(() => el.classList.remove("on"), 3200);
+  if (annuler) { const b = document.createElement("button"); b.textContent = "Annuler"; b.onclick = () => { el.classList.remove("on"); annuler(); }; el.append(b); }
+  clearTimeout(fin); fin = setTimeout(() => el.classList.remove("on"), annuler ? 7000 : 3200);
 }
 export const aller = (h) => { if (location.hash === h) dispatchEvent(new HashChangeEvent("hashchange")); else location.hash = h; };
 
@@ -60,35 +66,88 @@ async function rangerPhoto(r) {
 // Images des recettes de créateurs : même magasin, clé « c:créateur:recette ».
 export async function rangerImage(cle, src) { await magasin("photos", "readwrite", (s) => s.put(src, cle)); PHOTOS.set(cle, src); return "idb:" + cle; }
 export function jeterImages(cles) { if (!cles.length) return; cles.forEach((c) => PHOTOS.delete(c)); magasin("photos", "readwrite", (s) => { cles.forEach((c) => s.delete(c)); }).catch(() => {}); }
+// Vidéos des étapes : dans le magasin « copies », jamais chargées en mémoire à l'ouverture. Les 12 dernières restent.
+const FILM = "film:", MAX_FILMS = 12;
+export const lireFilm = async (cle) => { try { return (await magasin("copies", "readonly", (s) => s.get(FILM + cle)))?.film || null; } catch { return null; } };
+export async function rangerFilm(cle, film) {
+  try {
+    await magasin("copies", "readwrite", (s) => s.put({ film, t: Date.now() }, FILM + cle));
+    const cles = (await magasin("copies", "readonly", (s) => s.getAllKeys())).filter((k) => String(k).startsWith(FILM)); if (cles.length <= MAX_FILMS) return;
+    const ages = []; for (const k of cles) ages.push([k, (await magasin("copies", "readonly", (s) => s.get(k)))?.t || 0]);
+    await magasin("copies", "readwrite", (s) => { ages.sort((a, b) => a[1] - b[1]).slice(0, cles.length - MAX_FILMS).forEach(([k]) => s.delete(k)); });
+  } catch { /* plus de place : la vidéo sert cette fois, sans être gardée */ }
+}
 export const image = (r) => {
   const p = r?.photo || "";
   if (p.startsWith("idb:")) return PHOTOS.get(p.slice(4)) || "";
   if (/^\/assets\/[\w-]+\.jpg$/.test(p)) return "." + p;
   return /^data:image\/(?:jpeg|png|webp);base64,[\w+/=]+$/.test(p) ? p : lienSur(p);
 };
+// « 10 min » ne se coupe jamais en fin de ligne.
+export const lie = (s) => esc(s).replace(/(\d) (?=(?:min|h|s|g|kg|ml|cl|dl|l|cs|cc|cm|°C|kcal|pers)\b)/g, "$1\u00a0");
+
+// ---------- Volet du bas : un seul, partagé par toutes les pages ----------
+export const volet = (html) => { const d = $("#volet"); d.innerHTML = html; if (!d.open) d.showModal(); };
+export const fermer = () => { if ($("#volet").open) $("#volet").close(); if ($("#bulle").matches(":popover-open")) { $("#bulle").hidePopover(); fermeA = 0; } };
+// Petite bulle, posée sous le bouton touché. Un second appui sur ce bouton la referme.
+let dequi = "", fermeA = 0;
+$("#bulle").addEventListener("beforetoggle", (e) => { if (e.newState === "closed") fermeA = performance.now(); });
+// Toucher à côté ferme la bulle, sans ouvrir la recette qui est dessous.
+document.addEventListener("click", (e) => { if (performance.now() - fermeA < 350 && !e.target.closest("#bulle,[data-a=ajouterlien],[aria-haspopup]")) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+export function bulle(b, html, classe = "") {
+  const d = $("#bulle"); b ||= $(`[data-a="${dequi}"]`); // sans bouton : on change le contenu de la bulle ouverte
+  const qui = b.dataset.a; if (dequi === qui && performance.now() - fermeA < 350) return void (dequi = ""); // le même appui vient de la fermer
+  dequi = qui; d.className = classe; d.innerHTML = html; if (!d.matches(":popover-open")) d.showPopover();
+  const r = b.getBoundingClientRect(), l = document.documentElement.clientWidth, w = d.offsetWidth, x = Math.max(12, Math.min(l - w - 12, r.left + r.width / 2 > l * 0.6 ? r.right - w : r.left));
+  d.style.left = x + "px"; d.style.top = r.bottom + scrollY + 8 + "px"; d.style.setProperty("--x", r.left + r.width / 2 - x + "px");
+}
+
 // Une assiette : la photo recadrée en rond. `cadre` = centre et rayon de l'assiette dans la photo (0 à 1).
+// Un combo montre une part de chacun de ses plats.
 export function assiette(r, classe = "") {
+  const p = r?.combo?.plats || [];
+  if (p.length > 1) return `<span class="as duo ${classe}">${p.map((x, i) => `<span class="part" style="clip-path:inset(0 ${(100 - (i + 1) * 100 / p.length).toFixed(1)}% 0 ${(i * 100 / p.length + (i ? 0.7 : 0)).toFixed(1)}%)">${assiette({ ...(trouver(x.id) || x), combo: null })}</span>`).join("")}</span>`;
   const src = image(r), c = r?.cadre;
   if (!src) return `<span class="as sans ${classe}">${ic("couverts", 30)}</span>`;
   const st = c ? ` style="width:${(50 / c.r).toFixed(2)}%;transform:translate(${(-c.x * 100).toFixed(2)}%,${(-c.y * 100).toFixed(2)}%)"` : "";
   return `<span class="as ${c ? "cadre" : "bord"} ${classe}"><img src="${esc(src)}" alt="" decoding="async"${st}></span>`;
 }
 
+// La photo telle quelle, sans assiette : partout sauf sur Ma table. `h` = hauteur / largeur du cadre à remplir.
+export function photo(r, h = 1, classe = "") {
+  const src = image(r), c = r?.cadre;
+  if (!src) return `<span class="ph sans ${classe}">${ic("couverts", 34)}</span>`;
+  const st = c ? ` style="width:${(50 / c.r * Math.max(1, h)).toFixed(2)}%;transform:translate(${(-c.x * 100).toFixed(2)}%,${(-c.y * 100).toFixed(2)}%)"` : "";
+  return `<span class="ph ${c ? "cadre" : ""} ${classe}"><img src="${esc(src)}" alt="" decoding="async"${st}></span>`;
+}
+
 // ---------- En-tête et barre d'onglets ----------
 export const large = () => Math.min(document.documentElement.clientWidth, 560);
 export const enTete = (g, m = "", d = "") => `<header class="haut">${g}<b class="mil">${m}</b><span class="dr">${d}</span></header>`;
+// Un film se reconnaît à son triangle ; les autres liens gardent la flèche.
+const estFilm = (u) => /(?:instagram\.com\/(?:[\w.]+\/)?(?:reels?|tv)|youtube\.com|youtu\.be|tiktok\.com)\//i.test(u);
+export const boutonOrigine = (u) => (u ? `<a class="rond" href="${esc(u)}" target="_blank" rel="noreferrer" aria-label="${estFilm(u) ? "Voir la vidéo" : "Ouvrir l’original"}">${ic(estFilm(u) ? "lecture" : "sortie", estFilm(u) ? 24 : 20)}</a>` : "");
+// La vidéo lue dans l'app : adresse du lecteur d'Instagram ou de YouTube, sinon rien.
+export function lecteur(r) {
+  const u = lienSur(r?.video) || (estFilm(r?.url || "") ? lienSur(r.url) : ""), i = r?.insta || u.match(/instagram\.com\/(?:[\w.]+\/)?(?:p|reels?|tv)\/([\w-]+)/i)?.[1], y = u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/))([\w-]{6,})/i)?.[1];
+  return i ? `https://www.instagram.com/reel/${encodeURIComponent(i)}/embed/` : y ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(y)}?playsinline=1` : "";
+}
 export const famillelien = `<a class="retour" href="../../">${ic("retour", 20)}Famille</a>`;
+export const importerlien = `<a class="rond" href="#/importer" aria-label="Importer une recette">${ic("lien")}</a>`;
+export const reglageslien = `<a class="rond" href="#/reglages" aria-label="Réglages">${ic("reglages")}</a>`;
 export const croix = (h, nom = "Fermer") => `<a class="rond" href="${h}" aria-label="${nom}">${ic("x")}</a>`;
-export const dock = (ici) => `<nav class="dock" aria-label="Recettes">${[["table", "#/", "assiette", "Ma table"], ["importer", "#/importer", "lien", "Importer"], ["parler", "#/parler", "mic", "Parler"], ["createurs", "#/createurs", "toque", "Créateurs"], ["decouvrir", "#/decouvrir", "boussole", "Découvrir"]]
+export const dock = (ici) => `<nav class="dock" aria-label="Recettes">${[["bibliotheque", "#/bibliotheque", "livres", "Bibliothèque"], ["favoris", "#/favoris", "coeur", "Favoris"], ["parler", "#/parler", "mic", "Parler"], ["decouvrir", "#/decouvrir", "boussole", "Découvrir"], ["table", "#/", "assiette", "Ma table"]]
   .map(([v, h, i, t]) => `<a ${v === "parler" ? 'class="mic" data-a="parler" ' : ""}href="${h}"${v === ici ? ' aria-current="page"' : ""}>${ic(i, v === "parler" ? 28 : 22)}<span>${t}</span></a>`).join("")}</nav>`;
 
 // ---------- Carnet ----------
 const CLE = "mijote.carnet.v1", SYNC = "mijote.famille.v1";
 export let carnet = [];
 export let illisible = false;
-export const S = { q: "", cat: "", fav: false, appareil: "", brouillon: null, retour: "" };
+export const S = { q: "", cat: "", fav: false, appareil: "", brouillon: null, liste: "#/" };
+// Le carnet est la Bibliothèque. Ma table n’en montre qu’une partie : tout, sauf ce qui porte `horsTable`.
+export const surTable = () => carnet.filter((r) => !r.horsTable);
 export const trouver = (id) => carnet.find((r) => r.id === id);
-const memoire = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+export const memoire = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 function ecrire(liste) {
   if (illisible) { dire("Restaure d’abord ta sauvegarde : le carnet de ce téléphone est illisible."); return false; }
   try { localStorage.setItem(CLE, JSON.stringify(liste)); carnet = liste; return true; }
@@ -114,14 +173,44 @@ export async function ouvrirCarnet() {
 }
 export async function garder(r) {
   const neuf = await rangerPhoto({ ...r, cree: r.cree || Date.now(), maj: Date.now() });
+  // Une recette aimée dans Découvrir garde son cœur quand elle arrive dans le carnet.
+  const aimee = !trouver(r.id) && aimes.find((x) => doublon(neuf, [x]));
+  if (aimee) neuf.favorite = true;
   const l = trouver(r.id) ? carnet.map((x) => (x.id === r.id ? neuf : x)) : [neuf, ...carnet];
   if (!ecrire(l)) return null;
+  if (aimee) { noterAimes(aimes.filter((x) => x !== aimee)); pousserFavoris(); }
   pousser(neuf);
   return neuf;
+}
+export function poser(id, oui) {
+  if (!ecrire(carnet.map((r) => (r.id === id ? { ...r, horsTable: !oui, maj: Date.now() } : r)))) return false;
+  pousser(trouver(id)); return true;
+}
+// Toute la table d'un coup : les recettes restent dans la Bibliothèque. Rend ce qui a bougé, pour pouvoir annuler.
+export function poserTout(ids, oui) {
+  const l = new Set(ids); if (!l.size || !ecrire(carnet.map((r) => (l.has(r.id) ? { ...r, horsTable: !oui, maj: Date.now() } : r)))) return false;
+  for (const id of l) if (trouver(id)) pousser(trouver(id)); return true;
 }
 export function aimer(id) {
   if (ecrire(carnet.map((r) => (r.id === id ? { ...r, favorite: !r.favorite } : r)))) pousserFavoris();
   return trouver(id)?.favorite;
+}
+// Cœur sur une recette pas encore dans le carnet : on garde sa carte (titre, lien, photo), pas son texte.
+const AIMES = "mijote.aimes.v1";
+export let aimes = memoire(AIMES, []);
+if (!Array.isArray(aimes)) aimes = [];
+function noterAimes(l) {
+  try { localStorage.setItem(AIMES, JSON.stringify(l)); } catch { dire("Plus de place sur ce téléphone."); return false; }
+  const reste = new Set(l.map((x) => x.id)); jeterImages(aimes.filter((x) => !reste.has(x.id) && x.photo?.startsWith("idb:aime:")).map((x) => "aime:" + x.id));
+  aimes = l; return true;
+}
+export async function aimerIdee(x) {
+  if (aimes.some((a) => a.id === x.id)) { noterAimes(aimes.filter((a) => a.id !== x.id)); pousserFavoris(); return false; }
+  const a = { aime: Date.now() }, src = image(x);
+  for (const k of ["id", "title", "url", "photo", "cadre", "source", "total", "kcal", "proteines", "insta", "createur"]) if (x[k]) a[k] = x[k];
+  if (src.startsWith("data:")) { try { a.photo = await rangerImage("aime:" + x.id, src); } catch { delete a.photo; } }
+  if (!noterAimes([a, ...aimes])) return false;
+  pousserFavoris(); return true;
 }
 export function supprimer(id) {
   if (!ecrire(carnet.filter((r) => r.id !== id))) return false;
@@ -150,10 +239,12 @@ export function cleLien(url) {
   u.pathname = u.pathname.replace(/\/+$/, "") || "/";
   return u.href.replace(/\/(?=$|\?)/, "");
 }
+// Pour les doublons seulement : Instagram ajoute à chaque partage un paramètre au nom changeant. `cleLien` reste la clé des extraits et lectures gardés.
+export const cleDoublon = (url) => cleLien(url).replace(/^(https:\/\/instagram\.com\/p\/[\w-]+)\?.*$/, "$1");
 export const cleTitre = (s) => normalize(String(s || "")).replace(/[^a-z0-9]+/g, " ").trim();
 export function doublon(r, l = carnet) {
-  const urls = [r.url, r.video].map(cleLien).filter(Boolean), t = cleTitre(r.title);
-  return l.find((o) => o.id !== r.id && ([o.url, o.video].map(cleLien).some((u) => u && urls.includes(u)) || (t && cleTitre(o.title) === t)));
+  const urls = [r.url, r.video].map(cleDoublon).filter(Boolean), t = cleTitre(r.title);
+  return l.find((o) => o.id !== r.id && ([o.url, o.video].map(cleDoublon).some((u) => u && urls.includes(u)) || (t && cleTitre(o.title) === t)));
 }
 
 // ---------- Partage en famille : table docs (household / recettes), favoris par personne ----------
@@ -170,8 +261,31 @@ async function pousser(r) {
 async function pousserFavoris() {
   const maj = Date.now(), f = memoire(SYNC, {});
   localStorage.setItem(SYNC, JSON.stringify({ ...f, favoris: maj }));
-  try { const s = await session(); if (s) await docs.ecrire([{ coll: "recettes_favoris", id: s.id, data: { ids: carnet.filter((r) => r.favorite).map((r) => r.id), maj } }]); } catch { /* idem */ }
+  try { const s = await session(); if (s) await docs.ecrire([{ coll: "recettes_favoris", id: s.id, data: { ids: carnet.filter((r) => r.favorite).map((r) => r.id), idees: aimes.map((x) => ({ ...x, photo: /^idb:/.test(x.photo || "") ? "" : x.photo })), maj } }]); } catch { /* idem */ }
 }
+// ---------- Cuisinées : ce que tu as terminé, compté par personne (docs, recettes_cuisinees) ----------
+const FAITES = "mijote.cuisinees.v1";
+const lireFaites = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {});
+let faites = lireFaites(memoire(FAITES, {})); // recette → { n: fois, t: dernière fois, maj }
+export const fois = (id) => faites[id]?.n || 0;
+function noterFaites(x) { faites = x; try { localStorage.setItem(FAITES, JSON.stringify(x)); } catch { /* reste en mémoire */ } }
+const pousserFaites = async () => { try { const s = await session(); if (s) await docs.ecrire([{ coll: "recettes_cuisinees", id: s.id, data: { liste: faites } }]); } catch { /* renvoyé au prochain réveil */ } };
+// « Terminé » : compte une fois de plus. Rend de quoi l'annuler.
+export function cuisinee(ids) {
+  const t = Date.now(), avant = ids.map((id) => [id, faites[id]]);
+  noterFaites({ ...faites, ...Object.fromEntries(ids.map((id) => [id, { n: fois(id) + 1, t, maj: t }])) }); pousserFaites();
+  return () => { noterFaites({ ...faites, ...Object.fromEntries(avant.map(([id, x]) => [id, { n: x?.n || 0, t: x?.t || 0, maj: Date.now() }])) }); pousserFaites(); };
+}
+export async function synchroniserFaites() { // recette par recette, la dernière modification gagne
+  try {
+    const s = navigator.onLine && (await session()); if (!s) return;
+    const la = lireFaites((await docs.lire("recettes_cuisinees", s.id))[0]?.data?.liste), tout = { ...faites }; let ici = false;
+    for (const [id, x] of Object.entries(la)) if (Number.isInteger(x?.n) && x.n >= 0 && (x.maj || 0) > (tout[id]?.maj || 0)) { tout[id] = x; ici = true; }
+    if (ici) { noterFaites(tout); dispatchEvent(new Event("carnet")); }
+    if (Object.entries(tout).some(([id, x]) => (x.maj || 0) > (la[id]?.maj || 0))) await pousserFaites();
+  } catch { /* hors ligne */ }
+}
+
 let encours;
 export function synchroniser() { return (encours ||= echanger().finally(() => { encours = null; })); }
 async function echanger() {
@@ -210,6 +324,7 @@ async function echanger() {
     const mien = fav[0]?.data;
     if (mien && (mien.maj || 0) > (f.favoris || 0)) {
       l = l.map((r) => ({ ...r, favorite: mien.ids.includes(r.id) })); change = true;
+      if (Array.isArray(mien.idees)) noterAimes(mien.idees.filter((x) => x?.id && x.title && lienSur(x.url)).map((x) => ({ ...x, photo: x.photo || aimes.find((a) => a.id === x.id)?.photo || "" })));
       localStorage.setItem(SYNC, JSON.stringify({ ...f, favoris: mien.maj }));
     }
     if (carnet !== depart) return echanger(); // tu as modifié le carnet entre-temps : on recommence

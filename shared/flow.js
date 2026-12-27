@@ -10,6 +10,7 @@ const links=[
  ['','Accueil','M3 10 12 3l9 7v11h-7v-7h-4v7H3Z'],
  ['#taches','Tâches','M4 5l2 2 3-4m2 3h10M4 12l2 2 3-4m2 3h10M4 19l2 2 3-4m2 3h10'],
  ['#linge','Linge','M5 3h14v18H5Zm3 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0ZM8 6h2'],
+ ['#a-deux','À deux','M12 20l-7.5-7.4a5 5 0 1 1 7.5-6.6 5 5 0 1 1 7.5 6.6Z'],
  ['carnet','Carnet','M3 11l3-6h12l3 6v7H3Zm0 0h18M6 18v2m12-2v2M6 14h2m8 0h2'],
  ['core-memory-meals/public','Recettes','M4 3v6q3 4 6 0V3M7 3v18M19 21V3q-6 4-5 12h5'],
  ['cockpit','Idées','M9 21h6M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9Z'],
@@ -20,7 +21,7 @@ function appNav(){
  const bar=document.createElement('nav')
  bar.className='dock flow-app'
  bar.setAttribute('aria-label','Mes apps')
- for(const [path,name,d] of links.filter(([p])=>app==='cockpit'?p==='moi':p!=='moi'&&p!=='cockpit').sort((a,b)=>{const order=['','#taches','#linge','carnet','olympe','core-memory-meals/public'];return order.indexOf(a[0])-order.indexOf(b[0])})){
+ for(const [path,name,d] of links.filter(([p])=>app==='cockpit'?p==='moi':p!=='moi'&&p!=='cockpit').sort((a,b)=>{const order=['','#taches','#linge','#a-deux','carnet','olympe','core-memory-meals/public'];return order.indexOf(a[0])-order.indexOf(b[0])})){
   const a=document.createElement('a')
   a.href=new URL(path.startsWith('#')?'./'+path:path==='cockpit'?'cockpit/#idees':path?path+'/':'./',root)
   a.setAttribute('aria-label',name)
@@ -154,7 +155,7 @@ function mount(nav){
  const pill=document.createElement('div')
  pill.className='safe-pill'
  nav.prepend(head,pill)
- const names={'Dashboard perso':'Accueil','Cockpit des projets':'Projets','Idées (Cockpit)':'Idées','AI Learning':'AI Learning','Household':'Maison'}
+ const names={'Ensemble des projets':'Ensemble','Cockpit des projets':'Projets','Idées (Cockpit)':'Idées','AI Learning':'AI Learning','Household':'Maison'}
  let current,lastGroup
  // Reparenting the rail into a dialog cancels CSS transitions. Keep the
  // displayed position across moves, including a tap during an animation.

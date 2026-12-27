@@ -13,9 +13,9 @@ export const categories = [
 ];
 
 export class CloudError extends Error {
-  constructor(message, { final = false, login = false, attendre = false, checks } = {}) {
+  constructor(message, { final = false, login = false, attendre = false, coupe = false, checks } = {}) {
     super(message);
-    Object.assign(this, { login, attendre, checks });
+    Object.assign(this, { login, attendre, coupe, checks }); // coupe : le lien avec le service s'est rompu, la lecture peut reprendre
     this.final = final; // vrai : la source a été lue mais ne contient pas de recette
   }
 }
@@ -80,7 +80,28 @@ export const docs = {
     method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
     body: JSON.stringify(lignes.map((l) => ({ app: "household", ...l, updated_at: new Date().toISOString() }))),
   }),
+  effacer: (coll, id) => rest(`?app=eq.household&coll=eq.${coll}&id=eq.${encodeURIComponent(id)}`, { method: "DELETE", headers: { Prefer: "return=minimal" } }),
 };
+
+// Une lecture coupée (app quittée, réseau perdu) a continué sur le service : on reprend ce qu'il a noté.
+// Rend la fiche, ou null s'il n'a rien noté : il faut alors relire le lien.
+const IMPORTS = "recettes_imports", MAX_LECTURE = 170_000;
+export async function repriseImport(id, debut, suivre) {
+  const dit = new Set();
+  for (let vide = 0; ;) {
+    let d;
+    try { d = (await docs.lire(IMPORTS, id))[0]?.data; } catch { throw new CloudError("Pas de connexion. Réessaie avec du réseau.", { coupe: true }); }
+    if (d?.auteur) suivre?.({ auteur: d.auteur });
+    for (const c of d?.reponse?.checks || d?.checks || []) if (!dit.has(c.id + c.note)) { dit.add(c.id + c.note); suivre?.(c); }
+    if (d?.reponse) {
+      docs.effacer(IMPORTS, id).catch(() => {});
+      if (d.reponse.error) throw new CloudError(d.reponse.error, { final: true, checks: d.reponse.checks });
+      return d.reponse;
+    }
+    if (d ? Date.now() - debut > MAX_LECTURE : ++vide > 2) return null;
+    await new Promise((ok) => setTimeout(ok, 2500));
+  }
+}
 
 const LOGIN = "Connecte-toi une fois sur le Dashboard : la lecture en ligne est réservée à la famille.";
 
@@ -97,21 +118,23 @@ export async function cloudImport(payload, signal, suivre) {
       signal,
     });
   } catch (e) {
-    if (e.name === "AbortError" || e.name === "TimeoutError") throw new CloudError("La lecture a pris trop de temps. Réessaie.");
-    throw new CloudError("Pas de connexion. Réessaie avec du réseau.");
+    if (e.name === "AbortError" || e.name === "TimeoutError") throw new CloudError("La lecture a pris trop de temps. Réessaie.", { coupe: true });
+    throw new CloudError("Pas de connexion. Réessaie avec du réseau.", { coupe: true });
   }
   if (res.ok && res.body && /ndjson/.test(res.headers.get("Content-Type") || "")) {
     const lecteur = res.body.pipeThrough(new TextDecoderStream()).getReader();
     let reste = "", fin;
     for (;;) {
-      const { value, done } = await lecteur.read();
+      let m; try { m = await lecteur.read(); } catch { throw new CloudError("La lecture a été coupée. Réessaie.", { coupe: true }); }
+      const { value, done } = m;
       reste += value || "";
       const l = reste.split("\n"); reste = l.pop();
-      for (const x of l) { if (!x.trim()) continue; const o = JSON.parse(x); if (o.check) suivre?.(o.check); else fin = o; }
+      for (const x of l) { if (!x.trim()) continue; const o = JSON.parse(x); if (o.check) suivre?.(o.check); else if (o.info) suivre?.(o.info); else fin = o; }
       if (done) break;
     }
     if (reste.trim()) fin = JSON.parse(reste);
-    if (!fin) throw new CloudError("La lecture s’est arrêtée en route. Réessaie.");
+    if (!fin) throw new CloudError("La lecture s’est arrêtée en route. Réessaie.", { coupe: true });
+    if (payload.suivi) docs.effacer(IMPORTS, payload.suivi).catch(() => {}); // reçue : la copie du service ne sert plus
     if (fin.error) throw new CloudError(fin.error, { final: true, checks: fin.checks });
     return fin;
   }
@@ -121,6 +144,16 @@ export async function cloudImport(payload, signal, suivre) {
   if (res.status === 401) throw new CloudError(LOGIN, { login: true });
   if (res.status === 403) throw new CloudError("Ce compte n’a pas accès à la lecture en ligne.");
   throw new CloudError(data.error || "Lecture en ligne indisponible.", { final: res.status === 422 && !!data.error, attendre: res.status === 429, checks: data.checks });
+}
+
+// Les extraits d'un Reel : la vidéo, et le passage [début, fin] de chaque étape (ou null). Sans étapes : la vidéo seule.
+export async function cloudExtraits(url, steps) {
+  const token = await accessToken(); if (!token) throw new CloudError(LOGIN, { login: true });
+  let res; try { res = await fetch(ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json", apikey: KEY, Authorization: "Bearer " + token }, body: JSON.stringify({ extraits: { url, steps } }), signal: AbortSignal.timeout(150000) }); }
+  catch (e) { throw new CloudError(e.name === "TimeoutError" ? "La lecture a pris trop de temps." : "Pas de connexion."); }
+  if (!res.ok || !/^video\//.test(res.headers.get("Content-Type") || "")) { let d = {}; try { d = await res.json(); } catch { /* réponse vide */ } throw new CloudError(d.error || "Extraits indisponibles."); }
+  let m = null; try { m = JSON.parse(res.headers.get("x-extraits")); } catch { /* sans passages */ }
+  return { m, film: await res.blob() };
 }
 
 // Un créateur (lien Instagram, @nom ou site), ou un plat cherché dans les sites des créateurs suivis.
@@ -133,6 +166,18 @@ export async function cloudCreateur(payload) {
   try { d = await res.json(); } catch { /* réponse vide */ }
   if (res.ok) return d;
   throw Object.assign(new CloudError(res.status === 401 ? "Connecte-toi une fois sur le Dashboard pour suivre un créateur." : d.error || "Lecture des créateurs indisponible.", { login: res.status === 401, checks: d.checks }), { handle: d.handle });
+}
+
+// Des lignes de recettes dans une autre langue. Rend autant de lignes, dans le même ordre.
+export async function cloudTraduire(langue, lignes) {
+  const token = await accessToken();
+  if (!token) throw new CloudError("Connecte-toi une fois sur le Dashboard pour traduire.", { login: true });
+  let res, d = {};
+  try { res = await fetch(SUPA + "/functions/v1/recipe-traduire", { method: "POST", headers: { "Content-Type": "application/json", apikey: KEY, Authorization: "Bearer " + token }, body: JSON.stringify({ langue, lignes }), signal: AbortSignal.timeout(90000) }); }
+  catch { throw new CloudError("Pas de connexion pour traduire."); }
+  try { d = await res.json(); } catch { /* réponse vide */ }
+  if (res.ok && Array.isArray(d.lignes) && d.lignes.length === lignes.length && d.lignes.every((x) => typeof x === "string")) return d.lignes;
+  throw new CloudError(d.error || "Traduction indisponible.");
 }
 
 // Fichiers joints : images réduites, PDF et courtes vidéos tels quels (15 Mo au total).
@@ -166,14 +211,14 @@ export async function captureForCloud(file) {
 
 const guesses = [
   ["Petit déjeuner", /pancake|cr[eê]pe|porridge|granola|muesli|brioche|petit[- ]d[ée]j|overnight|smoothie bowl/],
-  ["Dessert", /g[aâ]teau|tarte (?:aux|au) (?:pomme|fraise|citron|chocolat|poire)|cookie|brownie|mousse au|tiramisu|fondant|cheesecake|muffin|clafoutis|crumble|dessert|glace|cake/],
+  ["Dessert", /g[aâ]teau|tarte (?:aux|au) (?:pomme|fraise|citron|chocolat|poire)|cookie|brownie|mousse au|tiramisu|fondant|cheesecake|muffin|clafoutis|crumble|dessert|glace|cake|b[uû]che|kouglof|mendiant|pain d.[ée]pices|panna cotta|sabl[ée]s|biscuit|caram[ée]lis[ée]es/],
   ["Soupe", /soupe|velout[ée]|potage|bouillon|gaspacho/],
   ["Salade", /salade|bowl|taboul[ée]|poke/],
   ["Pâtes", /p[aâ]tes|spaghett|tagliatell|farfalle|penne|lasagne|linguine|fusilli|gnocchi|ravioli|macaroni/],
-  ["Sauce", /sauce|pesto|vinaigrette|mayonnaise|houmous|dip\b/],
+  ["Sauce", /^(?:sauce|pesto|vinaigrette|mayonnaise|houmous|dip\b)/],
   ["Boisson", /smoothie|jus de|cocktail|limonade|th[ée] glac|latte|milkshake/],
-  ["Apéritif", /ap[ée]ro|amuse|toast|tapas|feuillet[ée]s? |verrine|cake sal[ée]/],
-  ["Accompagnement", /pur[ée]e|gratin|l[ée]gumes r[oô]tis|frites|riz pilaf|polenta/],
+  ["Apéritif", /ap[ée]ro|amuse|toast|^mini[- ]|pickles|tapas|feuillet[ée]s? |verrine|cake sal[ée]/],
+  ["Accompagnement", /pur[ée]e|gratin|l[ée]gumes r[oô]tis|frites|riz pilaf|polenta|smashed potato/],
 ];
 export function guessCategory(r) {
   const text = [r.title, ...(r.ingredients || []).slice(0, 4)].join(" ").toLowerCase();

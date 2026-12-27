@@ -1,4 +1,4 @@
-// Muse : l'assistant de Meta lit Instagram avec ton compte et pose la recette sur ta table.
+// Muse : l'assistant de Meta lit Instagram avec ton compte et pose la recette dans ta Bibliothèque.
 // La clé est créée ici, montrée une seule fois ; le carnet n'en garde que l'empreinte (household/recettes_cles/muse).
 import { esc, ic, S, dire, aller, enTete, croix, lienSur } from "./noyau.js";
 import { session, docs, ADRESSE_MUSE } from "./nuage.js";
@@ -63,7 +63,7 @@ export const etatTexte = () => (M.vu ? `« ${M.derniere} », ${jour(M.vu)}.` : M
 const pas = (n, fait, titre, texte, boutons) => `<li class="${fait ? "fait" : ""}"><i>${fait ? ic("ok", 20) : n}</i><div><b>${titre}</b><p>${texte}</p>${boutons}</div></li>`;
 export function vueMuse() {
   const relie = !!M.relie, ouvrir = !relie && copie.demande && (!copie.ouvert || copie.cle), cle = !relie && copie.demande && copie.ouvert && !copie.cle;
-  return `${enTete(croix("#/reglages", "Revenir aux réglages"), "Muse")}<section class="fiche"><h2 class="nom">${relie ? "Muse est relié" : "Relie Muse à ta table"}</h2><p class="src">${esc(etatTexte())}</p>
+  return `${enTete(croix("#/reglages", "Revenir aux réglages"), "Muse")}<section class="fiche"><h2 class="nom">${relie ? "Muse est relié" : "Relie Muse à ta Bibliothèque"}</h2><p class="src">${esc(etatTexte())}</p>
   <ol class="pasmuse">${pas(1, relie || copie.demande, "Présente ton app à Muse", "Copie, puis colle dans Muse.", `<div class="deux"><button class="${copie.demande || relie ? "second" : "go"}" data-a="musedemande">Copier</button><a class="${ouvrir ? "go" : "second"}" data-muse href="${MUSE}" target="_blank" rel="noopener">Ouvrir Muse</a></div>`)}
   ${pas(2, relie, "Donne-lui la clé", "Dans sa fenêtre sécurisée, jamais dans le chat.", `<button class="${cle ? "go" : "second"}" data-a="musecle">${M.cree ? "Copier une nouvelle clé" : "Copier la clé"}</button>`)}
   ${pas(3, !!M.vu, "Envoie-lui un Reel", "« Mets cette recette dans mon app. »", relie ? `<a class="go" href="${MUSE}" target="_blank" rel="noopener">Ouvrir Muse</a>` : "")}</ol>

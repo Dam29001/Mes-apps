@@ -105,7 +105,7 @@ async function ajouter(a: any): Promise<{ ok: boolean; texte: string }> {
   const src = (typeof a?.photo === "string" && await image(net(a.photo, 1200))) || await photoDe(lien), qui = net(a?.createur, 60);
   const n = Number(a?.portions), v = net(a?.a_verifier, 240);
   const data = {
-    id, title, source: qui || new URL(lien).hostname.replace(/^www\./, ""), url: film ? "" : lien, video: film ? lien : "", videoDirect: false, photo: src ? "doc" : "", photos: [],
+    id, title, source: qui || new URL(lien).hostname.replace(/^www\./, ""), url: film ? "" : lien, video: film ? lien : "", videoDirect: false, photo: src ? "doc" : "", photos: [], horsTable: true,
     servings: Number.isInteger(n) && n > 0 && n < 100 ? String(n) : "", prep: net(a?.preparation, 30), cook: net(a?.cuisson, 30), equipment: [], ingredients, steps,
     notes: v ? "À vérifier : " + v : "", category: CATEGORIES.includes(a?.categorie) ? a.categorie : "Plat principal", par: "Muse", cree: t, maj: t,
   };
@@ -113,7 +113,7 @@ async function ajouter(a: any): Promise<{ ok: boolean; texte: string }> {
   const w = await fetch(REST(), { method: "POST", headers: { ...H(), Prefer: "return=minimal" }, body: JSON.stringify(lignes) });
   if (!w.ok) return non("Le carnet n'a pas pu enregistrer la recette. Réessaie dans une minute.");
   await signer({ relie: carte.relie || t, vu: t, derniere: title });
-  return { ok: true, texte: `« ${title} » est sur la table de Damien : ${ingredients.length} ingrédients, ${steps.length} étapes${src ? ", avec photo" : ", sans photo"}. Elle s'affiche à la prochaine ouverture de l'app.` };
+  return { ok: true, texte: `« ${title} » est dans la Bibliothèque de Damien : ${ingredients.length} ingrédients, ${steps.length} étapes${src ? ", avec photo" : ", sans photo"}. Elle s'affiche à la prochaine ouverture de l'app.` };
 }
 
 // --- La clé ---

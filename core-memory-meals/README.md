@@ -1,16 +1,32 @@
 # Core Memory Meals
 
-Le carnet de recettes de la famille, ouvert depuis le Dashboard famille (icône couverts). V2 « Ma table » (25.12.2026, design choisi par Damien) : les plats sont des assiettes vues d’en haut, posées sur le fond de braise.
+Le carnet de recettes de la famille, ouvert depuis le Dashboard famille (icône couverts). V2 « Ma table » (25.12.2026, design choisi par Damien) : les plats sont des assiettes vues d’en haut, posées sur le fond de braise. Les assiettes ne servent que sur Ma table et sa fiche : les autres onglets montrent de grandes photos (`cartes()` dans `vues.js`).
+
+Barre : Bibliothèque, Favoris, Parler, Découvrir, Ma table. L’app s’ouvre sur la Bibliothèque. Importer : icône lien en haut de Bibliothèque et de Ma table, bouton + en haut de Découvrir. Réglages : engrenage en haut à droite.
 
 ## Ce que fait l’app
 
-- **Ma table** : une assiette par recette, nom et temps écrits le long du bord. Toucher une assiette l’agrandit en fiche. Loupe : chercher, favoris, catégories, matériel.
-- **En cuisine** : une action par écran, ingrédients de l’étape, minuteur tiré du texte (il continue à l’étape suivante), glisser à gauche ou à droite.
+- **Ma table** : les recettes de la Bibliothèque que tu y poses (`horsTable: true` = seulement dans la Bibliothèque ; sans ce champ, la recette est sur la table). Le + ouvre la Bibliothèque : un appui pose ou retire, rien n’est supprimé. Une assiette par recette, nom et temps écrits le long du bord. Toucher une assiette l’agrandit en fiche. Loupe : chercher, favoris, catégories, matériel. « Tout effacer », en haut à droite, demande d’abord confirmation (la table est partagée avec la famille), puis vide la table sans rien supprimer (« Annuler » remet tout).
+- **Le + de chaque plat** : choisir 2 plats à mixer, ou 2 à 4 à cuisiner ensemble. Les plats de la table d’abord, puis le reste de la Bibliothèque.
+- **Appui long** sur une assiette de Ma table : retirer de la table, modifier, faire un combo, supprimer (avec confirmation). Dans la fiche, les mêmes choix sont sous le titre.
+- **Combo** : 2 à 4 recettes, une seule liste d’étapes (`plan.js`). On part du service et on remonte le temps : les gestes d’un plat se glissent pendant qu’un autre cuit seul. Aucun texte réécrit ; les durées non écrites sont estimées d’après le temps total. « Remplacer » : tout le plat par une recette du carnet, ou un ingrédient par autre chose (adapté par Gemini, l’écart est montré avant d’accepter). Les recettes d’origine ne changent pas ; « Enregistrer », ou cuisiner jusqu’à la dernière étape, l’ajoute une seule fois à la Bibliothèque avec `combo = {plats, ordre, servir}`. Un mix fini y va aussi.
+- **Bibliothèque** (page d’ouverture) : les liens que tu as collés, tes dictées, tes combos et les recettes aimées, la plus récente d’abord. Filtres combinés : cuisinées, à essayer, collection, plat, créateur, temps, matériel. Seuls les choix qui donnent une recette sont proposés. En haut, « Liens en attente » : les liens en lecture ou incomplets. Une lecture finie restée « à garder » y entre à l’ouverture (`rattraper()`).
+- **Collections** : un dossier facultatif par recette (« Fitness », « Rapide »), commun à la famille. Filtre « Collection » › « Gérer » : créer, renommer, supprimer (les recettes restent). Une recette change de collection depuis sa fiche.
+- **Favoris** : la même page, cœurs seulement. Une recette aimée est toujours aussi dans la Bibliothèque.
+- **Cuisinées** : « Terminé » à la dernière étape compte la recette (`cuisinee()` dans `noyau.js`, gardé par personne dans `recettes_cuisinees`) et une coche verte paraît sur sa photo. La croix, en haut à droite des étapes, quitte sans rien compter.
+- **Cœur** : sur chaque carte et chaque fiche. Une recette aimée hors du carnet garde sa carte (titre, lien, photo) dans la Bibliothèque ; mise sur la table, elle garde son cœur.
+- **Vidéo** : le bouton lecture sur la photo ouvre la vidéo dans la page (`lecteur` dans `noyau.js`, Instagram et YouTube). Le nom du créateur ouvre l’original.
+- **En cuisine** : une action par écran, ingrédients de l’étape, minuteur tiré du texte (il continue à l’étape suivante), glisser à gauche ou à droite. Recette venue d’un Reel : l’extrait qui montre l’étape tourne en boucle sans le son, sa description est dessous ; toucher = pause. Geste non filmé, YouTube ou site : la photo du plat reste.
 - **Parler** : la dictée est rangée en ingrédients et étapes. Une quantité qui n’a pas été dite reste « combien ? », jamais inventée (`quantiteDite`).
-- **Importer** : lien, plusieurs liens d’un coup (réponse de Muse), texte, captures, PDF ou courte vidéo. Partage Android : `./?text=…`.
-- **Créateurs** : suivre quelqu’un avec le lien de son profil Instagram, un de ses Reels, son @nom ou son site. Un profil partagé depuis Instagram fait pareil. Ses recettes sont relues deux fois par jour, les anciennes restent (48 au plus).
-- **Découvrir** : les recettes des créateurs suivis, un onglet par créateur, puis `public/decouvrir.json`, de vraies recettes simples et saines (600 kcal au plus par personne, 30 min au plus). Ce fichier est public : titre, lien, temps et calories seulement, jamais le texte de la recette. Jamais de recette écrite par une IA.
-- **Muse** (Réglages › Muse) : l’assistant de Meta lit Instagram avec le compte de Damien et pose la recette sur la table. Bouton « Demander à Muse » quand un Reel reste incomplet.
+- **Importer** : lien, plusieurs liens d’un coup (réponse de Muse), texte, captures, PDF ou courte vidéo. Collection facultative au-dessus du champ. Chaque lien a sa ligne dans « Tes imports » (en attente, étape en cours, prête, ce qui manque) et un rond dans la barre au-dessus des onglets. Deux lectures à la fois. En lecture : l’étape, le temps total et la raison de l’attente (`pourquoi`, `attend` dans `suivi.js`). À l’échec : l’étape exacte de l’arrêt (`arret`). Une recette complète va seule dans la Bibliothèque, pas sur la table ; si une recette du même nom y est déjà, l’app demande. Le suivi est gardé sur le téléphone : app fermée ou nouveau partage, rien n’est perdu, la lecture reprend à la réouverture. Une aura tourne autour du logo, il devient vert quand c’est prêt.
+- **File d’attente** : un lien partagé depuis Android (`./?text=…`) attend dans la file au lieu d’être lu. L’app demande sa collection (existante, nouvelle ou aucune) et la repropose au partage suivant tant que la file n’est pas vide. Elle survit à la fermeture ; un lien déjà dans la file, en lecture ou dans la Bibliothèque est refusé ; toucher un lien change sa collection, la croix le retire. « Importer tout » passe 60 liens au plus dans « Tes imports » ; une recette incomplète garde sa collection. Un profil ou un texte partagé marche comme avant.
+- **Découvrir** (code `createurs`) : seulement les recettes de tes créateurs ; les tiennes sont dans la Bibliothèque. D’abord les 3 plus récentes, puis 5 suggestions du jour : pas encore gardées, proches de ce que tu gardes ou aimes. La catégorie est devinée d’après le titre tant que la recette n’est pas importée. Leurs recettes sont relues deux fois par jour, les anciennes restent (48 au plus). Loupe : chercher chez eux, puis dans leurs sites. L’ancien onglet « Pour toi » y a été réuni (26.12.2026).
+- **Bouton +** : un seul champ. Un lien de recette la lit ; un profil Instagram, un @nom ou la page d’accueil d’un site ajoute le créateur, sans quitter la page. En cas d’échec, le logo ouvre l’explication.
+- **Filtres de Découvrir** : Catégorie et Créateur, qui se croisent, et la langue. Chacun ouvre une petite bulle sous son bouton (`bulle()` dans `noyau.js`), comme le bouton + (lien de recette, créateur, photo ou PDF).
+- **Langue des recettes** (`langue.js`) : VO, FR, EN ou DE, un seul choix pour toute l’app, français au départ. Titres, ingrédients, étapes et cuisine sont traduits tout seuls, puis gardés sur le téléphone. La recette enregistrée ne change jamais ; « Modifier » reste sur son texte. VO montre le texte du créateur (`vo`) ; un combo n’est pas traduit.
+- **Réglages** (engrenage, en haut des quatre onglets) : tes créateurs (voir, ajouter, retirer), partage en famille, copie de sécurité.
+- Migusto et FOOBY sont retirés de Découvrir (25.12.2026, demande de Damien) ; un lien collé de ces sites se lit toujours. Jamais de recette écrite par une IA.
+- **Muse** (Réglages › Muse) : l’assistant de Meta lit Instagram avec le compte de Damien et pose la recette dans la Bibliothèque, pas sur la table. Bouton « Demander à Muse » quand un Reel reste incomplet ; quand la recette arrive, le lien en attente se ferme tout seul.
 - **Ingrédients et quantités** : ceux du créateur, mot pour mot si le site est en français. Étapes raccourcies, bouton vers l’original.
 
 ## Fichiers (`public/`)
@@ -19,13 +35,17 @@ Le carnet de recettes de la famille, ouvert depuis le Dashboard famille (icône 
 |---|---|
 | `index.html`, `table/style.css` | page et style |
 | `table/app.js` | navigation, gestes, minuteurs, cadrage de la photo |
-| `table/vues.js` | écrans : table, fiche, cuisine, découvrir, modifier, réglages |
+| `table/vues.js` | écrans : table, fiche, cuisine, découvrir, bibliothèque, modifier, réglages |
 | `table/muse.js` | relier Muse : demande à copier, clé, état, déconnexion |
 | `table/createurs.js` | créateurs : suivre, relire, partager la liste, écrans |
-| `table/parler.js`, `table/importer.js` | dictée, import et ses vérifications |
+| `table/combo.js`, `table/plan.js` | combo : écran, remplacer · ordre des étapes (calcul seul, testé) |
+| `table/extraits.js` | extraits du Reel en cuisine : passages gardés (`mijote.extraits.v1`, partagés dans `recettes_extraits`), 12 vidéos au plus sur le téléphone |
+| `table/parler.js`, `table/importer.js` | dictée · import, ses vérifications et la file d’attente (`mijote.file.v1`) |
+| `table/suivi.js` | suivi des imports : lignes gardées (`mijote.suivi.v1`, 40 au plus sans compter celles à compléter ; finies : 1 jour, à voir : 7 jours) et barre au-dessus des onglets |
+| `table/collections.js` | collections : liste (`mijote.collections.v1`), partage en famille, volets choisir et gérer |
 | `table/noyau.js` | carnet, photos (IndexedDB), partage en famille, doublons, dépôt Muse |
 | `table/nuage.js` | session Supabase, table `docs`, fonction `recipe-import` |
-| `table/recette.js` | quantités, durées, liens, contrôle de la dictée |
+| `table/recette.js` | quantités, durées, liens, contrôle de la dictée, calculs des collections et de la file |
 | `pages.js`, `ocr/` | lecture directe d’un site par le navigateur, si le service est indisponible |
 
 Après une modification : changer `?v=` dans `index.html` (feuille de style, `importmap` et `app.js` : tous le même numéro) et `sw.js`, et le numéro de cache dans `sw.js`.
@@ -33,20 +53,37 @@ Après une modification : changer `?v=` dans `index.html` (feuille de style, `im
 ## Données
 
 - Téléphone : `localStorage` `mijote.carnet.v1` (même format que la V1), photos dans IndexedDB `core-memory-meals`. Au premier passage en V2, l’ancien carnet est copié dans `copies/avant-v2` et les 6 recettes d’exemple non modifiées sont retirées.
-- Famille : table `docs`, `app = 'household'` : `recettes` (une ligne par recette, `supprime: true` après une suppression), `recettes_photos`, `recettes_favoris` (une ligne par personne), `recettes_createurs` (une ligne par créateur : nom, portrait, site). La modification la plus récente gagne. Accès : ceux du Dashboard famille (`members`, `household`).
+- Famille : table `docs`, `app = 'household'` : `recettes` (une ligne par recette, `supprime: true` après une suppression), `recettes_photos`, `recettes_favoris` (une ligne par personne : `ids` du carnet, `idees` = cartes aimées hors du carnet), `recettes_createurs` (une ligne par créateur : nom, portrait, site), `recettes_collections` (une ligne par collection : `nom`, `maj`, `supprime`). Une recette porte l’`id` de sa collection dans `collection` ; sans ce champ, ou si la collection est supprimée, elle n’en a pas. La modification la plus récente gagne. Accès : ceux du Dashboard famille (`members`, `household`).
 - Cadre de l’assiette : `cadre = {x, y, r}`, centre et rayon dans la photo, de 0 à 1.
 
 ## Lecture d’un Reel ou d’une vidéo (`supabase/functions/recipe-import`)
 
-Dans l’ordre, jusqu’à ce que la recette soit complète : légende, texte à l’écran, paroles, commentaires, site du créateur (lien en bio). Chaque résultat est envoyé tout de suite à l’app. S’il manque quelque chose : ce qui manque est nommé, et « Joindre le DM » complète la fiche.
+Du moins cher au plus cher en jetons, et on s’arrête dès que la recette est complète :
+
+1. **Légende** : si elle renvoie seulement au DM ou à la bio, sans rien qui ressemble à une recette, Gemini n’est pas appelé.
+2. **Site du créateur** (lien en bio) : recette structurée, sans IA. En français et complète, elle est reprise telle quelle, étapes non raccourcies. La recherche Google via Gemini ne part que si la légende parle du blog ou du site. Une page au titre trop peu ressemblant attend en réserve et ne sert que si la suite ne donne rien de complet.
+3. **Commentaires** : seulement ceux qui ressemblent à une recette, 6000 caractères au plus.
+4. **Vidéo** : texte à l’écran et paroles dans le même appel, avec 1000 caractères de légende au plus. Les gestes vus à l’image sont le dernier recours.
+
+Chaque résultat est envoyé tout de suite à l’app. S’il manque quelque chose : ce qui manque est nommé, et « Joindre le DM » complète la fiche.
+
+Lecture coupée : l’app envoie un numéro `suivi`. La fonction va au bout même si le téléphone est parti et note chaque vérification puis la fiche dans `docs` (`household` / `recettes_imports`). L’app la reprend à la réouverture, sans deuxième lecture, puis efface la ligne ; les lignes oubliées partent après 2 jours.
 
 Secrets : `GEMINI_API_KEY` (obligatoire), `FIRECRAWL_API_KEY` (facultatif : lit la vidéo et les commentaires quand Instagram refuse l’accès sans compte, environ 2 crédits par Reel).
+
+Extraits : `{ extraits: { url, steps } }` renvoie la vidéo du Reel et, dans l’en-tête `x-extraits`, le passage `[début, fin]` de chaque étape, ou `null` si le geste n’est pas filmé. Sans `steps`, la vidéo seule, sans IA.
+
+Combo : `{ adapter: { title, servings, ingredients, steps, enlever, mettre } }` renvoie la recette adaptée (`kind: "adapte"`).
+
+## Traduction (`supabase/functions/recipe-traduire`)
+
+`{ langue: "fr" | "en" | "de", lignes: [...] }` rend autant de lignes, dans le même ordre (80 au plus par envoi). Aucune unité n’est convertie. Si un nombre change ou si une ligne manque, la ligne d’origine est rendue. Rien n’est stocké sur le serveur. Seul secret : `GEMINI_API_KEY`.
 
 ## Lecture d’un créateur (`supabase/functions/recipe-createurs`)
 
 Profil public Instagram (page d’intégration, puis profil web), puis son site : écrit dans ses légendes, lien en bio, ou `nom.com` s’il porte son nom et parle de recettes. Les concours, publicités et compilations sont écartés. Titre court tiré de la publication. Si Instagram refuse, le site suffit ; si le site filtre les robots, l’app le dit.
 
-Mêmes secrets que `recipe-import`. Sans `FIRECRAWL_API_KEY` : les 6 à 12 dernières publications au plus.
+Mêmes secrets que `recipe-import`. Instagram refuse souvent les serveurs : `FIRECRAWL_API_KEY` est alors nécessaire (1 crédit par lecture). Si la lecture échoue, l’app affiche la raison (clé absente, refusée, plus de crédits) et « Réessayer ».
 
 ## Porte de Muse (`supabase/functions/muse-recettes`)
 
@@ -59,7 +96,10 @@ Une recette arrive dans `recettes` (`id` en `m-…`, `par: "Muse"`), sa photo da
 ```sh
 node core-memory-meals/tests/quantites.mjs
 node core-memory-meals/tests/recette.mjs
-deno run -A core-memory-meals/tests/import_serveur.ts <dossier avec migusto.html et reels.json>
+node core-memory-meals/tests/plan.mjs
+node core-memory-meals/tests/collections.mjs
+deno run -A core-memory-meals/tests/import_serveur.ts <dossier avec migusto.html, reels.json, site.html et site-recherche.json>
+deno run -A core-memory-meals/tests/traduire_serveur.ts
 deno run -A core-memory-meals/tests/createurs_serveur.ts <dossier avec createurs-insta.json et createurs-site.json>
 deno run -A core-memory-meals/tests/muse_serveur.ts
 ```

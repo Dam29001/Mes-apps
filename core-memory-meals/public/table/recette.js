@@ -245,16 +245,16 @@ export const dureeCourte = (min) => (!min ? "" : min < 60 ? min + " min" : Math.
 
 // Première durée d'une étape, en secondes. « 3 à 4 min » → 3 min : mieux vaut regarder trop tôt que trop tard.
 export function minuteur(etape) {
-  const m = String(etape || "").match(/(\d+(?:[.,]\d+)?)(?:\s*(?:à|-|–)\s*\d+(?:[.,]\d+)?)?\s*(heures?|h|minutes?|min|secondes?|sec|s)(?![a-zà-ÿ])(?:\s*(\d{1,2})(?!\s*(?:°|g\b|ml|cl|dl)))?/i);
+  const m = String(etape || "").match(/(\d+(?:[.,]\d+)?)(?:\s*(?:à|to|bis|-|–)\s*\d+(?:[.,]\d+)?)?\s*(heures?|hours?|stunden?|h|minute[ns]?|mins?|sekunden?|secondes?|seconds?|sec|s)(?![a-zà-ÿ])(?:\s*(\d{1,2})(?!\s*(?:°|g\b|ml|cl|dl)))?/i);
   if (!m) return 0;
   const n = +m[1].replace(",", "."), u = m[2].toLowerCase();
-  const s = u[0] === "h" ? n * 3600 + +(m[3] || 0) * 60 : u[0] === "m" ? n * 60 : n;
+  const s = /^(?:h|st)/.test(u) ? n * 3600 + +(m[3] || 0) * 60 : u[0] === "m" ? n * 60 : n;
   return s >= 10 && s <= 3 * 3600 ? Math.round(s) : 0;
 }
 export const chrono = (s) => (s >= 3600 ? Math.floor(s / 3600) + ":" + String(Math.floor((s % 3600) / 60)).padStart(2, "0") : Math.floor(s / 60)) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
 
 const VIDES = new Set("les des une aux avec pour env environ sans dans par sur ou et du de la le un frais fraiche fraiches liquide nature moulu moulue rape rapee hache hachee petit petite petits petites gros grosse grand grande cuillere cuilleres soupe cafe paquet botte bouquet gousse gousses tranche tranches feuille feuilles tige tiges pincee verre tasse blanc blancs chacun chacune facultatif gout cuisson saisir decorer grille grillee fort forte doux douce kit thai grains graines jus poitrine poitrines".split(" "));
-const mots = (s) => (normalize(String(s)).replace(/œ/g, "oe").match(/[a-z]{3,}/g) || []).map((w) => w.replace(/(?:es|s|x)$/, "")).filter((w) => w.length > 2 && !VIDES.has(w));
+export const mots = (s) => (normalize(String(s)).replace(/œ/g, "oe").match(/[a-z]{3,}/g) || []).map((w) => w.replace(/(?:es|s|x)$/, "")).filter((w) => w.length > 2 && !VIDES.has(w));
 // Lignes d'ingrédients utiles à cette étape, dans l'ordre de la recette.
 export function ingredientsDe(etape, lignes, max = 3) {
   const dits = new Set(mots(etape).map((w) => w.slice(0, 6)));
@@ -270,6 +270,29 @@ export function liens(texte) {
     try { new URL(u); if (!out.includes(u)) out.push(u); } catch { /* pas une adresse */ }
   }
   return out;
+}
+
+// ---------- Collections et file d'attente : calcul seul ----------
+export const nomCollection = (s) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, 30);
+// Téléphone et famille : ligne par ligne, la dernière modification gagne. Une collection supprimée reste une ligne `supprime`.
+export function fusionner(ici, la) {
+  const tout = new Map(ici.map((c) => [c.id, c])), loin = new Map(); let change = false;
+  for (const c of la) {
+    if (!c?.id || !nomCollection(c.nom)) continue;
+    loin.set(c.id, c.maj || 0);
+    if (!tout.has(c.id) || (c.maj || 0) > (tout.get(c.id).maj || 0)) { tout.set(c.id, { ...c, nom: nomCollection(c.nom) }); change = true; }
+  }
+  const liste = [...tout.values()];
+  return { liste, change, envoyer: liste.filter((c) => !loin.has(c.id) || (c.maj || 0) > loin.get(c.id)) };
+}
+// Ajoute des liens à la file, sans doublon. `cle` rend l'adresse simplifiée ; `pris` dit où le lien est déjà, ou "".
+export function mettreEnFile(file, nouveaux, col, cle, pris) {
+  const vus = new Set(file.map((x) => cle(x.lien))), neufs = [], refus = [];
+  for (const lien of nouveaux) {
+    const k = cle(lien), ou = vus.has(k) ? "file" : pris(lien);
+    if (ou) refus.push(ou); else { vus.add(k); neufs.push({ id: crypto.randomUUID(), lien, col }); }
+  }
+  return { file: [...file, ...neufs], neufs, refus };
 }
 
 // Dictée : une quantité que tu n'as pas dite n'existe pas. On compare chaque nombre au texte parlé.
@@ -300,4 +323,30 @@ export function manque(r) {
   else if (ing.filter((l) => /\d|[¼½¾⅓⅔]|\b(?:une?|demi|quelques|pinc[ée]e|go[uû]t|sel|poivre|huile|eau)\b/i.test(l)).length < ing.length * 0.6) out.push("les quantités");
   if (!(r.steps || []).length) out.push("les étapes");
   return out;
+}
+// La légende d'un Reel, rangée sans service : portions, kcal, ingrédients, étapes. Le reste devient la description.
+const PUB = /livre de recettes|disponible (?:juste )?ici|lien (?:dans|en) |abonne|commente|enregistre|partage[zr]?\b|like\b|code promo|\bcode [A-Z]+\d/i;
+export function legende(t) {
+  const r = { servings: "", kcal: "", proteines: "", ingredients: [], steps: [], texte: "" }, reste = [];
+  let zone = "", pour = 1;
+  for (const brut of String(t || "").split(/\n+/)) {
+    const l = brut.replace(/[\p{Extended_Pictographic}\uFE0F\u200D\u20E3\u{1F1E6}-\u{1F1FF}]/gu, " ").replace(/#[\p{L}\d_]+/gu, " ").replace(/\s@[\w.]+(?=\s*$)/, "").replace(/^[\s•·*–—-]+/, "").replace(/\s+/g, " ").trim();
+    if (l.length < 2) continue;
+    if (/\d\s*kcal/i.test(l)) {
+      r.kcal ||= l.match(/(\d+)\s*kcal/i)[1]; r.proteines ||= l.match(/(\d+)\s*g?\s*(?:P\b|(?:de )?prot)/i)?.[1] || "";
+      r.servings ||= l.match(/(\d+)\s*(?:parts?|portions?|pi[èe]ces?|personnes?)/i)?.[1] || ""; continue;
+    }
+    const p = l.match(/^(?:pour\s+)?(\d+)\s*(?:parts?|portions?|pi[èe]ces?|personnes?|pers\.?)\s*:?$/i); if (p) { r.servings = p[1]; continue; }
+    const tete = l.match(/^(ingr[ée]dients?|[ée]tapes?|pr[ée]paration|instructions?|recette)\b[^:]{0,24}:?$/i); if (tete) { zone = /^ing/i.test(tete[1]) ? "ing" : /^rec/i.test(tete[1]) ? zone : "eta"; continue; }
+    if (PUB.test(l)) { zone = "fin"; continue; }
+    if (zone === "fin") continue;
+    const n = l.match(/^\d{1,2}\s*[.)]\s+(.+)/); if (n || zone === "eta") { zone = "eta"; r.steps.push((n ? n[1] : l)); continue; }
+    if (/^(?:\d|[¼½¾⅓⅔])/.test(l) && l.length < 90) { zone = "ing"; r.ingredients.push(l); continue; }
+    if (zone === "ing" && l.length < 90 && !/[.!?]$/.test(l)) { r.ingredients.push(l); continue; }
+    if (pour) { pour = 0; if (l.length < 90) continue; } // la première ligne est le titre
+    reste.push(l);
+  }
+  if (r.ingredients.length < 2) { reste.unshift(...r.ingredients); r.ingredients = []; }
+  r.texte = reste.join("\n").slice(0, 900);
+  return r;
 }

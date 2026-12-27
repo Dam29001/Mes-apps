@@ -39,6 +39,7 @@ const reel = { titre: "Granola aux noisettes", ingredients: ["300 g de flocons d
 let r = await appel(reel); console.log("    " + r.t);
 const f = [...base].find(([c]) => c.startsWith("recettes/m-"))![1];
 ok(!r.ko && validRecipe({ ...blank(), ...f, favorite: false }) && !manque(f).length && f.steps[0] === "Mélange tout." && f.video.includes("/reel/") && f.servings === "4", "recette acceptée par l'app, complète", f);
+ok(f.horsTable === true && r.t.includes("Bibliothèque"), "elle arrive dans la Bibliothèque, pas sur la table", r);
 ok(f.photo === "doc" && base.get("recettes_photos/" + f.id)?.src.startsWith("data:image/jpeg"), "photo du Reel récupérée", f.photo);
 ok(base.get("recettes_cles/muse").derniere === "Granola aux noisettes" && base.get("recettes_cles/muse").hash === hash, "dernière recette notée, clé intacte");
 r = await appel({ ...reel, titre: "Autre titre", lien: "https://www.instagram.com/p/AAAAAAAAAAA/" }); ok(!r.ko && r.t.includes("déjà") && [...base].filter(([c]) => c.startsWith("recettes/")).length === 1, "même Reel : pas de doublon", r);
