@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr" data-app="allemand">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>Allemand · A1 à B2</title>
+<meta name="description" content="Test de niveau, 36 leçons d’allemand de A1 à B2, écoute avec Easy German, exercices et révisions.">
+<meta name="theme-color" content="#0e1013">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="../shared/fonts/barlow-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="saut" href="#vue">Aller au contenu</a>
+<nav class="nav" aria-label="Pages"></nav>
+<main id="vue" tabindex="-1"></main>
+<div id="lecteur" hidden></div>
+<div id="plein" role="dialog" aria-modal="true" hidden></div>
+<div id="annonce" class="sr" aria-live="polite"></div>
+<div id="maj" hidden></div>
+<audio id="son" preload="none"></audio>
+<script src="donnees/lecons.js"></script>
+<script src="donnees/test.js"></script>
+<script src="donnees/plus.js"></script>
+<script src="js/noyau.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/exercices.js"></script>
+<script src="js/lecon.js"></script>
+<script src="js/test.js"></script>
+<script src="js/parcours.js"></script>
+<script src="js/ecoute.js"></script>
+<script src="js/reviser.js"></script>
+<script src="js/grammaire.js"></script>
+<script src="js/reglages.js"></script>
+<script src="js/depart.js"></script>
+<script src="../shared/update.js" data-app="Allemand" data-mount="#maj" data-files="allemand/app.css allemand/js/noyau.js allemand/js/depart.js" data-pages='{"Parcours":"allemand/js/parcours.js allemand/js/scene.js allemand/js/test.js","Leçon":"allemand/js/lecon.js allemand/js/exercices.js allemand/donnees/lecons.js","Écoute":"allemand/js/ecoute.js","Réviser":"allemand/js/reviser.js","Grammaire":"allemand/js/grammaire.js"}'></script>
+</body>
+</html>
