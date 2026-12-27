@@ -1,14 +1,16 @@
 // Importer : un lien, plusieurs liens (Muse), un texte ou des fichiers. Chaque vérification est montrée.
-import { $, esc, ic, S, dire, aller, garder, doublon, lienSur, image, trouver } from "./noyau.js";
-import { blank, fromStructured, extract, liens, manque } from "./recette.js";
+import { $, esc, ic, S, dire, aller, garder, doublon, lienSur, image, trouver, memoire, cleDoublon } from "./noyau.js";
+import { blank, fromStructured, extract, liens, manque, mettreEnFile } from "./recette.js";
 import { cloudImport, repriseImport, fichierPourNuage, categories, guessCategory, smallPhoto } from "./nuage.js";
 import { enTete, croix, boutonOrigine } from "./noyau.js";
-import { NOMS, L, enCours, statut, noter, noterPhoto, ajouterLigne, oter, parLien, lignes, aVoir, peindreSuivi, etapeDe, pourquoi, temps, tarde, arret } from "./suivi.js";
+import { NOMS, L, enCours, statut, noter, noterPhoto, ajouterLigne, oter, parLien, lignes, aVoir, peindreSuivi, etapeDe, pourquoi, temps, tarde, arret, court } from "./suivi.js";
+import { nomCol, dans, choisirCollection, garderVue } from "./collections.js";
 import { suivre, suivreEnFond, rouvrirEchec, createur } from "./createurs.js";
 
 const SOCIAL = /(^|\.)(instagram\.com|youtube\.com|youtu\.be|tiktok\.com)$/i;
-const vide = () => ({ etat: "saisie", lien: "", texte: "", ecrire: false, checks: {}, r: null, manque: [], dm: "", auteur: "", erreur: "", quoi: "" });
+const vide = () => ({ etat: "saisie", lien: "", texte: "", ecrire: false, checks: {}, r: null, manque: [], dm: "", auteur: "", erreur: "", quoi: "", col: "" });
 let I = vide(), tour = 0;
+let vers = ""; // collection choisie au-dessus du champ, le temps de la visite
 const hote = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
 const social = (u) => SOCIAL.test(hote(u));
 
@@ -17,6 +19,28 @@ function verifs() {
   // En lecture : l'étape en cours et son temps. À l'arrêt : l'étape exacte, et celles jamais atteintes.
   const fini = I.etat !== "lecture", ici = fini ? "" : etapeDe(I), a = arret(I);
   return Object.entries(NOMS).map(([k, n]) => { const c = I.checks[k], stop = a?.k === k, la = k === ici; return `<p class="verif ${stop ? "stop" : la ? "la" : c ? (c.ok ? "oui" : "non") : "att"}"><b>${ic(stop ? "x" : c ? (c.ok ? "ok" : "x") : la ? "tour" : fini ? "moins" : "attente", 20)}${n}</b><span>${la ? temps(I) : esc(stop && !c ? "arrêt ici" : c?.note || (fini ? (a ? "pas atteinte" : "pas nécessaire") : ""))}</span></p>`; }).join("");
+}
+// ---------- File d'attente : les liens partagés attendent « Importer tout » ----------
+// Relue sur le téléphone à chaque geste : chaque partage Android rouvre l'app. `col` = le choix du dernier partage, repris au suivant.
+const FILE = "mijote.file.v1", MAX = 60;
+const file = () => { const f = memoire(FILE, null), l = Array.isArray(f?.liens) ? f.liens.filter((x) => x?.id && lienSur(x.lien)) : []; return { col: l.length && nomCol(f.col) ? f.col : "", liens: l }; };
+const ecrireFile = (f) => { try { localStorage.setItem(FILE, JSON.stringify(f)); return true; } catch { dire("Plus de place sur ce téléphone. Exporte ton carnet, puis supprime des recettes."); return false; } };
+export const enFile = () => file().liens.length;
+const plusieurs = (n) => `${n} lien${n > 1 ? "s" : ""}`;
+function vueFile() {
+  const l = file().liens; if (!l.length) return "";
+  return `<div class="titre"><h3>File d’attente</h3><span class="nb">${plusieurs(l.length)}</span></div>${l.map((x) => `<div class="imp"><button data-a="colfile" data-v="${esc(x.id)}" aria-label="${esc(court(x.lien))} : changer de collection"><span class="rd"><span>${ic(social(x.lien) ? "video" : "lien", 20)}</span></span><span class="tx"><strong>${esc(court(x.lien))}</strong>${dans(x.col) || `<small class="dans vide">${ic("dossier", 16)}Aucune collection</small>`}</span></button><button class="ot" data-a="oterfile" data-v="${esc(x.id)}" aria-label="Retirer ${esc(court(x.lien))} de la file">${ic("x", 18)}</button></div>`).join("")}`;
+}
+const REFUS = { file: "Déjà dans la file.", biblio: "Déjà dans ta Bibliothèque.", cours: "Déjà dans tes imports." };
+const dejaPris = (u) => { if (doublon({ id: "", title: "", url: u })) return "biblio"; const v = parLien(u); return v && (enCours(v) || statut(v) === "pret") ? "cours" : ""; };
+// Partage Android : le lien est gardé tout de suite, puis l'app demande la collection. Fermer le volet garde le choix d'avant.
+function partager(l) {
+  const f = file(), r = mettreEnFile(f.liens, l, f.col, cleDoublon, dejaPris), n = r.neufs.length, ids = new Set(r.neufs.map((x) => x.id));
+  const mot = r.refus.length ? (n || r.refus.length > 1 ? `${plusieurs(r.refus.length)} déjà là, pas ajouté${r.refus.length > 1 ? "s" : ""}.` : REFUS[r.refus[0]]) : "";
+  if (n && !ecrireFile({ ...f, liens: r.file })) return aller("#/importer");
+  // Après le changement de page, qui ferme les volets.
+  addEventListener("hashchange", () => (n ? choisirCollection(f.col, (col) => { const g = file(); ecrireFile({ col, liens: g.liens.map((x) => (ids.has(x.id) ? { ...x, col } : x)) }); garderVue(); }, n > 1 ? `${n} liens dans la file` : "Lien dans la file", mot || "Choisis sa collection, ou ferme.") : dire(mot)), { once: true });
+  aller("#/importer");
 }
 export function vueImporter() {
   // Depuis une ligne du suivi, la croix ramène à la liste ; ailleurs, elle quitte la page.
@@ -27,14 +51,15 @@ export function vueImporter() {
     const p = I.r && (I.r.photo || ""), qq = I.r && (I.r.ingredients.length || I.r.steps.length);
     const a = arret(I);
     return `${enTete(sortir, "", boutonOrigine(lienSur(I.lien)))}${p ? `<img class="reel" src="${esc(p)}" alt="">` : ""}
-    <section class="fiche ${p ? "sous" : ""}">${I.auteur ? `<p class="src">${esc(I.auteur)}</p>` : ""}<h2 class="nom">${esc(I.manque.length ? "Il manque " + I.manque.join(" et ") : a ? "Recette introuvable" : I.erreur || "Recette introuvable")}</h2>${a ? `<p class="raison">Arrêt à l’étape <b>${esc(a.nom)}</b> : ${esc(a.note)}</p>` : I.manque.length && I.erreur ? `<p>${esc(I.erreur)}</p>` : ""}${Object.keys(I.checks).length ? verifs() : ""}</section>
+    <section class="fiche ${p ? "sous" : ""}">${I.auteur ? `<p class="src">${esc(I.auteur)}</p>` : ""}${dans(I.col)}<h2 class="nom">${esc(I.manque.length ? "Il manque " + I.manque.join(" et ") : a ? "Recette introuvable" : I.erreur || "Recette introuvable")}</h2>${a ? `<p class="raison">Arrêt à l’étape <b>${esc(a.nom)}</b> : ${esc(a.note)}</p>` : I.manque.length && I.erreur ? `<p>${esc(I.erreur)}</p>` : ""}${Object.keys(I.checks).length ? verifs() : ""}</section>
     <div class="barre haute"><p>${I.dm ? `Commente <b>${esc(I.dm)}</b> sur Instagram, puis joins le DM reçu.` : "Joins la recette reçue ou des captures."}</p>${fichiers(I.dm ? "Joindre le DM" : "Joindre un fichier")}<div class="liens"><button class="texte" data-a="coller">Coller du texte</button>${qq ? `<button class="texte" data-a="quandmeme">Garder ainsi</button>` : `<button class="texte" data-a="relancer">Réessayer</button>`}</div></div>`;
   }
-  return `${tete}<section class="fiche saisie"><h2 class="nom">Colle un lien</h2><form id="lire"><input id="lien" type="text" inputmode="url" autocomplete="off" value="${esc(I.lien)}" placeholder="Instagram, YouTube, site de recettes" aria-label="Lien de la recette"><button class="go">Lire la recette</button></form>
+  return `${tete}<section class="fiche saisie"><h2 class="nom">Colle un lien</h2><button class="ligne vers" data-a="colvers">${ic("dossier", 20)}<span>Collection</span><b>${esc(nomCol(I.col || vers) || "Aucune")}</b>${ic("bas", 16)}</button><form id="lire"><input id="lien" type="text" inputmode="url" autocomplete="off" value="${esc(I.lien)}" placeholder="Instagram, YouTube, site de recettes" aria-label="Lien de la recette"><button class="go">Lire la recette</button></form>
   <p class="aide">Plusieurs liens d’un coup ? Colle-les ensemble.</p>
+  ${vueFile()}
   <div id="suivis">${lignes()}</div>
   <div class="titre"><h3>Pas de lien ?</h3></div><label class="ligne">${ic("trombone", 20)}Captures, PDF ou vidéo<input type="file" id="joindre" multiple accept="image/*,application/pdf,video/mp4,video/webm,video/quicktime,text/plain"></label>
-  ${I.ecrire ? `<label class="champ">Texte de la recette<textarea id="texte" rows="7">${esc(I.texte)}</textarea></label><button class="go" data-a="liretexte">Ranger ce texte</button>` : `<button class="ligne" data-a="coller">${ic("crayon", 20)}Coller un texte</button>`}</section>`;
+  ${I.ecrire ? `<label class="champ">Texte de la recette<textarea id="texte" rows="7">${esc(I.texte)}</textarea></label><button class="go" data-a="liretexte">Ranger ce texte</button>` : `<button class="ligne" data-a="coller">${ic("crayon", 20)}Coller un texte</button>`}</section>${enFile() ? `<div class="barre"><button class="go" data-a="importertout">${ic("lien", 20)}Importer tout · ${enFile()}</button></div>` : ""}`;
 }
 
 // La réponse du service devient une fiche ; la photo est réduite et gardée sur le téléphone.
@@ -112,12 +137,14 @@ export function pomper() {
   const apres = L.filter((x) => x.etat === "attente" && x.apres > t).map((x) => x.apres);
   if (apres.length) reveil = setTimeout(pomper, Math.min(...apres) - t + 50);
 }
+// Un lien, ou { lien, col } : la collection suit la ligne jusqu'à la recette, même incomplète.
 function ajouter(liens, auto = false, table = false) {
   const t = Date.now(); // même heure pour tout le lot : la liste garde ton ordre
-  return liens.map((lien) => {
+  return liens.map((x) => {
+    const { lien, col = "" } = x.lien ? x : { lien: x };
     const v = parLien(lien); if (v && (enCours(v) || statut(v) === "pret")) return v;
     if (v) oter(v);
-    const X = { ...vide(), id: crypto.randomUUID(), t, lien, etat: "attente", auto, table, coupes: 0, apres: 0, debut: 0, vu: false };
+    const X = { ...vide(), id: crypto.randomUUID(), t, lien, col, etat: "attente", auto, table, coupes: 0, apres: 0, debut: 0, vu: false };
     const d = doublon({ id: "", title: "", url: lien }); if (d) Object.assign(X, { etat: "deja", titre: d.title });
     ajouterLigne(X); return X;
   });
@@ -161,6 +188,7 @@ export function enFond(t, table = false) {
 
 async function montrer(X, x) {
   X.r = x.r; X.manque = x.manque; X.dm = x.dm || X.dm; X.auteur = x.auteur || X.auteur;
+  if (X.col) X.r.collection = X.col;
   X.etat = x.manque.length ? "partiel" : "pret";
   // Un lien complet va seul dans la Bibliothèque. Déjà là sous un autre lien : une collection passe, un lien seul te demande.
   if (L.includes(X) && X.etat === "pret") { if (doublon(X.r)) { if (X.auto) { X.etat = "deja"; X.titre = X.r.title; } } else if (await garder({ ...X.r, horsTable: !X.table })) dispatchEvent(new Event("carnet")); }
@@ -212,9 +240,9 @@ async function lireTexte(t) {
 // Un lien de profil Instagram ne contient pas de recette : c'est un créateur à suivre.
 const estProfil = (u) => { try { const x = new URL(u); return /(^|\.)instagram\.com$/i.test(x.hostname) && /^\/(?!p\/|reels?\/|tv\/|explore\/|stories\/)[\w.]{2,30}\/?$/.test(x.pathname); } catch { return false; } };
 // Un lien : sa page de lecture. Plusieurs : la liste du suivi, sous le champ.
-function seulOuListe(l) {
+function seulOuListe(l, col = I.col || vers) {
   if (l.length > 60) dire("Je prends les 60 premiers liens.");
-  const t = ajouter(l.slice(0, 60), l.length > 1);
+  const t = ajouter(l.slice(0, 60).map((lien) => ({ lien, col })), l.length > 1);
   if (l.length > 1) { I = vide(); pomper(); S.rendu(); return peindreLogo(); }
   I = t[0]; if (["pret", "deja"].includes(statut(I))) return ouvrirLigne(I);
   if (I.etat === "attente") lire(I); else S.rendu();
@@ -222,11 +250,11 @@ function seulOuListe(l) {
 export function recevoir(texte) { // lien(s) ou texte partagé depuis Android
   const l = liens(texte), reste = l.reduce((t, u) => t.replace(u, ""), texte).trim();
   if (l.length === 1 && estProfil(l[0])) { aller("#/suivre"); return suivre(l[0]); }
-  I = vide(); aller("#/importer");
-  if (l.length) seulOuListe(l); else if (reste) lireTexte(reste); else dire("Le partage est vide.");
+  I = vide(); if (l.length) return partager(l);
+  aller("#/importer"); if (reste) lireTexte(reste); else dire("Le partage est vide.");
 }
 // En revenant sur Importer : le champ et le suivi, sauf si une ligne vient d'être ouverte.
-export function nouvelImport() { if (I.ouvre) I.ouvre = false; else if (L.includes(I) || !cours.has(I)) I = vide(); }
+export function nouvelImport() { vers = ""; if (I.ouvre) I.ouvre = false; else if (L.includes(I) || !cours.has(I)) I = vide(); }
 // Lues par une ancienne version et restées « à garder » : elles rejoignent la Bibliothèque à l’ouverture.
 export async function rattraper() {
   let n = 0;
@@ -234,10 +262,20 @@ export async function rattraper() {
   if (n) { noter(); peindreLogo(); }
 }
 export const actionsImporter = {
-  coller() { I.ecrire = true; if (I.etat === "partiel") { const { r, lien, auteur, dm } = I; I = { ...vide(), r, lien, auteur, dm, ecrire: true, de: I.id || I.de }; } S.rendu(); $("#texte")?.focus(); },
-  liretexte() { const t = $("#texte").value.trim(); if (t.length < 20) dire("Colle d’abord le texte de la recette."); else lireTexte(t); },
+  coller() { I.ecrire = true; if (I.etat === "partiel") { const { r, lien, auteur, dm, col } = I; I = { ...vide(), r, lien, auteur, dm, col, ecrire: true, de: I.id || I.de }; } S.rendu(); $("#texte")?.focus(); },
+  liretexte() { const t = $("#texte").value.trim(); if (t.length < 20) dire("Colle d’abord le texte de la recette."); else { avecCol(); lireTexte(t); } },
   quandmeme() { const X = I; I = vide(); montrerRecette(X); },
   relancer() { if (L.includes(I)) { I.debut = 0; I.coupes = 0; lire(I); } else if (lienSur(I.lien)) seulOuListe([I.lien]); else { I = vide(); S.rendu(); } },
+  colvers() { choisirCollection(I.col || vers, (id) => { vers = I.col = id; S.rendu(); }); },
+  colfile(v) { const x = file().liens.find((y) => y.id === v); if (x) choisirCollection(x.col, (col) => { const f = file(); ecrireFile({ ...f, liens: f.liens.map((y) => (y.id === v ? { ...y, col } : y)) }); garderVue(); }); },
+  oterfile(v) { const f = file(); if (ecrireFile({ ...f, liens: f.liens.filter((x) => x.id !== v) })) garderVue(); },
+  // Toute la file part dans le suivi, qui la lit deux par deux. Au-delà de 60 liens, le reste attend le prochain appui.
+  importertout() {
+    const f = file(), l = f.liens.slice(0, MAX), reste = f.liens.slice(MAX); if (!l.length) return;
+    ajouter(l, true); ecrireFile({ ...f, liens: reste }); navigator.vibrate?.(10);
+    I = vide(); pomper(); S.rendu(); peindreLogo(); scrollTo(0, 0);
+    dire(reste.length ? `${plusieurs(l.length)} en lecture, ${reste.length} restent dans la file.` : `${plusieurs(l.length)} en lecture.`);
+  },
   listeimports() { I = vide(); S.rendu(); peindreLogo(); scrollTo(0, 0); },
   autrelien() { I = vide(); S.rendu(); peindreLogo(); $("#lien")?.focus(); },
   ouvririmport(v) { const X = L.find((x) => x.id === v); if (X) ouvrirLigne(X); },
@@ -245,7 +283,8 @@ export const actionsImporter = {
 };
 // Recette refusée ou gardée sous « À garder » : sa ligne du suivi s'en va avec elle.
 export function jeterImport(id) { const X = L.find((x) => x.r?.id === id); if (X) { oter(X); peindreLogo(); } }
-export const joindre = (f) => f.length && lireFichiers(f);
+const avecCol = () => { if (I.etat === "saisie") I.col ||= vers; };
+export const joindre = (f) => { if (f.length) { avecCol(); lireFichiers(f); } };
 // Depuis le bouton + : une lecture à part, sans toucher à ce qui attend sur la page Importer.
 export function joindreEnFond(f) { const ici = I; I = vide(); lireFichiers(f); I = ici; }
 export function envoyerLien(t) {

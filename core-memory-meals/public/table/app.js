@@ -9,6 +9,7 @@ import { vueCreateurs, vueSuivre, createur, createurs, deja, recettesDe, nouveau
 import { vueImporter, recevoir, nouvelImport, actionsImporter, joindre, joindreEnFond, envoyerLien, saisieImporter, lireLien, enFond, ouvrirPret, pendant, peindreLogo, pomper, jeterImport, rattraper } from "./importer.js";
 import { lecture, lireEtapes, completee, completer, synchroniserLectures } from "./lectures.js";
 import { vueMixer, saisieMixer, actionsMixer } from "./mixer.js";
+import { synchroniserCollections, toutesCollections, recevoirCollections, actionsCollections, creerDepuis, renommerDepuis } from "./collections.js";
 import { extrait, preparer, boucler, actionsExtraits } from "./extraits.js";
 import { vueCombo, recetteCombo, saisieCombo, actionsCombo, creerCombo, revoir } from "./combo.js";
 
@@ -159,7 +160,7 @@ function lireForme() {
 
 // ---------- Actions ----------
 const A = {
-  ...actionsParler, ...actionsImporter, ...actionsCreateurs, ...actionsCombo, ...actionsMixer, ...actionsExtraits, extraitencore() { preparer(plat(id), true); },
+  ...actionsParler, ...actionsImporter, ...actionsCreateurs, ...actionsCombo, ...actionsMixer, ...actionsCollections, ...actionsExtraits, extraitencore() { preparer(plat(id), true); },
   // Un cœur, partout pareil : recette du carnet, ou carte gardée dans la Bibliothèque.
   async coeur(v, b) {
     const x = idee(v), r = trouver(v) || (x && deja(x)); if (!r && !x) return;
@@ -168,7 +169,7 @@ const A = {
     battreCoeur(b, on); if (on && !r) dire("Dans ta Bibliothèque.");
   },
   bchercher() { S.b.cherche = !S.b.cherche; S.b.q = ""; S.rendu(); $("#bq")?.focus(); },
-  bvider() { Object.assign(S.b, { q: "", cherche: false, fait: "", ouvert: "", cat: "", qui: "", temps: "", app: "" }); }, btout() { A.bvider(); S.rendu(); },
+  bvider() { Object.assign(S.b, { q: "", cherche: false, fait: "", ouvert: "", col: "", cat: "", qui: "", temps: "", app: "" }); }, btout() { A.bvider(); S.rendu(); },
   bfait(v) { S.b.fait = S.b.fait === v ? "" : v; S.rendu(); }, bouvre(v) { S.b.ouvert = S.b.ouvert === v ? "" : v; S.rendu(); },
   bchoix(v) { const b = S.b; b[b.ouvert] = b[b.ouvert] === v ? "" : v; if (b[b.ouvert]) b.ouvert = ""; S.rendu(); },
   dchercher() { S.dcherche = !S.dcherche; S.dq = ""; S.trouve = null; S.rendu(); $("#dq")?.focus(); },
@@ -282,10 +283,10 @@ const A = {
     } catch (e) { charge = false; if (!parti()) S.rendu(); dire(e.login ? e.message : "Lecture impossible. Ouvre l’original en haut à droite."); }
   },
   exporter() {
-    const u = URL.createObjectURL(new Blob([JSON.stringify(exporter(), null, 2)], { type: "application/json" })), a = document.createElement("a");
+    const u = URL.createObjectURL(new Blob([JSON.stringify({ ...exporter(), collections: toutesCollections() }, null, 2)], { type: "application/json" })), a = document.createElement("a");
     a.href = u; a.download = "core-memory-meals-" + new Date().toISOString().slice(0, 10) + ".json"; a.click(); setTimeout(() => URL.revokeObjectURL(u), 10000);
   },
-  async ouirestaurer() { const l = attente; attente = null; if (await restaurer(l)) { aller("#/"); dire("Carnet restauré."); } }, nonrestaurer() { attente = null; S.rendu(); },
+  async ouirestaurer() { const l = attente; attente = null; if (await restaurer(l)) { recevoirCollections(l.collections); aller("#/"); dire("Carnet restauré."); } }, nonrestaurer() { attente = null; S.rendu(); },
 };
 const battreCoeur = (b, on) => { b.setAttribute("aria-pressed", !!on); if (!doux.matches) b.firstElementChild.animate([{ scale: 1 }, { scale: 1.35 }, { scale: 1 }], { duration: 320, easing: "cubic-bezier(.34,1.56,.64,1)" }); };
 const garderVue = () => { const y = scrollY; S.rendu(); scrollTo(0, y); };
@@ -313,7 +314,7 @@ document.addEventListener("pointermove", (e) => { if (tenu && Math.hypot(e.clien
 for (const t of ["pointerup", "pointercancel"]) document.addEventListener(t, lacher);
 document.addEventListener("contextmenu", (e) => { const el = e.target.closest("#table .plat[data-plat]"); if (!el) return; e.preventDefault(); if (!avale && !S.choix) { avale = e.pointerType === "touch"; lacher(); voletPlat(el.dataset.plat); } });
 document.addEventListener("click", (e) => { if (avale) { avale = false; if (!e.target.closest("#volet [data-a]")) { e.preventDefault(); e.stopImmediatePropagation(); } } }, true);
-document.addEventListener("submit", (e) => { e.preventDefault(); const f = e.target.id; if (f === "fond") lancerFond($("#lienfond").value); if (f === "lire") envoyerLien($("#lien").value); if (f === "suivreform") suivre($("#profil").value); if (f === "suivresite") actionsCreateurs.resuivre(); });
+document.addEventListener("submit", (e) => { e.preventDefault(); const f = e.target.id; if (f === "fond") lancerFond($("#lienfond").value); if (f === "lire") envoyerLien($("#lien").value); if (f === "suivreform") suivre($("#profil").value); if (f === "suivresite") actionsCreateurs.resuivre(); if (f === "colneuve") creerDepuis($("#colnom").value); if (f === "colrenom") renommerDepuis($("#colnom").value); });
 document.addEventListener("paste", (e) => { if (!["lien", "lienfond"].includes(e.target.id)) return; const t = e.clipboardData?.getData("text/plain") || ""; if (/https?:\/\//.test(t)) { e.preventDefault(); if (e.target.id === "lien") envoyerLien(t); else { e.target.value = t.trim(); lancerFond(t); } } });
 document.addEventListener("input", (e) => {
   const el = e.target;
@@ -335,7 +336,7 @@ document.addEventListener("change", async (e) => {
     try {
       const b = JSON.parse(await el.files[0].text());
       if (b.format !== "mijote" || b.version !== 1 || !Array.isArray(b.recipes) || !b.recipes.every(validRecipe) || new Set(b.recipes.map((r) => r.id)).size !== b.recipes.length) throw 0;
-      attente = b.recipes; S.rendu();
+      attente = Object.assign(b.recipes, { collections: b.collections }); S.rendu();
     } catch { dire("Ce fichier n’est pas une copie de Core Memory Meals."); }
   }
 });
@@ -352,7 +353,7 @@ addEventListener("traduit", () => { if ([...LISTES, "recette", "idee", "cuisine"
 addEventListener("carnet", () => { if ([...LISTES, "reglages"].includes(vue) && !/^(?:q|dq|bq|profil|sonsite)$/.test(document.activeElement?.id || "")) garderVue(); });
 let L0 = document.documentElement.clientWidth;
 addEventListener("resize", () => { if (document.documentElement.clientWidth === L0) return; L0 = document.documentElement.clientWidth; if (["", "cuisine"].includes(vue)) garderVue(); });
-const reveil = () => { if (document.hidden) return; pomper(); peindreLogo(); synchroniser().then(() => vue === "reglages" && S.rendu()); lireMuse(); synchroniserLectures(); synchroniserFaites(); synchroniserCreateurs().then(() => ["createur", "decouvrir"].includes(vue) && relireAnciens()); if (vue === "cuisine") veiller(true); };
+const reveil = () => { if (document.hidden) return; pomper(); peindreLogo(); synchroniser().then(() => vue === "reglages" && S.rendu()); lireMuse(); synchroniserLectures(); synchroniserFaites(); synchroniserCollections(); synchroniserCreateurs().then(() => ["createur", "decouvrir"].includes(vue) && relireAnciens()); if (vue === "cuisine") veiller(true); };
 document.addEventListener("visibilitychange", reveil); addEventListener("online", reveil);
 
 // Partage Android (?title=…&text=…&url=…) : traité une seule fois, puis retiré de l'adresse.

@@ -1,6 +1,7 @@
 // Suivi des imports : une ligne par lien, gardée sur le téléphone. Quitter l'app ne fait plus rien perdre.
 import { chrono } from "./recette.js";
-import { $, esc, ic, trouver, image, rangerImage, jeterImages, lienSur, cleLien } from "./noyau.js";
+import { $, esc, ic, trouver, image, rangerImage, jeterImages, lienSur, cleDoublon } from "./noyau.js";
+import { dans } from "./collections.js";
 
 export const NOMS = { legende: "Légende", site: "Site du créateur", commentaires: "Commentaires", ecran: "Texte à l’écran", paroles: "Paroles", gestes: "Gestes de la vidéo" };
 const CLE = "mijote.suivi.v1", MAX = 40, JOUR = 86_400_000;
@@ -17,16 +18,17 @@ export function noter() {
   } catch { /* plus de place : le suivi reste en mémoire */ }
 }
 export async function noterPhoto(x) { if (/^data:/.test(x.r?.photo || "")) try { await rangerImage("imp:" + x.id, x.r.photo); } catch { /* sans photo */ } }
-export function ajouterLigne(x) { L.push(x); while (L.length > MAX) { const v = L.find((y) => !enCours(y)); if (!v) break; oter(v); } noter(); }
+// Trop de lignes : celles déjà rangées partent d'abord. Une recette à compléter ou à voir reste (7 jours).
+export function ajouterLigne(x) { L.push(x); while (L.length > MAX) { const v = L.find((y) => ["table", "deja"].includes(statut(y))); if (!v) break; oter(v); } noter(); }
 export function oter(x) { L = L.filter((y) => y !== x); jeterImages(["imp:" + x.id]); noter(); }
-export const parLien = (u) => { const k = cleLien(u); return L.find((x) => cleLien(x.lien) === k); };
+export const parLien = (u) => { const k = cleDoublon(u); return L.find((x) => cleDoublon(x.lien) === k); };
 // À l'ouverture de l'app : ce qui était en lecture reprend, ce qui est fini depuis un jour s'efface.
 try {
   const l = JSON.parse(localStorage.getItem(CLE)), t = Date.now();
   if (Array.isArray(l)) L = l.filter((x) => x?.id && lienSur(x.lien) && t - x.t < (x.fini || x.etat === "deja" ? JOUR : 7 * JOUR)).map((x) => ({ ...x, checks: x.checks || {}, manque: x.manque || [], coupes: 0, apres: 0, etat: x.etat === "lecture" ? "attente" : x.etat }));
 } catch { L = []; }
 
-const court = (u) => { try { const x = new URL(u), h = x.hostname.replace(/^www\./, ""), c = x.pathname.match(/\/(?:p|reels?|tv|shorts)\/([\w-]+)/)?.[1]; return c ? (/instagram/.test(h) ? "Reel " : "Vidéo ") + c.slice(0, 11) : h; } catch { return "Lien"; } };
+export const court = (u) => { try { const x = new URL(u), h = x.hostname.replace(/^www\./, ""), c = x.pathname.match(/\/(?:p|reels?|tv|shorts)\/([\w-]+)/)?.[1]; return c ? (/instagram/.test(h) ? "Reel " : "Vidéo ") + c.slice(0, 11) : h; } catch { return "Lien"; } };
 const nom = (x) => x.r?.title || x.titre || x.auteur || court(x.lien);
 // ---------- Où en est la lecture, pourquoi c'est long, où elle s'est arrêtée ----------
 const social = (x) => /(?:instagram\.com|youtube\.com|youtu\.be)\//.test(x.lien);
@@ -68,7 +70,7 @@ const ligne = (x) => {
   const s = statut(x), n = etapeDe(x), a = arret(x);
   const sous = s === "lecture" ? (social(x) ? pas(x) : "") + `<small><b>${social(x) ? NOMS[n] || "Presque fini" : "Lecture du site"} · ${temps(x)}</b>${esc(pourquoi(x))}${tarde(x)}</small>` : s === "attente" ? `<small data-attend="${esc(x.id)}">${esc(attend(x))}</small>`
     : s === "partiel" ? `<small><b>${esc(x.manque.length ? "Il manque " + x.manque.join(" et ") : "Recette introuvable")}</b>${a ? `Arrêt à « ${esc(a.nom)} » : ${esc(a.note)}` : ""}</small>` : `<small>${ETAT[s]}</small>`;
-  return `<div class="imp ${s}"><button data-a="ouvririmport" data-v="${esc(x.id)}"${s === "attente" ? " disabled" : ""}>${rond(x, s)}<span class="tx"><strong>${esc(nom(x))}</strong>${sous}</span>${{ pret: "<em>À garder</em>", partiel: "<em>Compléter</em>" }[s] || ""}</button><button class="ot" data-a="oterimport" data-v="${esc(x.id)}" aria-label="Retirer ${esc(nom(x))} du suivi">${ic("x", 18)}</button></div>`;
+  return `<div class="imp ${s}"><button data-a="ouvririmport" data-v="${esc(x.id)}"${s === "attente" ? " disabled" : ""}>${rond(x, s)}<span class="tx"><strong>${esc(nom(x))}</strong>${sous}${["table", "deja"].includes(s) ? "" : dans(x.col)}</span>${{ pret: "<em>À garder</em>", partiel: "<em>Compléter</em>" }[s] || ""}</button><button class="ot" data-a="oterimport" data-v="${esc(x.id)}" aria-label="Retirer ${esc(nom(x))} du suivi">${ic("x", 18)}</button></div>`;
 };
 // `reste` : dans la Bibliothèque, seulement les liens qui n’y sont pas encore.
 export function lignes(reste = false) {
