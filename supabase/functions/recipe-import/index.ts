@@ -230,30 +230,6 @@ function lines(v: any): string[] {
     return String(i.text || i.name || (typeof i === "string" ? i : "")).split(/\n|<br\s*\/?>/i).map((s) => plain(s)).filter(Boolean);
   });
 }
-// Photos que le site montre à chaque étape : [texte de l'étape, adresse de sa photo ou ""].
-function photosDuSite(v: any, base: string): [string, string][] {
-  return [v].flat().filter(Boolean).flatMap((i: any): [string, string][] => {
-    if (i.itemListElement) return photosDuSite(i.itemListElement, base);
-    const src = [i.image].flat().map((x: any) => x?.url || x?.contentUrl || x).find((x: any) => typeof x === "string" && x) || "";
-    let photo = ""; try { const u = src && new URL(src, base); if (u && u.protocol === "https:") photo = u.href; } catch { /* sans photo */ }
-    return lines(i).map((t) => [t, photo]);
-  });
-}
-// Les étapes ont pu être raccourcies ou regroupées : chaque photo suit les mots de son étape, dans l'ordre. Dans le doute, pas de photo.
-export function photosDesEtapes(steps: string[], site: [string, string][] = []): string[] {
-  if (!site.some(([, p]) => p)) return [];
-  const utiles = (t: string) => new Set([...stems(t)].filter((w) => !/^(?:les?|des?|une?|dans?|aux|avec|sur|pour|puis?|tres|bien|son|ses|leur|que|qui|est|tout|jusqu|the|and|with|into)$/.test(w)));
-  const mots = site.map(([t]) => utiles(t)); let la = 0;
-  const l = steps.map((s) => {
-    const m = utiles(s); let ou = -1, mieux = 0;
-    for (let i = la; i < site.length; i++) {
-      const communs = [...m].filter((x) => mots[i].has(x)).length, note = site[i][0] === s ? 2 : communs / Math.max(1, Math.min(m.size, mots[i].size));
-      if ((note === 2 || communs >= 2 && note >= 0.4) && note > mieux) { ou = i; mieux = note; }
-    }
-    if (ou < 0) return ""; la = ou; return site[ou][1];
-  });
-  return l.some(Boolean) ? l : [];
-}
 function iso(v: any) {
   const m = String(v || "").match(/^PT(?:(\d+)H)?(?:(\d+)M)?/i);
   if (!m || (!m[1] && !m[2])) return "";
@@ -296,7 +272,6 @@ async function page(u: URL, french = true): Promise<any> {
       author: [r.author].flat().map((a: any) => a?.name || (typeof a === "string" ? a : "")).find(Boolean) || "",
       french: /^fr/i.test(html.match(/<html[^>]+lang=["']([^"']+)/i)?.[1] || ""),
       image: imgs[0] ? new URL(imgs[0], url).href : image,
-      etapes: photosDuSite(r.recipeInstructions, url),
       source: u.hostname.replace(/^www\./, ""),
       url, video,
     };
@@ -754,7 +729,7 @@ async function run(body: any, tell?: Say, qui?: (auteur: string) => void) {
       if (!r.ingredients.length && !r.steps.length) throw new Problem("Pas de recette trouvée sur cette page.");
     }
     const video = found.video || (ig || yt ? u.href : ""), photo = await picture(found.image);
-    return json({ kind: "recipe", ...r, source: found.source, photo, photoUrl: found.image || "", cadre: photo && body.v === 2 ? await plate(photo) : undefined, manque: lacks(r), auteur, checks, photos: photosDesEtapes(r.steps, found.etapes),
+    return json({ kind: "recipe", ...r, source: found.source, photo, photoUrl: found.image || "", cadre: photo && body.v === 2 ? await plate(photo) : undefined, manque: lacks(r), auteur, checks,
       vo: found.structured && !found.french ? { title: found.structured.title, ingredients: found.structured.ingredients, steps: found.structured.steps } : undefined, // la version d'origine, si elle n'est pas en français
       url: found.igUrl ? found.url : "", video, videoDirect: /\.(mp4|webm|m4v)(\?|$)/i.test(video) });
   } catch (e) {
