@@ -219,6 +219,11 @@ export function supprimer(id) {
   synchroniser();
   return true;
 }
+// Suppression annulée : la recette revient telle quelle, ici et dans la famille.
+export function remettre(r) {
+  const f = memoire(SYNC, {}); if (f.supprimes) { delete f.supprimes[r.id]; localStorage.setItem(SYNC, JSON.stringify(f)); }
+  return garder(r);
+}
 export const exporter = () => ({ format: "mijote", version: 1, recipes: carnet.map((r) => ({ ...r, photo: image(r).startsWith("data:") ? image(r) : r.photo })) });
 export async function restaurer(l) {
   illisible = false;

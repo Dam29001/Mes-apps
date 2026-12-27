@@ -1,5 +1,5 @@
 // Core Memory Meals V2 « Ma table » : navigation, gestes et minuteurs.
-import { $, S, carnet, illisible, trouver, ouvrirCarnet, garder, poser, poserTout, surTable, aimes, aimer, aimerIdee, supprimer, exporter, restaurer, synchroniser, synchroniserFaites, cuisinee, lireMuse, doublon, dire, aller, lienSur, image, esc, ic, assiette, volet, bulle, fermer } from "./noyau.js";
+import { $, S, carnet, illisible, trouver, ouvrirCarnet, garder, poser, poserTout, surTable, aimes, aimer, aimerIdee, supprimer, remettre, exporter, restaurer, synchroniser, synchroniserFaites, cuisinee, lireMuse, doublon, dire, aller, lienSur, image, esc, ic, assiette, volet, bulle, fermer } from "./noyau.js";
 import { validRecipe, minuteur, chrono, blank } from "./recette.js";
 import { smallPhoto, cloudCreateur } from "./nuage.js";
 import * as V from "./vues.js";
@@ -170,6 +170,15 @@ const A = {
     const on = r ? aimer(r.id) : await aimerIdee(x);
     battreCoeur(b, on); if (on && !r) dire("Dans ta Bibliothèque.");
   },
+  // La croix, sortie par un appui long : supprimée tout de suite, « Annuler » la remet comme avant.
+  async otercarte(v, b) {
+    const r = trouver(v), x = r || idee(v); if (!x) return; b.disabled = true;
+    const garde = { ...x, photo: image(x) || x.photo || "" }, carte = b.closest(".carte");
+    if (!doux.matches) await carte.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: 0.9 }], { duration: 160, easing: "ease-in", fill: "forwards" }).finished.catch(() => {});
+    if (r) { if (!supprimer(v)) return garderVue(); } else if (aimes.some((a) => a.id === v)) await aimerIdee(x);
+    navigator.vibrate?.(10); garderVue();
+    dire(r ? "Recette supprimée pour la famille." : "Retirée de tes favoris.", async () => { if (r) await remettre(garde); else if (!aimes.some((a) => a.id === v)) await aimerIdee(garde); if (LISTES.includes(vue)) garderVue(); });
+  },
   bchercher() { S.b.cherche = !S.b.cherche; S.b.q = ""; S.rendu(); $("#bq")?.focus(); },
   bvider() { Object.assign(S.b, { q: "", cherche: false, fait: "", ouvert: "", col: "", cat: "", qui: "", temps: "", app: "" }); }, btout() { A.bvider(); S.rendu(); },
   bfait(v) { S.b.fait = S.b.fait === v ? "" : v; S.rendu(); }, bouvre(v) { S.b.ouvert = S.b.ouvert === v ? "" : v; S.rendu(); },
@@ -307,14 +316,25 @@ function voletPlat(v) {
   const r = trouver(v); if (!r) return; navigator.vibrate?.(15);
   volet(`${teteVolet(r)}<div class="choix-v">${r.horsTable ? "" : `<button data-a="poser" data-v="${esc(v)}">${ic("moins", 24)}Retirer de ma table</button>`}<button data-a="versmodifier" data-v="${esc(v)}">${ic("crayon", 24)}Modifier</button>${r.steps.length && !r.combo ? `<button data-a="mixer" data-v="${esc(v)}">${ic("combo", 24)}Mixer avec une autre</button><button data-a="combo" data-v="${esc(v)}">${ic("couverts", 24)}Cuisiner avec un autre plat</button>` : ""}<button class="danger" data-a="supprimer" data-v="${esc(v)}">${ic("corbeille", 24)}Supprimer la recette</button></div>`);
 }
+// Appui long sur une carte de la Bibliothèque ou des Favoris : la croix paraît sur la photo. Toucher ailleurs la range.
+let croisee = null;
+const rangerCroix = () => { croisee?.classList.remove("ote"); croisee?.querySelector(".jette")?.remove(); croisee = null; };
+function sortirCroix(carte) {
+  const a = carte?.querySelector("[data-plat]"); if (!a) return; rangerCroix(); navigator.vibrate?.(15); croisee = carte; carte.classList.add("ote");
+  carte.insertAdjacentHTML("beforeend", `<button class="jette" data-a="otercarte" data-v="${esc(a.dataset.plat)}" aria-label="Supprimer : ${esc(a.querySelector("b")?.textContent)}"><i>${ic("x", 30)}</i></button>`);
+}
+const TENIR = "#table .plat[data-plat],#biblio .carte a", tenirSur = (el) => (el.closest("#biblio") ? sortirCroix(el.closest(".carte")) : voletPlat(el.dataset.plat));
 const lacher = () => { if (!tenu) return; clearTimeout(tenu.t); tenu.el.classList.remove("tenu"); tenu = null; };
 document.addEventListener("pointerdown", (e) => {
-  avale = false; const el = e.target.closest("#table .plat[data-plat]"); lacher(); if (!el || S.choix || e.button) return;
-  el.classList.add("tenu"); tenu = { el, x: e.clientX, y: e.clientY, t: setTimeout(() => { avale = true; lacher(); voletPlat(el.dataset.plat); }, 480) };
+  avale = false; lacher(); if (!croisee?.isConnected) croisee = null; // la carte a été supprimée ou redessinée
+  if (croisee && !e.target.closest(".jette")) { rangerCroix(); avale = true; return; }
+  const el = e.target.closest(TENIR); if (!el || S.choix || e.button) return;
+  el.classList.add("tenu"); tenu = { el, x: e.clientX, y: e.clientY, t: setTimeout(() => { avale = true; lacher(); tenirSur(el); }, 480) };
 });
 document.addEventListener("pointermove", (e) => { if (tenu && Math.hypot(e.clientX - tenu.x, e.clientY - tenu.y) > 10) lacher(); });
 for (const t of ["pointerup", "pointercancel"]) document.addEventListener(t, lacher);
-document.addEventListener("contextmenu", (e) => { const el = e.target.closest("#table .plat[data-plat]"); if (!el) return; e.preventDefault(); if (!avale && !S.choix) { avale = e.pointerType === "touch"; lacher(); voletPlat(el.dataset.plat); } });
+document.addEventListener("contextmenu", (e) => { if (e.target.closest(".jette")) return e.preventDefault();
+  const el = e.target.closest(TENIR); if (!el) return; e.preventDefault(); if (!avale && !S.choix) { avale = e.pointerType === "touch"; lacher(); tenirSur(el); } });
 document.addEventListener("click", (e) => { if (avale) { avale = false; if (!e.target.closest("#volet [data-a]")) { e.preventDefault(); e.stopImmediatePropagation(); } } }, true);
 document.addEventListener("submit", (e) => { e.preventDefault(); const f = e.target.id; if (f === "fond") lancerFond($("#lienfond").value); if (f === "lire") envoyerLien($("#lien").value); if (f === "suivreform") suivre($("#profil").value); if (f === "suivresite") actionsCreateurs.resuivre(); if (f === "colneuve") creerDepuis($("#colnom").value); if (f === "colrenom") renommerDepuis($("#colnom").value); });
 document.addEventListener("paste", (e) => { if (!["lien", "lienfond"].includes(e.target.id)) return; const t = e.clipboardData?.getData("text/plain") || ""; if (/https?:\/\//.test(t)) { e.preventDefault(); if (e.target.id === "lien") envoyerLien(t); else { e.target.value = t.trim(); lancerFond(t); } } });
