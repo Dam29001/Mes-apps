@@ -1,4 +1,4 @@
-// Dashboard famille › À deux : les 7 envies du couple pour 2027. Trois reviennent chaque dimanche, quatre se vivent une fois.
+// Dashboard famille › À deux : les 6 envies du couple pour 2027. Trois reviennent chaque dimanche, trois se vivent une fois.
 // Données : docs · household/couple. Un document par dimanche (id = sa date) et un par envie de l’année, pour que deux
 // téléphones ne s’écrasent pas. Dimanche : {r: rituel, m: marche, s: souvenir, mot: texte}. Envie : {fait: date, mot: texte, n: séances}.
 ;(()=>{
@@ -38,10 +38,6 @@ const DESSIN={
   +'<path d="M42 35L46 44L50 37" fill="none" stroke="#c7d5db" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M59 37L68 44" stroke="#e2541a" stroke-width="3" stroke-linecap="round"/>'
   // poussette
   +'<path d="M67 43L71 52" stroke="#cfd5dc" stroke-width="2" stroke-linecap="round"/><path d="M69 51H90C90 58 86 61 80 61H77C72 61 69 57 69 51Z" fill="#fff1e6"/><path d="M79 51V40A11 11 0 0 1 90 51Z" fill="#e2541a"/><circle cx="74" cy="65.5" r="3.3" fill="#1a0f0a" stroke="#cfd5dc" stroke-width="1.7"/><circle cx="86" cy="65.5" r="3.3" fill="#1a0f0a" stroke="#cfd5dc" stroke-width="1.7"/>'),
- date:svg(112,84,'<path d="M4 8Q30 22 56 12T108 8" fill="none" stroke="#7a5a4a" stroke-width="1.3"/>'+[[16,14],[34,17],[52,13.5],[72,9.5],[92,10]].map(([x,y])=>'<circle cx="'+x+'" cy="'+(y+3)+'" r="6" fill="#ffd08a" opacity=".18"/><circle cx="'+x+'" cy="'+(y+3)+'" r="2.7" fill="#ffd08a"/>').join('')
-  +'<radialGradient id="adLueur"><stop stop-color="#ff8a4a" stop-opacity=".42"/><stop offset="1" stop-color="#ff8a4a" stop-opacity="0"/></radialGradient><circle cx="56" cy="37" r="27" fill="url(#adLueur)"/><path d="M20 59C22 67 21 73 18 79Q27 84 36 80Q46 84 56 80Q66 84 76 80Q85 84 94 79C91 73 90 67 92 59Z" fill="#e0b39a"/><path d="M36 64V80M56 65V80M76 64V80" stroke="#b98567" stroke-width="1.6"/><ellipse cx="56" cy="59" rx="36" ry="7.5" fill="#fff1e6"/>'
-  +'<rect x="53" y="41" width="6" height="18" rx="1.5" fill="#ffc39d"/><path d="M56 25C62 32 61 39 56 39S50 32 56 25Z" fill="#ff8a4a"/><path d="M56 32C58.5 35 58 38 56 38S53.5 35 56 32Z" fill="#fff1e6"/>'
-  +[[36,1],[76,-1]].map(([x])=>'<path d="M'+(x-6)+' 41C'+(x-6)+' 48 '+(x-3)+' 50 '+x+' 50S'+(x+6)+' 48 '+(x+6)+' 41Z" fill="#b93c0a"/><path d="M'+(x-7)+' 34C'+(x-7)+' 46 '+(x-4)+' 50 '+x+' 50S'+(x+7)+' 46 '+(x+7)+' 34Z" fill="#ffffff1f" stroke="#eef1f5" stroke-width="1.4"/><path d="M'+x+' 50V59M'+(x-5)+' 59.5H'+(x+5)+'" stroke="#8a6a58" stroke-width="1.6" stroke-linecap="round"/>').join('')),
  lieu:svg(112,84,'<circle cx="84" cy="24" r="12" fill="#ffc39d"/>'
   +'<path d="M50 70L78 34L108 70Z" fill="#4f626b"/><path d="M78 34L69.5 45L75 43L79 47L83 42L87.5 45.4Z" fill="#eef1f5"/><path d="M4 72L42 18L80 72Z" fill="#7f949e"/><path d="M42 18L80 72H50L44 48Z" fill="#647983"/><path d="M42 18L30 35L36 33L41 39L47 32L53.6 34.5Z" fill="#fff"/>'
   +'<path d="M2 76C18 60 44 62 62 68S96 66 110 76C92 83 20 83 2 76Z" fill="#a83a0c"/><path d="M20 80C34 76 22 70 44 69S66 73 74 70" fill="none" stroke="#ffd9bf" stroke-width="2.2" stroke-dasharray="4 3.5" stroke-linecap="round"/>'
@@ -56,7 +52,6 @@ const DESSIN={
 }
 const CHAQUE=[['r','Rituel'],['m','Marche'],['s','Souvenir']]
 const FOIS=[
- {id:'date',nom:'Refaire notre 1er rendez-vous',fin:AN+'-03-31',idee:'Même lieu, même plat.',champ:'Où et quand ?'},
  {id:'lieu',nom:'Un nouveau lieu',fin:AN+'-06-30',idee:'Une ville, un sentier ou un café.',champ:'Où ?'},
  {id:'appr',nom:'Apprendre à deux',fin:AN+'-09-30',idee:'Touche un rond après chaque séance.',champ:'Quoi ?'},
  {id:'lire',nom:'Lire le bocal',fin:AN+'-12-31'}
@@ -157,17 +152,17 @@ function mount(box,{client,status}){
 
  // Chemin de l’année : un tronçon par envie, rempli jusqu’à la date du jour.
  function route(){
-  const X=[56,247,56,247],Y=i=>47+i*94,t=Date.now(),bornes=[at(AN+'-01-01'),...FOIS.map(f=>at(f.fin))].map(Number)
+  const X=[56,247,56],Y=i=>47+i*94,t=Date.now(),bornes=[at(AN+'-01-01'),...FOIS.map(f=>at(f.fin))].map(Number)
   let h='',pas=null
   X.forEach((x,i)=>{
-   const d=i?'M'+X[i-1]+' '+Y(i-1)+'C'+X[i-1]+' '+(Y(i)-30)+' '+x+' '+(Y(i-1)+30)+' '+x+' '+(Y(i)-(i===3?30:0)):'M152 0C152 26 '+x+' 8 '+x+' 47'
+   const d=i?'M'+X[i-1]+' '+Y(i-1)+'C'+X[i-1]+' '+(Y(i)-30)+' '+x+' '+(Y(i-1)+30)+' '+x+' '+(Y(i)-(i===2?30:0)):'M152 0C152 26 '+x+' 8 '+x+' 47'
    const p=Math.max(0,Math.min(1,(t-bornes[i])/(bornes[i+1]-bornes[i])))
    h+='<path class="b" d="'+d+'"/>'+(p?'<path class="p" pathLength="1" stroke-dasharray="'+p.toFixed(4)+' 2" d="'+d+'"/>':'')
    if(p<1&&pas===null)pas=[d,p]
   })
-  const el=document.createElementNS('http://www.w3.org/2000/svg','path');el.setAttribute('d',(pas||['M247 329'])[0])
-  const q=pas?el.getPointAtLength(el.getTotalLength()*pas[1]):{x:247,y:329}
-  return '<svg class="ad-route" viewBox="0 0 303 376" preserveAspectRatio="none" aria-hidden="true">'+h+(pas?coeur(q.x.toFixed(1),Math.max(6,q.y).toFixed(1),1.5,'#fff1e6'):'')+'</svg>'
+  const el=document.createElementNS('http://www.w3.org/2000/svg','path');el.setAttribute('d',(pas||['M56 235'])[0])
+  const q=pas?el.getPointAtLength(el.getTotalLength()*pas[1]):{x:56,y:235}
+  return '<svg class="ad-route" viewBox="0 0 303 282" preserveAspectRatio="none" aria-hidden="true">'+h+(pas?coeur(q.x.toFixed(1),Math.max(6,q.y).toFixed(1),1.5,'#fff1e6'):'')+'</svg>'
  }
  function envie(f){
   const d=get(f.id),ok=!!d.fait,late=!ok&&today()>f.fin
@@ -193,7 +188,7 @@ function mount(box,{client,status}){
   q('.ad-fois').innerHTML=route()+FOIS.map(envie).join('')
  }
 
- // ---------- Fenêtre : une seule, pour le souvenir et les 4 envies ----------
+ // ---------- Fenêtre : une seule, pour le souvenir et les 3 envies ----------
  function sheet(html,run){
   dlg.innerHTML='<form method="dialog" novalidate>'+html+'<p role="alert"></p></form>'
   const f=dlg.querySelector('form'),al=dlg.querySelector('[role=alert]')
