@@ -17,6 +17,8 @@
  --ease-press:cubic-bezier(0,0,.2,1);
  --ease-switch:cubic-bezier(.23,1,.32,1);
  --ease-slide:cubic-bezier(.2,.4,.2,1);
+ /* Appui, une seule valeur pour tous les boutons ; icônes seules ; écart entre deux éléments qui apparaissent */
+ --press:.97;--press-icon:.92;--stagger:40ms;
  --dur-press:110ms;--dur-switch:180ms;--dur-slide:200ms;--dur-layer:280ms
 }
 
@@ -40,7 +42,7 @@
 .cta3d:disabled:active::before{transform:translateY(3px)}
 /* Boutons secondaires et pilules : appui net */
 .press{transition:transform var(--dur-press) var(--ease-press);-webkit-tap-highlight-color:transparent}
-.press:active{transform:scale(.97)}
+.press:active{transform:scale(var(--press,.97))}
 /* Zone tactile 44×44 min sans grossir le visuel */
 .hit-area{position:relative}
 .hit-area::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
@@ -84,7 +86,7 @@ body:has(> .sheet.open)::after{opacity:1}
 
 /* ---------- Mouvement réduit : plus aucun déplacement, fondus courts ---------- */
 @media (prefers-reduced-motion:reduce){
- :root{--dur-press:0ms;--dur-switch:0ms;--dur-slide:0ms;--sp-follow-d:0ms}
+ :root{--press:1;--press-icon:1;--stagger:0ms;--dur-press:0ms;--dur-switch:0ms;--dur-slide:0ms;--sp-follow-d:0ms}
  .press:active,.cta3d:active{transform:none}
  .cta3d:active::before{transform:translateY(3px)}
  input.switch:active::after{transform:none}

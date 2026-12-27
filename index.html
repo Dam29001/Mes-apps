@@ -17,7 +17,7 @@
 #weekPanel{max-width:469px;margin:12px auto 0;padding:0 0 4px;background:transparent;color:var(--text);font:500 16px/1 Epilogue,system-ui,sans-serif;letter-spacing:0}
 #weekPanel button{font:inherit;color:inherit;background:none;border:0;margin:0;padding:0;box-shadow:none;cursor:pointer;position:relative;touch-action:manipulation}
 #weekPanel button:focus-visible{outline:2px solid currentColor;outline-offset:1px}
-#weekPanel button:active{scale:.96}
+#weekPanel button:active{scale:var(--press,.97)}
 #weekPanel .wk-shell{background:var(--outer);border-radius:28px;padding:4px;overflow:hidden;box-shadow:0 12px 28px var(--sh),0 3px 6px var(--soft)}
 #weekPanel .wk-face{background:linear-gradient(var(--cardT),var(--cardB));border-radius:24px;padding:24px clamp(5px,3vw,24px);box-shadow:inset 0 1px var(--hl),0 2px 6px var(--soft)}
 .wk-header,.wk-footer,.wk-event{display:flex;align-items:center;justify-content:space-between}
@@ -82,8 +82,8 @@
 </style>
 <link rel="stylesheet" href="shared/fonts/figtree.css?v=f1">
 <link rel="stylesheet" href="shared/space-tabs.css?v=orange1">
-<link rel="stylesheet" href="shared/relief.css?v=fluide3">
-<link rel="stylesheet" href="shared/space.css?v=studio1">
+<link rel="stylesheet" href="shared/relief.css?v=appui1">
+<link rel="stylesheet" href="shared/space.css?v=appui1">
 <script src="shared/space.js?v=unslop1"></script>
 <style>
 /* Dashboard famille (ex-bêta du 18.12) · toute l'app dans le style de la vidéo de référence du 18.12 (sombre, cartes, grands chiffres, jauges, rail d'icônes).
@@ -123,13 +123,13 @@ html.tablet .app{zoom:.8}
 /* Chiffres clés */
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
 .kpi{display:flex;align-items:center;gap:14px;padding:14px;background:var(--card);border:1px solid var(--line);border-radius:20px;min-width:0;position:relative;font:inherit;color:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .2s cubic-bezier(.3,1.6,.5,1),border-color .2s}
-.kpi:active{transform:scale(.96)}.kpi:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.kpi:active{transform:scale(var(--press,.97))}.kpi:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .cat.pulse{animation:catPulse 1s ease-out}@keyframes catPulse{0%{transform:scale(1.04)}100%{transform:none}}
 @media (prefers-reduced-motion:reduce){.kpi,.cat.pulse{transition:none;animation:none}}
 /* 3D au doigt (skill animations-ui § 6 bis) : la tuile penche du côté touché (--rx/--ry posés au pointerdown), retour en ressort */
 @media (prefers-reduced-motion:no-preference){
  .pr{transition:transform .36s linear(0,.25 7%,.6 16%,.86 27%,1.02 40%,1.03 48%,1.01 62%,1)}
- .kpi:active:active,.pr:active{transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(.97);transition-duration:.14s}
+ .kpi:active:active,.pr:active{transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(var(--press,.97));transition-duration:.14s}
 }
 .tileicon{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:linear-gradient(160deg,#3a3a40,#232327);box-shadow:inset 0 1px 0 #ffffff14;color:#e9e9ec;flex:none}
 .kpi .n{font-size:26px;font-weight:600;line-height:1}
@@ -148,7 +148,7 @@ html.tablet .app{zoom:.8}
 .calcard,#projets .plan>.card:first-child{border:1.5px solid transparent;background:var(--bevel-face) padding-box,var(--bevel-edge) border-box;box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 6px 14px -8px rgba(0,0,0,.85)}
 /* Boutons secondaires : appui net ; petites cibles agrandies à 44 px sans changer le visuel */
 :is(.cal-tools button,.head .reload,.prmore,.view){transition:transform var(--dur-press) var(--ease-press)}
-:is(.cal-tools button,.head .reload,.prmore,.view):active{transform:scale(.97)}
+:is(.cal-tools button,.head .reload,.prmore,.view):active{transform:scale(var(--press,.97))}
 .cal-tools button{position:relative}.cal-tools button::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
 .card .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .card .top>span svg.i{width:26px;height:26px}
@@ -261,7 +261,7 @@ html.tablet .app{zoom:.8}
 .task:first-child{border-top:0}
 .chk{flex:none;display:grid;place-items:center;width:44px;height:44px;margin-left:-8px}
 .chk svg{width:24px;height:24px;border-radius:50%;border:2px solid var(--teal);box-sizing:border-box;padding:3px;fill:none;stroke:#f2f4f3;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24;transition:background-color .18s,stroke-dashoffset .22s ease .05s,transform .15s}
-.chk:active svg{transform:scale(.9)}
+.chk:active svg{transform:scale(var(--press-icon,.92))}
 .task.done .chk svg{background:#3b414a;stroke-dashoffset:0}
 .task .grow{flex:1;min-width:0}
 .task b{font-size:16px;font-weight:600;background:linear-gradient(var(--mute),var(--mute)) left 58%/0 1.5px no-repeat;transition:background-size .25s,color .2s}
@@ -345,7 +345,7 @@ html.tablet .app{zoom:.8}
 .dock-pill,.dock-act{background:rgba(24,26,30,.72);-webkit-backdrop-filter:blur(12px) saturate(1.3);backdrop-filter:blur(12px) saturate(1.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px rgba(255,255,255,.06),0 12px 28px -12px rgba(0,0,0,.9)}
 .dock-pill{display:flex;align-items:center;gap:2px;padding:5px;border-radius:9999px}
 .dock a{display:grid;place-items:center;width:44px;height:44px;border-radius:9999px;color:#9499a1;transition:color .2s,transform var(--dur-press) var(--ease-press)}
-.dock a:active{transform:scale(.92)}
+.dock a:active{transform:scale(var(--press-icon,.92))}
 .dock a svg.i{width:22px;height:22px}
 .dock-views{display:flex;gap:2px;--pad:0px;--gap:2px;--pill-r:9999px}
 .dock-views a[aria-current=page]{color:#f2f4f3}
@@ -354,7 +354,7 @@ html.tablet .app{zoom:.8}
 .dock-sep{width:1px;height:22px;margin:0 5px;background:rgba(255,255,255,.12)}
 .dock-act{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;color:#f2f4f3;transition:transform var(--dur-press) var(--ease-press)}
 .dock-act[hidden]{display:none}
-.dock-act:active{transform:scale(.94)}
+.dock-act:active{transform:scale(var(--press,.97))}
 .dock-act svg.i{width:24px;height:24px}
 @media (max-width:760px){
  .app{grid-template-columns:minmax(0,1fr);padding-bottom:calc(100px + env(safe-area-inset-bottom))}
@@ -367,18 +367,18 @@ html.tablet .app{zoom:.8}
  :is(.dock-pill,.dock-act){background:#181a1e;-webkit-backdrop-filter:none;backdrop-filter:none}
 }
 </style>
-<link rel="stylesheet" href="shared/modules.css?v=table1">
+<link rel="stylesheet" href="shared/modules.css?v=appui1">
 <script defer src="shared/modules.js?v=table1"></script>
 <!-- L’autre espace est préparé au toucher : le passage Famille | Perso n’attend plus. -->
 <script type="speculationrules">{"prerender":[{"source":"list","urls":["moi/"],"eagerness":"moderate"}]}</script>
 <link rel="stylesheet" href="shared/flow.css?v=fluide3">
 <link rel="stylesheet" href="shared/finitions.css?v=studio1">
-<link rel="stylesheet" href="shared/safelight.css?v=argent1">
+<link rel="stylesheet" href="shared/safelight.css?v=appui1">
 <link rel="stylesheet" href="shared/argent.css?v=studio1">
 <link rel="stylesheet" href="shared/braise.css?v=1">
 <link rel="stylesheet" href="shared/fin.css?v=fluide3">
 <link rel="stylesheet" href="shared/ia.css?v=1">
-<link rel="stylesheet" href="shared/brainstorm.css?v=renvoi1">
+<link rel="stylesheet" href="shared/brainstorm.css?v=appui1">
 <link rel="stylesheet" href="shared/fond.css?v=1">
 <body>
 <div class="topwrap">
@@ -471,9 +471,9 @@ html.tablet .app{zoom:.8}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="shared/shim.js?v=orange1"></script>
 <script src="household/linen.js?v=fond1"></script>
-<script src="shared/agenda-chat.js?v=pour1"></script>
+<script src="shared/agenda-chat.js?v=appui1"></script>
 <script src="shared/maison.js?v=2"></script>
-<script src="shared/a-deux.js?v=2"></script>
+<script src="shared/a-deux.js?v=appui1"></script>
 <script src="moi/pages/ia.js?v=preuves1"></script>
 <script>
 ;(()=>{
@@ -865,12 +865,12 @@ document.addEventListener('DOMContentLoaded',()=>load(true),{once:true})
 })()
 </script>
 <script src="shared/micro.js?v=orange1"></script>
-<script src="shared/task-sheet.js?v=perso1"></script>
+<script src="shared/task-sheet.js?v=appui1"></script>
 <script src="shared/priority.js?v=orange1"></script>
 <script src="shared/relief.js?v=fluide3"></script>
 <script src="moi/pages/brainstorm-idees.js?v=renvoi1"></script>
 <script src="moi/pages/brainstorm.js?v=renvoi1"></script>
-<script src="shared/update.js?v=orange1" data-app="Dashboard famille" data-mount="#dashboardEdit" data-files="shared/space.css shared/usage-shortcuts.js shared/braise.css shared/argent.css shared/safelight.css shared/finitions.css shared/agenda-chat.js shared/flow.css shared/flow.js shared/modules.css shared/modules.js shared/maison.js shared/a-deux.js moi/pages/ia.js shared/ia.css shared/fond.css shared/brainstorm.css moi/pages/brainstorm.js moi/pages/brainstorm-idees.js index.html"></script>
+<script src="shared/update.js?v=appui1" data-app="Dashboard famille" data-mount="#dashboardEdit" data-files="shared/space.css shared/usage-shortcuts.js shared/braise.css shared/argent.css shared/safelight.css shared/finitions.css shared/agenda-chat.js shared/flow.css shared/flow.js shared/modules.css shared/modules.js shared/maison.js shared/a-deux.js moi/pages/ia.js shared/ia.css shared/fond.css shared/brainstorm.css moi/pages/brainstorm.js moi/pages/brainstorm-idees.js index.html"></script>
 <script src="shared/usage-shortcuts.js?v=ligne4"></script>
 <script src="shared/flow.js?v=deux1"></script>
 </body>

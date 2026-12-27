@@ -26,7 +26,7 @@ nav.nav>div:before{content:"";position:absolute;top:var(--pill-top,2px);left:0;w
 .btn,.chip,.fab,.day,.nav button,.ck,.quickbtn{touch-action:manipulation;cursor:pointer}
 .btn,.chip,.quickbtn{font-weight:700}
 button:focus-visible,[role=button]:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-:is(.quickbtn,.fab,.focus):active{transform:scale(.97)}
+:is(.quickbtn,.fab,.focus):active{transform:scale(var(--press,.97))}
 .row .h{font-size:16px;font-weight:700;line-height:1.35;letter-spacing:-.02em}
 .row .d{font-size:13px;margin-top:3px;color:var(--ink2)}
 .card,.proj{border-radius:18px}
