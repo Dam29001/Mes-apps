@@ -37,7 +37,7 @@ html[data-space=famille] :is(.pill.reload,#usageToggle,.head .reload,.wk-footer 
 html[data-space=famille] .reload[aria-busy=true]::before{transform:translateX(-45%)!important}
 html[data-space=famille] :is(.reload.mi-ok,#usageToggle[aria-expanded=true],.wk-footer button[aria-expanded=true]){color:var(--sl-mint)!important}
 html[data-space=famille] :is(.wk-footer button,.ac-mic,.ac-send,.view) svg{transition:transform .35s}
-html[data-space=famille] :is(.ac-mic,.ac-send,.view):active svg{transform:scale(.88)}
+html[data-space=famille] :is(.ac-mic,.ac-send,.view):active svg{transform:scale(var(--press-icon,.92))}
 
 /* Action principale : argent plein, une seule par zone */
 html[data-space=famille] :is(.ac .ac-mic,.ac-p button.go){background:linear-gradient(180deg,#f6f8fa,#c6ccd4)!important;box-shadow:inset 0 1px 0 #ffffff!important;color:#0e1013!important}

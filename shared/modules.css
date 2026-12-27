@@ -45,8 +45,8 @@ html:has(#moduleView[open]){overflow:hidden}
 @keyframes moduleIn{from{transform:translateY(9px);opacity:0}to{transform:none;opacity:1}}
 @media(prefers-reduced-motion:no-preference){
  :is(#moduleView,#claudePanel,#iaPanel,#brainstorm)[open],.pc.open .pc-tasks,#claudeList .cq-card{animation:moduleIn 190ms cubic-bezier(.2,.8,.2,1)!important}
- :is(.in-dashboard,#moduleView,#claudePanel,#iaPanel,#brainstorm,.pc) button{transition:transform 140ms ease-out,opacity 140ms ease-out!important}
- :is(.in-dashboard,#moduleView,#claudePanel,#iaPanel,#brainstorm,.pc) button:active{transform:scale(.97)}
+ :is(.in-dashboard,#moduleView,#claudePanel,#iaPanel,#brainstorm,.pc) button{transition:transform var(--dur-press,110ms) ease-out,opacity 140ms ease-out!important}
+ :is(.in-dashboard,#moduleView,#claudePanel,#iaPanel,#brainstorm,.pc) button:active{transform:scale(var(--press,.97))}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 #claudePanel .cq-status-edit{border:0;background:transparent}

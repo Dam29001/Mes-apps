@@ -1,4 +1,4 @@
-@import url('relief.css?v=orange1');
+@import url('relief.css?v=appui1');
 /* Thème du Dashboard famille (Calm : nuit, accent orange) appliqué aux autres apps.
    Chargé en dernier par Perso, Household, Carnet voiture et Recettes. Olympe garde le sien. */
 :root,:root[data-theme]{color-scheme:dark;
@@ -67,7 +67,7 @@ nav.nav,nav.bottomnav{border:0!important;border-top:1.5px solid transparent!impo
 body .top .fab{--cta:var(--accent,#b5480f)}
 /* Boutons secondaires et pilules : appui net */
 :is(.btn:not(.acc):not(.fill),.chip,.seg button,.secondary,.shortcuts>*){transition:transform var(--dur-press) var(--ease-press)}
-:is(.btn:not(.acc):not(.fill),.chip,.seg button,.secondary,.shortcuts>*):active{transform:scale(.97)}
+:is(.btn:not(.acc):not(.fill),.chip,.seg button,.secondary,.shortcuts>*):active{transform:scale(var(--press,.97))}
 /* Petits boutons : zone tactile 44 px sans grossir le visuel */
 :is(.btn.sm:not(.acc):not(.fill),.btn.txt){position:relative}
 :is(.btn.sm:not(.acc):not(.fill),.btn.txt)::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}

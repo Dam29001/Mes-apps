@@ -13,7 +13,7 @@ html[data-space=perso] #board{zoom:1}
 :is(#frise,#fiche) img[data-ai=ChatGPT]{filter:invert(1)}
 .fr-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #frise .fr-tiles button{display:flex;align-items:center;gap:5px;min-height:56px;padding:0 12px;border:1px solid #2e3138;border-radius:16px;background:#181a1e;transition:transform .18s cubic-bezier(.22,1,.36,1),background .2s}
-#frise .fr-tiles button:active{transform:scale(.96);background:#242428}
+#frise .fr-tiles button:active{transform:scale(var(--press,.97));background:#242428}
 .fr-tiles b{margin-left:3px;font-size:22px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
 .fr-tiles small{color:#a4aab3;font-size:13px;white-space:nowrap}
 .fr-tiles .st{width:17px;height:17px}.fr-tiles img{width:13px;height:13px}

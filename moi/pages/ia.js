@@ -242,37 +242,47 @@ const dashboardIA=(()=>{
    return after?after[1]:state.toLowerCase()===short.toLowerCase()?'':state
   }
   const part=text=>text?text.split(/ ?; /).map(item=>'<p>'+safe(capital(item))+'</p>').join(''):''
+  // Un état vert demande une exécution datée et une preuve : lien, ligne de la base, ou mesure faite à l’instant.
+  const fini=state=>/^(ok|terminé|contrôle)/i.test(state)
+  const cadence=when=>{const n=/tous les (\d+) jours/i.exec(when||'');return n?+n[1]+1:/dimanche|semaine/i.test(when||'')?8:/chaque (jour|nuit)|automatique/i.test(when||'')?2:0}
+  const enRetard=(job,last)=>{const days=cadence(job.quand);return !!days&&Number.isFinite(Date.parse(last))&&Date.now()-Date.parse(last)>days*864e5}
   function showJobs(run){
    const items=jobs.map(job=>{
     let last=job.derniere_execution
     let state=job.etat||'À vérifier'
+    let proof=job.preuve||''
     if(job.id==='keepalive'&&run){
      last=run.updated_at||run.created_at
+     proof=run.html_url||''
      state=run.conclusion==='success'?'OK':run.conclusion?'À vérifier':'En cours'
     }
     if(job.id==='synchro-agenda'&&familyCalendar){
      last=familyCalendar.updated_at
+     proof='date lue dans la base'
      // Des données récentes ne prouvent pas que la synchro tourne : un état « à régler » reste affiché.
      if(group(job,state))state=Date.now()-Date.parse(last)>172800000?'À vérifier':'OK'
     }
-    return {job,last,state,kind:group(job,state)}
+    if(fini(state)&&enRetard(job,last))state='À vérifier : pas de nouvelle exécution depuis le '+date(last)
+    return {job,last,state,proof,kind:group(job,state)}
    }).sort((a,b)=>a.kind-b.kind)
    count('jobs',items.filter(item=>item.kind===0).length,true)
-   const list=items.map(({job,last,state,kind},i)=>{
+   const list=items.map(({job,last,state,proof,kind},i)=>{
     const head=i&&items[i-1].kind===kind?'':'<h3 class="ia-group">'+GROUPS[kind]+'</h3>'
-    const short=brief(state)
-    const meta='<span class="'+(kind===0?'todo':/^(ok|terminé|contrôle)/i.test(short)?'ok':'')+'">'+safe(short)+'</span>'+by(job.par)
+    const short=brief(state),sur=fini(short)&&!!date(last)&&!!proof
+    const meta='<span class="'+(kind===0?'todo':sur?'ok':'')+'">'+safe(short)+'</span>'+by(job.par)
     // Détail : le schéma, puis qui agit. Le texte reste derrière « Détails ».
     const next=String(job.suite||'').match(/^([^:]{2,20}?) ?: (.+)$/s)
     const mine=next&&/^à toi$/i.test(next[1])
-    const usual=kind===0?'ko':/^(ok|terminé)/i.test(short)?'ok':'neutre'
+    const usual=kind===0?'ko':sur?'ok':'neutre'
     const drawn=Array.isArray(job.trajet)&&job.trajet.length>1
     const act=next?'<span class="ia-act'+(mine?' todo':'')+'">'+(mine?icon('toi'):logo(next[1]))+safe(capital(next[2]))+'</span>':'<span></span>'
     const when=[job.quand,last?'dernière fois le '+date(last).replace(' '+new Date().getFullYear(),''):''].filter(Boolean).join(' · ')
-    const proof=/^https:\/\//.test(job.preuve||'')?'<a href="'+safe(job.preuve)+'" target="_blank" rel="noreferrer">Voir la preuve</a>':''
+    const shown=/^https:\/\//.test(proof)?'<a href="'+safe(proof)+'" target="_blank" rel="noreferrer">Voir la preuve</a>'
+     :proof?'<span>Preuve : '+safe(/^docs · /.test(proof)?'ligne « '+(proof.split(' · ')[2]||'docs')+' » de la base':proof)+'</span>'
+     :fini(short)?'<span>Déclaré terminé, sans preuve</span>':''
     return head+line('job¦'+job.id,job.nom,meta,(drawn?flow(job.trajet,usual):'')
      +'<div class="ia-foot">'+act+(drawn?'<button type="button" class="ia-say" aria-expanded="'+told.has(job.id)+'" data-say="'+safe(job.id)+'">Détails</button>':'')+'</div>'
-     +'<div class="ia-text"'+(drawn&&!told.has(job.id)?' hidden':'')+'>'+(job.fait?'<p>'+safe(job.fait)+'</p>':'')+part(rest(state,short))+'<div class="ia-when"><span>'+safe(capital(when))+'</span>'+proof+'</div></div>')
+     +'<div class="ia-text"'+(drawn&&!told.has(job.id)?' hidden':'')+'>'+(job.fait?'<p>'+safe(job.fait)+'</p>':'')+part(rest(state,short))+'<div class="ia-when"><span>'+safe(capital(when))+'</span>'+shown+'</div></div>')
    })
    if(list.length)list[0]='<button type="button" class="ia-all" role="switch" aria-checked="false">Tout agrandir<i></i></button>'+list[0]
    rows('jobs',list,fallback,99)

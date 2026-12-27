@@ -28,7 +28,7 @@ const CSS=`
 .pile .pc:last-child .pc-head{padding-bottom:12px}
 .pile .pc:nth-child(even) .pc-head{flex-direction:row-reverse;text-align:right}
 .pa{position:relative;flex:none;width:92px;height:92px;display:grid;place-content:center;justify-items:center;gap:3px;transition:transform .2s cubic-bezier(.22,1,.36,1)}
-.pc-head:active .pa{transform:scale(.95)}
+.pc-head:active .pa{transform:scale(var(--press,.97))}
 .pa>svg:first-child{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none}
 .pa .arc{stroke-dasharray:var(--v) 100;transition:stroke-dasharray 1.1s cubic-bezier(.22,1,.36,1)}
 .pa .tip{transform:rotate(calc(var(--v)*3.6deg));transform-origin:50% 50%;transition:transform 1.1s cubic-bezier(.22,1,.36,1)}

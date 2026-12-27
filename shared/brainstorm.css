@@ -92,7 +92,7 @@ html[data-space] #brainstorm#brainstorm.safe-page[open]{width:100%!important}
 .bi::before{background:url(brainstorm-idees.webp) calc(var(--s)*20%) 0/600% 100%}
 .bi::after{background:linear-gradient(#0a0504a6,#0a05041f 32%,#0a0504d9 78%);box-shadow:inset 0 0 0 1px #ffffff26;border-radius:inherit;transition:box-shadow .2s}
 .bi[aria-expanded=true]::after{box-shadow:inset 0 0 0 2px #fff}
-#brainstorm .bi:active{transform:scale(.97)}
+#brainstorm .bi:active{transform:scale(var(--press,.97))}
 .bi-e{display:flex;align-items:center;justify-content:space-between;font-size:13px;line-height:1.2;font-weight:500;text-shadow:0 1px 3px #0009}
 .bi-e span{display:flex;align-items:center;gap:6px}
 .bi-e i{width:7px;height:7px;border-radius:50%;background:var(--e,#fff)}
@@ -160,7 +160,7 @@ html[data-space] #brainstorm#brainstorm.safe-page[open]{width:100%!important}
 /* Mouvement : l'ouverture se lit de haut en bas, une fois */
 @media(prefers-reduced-motion:no-preference){
  .bs-page.entre .bs-fond{animation:bsFond .7s ease-out both}
- .bs-page.entre .pas{animation:bsPas .42s var(--ease) both;animation-delay:calc(var(--i)*50ms + 60ms)}
+ .bs-page.entre .pas{animation:bsPas .42s var(--ease) both;animation-delay:calc(var(--i)*var(--stagger,40ms) + 60ms)}
  .bi.neuf{animation:bsNeuf .42s var(--ease) both}
  .bd:not(.calme)>*{animation:bsPas .28s var(--ease) both}
  .bn-b.monte i{animation:bsMonte .6s var(--ease) both;animation-delay:calc(var(--k)*18ms)}

@@ -35,6 +35,8 @@ function bestSplitLog(w, mode, n){ return S.logs.filter(l => l.wod === w && !l.s
 
 async function wake(on){ try { if (on && navigator.wakeLock && !lock) { lock = await navigator.wakeLock.request("screen"); lock.addEventListener("release", () => { lock = null; }); } if (!on && lock) { await lock.release(); lock = null; } } catch(e) { lock = null; } }
 
+const v100 = (v, max) => v / max * 100;
+
 function drawWatch(){
   const cur = O.wod, mine = W.wod === cur, e = mine ? elapsed() : 0, g = G[cur] || {};
   $("sh-wod").classList.toggle("running", mine && W.run);
@@ -46,8 +48,9 @@ function drawWatch(){
   $("raceFill").style.width = Math.min(e / max * 100, 100) + "%";
   const rk = cur + "|" + max.toFixed(1); if ($("race").dataset.k !== rk) { $("race").dataset.k = rk;
   $("race").querySelectorAll(".mk").forEach(m => m.remove());
-  const add = (v, cls, txt) => { if (v == null) return; const m = document.createElement("div"); m.className = "mk " + cls; m.style.left = (v / max * 100) + "%"; const s = document.createElement("span"); s.textContent = txt; m.append(s); $("race").append(m); };
-  if (g.gh != null && g.pb != null && g.gh === g.pb) add(g.pb, "pb", "PB = Ghost " + fmt(g.pb)); else { add(g.gh, "gh", "Ghost " + fmt(g.gh)); add(g.pb, "pb", "PB " + fmt(g.pb)); } }
+  const add = (v, cls, txt) => { if (v == null) return; const m = document.createElement("div"); m.className = "mk " + cls; m.style.left = v100(v, max) + "%"; const s = document.createElement("span"); s.textContent = txt; m.append(s); $("race").append(m); return s; };
+  if (g.gh != null && g.pb != null && g.gh === g.pb) add(g.pb, "pb", "PB = Ghost " + fmt(g.pb)).style.transform = `translateX(-${v100(g.pb, max)}%)`; // texte long : reste dans la barre, où que soit le repère
+  else { add(g.gh, "gh", "Ghost " + fmt(g.gh)); add(g.pb, "pb", "PB " + fmt(g.pb)); } }
   $("race").hidden = !marks.length || O.mode === "2x2";
   drawStep(mine, e);
 }

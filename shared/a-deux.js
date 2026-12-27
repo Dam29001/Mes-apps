@@ -72,7 +72,7 @@ const CSS=`#adeux{max-width:460px;margin:0 auto;color:var(--ink,#f2f4f3);font:50
 #adeux .ad-h button:disabled{opacity:.22;cursor:default}
 .ad-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 #adeux .ad-3 button{position:relative;padding:0 3px 6px;transition:transform .16s cubic-bezier(.2,.8,.2,1)}
-#adeux :is(.ad-3,.ad-fois) button:active{transform:scale(.97)}
+#adeux :is(.ad-3,.ad-fois) button:active{transform:scale(var(--press,.97))}
 .ad-3 button::before,.ad-s i::before{content:"";position:absolute;inset:-4% 0 18%;background:radial-gradient(closest-side,#ff8a4a59,transparent);opacity:0;transition:opacity .28s}
 .ad-3 button[aria-checked=true]::before,.ad-s.ok i::before{opacity:1}
 .ad-3 i{position:relative;display:block;font-style:normal}

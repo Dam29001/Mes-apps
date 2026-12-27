@@ -32,7 +32,7 @@ const CSS=`.tsk{position:fixed;z-index:61;display:flex;align-items:center;gap:6p
 .tsk.on{opacity:1;transform:none;pointer-events:auto}
 .tsk:after{content:"";position:absolute;left:var(--ax,40px);top:var(--ay,auto);bottom:var(--ab,-6px);width:12px;height:12px;background:#202024;border:solid #2e2e33;border-width:0 1px 1px 0;transform:rotate(var(--ar,45deg))}
 .tsk button{position:relative;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;border:0;background:#242428;color:#f2f4f3;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .18s cubic-bezier(.3,1.6,.5,1),background .2s}
-.tsk button:active{transform:scale(.88)}
+.tsk button:active{transform:scale(var(--press-icon,.92))}
 .tsk button img{width:26px;height:26px}
 .tsk .ai{opacity:0;transform:translateY(8px) scale(.7);filter:none}
 .tsk.on .ai{opacity:1;transform:none;filter:none;transition:opacity .2s calc(var(--i)*40ms + 50ms),transform var(--sp-pop-d,.38s) var(--sp-pop,cubic-bezier(.3,1.6,.5,1)) calc(var(--i)*40ms + 50ms)}
@@ -223,7 +223,7 @@ const BAR_CSS=`/* Tâche cochée : seulement entourée en orange, le logo de l�
 .tsk-bar .n img[alt=ChatGPT]{filter:invert(1)}
 .tsk-bar .n img{width:18px;height:18px;vertical-align:-3px;margin-left:5px}
 .tsk-bar button{flex:none;height:44px;border:0;border-radius:16px;font:600 14px Figtree,system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s}
-.tsk-bar button:active{transform:scale(.94)}
+.tsk-bar button:active{transform:scale(var(--press,.97))}
 .tsk-bar .x{width:44px;background:#242428;color:#9499a1;font-size:18px}
 .tsk-bar .ok{padding:0 12px;background:#242428;color:#f2f4f3}
 .tsk-bar .go{padding:0 18px;background:#b5480f;color:#fff}

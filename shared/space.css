@@ -9,7 +9,7 @@ header.topbar.topbar{width:auto;max-width:none;display:flex;align-items:center;j
 .topbar .tools{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;margin-left:auto}
 .topbar.topbar .pill{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid #2e3138;background:#181a1e;color:#f2f4f3;font:600 14px/1 "Figtree",system-ui,sans-serif;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform var(--dur-press,110ms) var(--ease-press,ease-out)}
 .topbar.topbar .pill.solid,.topbar.topbar #enlarge.pill{background:#24282c;color:#dde3e4;border-color:#3a4246}
-.topbar .pill:active{transform:scale(.97)}
+.topbar .pill:active{transform:scale(var(--press,.97))}
 .topbar .pill:disabled{opacity:.6}
 .topbar.topbar #enlarge{min-width:120px;min-height:44px}
 .topbar #dashboardEdit{--paper:#181a1e;--soft:#ffffff14}
@@ -51,7 +51,7 @@ header.topbar.topbar{width:auto;max-width:none;display:flex;align-items:center;j
 
 /* Retour tactile des deux dashboards. Conserver les couleurs des composants. */
 html[data-space] .addbtn{min-height:44px}
-html[data-space] .dock :is(a,.dock-act):active{transform:scale(.97)}
+html[data-space] .dock :is(a,.dock-act):active{transform:scale(var(--press,.97))}
 html[data-space] input.switch::after{transition:transform 180ms cubic-bezier(.23,1,.32,1)}
 html[data-space] input.switch:active::after{transform:scaleX(1.15)}
 html[data-space] input.switch:checked:active::after{transform:translateX(18px) scaleX(1.15)}
@@ -121,7 +121,7 @@ html[data-space=perso] :is(.topbar,.personal-grid,dialog) :is(.light,.dark){colo
  html[data-space=perso] #board :is(#projects,#personal,#threads,#orchestration){padding:14px}
  html[data-space=perso] #board #personal .row{padding-block:12px}
 }
-@media(prefers-reduced-motion:no-preference){html[data-space=perso] :is(#personal,#deadlines) .project-assist{transition:transform 150ms ease-out}html[data-space=perso] :is(#personal,#deadlines) .project-assist:active{transform:scale(.985)}}
+@media(prefers-reduced-motion:no-preference){html[data-space=perso] :is(#personal,#deadlines) .project-assist{transition:transform 150ms ease-out}html[data-space=perso] :is(#personal,#deadlines) .project-assist:active{transform:scale(var(--press,.97))}}
 html[data-space=perso] #focus{background:#242428;color:#f2f4f3;border:1px solid #2e3138;padding:10px 12px}
 html[data-space=perso] #focus :is(#pct,#name){color:#f2f4f3}
 html[data-space=perso] #focus #step{font-size:12px;color:#b1b5bc;line-height:1.35}
@@ -153,7 +153,7 @@ html[data-space] .topbar .tools #dashboardEdit .upd-inline{flex:0 1 auto;min-wid
 html[data-space] .topbar .tools #dashboardEdit .upd-inline .ai{position:relative;flex:0 1 44px;width:44px;min-width:0;height:44px;transition:transform 160ms ease-out}
 html[data-space] .topbar .tools #dashboardEdit .ai{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 html[data-space] .topbar .tools #dashboardEdit .ai img{pointer-events:none}
-html[data-space] .topbar .tools #dashboardEdit .ai:active{transform:scale(.94)}
+html[data-space] .topbar .tools #dashboardEdit .ai:active{transform:scale(var(--press,.97))}
 html[data-space] .topbar .tools #dashboardEdit .ai.hold{transform:scale(1.08);background:#3b414a}
 html[data-space] .topbar .tools #dashboardEdit .ai img{width:23px;height:23px}
 @media (max-width:480px){
