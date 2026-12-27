@@ -7,7 +7,7 @@ Lis d'abord les données, pas le code.
    Une ligne par projet. `en_attente` = ce qui attend une action de Damien.
 2. **Données des apps** : table `docs` (colonnes `app`, `coll`, `id`, `data` jsonb, `updated_at`).
    - `carnet` : `fills` (pleins), `vehicles`, `tasks`, `config`
-   - `household` : `recettes`, `recettes_photos`, `recettes_favoris`, `recettes_createurs` (carnet de recettes de la famille), `tasks`, `projects`, `linge/etat`, `calendar/family` et `calendar/personal` (`data->'events'`)
+   - `household` : `recettes`, `recettes_photos`, `recettes_favoris`, `recettes_createurs` (carnet de recettes de la famille), `tasks`, `projects`, `couple` (envies à deux 2027 : un document par dimanche, un par envie de l’année), `linge/etat`, `calendar/family` et `calendar/personal` (`data->'events'`)
    - `ia` : `automatisations` (et `automatisations_perso` sur le Dashboard perso), `scans`, `erreurs`, `nouveautes`, lus par l'onglet IA (`moi/pages/ia.js`). Une automatisation = `nom`, `fait`, `quand`, `par`, `etat`, `derniere_execution` : ajouter une ligne suffit, sans toucher au code. Commence `etat` par 1 à 4 mots (« Partiel : … ») : seul ce début est affiché, le reste est dans le détail, une ligne par « ; ». Écris `fait` et `etat` pour Damien, sans jargon. `suite` (facultatif) = qui agit ensuite : « À toi : … », « Grok : … » ; vide-le une fois fait. 4 mots au plus. `trajet` = le schéma affiché quand la ligne est ouverte : `[{"i":"agenda","n":"Google"},{"i":"dashboard","n":"Dashboard","s":"ko"}]`, 2 ou 3 étapes, `i` = icône (`ICONS` dans `moi/pages/ia.js`) ou IA (son logo), `n` = 1 mot, `s` = lien qui arrive à l’étape (`ok`, `ko`, `test`, `main` ; vide = déduit de `etat`), une liste d’étapes = plusieurs branches. Damien veut du visuel : le texte reste sous « Détails ». « aucun, jamais, manquant, partiel, attente, attendu » rangent la ligne dans « À régler » : mets `etat` à jour dès que c’est réglé.
 3. **Accès** : table `members` (email, app) + fonction `is_member(app)` utilisée par les règles RLS.
 4. **Tâche terminée** : appelle `finir_tache` (voir « Terminer une tâche »). Ne supprime jamais une tâche finie à la main : elle manquerait dans l’historique.
@@ -94,9 +94,10 @@ Ouvre seulement le fichier de la page concernée. `cockpit/` tient dans un seul 
 
 | App | Page | Fichier |
 |---|---|---|
-| Mes-apps | Dashboard famille (ex-bêta : Accueil, Tâches, Linge ; `#projets` renvoie au Dashboard perso) | `index.html` (une seule page ; `beta/` redirige ici) |
+| Mes-apps | Dashboard famille (ex-bêta : Accueil, Tâches, Linge, À deux ; `#projets` renvoie au Dashboard perso) | `index.html` (une seule page ; `beta/` redirige ici) |
 | Mes-apps | Boutons, onglets et transitions Safelight du Dashboard famille | `shared/safelight.css` (mouvement repris de la barre latérale, sans la modifier) |
 | Mes-apps | Dashboard famille › Tâches : ajout, modification et projets maison (repris de Household, mêmes données) | `shared/maison.js` |
+| Mes-apps | Dashboard famille › À deux (27.12.26) : 3 gestes du dimanche, 3 envies de l’année, dessins SVG et bocal qui se remplit. Tient sur un écran de téléphone : à garder | `shared/a-deux.js` |
 | Mes-apps | Couleurs Braise du Dashboard famille (orange fondu sur fond sombre) ; Linge : attribut `braise` dans `household/linen.js` | `shared/braise.css` |
 | Mes-apps | Dashboard perso › Ensemble : tuiles, frise des projets et fiche (volet du bas) | `moi/pages/projets.js` ; matière orange des barres : `shared/fusion.webp` |
 | Mes-apps | Ancien Dashboard famille (onglet IA, vue agrandie) | `classique.html` + `shared/dashboard-family.js` |
@@ -123,7 +124,7 @@ Ouvre seulement le fichier de la page concernée. `cockpit/` tient dans un seul 
 | Olympe | Accueil · Programme · Gods · Progrès | `olympe/pages/accueil.js` · `programme.js` · `gods.js` · `progres.js` |
 | Olympe | Thème « Les marches » (noir, terre cuite, crème) | `olympe/marches.css` ; escalier : `escalier()` dans `olympe/pages/accueil.js` |
 | Olympe | Fiche Séance (chrono) | `olympe/pages/seance.js` |
-| Recettes (Core Memory Meals), V2 « Ma table » (25.12.26) | Table (recettes choisies dans la Bibliothèque avec le +), fiche, cuisine, découvrir, bibliothèque (tout : liens importés, combos, mix) · Parler · Importer · Pour toi (plus récentes, suggestions, filtres avec tes recettes ; page d’ouverture) · recettes en VO, FR, EN ou DE · Réglages (créateurs) · Combo (étapes regroupées, remplacer) · carnet et partage en famille. Plein écran, sans barre latérale (`data-plein` dans `shared/modules.js`) | `core-memory-meals/public/table/` (`vues.js` · `parler.js` · `importer.js` · `createurs.js` · `langue.js` · `combo.js` et `plan.js` · `noyau.js` ; voir `core-memory-meals/README.md`) ; lecture en ligne : `supabase/functions/recipe-import/`, `recipe-createurs/` et `recipe-traduire/` |
+| Recettes (Core Memory Meals), V2 « Ma table » (25.12.26) | Table (recettes choisies dans la Bibliothèque avec le +), fiche, cuisine, découvrir, bibliothèque (tout : liens importés, combos, mix) · Parler · Importer · Pour toi (plus récentes, suggestions, filtres avec tes recettes ; page d’ouverture) · recettes en VO, FR, EN ou DE · Réglages (créateurs) · Combo (étapes regroupées, remplacer) · carnet et partage en famille. Plein écran, sans barre latérale (`data-plein` dans `shared/modules.js`) | `core-memory-meals/public/table/` (`vues.js` · `parler.js` · `importer.js` · `collections.js` · `createurs.js` · `langue.js` · `combo.js` et `plan.js` · `noyau.js` ; voir `core-memory-meals/README.md`) ; lecture en ligne : `supabase/functions/recipe-import/`, `recipe-createurs/` et `recipe-traduire/` |
 
 Les fichiers `pages/*.js` sont chargés avant le script principal et utilisent ses variables (`S`, `$`, `esc`…) au moment de l'appel. Une nouvelle fonction de page va dans son fichier `pages/` ; une nouvelle page ajoute aussi son fichier dans `data-pages` de la balise `update.js`.
 

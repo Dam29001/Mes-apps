@@ -6,6 +6,8 @@ import { categories } from "./nuage.js";
 import { createurs, nouveautes, deja, listeCreateurs } from "./createurs.js";
 import { titre, titreVu, traduite, choixLangue } from "./langue.js";
 import { lignes } from "./suivi.js";
+import { nomCol, collections } from "./collections.js";
+import { enFile } from "./importer.js";
 import { extrait, vueExtrait, etatExtrait } from "./extraits.js";
 import { etapesCombo, ingredientsCombo, platDe } from "./combo.js";
 export { enTete, croix };
@@ -94,7 +96,7 @@ export function vueFiche(r, { portions, coches, neuf, film: ouvert }) {
   return `${enTete(neuf ? `<button class="rond" data-a="jeter" aria-label="Ne pas garder">${ic("x")}</button>` : croix(S.liste, "Revenir"), neuf ? "À garder ?" : "", `${lu ? (ouvert ? versPhoto : "") : boutonOrigine(src)}${neuf ? "" : `<button class="rond coeur" data-a="aimer" aria-pressed="${!!r.favorite}" aria-label="Favori">${ic("coeur")}</button>`}`)}
   ${lu && ouvert ? cadreFilm(r, lu) : `<div class="scene">${neuf || S.liste === "#/" ? `<div class="grande">${assiette(r, "zoom")}</div>` : heros(r)}${lu ? jouer : ""}</div>`}
   <section class="fiche"><h2 class="nom">${esc(r.title || "Sans titre")}</h2>${r.source ? `<p class="src">${lu ? `<a href="${esc(src)}" target="_blank" rel="noreferrer">${esc(origine(r))}</a>` : esc(origine(r))}</p>` : ""}${r.combo ? "" : choixLangue()}${chiffres(r)}${!neuf && fois(r.id) ? `<p class="dejafait">${ic("ok", 18)}Cuisinée ${fois(r.id)} fois</p>` : ""}
-  ${neuf ? "" : `<div class="deux gere">${tableOuPas(r)}<a class="second" href="#/modifier/${encodeURIComponent(r.id)}">${ic("crayon", 20)}Modifier</a><button class="second danger" data-a="supprimer" data-v="${esc(r.id)}">${ic("corbeille", 20)}Supprimer</button></div>`}
+  ${neuf ? "" : `<div class="deux gere">${tableOuPas(r)}<a class="second" href="#/modifier/${encodeURIComponent(r.id)}">${ic("crayon", 20)}Modifier</a><button class="second danger" data-a="supprimer" data-v="${esc(r.id)}">${ic("corbeille", 20)}Supprimer</button></div>`}${!neuf || S.origine === "importer" ? `<button class="ligne vers" data-a="colfiche" data-v="${neuf ? "" : esc(r.id)}">${ic("dossier", 20)}<span>Collection</span><b>${esc(nomCol(r.collection) || "Aucune")}</b>${ic("bas", 16)}</button>` : ""}
   ${jumelle ? `<p class="alerte">Déjà dans ta Bibliothèque : « ${esc(jumelle.title)} ».</p>` : ""}${trou.length ? `<p class="alerte">Il manque ${esc(trou.join(" et "))}.</p>` : ""}${!neuf && !r.steps.length && lecture(r).erreur ? `<p class="alerte" role="status">${esc(lecture(r).erreur)}</p>` : ""}
   ${v && !lu ? (film ? `<video controls playsinline preload="none" src="${esc(v)}" ${image(r) ? `poster="${esc(image(r))}"` : ""}></video>` : `<a class="ligne" href="${esc(v)}" target="_blank" rel="noreferrer">${ic("video", 20)}Voir la vidéo</a>`) : ""}
   <div class="titre"><h3>Ingrédients</h3>${base ? `<span class="parts"><button data-a="moins" aria-label="Une portion de moins" ${portions <= 1 ? "disabled" : ""}>${ic("moins", 18)}</button><b aria-live="polite">${portions} pers.</b><button data-a="plus" aria-label="Une portion de plus">${ic("plus", 18)}</button></span>` : ""}</div>
@@ -153,7 +155,7 @@ export function vueDecouvrir() {
 }
 
 // ---------- Bibliothèque : tout ce que tu as gardé ou aimé. Favoris : la même page, cœurs seulement ----------
-S.b = { q: "", cherche: false, fav: false, fait: "", ouvert: "", cat: "", qui: "", temps: "", app: "" };
+S.b = { q: "", cherche: false, fav: false, fait: "", ouvert: "", col: "", cat: "", qui: "", temps: "", app: "" };
 // Une recette aimée reçue d'un autre téléphone n'a pas sa photo : on reprend celle de son créateur.
 const aimees = () => aimes.filter((x) => !deja(x)).map((x) => ({ ...blank(), ...x, photo: image(x) ? x.photo : createurs().find((c) => c.id === x.createur)?.recettes.find((r) => x.id === x.createur + "~" + r.id)?.photo || "" }));
 export const gardees = () => [...carnet.map((r) => [r.cree || 0, r]), ...aimees().map((r) => [r.aime || 0, r])].sort((a, b) => b[0] - a[0]).map((x) => x[1]);
@@ -167,6 +169,7 @@ export const voletTable = () => `<div class="vtete"><h2>Ta Bibliothèque</h2><bu
   ${gardees().length > 9 ? `<label class="champ"><input id="tq" type="search" autocomplete="off" enterkeyhint="search" placeholder="Chercher un plat" aria-label="Chercher un plat"></label>` : ""}<div class="vscroll" id="tliste">${choixTable()}</div>
   <div class="choix-v"><button data-a="versimporter">${ic("lien", 24)}Ajouter avec un lien</button>${carnet.length > 1 ? `<button data-a="mixer">${ic("combo", 24)}Mixer deux recettes</button><button data-a="combo">${ic("couverts", 24)}Cuisiner plusieurs plats</button>` : ""}</div>`;
 const FACETTES = {
+  col: ["Collection", (r) => [nomCol(r.collection)].filter(Boolean)],
   cat: ["Plat", (r) => (r.ingredients.length ? [r.category || "Plat principal"] : [])],
   qui: ["Créateur", (r) => [qui(r)].filter(Boolean)],
   temps: ["Temps", (r) => { const m = minutes(r); return m ? [15, 30, 60].filter((x) => m <= x).map((x) => (x === 60 ? "1 h ou moins" : x + " min ou moins")) : []; }],
@@ -182,10 +185,10 @@ export function vueBiblio() {
   const b = S.b, tout = gardees().filter((r) => !b.fav || estAime(r));
   // On ne propose que des choix qui donnent au moins une recette.
   const choix = (k) => { const n = new Map(); for (const r of tout.filter((r) => passe(r, k))) for (const v of FACETTES[k][1](r)) n.set(v, (n.get(v) || 0) + 1); if (b[k] && !n.has(b[k])) n.set(b[k], 0); return [...n].sort(k === "temps" ? (x, y) => x[1] - y[1] : (x, y) => y[1] - x[1]); };
-  const filtres = tout.length ? `<div class="onglets" data-rang="b">${[["oui", "Cuisinées"], ["non", "À essayer"]].map(([v, t]) => `<button data-a="bfait" data-v="${v}" aria-pressed="${b.fait === v}">${t}</button>`).join("")}${Object.entries(FACETTES).filter(([k]) => b[k] || choix(k).length).map(([k, [t]]) => `<button data-a="bouvre" data-v="${k}" aria-expanded="${b.ouvert === k}" aria-pressed="${!!b[k]}">${esc(b[k] || t)}<svg class="ic chev" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>`).join("")}</div>
-    ${b.ouvert ? `<div class="choix" data-rang="c">${choix(b.ouvert).map(([v, n]) => `<button data-a="bchoix" data-v="${esc(v)}" aria-pressed="${b[b.ouvert] === v}">${esc(v)}<i>${n}</i></button>`).join("")}</div>` : ""}` : "";
+  const filtres = tout.length ? `<div class="onglets" data-rang="b">${[["oui", "Cuisinées"], ["non", "À essayer"]].map(([v, t]) => `<button data-a="bfait" data-v="${v}" aria-pressed="${b.fait === v}">${t}</button>`).join("")}${Object.entries(FACETTES).filter(([k]) => k === "col" || b[k] || choix(k).length).map(([k, [t]]) => `<button data-a="bouvre" data-v="${k}" aria-expanded="${b.ouvert === k}" aria-pressed="${!!b[k]}">${esc(b[k] || t)}<svg class="ic chev" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>`).join("")}</div>
+    ${b.ouvert ? `<div class="choix" data-rang="c">${choix(b.ouvert).map(([v, n]) => `<button data-a="bchoix" data-v="${esc(v)}" aria-pressed="${b[b.ouvert] === v}">${esc(v)}<i>${n}</i></button>`).join("")}${b.ouvert === "col" ? `<button class="gerer" data-a="colgerer">${collections().length ? ic("crayon", 16) + "Gérer" : ic("plus", 16) + "Créer"}</button>` : ""}</div>` : ""}` : "";
   return `${b.cherche ? champ("bq", b.q, "Plat ou ingrédient", "bchercher") : enTete(famillelien, "", importerlien + `<button class="rond" data-a="bchercher" aria-label="Chercher">${ic("loupe")}</button>` + reglageslien) + `<h1>${b.fav ? "Favoris" : "Bibliothèque"}</h1>`}
-    ${filtres}${b.fav ? "" : `<div id="suivis" class="reste" data-reste>${lignes(true)}</div>`}<div id="biblio">${corpsBiblio()}</div><div class="pied"></div>${dock(b.fav ? "favoris" : "bibliotheque")}`;
+    ${filtres}${b.fav || !enFile() ? "" : `<a class="ligne attend" href="#/importer">${ic("attente", 20)}<span>File d’attente</span><b>${enFile()}</b>${ic("suite", 18)}</a>`}${b.fav ? "" : `<div id="suivis" class="reste" data-reste>${lignes(true)}</div>`}<div id="biblio">${corpsBiblio()}</div><div class="pied"></div>${dock(b.fav ? "favoris" : "bibliotheque")}`;
 }
 // Tout se lit ici : description, étapes et vidéo. La mettre sur ta table reste un choix. `lu` = ce que la lecture du lien a ajouté.
 export function vueIdee(x, { charge, film, lit, lu, erreur }) {

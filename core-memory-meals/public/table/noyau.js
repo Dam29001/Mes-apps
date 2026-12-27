@@ -25,7 +25,7 @@ const TRAITS = {
   tour: '<path d="M3 12a9 9 0 0 1 15.500-6.200L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.500 6.200L3 16M3 21v-5h5"/>',
   combo: '<circle cx="8.500" cy="12" r="6.500"/><path d="M13 6.200a6.500 6.500 0 1 1 0 11.600"/>',
   reglages: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
-  change: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
+  change: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>', dossier: '<path d="M3 7a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', bas: '<path d="m6 9 6 6 6-6"/>',
   son: '<path d="M11 5 6 9H2v6h4l5 4zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>', attente: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
 };
 export const ic = (n, t = 22) => `<svg class="ic" width="${t}" height="${t}" viewBox="0 0 24 24" aria-hidden="true">${TRAITS[n]}</svg>`;
@@ -147,7 +147,7 @@ export const S = { q: "", cat: "", fav: false, appareil: "", brouillon: null, li
 // Le carnet est la Bibliothèque. Ma table n’en montre qu’une partie : tout, sauf ce qui porte `horsTable`.
 export const surTable = () => carnet.filter((r) => !r.horsTable);
 export const trouver = (id) => carnet.find((r) => r.id === id);
-const memoire = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+export const memoire = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 function ecrire(liste) {
   if (illisible) { dire("Restaure d’abord ta sauvegarde : le carnet de ce téléphone est illisible."); return false; }
   try { localStorage.setItem(CLE, JSON.stringify(liste)); carnet = liste; return true; }
@@ -244,10 +244,12 @@ export function cleLien(url) {
   u.pathname = u.pathname.replace(/\/+$/, "") || "/";
   return u.href.replace(/\/(?=$|\?)/, "");
 }
+// Pour les doublons seulement : Instagram ajoute à chaque partage un paramètre au nom changeant. `cleLien` reste la clé des extraits et lectures gardés.
+export const cleDoublon = (url) => cleLien(url).replace(/^(https:\/\/instagram\.com\/p\/[\w-]+)\?.*$/, "$1");
 export const cleTitre = (s) => normalize(String(s || "")).replace(/[^a-z0-9]+/g, " ").trim();
 export function doublon(r, l = carnet) {
-  const urls = [r.url, r.video].map(cleLien).filter(Boolean), t = cleTitre(r.title);
-  return l.find((o) => o.id !== r.id && ([o.url, o.video].map(cleLien).some((u) => u && urls.includes(u)) || (t && cleTitre(o.title) === t)));
+  const urls = [r.url, r.video].map(cleDoublon).filter(Boolean), t = cleTitre(r.title);
+  return l.find((o) => o.id !== r.id && ([o.url, o.video].map(cleDoublon).some((u) => u && urls.includes(u)) || (t && cleTitre(o.title) === t)));
 }
 
 // ---------- Partage en famille : table docs (household / recettes), favoris par personne ----------
