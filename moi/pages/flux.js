@@ -121,7 +121,7 @@ const CSS=`
 #flux .fx-none{padding:18px 2px;font-size:15px;color:var(--gris)}
 @media (prefers-reduced-motion:no-preference){
 #flux .fx-menu{animation:fxMenu .2s cubic-bezier(.2,.8,.2,1)}
-#flux .fx-n:active{transform:scale(.97)}
+#flux .fx-n:active{transform:scale(var(--press,.97))}
 @keyframes fxMenu{from{opacity:0;transform:scale(.96)}}
 }
 @media (prefers-reduced-motion:reduce){#flux *{transition:none!important}}`

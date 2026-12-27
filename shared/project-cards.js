@@ -9,7 +9,7 @@ const CSS=`.pc-ai{display:flex;align-items:center;gap:10px;width:100%;min-height
 .pc-ai .n{color:#a4aab3;font-weight:500}
 .pc-ai .all{margin-left:auto;color:#a4aab3;font-weight:500;font-size:13px}
 .pc.open .pc-ai .pc-logo{align-self:center;margin:0}
-.pc-ai:active .pc-logo{transform:scale(.92)}
+.pc-ai:active .pc-logo{transform:scale(var(--press-icon,.92))}
 .pc-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:start}
 .pc{background:#181a1e;border:1px solid #2e3138;border-radius:16px;padding:12px;color:#f2f4f3;font-family:inherit}
 .pc-head{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -21,7 +21,7 @@ const CSS=`.pc-ai{display:flex;align-items:center;gap:10px;width:100%;min-height
 .pc-t[hidden]{display:none}
 .pc-logo{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#242428}
 .pc-logo img{width:19px;height:19px}
-.pc-t:active .pc-logo{transform:scale(.92)}
+.pc-t:active .pc-logo{transform:scale(var(--press-icon,.92))}
 .pc-logo{transition:background .2s,transform .15s}
 .pc-logo.me{background:#242428;color:#f2f4f3}
 .pc-logo.me svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}

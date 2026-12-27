@@ -92,7 +92,7 @@ const CSS=`
 .ac button{font:inherit;cursor:pointer;border:0;touch-action:manipulation}
 .ac-mic,.ac-send{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:18px;color:#f2f4f3;transition:transform .12s,background-color .2s}
 .ac-mic{background:#8a3a14}.ac-send{background:#2c3035}
-.ac-mic:active,.ac-send:active{transform:scale(.95)}
+.ac-mic:active,.ac-send:active{transform:scale(var(--press,.97))}
 .ac-send:disabled{opacity:.45}
 .ac svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ac-mic.on{background:var(--clair,#f2f4f3);color:#0e1013;animation:acOn 1.6s ease-out infinite}

@@ -119,33 +119,39 @@ const b64 = (buf: Uint8Array) => {
   return btoa(bin);
 };
 // Vidéo courte (14 Mo au plus) pour la montrer à Gemini : texte à l'écran et paroles.
-async function movie(url: string) {
-  const v = await octets(url);
+async function movie(url: string, pourquoi?: (raison: string) => void) {
+  const v = await octets(url, pourquoi);
   return v ? { inlineData: { mimeType: v.type, data: b64(v.buf) } } : null;
 }
-async function octets(url: string) {
-  if (!url) return null;
+const LOURDE = 14_000_000;
+async function octets(url: string, pourquoi?: (raison: string) => void) {
+  if (!url) { pourquoi?.("vidéo non donnée par Instagram"); return null; }
   try {
     const { r } = await safeFetch(url, { headers: { "User-Agent": BROWSER }, signal: AbortSignal.timeout(25000) });
     const type = (r.headers.get("Content-Type") || "").split(";")[0];
-    if (!r.ok || !type.startsWith("video/") || +(r.headers.get("Content-Length") || 0) > 14_000_000) { await r.body?.cancel(); return null; }
+    if (!r.ok || !type.startsWith("video/")) { await r.body?.cancel(); pourquoi?.("vidéo refusée par Instagram"); return null; }
+    if (+(r.headers.get("Content-Length") || 0) > LOURDE) { await r.body?.cancel(); pourquoi?.("vidéo trop lourde"); return null; }
     const buf = new Uint8Array(await r.arrayBuffer());
-    return buf.length && buf.length <= 14_000_000 ? { type, buf } : null;
-  } catch { return null; }
+    if (buf.length > LOURDE) pourquoi?.("vidéo trop lourde");
+    return buf.length && buf.length <= LOURDE ? { type, buf } : null;
+  } catch { pourquoi?.("vidéo trop lente à charger"); return null; }
 }
 // Secours facultatif : si le secret FIRECRAWL_API_KEY existe, Firecrawl lit la publication et ses commentaires.
 async function service(capability: string, options: Record<string, unknown>) {
   const key = (Deno.env.get("FIRECRAWL_API_KEY") || "").match(/fc-[\w-]{8,}/)?.[0]; // une ligne entière collée par erreur marche aussi
   if (!key) return null;
-  try {
+  // Une panne passagère ne doit pas faire perdre un Reel : un second essai, sauf si la demande elle-même est refusée.
+  for (let essai = 0; essai < 2; essai++) try {
     const r = await fetch("https://api.firecrawl.dev/v2/scrape", {
       method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
       body: JSON.stringify({ alexandria: { provider: "scrapecreators", capability, options } }), signal: AbortSignal.timeout(30000),
     });
     const d = r.ok ? (await r.json())?.data?.alexandria?.[0]?.data ?? null : null;
-    if (!d) console.warn("firecrawl", capability, r.status);
-    return d;
-  } catch (e) { console.warn("firecrawl", capability, (e as Error).name); return null; }
+    if (d) return d;
+    console.warn("firecrawl", capability, r.status);
+    if (r.status >= 400 && r.status < 500 && r.status !== 429) return null;
+  } catch (e) { console.warn("firecrawl", capability, (e as Error).name); }
+  return null;
 }
 const unescapeJs = (s: string) => { let t = s; for (let i = 0; i < 2 && t.includes("\\"); i++) { try { t = JSON.parse('"' + t.replace(/(?<!\\)"/g, '\\"') + '"'); } catch { t = t.replace(/\\u0026/g, "&").replace(/\\\//g, "/"); } } return t; };
 
@@ -153,7 +159,7 @@ const unescapeJs = (s: string) => { let t = s; for (let i = 0; i < 2 && t.includ
 async function instagram(u: URL) {
   const code = u.pathname.match(/\/(?:p|reels?|tv)\/([\w-]+)/)?.[1];
   if (!code) throw new Problem("Lien Instagram sans publication. Partage la publication elle-même.");
-  let caption = "", image = "", author = "", handle = "", video = "", hidden = false;
+  let caption = "", image = "", author = "", handle = "", video = "", hidden = false, photos: string[] = [];
   try {
     const { html } = await get(`https://www.instagram.com/p/${code}/embed/captioned/`);
     const block = html.match(/<div class="Caption">([\s\S]*?)<div class="CaptionComments">/)?.[1] || "";
@@ -187,11 +193,13 @@ async function instagram(u: URL) {
     if (m) {
       caption = caption.trim() || m.edge_media_to_caption?.edges?.[0]?.node?.text || "";
       video ||= m.video_url || ""; image ||= m.display_url || m.thumbnail_src || ""; author ||= m.owner?.username || ""; handle ||= m.owner?.username || "";
+      // Carrousel : pas de vidéo, la recette est souvent écrite sur les photos.
+      photos = (m.edge_sidecar_to_children?.edges || []).map((e: any) => (e.node?.is_video ? "" : String(e.node?.display_url || "")));
     }
   }
   hidden = !caption.trim() && !video;
   handle ||= caption.match(/@([\w.]{3,30})/)?.[1] || "";
-  return { text: caption, image, video, hidden, handle: handle.replace(/^@/, ""), author: handle || author, source: author ? "Instagram · " + author : "Instagram",
+  return { text: caption, image, video, photos, vue: +(u.searchParams.get("img_index") || 0), hidden, handle: handle.replace(/^@/, ""), author: handle || author, source: author ? "Instagram · " + author : "Instagram",
     comments: async () => {
       const d = await service("instagram/post-comments", { url: `https://www.instagram.com/p/${code}/` });
       const l = (d?.comments || []).flatMap((c: any) => [c, ...(c.replies || [])]);
@@ -533,6 +541,14 @@ async function plate(photo: string) {
 
 // --- Un Reel ou une vidéo : de la vérification la moins chère à la plus chère, on s'arrête dès que la recette est complète. ---
 const MAX_COMMENTAIRES = 6000, MAX_CONTEXTE = 1000; // caractères envoyés à Gemini
+// Carrousel de photos : Gemini lit le texte écrit dessus. Plusieurs recettes : celle de la photo partagée (img_index), sinon la première.
+async function carrousel(post: any, legende: string): Promise<Fiche | null> {
+  const vues = await Promise.all(post.photos.slice(0, 20).map(async (x: string, i: number) => ({ n: i + 1, m: (await picture(x)).match(/^data:(image\/[a-z]+);base64,(.+)$/) })));
+  const parts = vues.filter((x) => x.m).flatMap((x) => [{ text: `Photo ${x.n} :` }, { inlineData: { mimeType: x.m![1], data: x.m![2] } }]);
+  if (!parts.length) return null;
+  const r = await gemini([...parts, { text: `Ces photos viennent d'une même publication de cuisine. Lis la recette écrite dessus ; elle peut continuer sur la photo suivante. S'il y a plusieurs recettes, rends une seule recette : ${post.vue ? `celle de la photo ${post.vue}` : "la première complète"}, sans mélanger. Rien d'écrit : isRecipe = false.${legende ? "\nLégende, pour reconnaître le plat :\n" + legende.slice(0, MAX_CONTEXTE) : ""}` }]);
+  return r.isRecipe === false ? null : clean(r);
+}
 async function film(u: URL, post: any, say: Say) {
   const legende = String(post.text || "").trim();
   let best: Fiche | null = null, dm = keyword(legende);
@@ -568,8 +584,14 @@ async function film(u: URL, post: any, say: Say) {
   }
   // 4 et 5. La vidéo, le plus cher : texte à l'écran et paroles dans le même appel.
   if (!done) {
-    const clip = post.part || await movie(post.video);
-    if (!clip) { say({ id: "ecran", ok: false, note: "vidéo non accessible" }); say({ id: "paroles", ok: false, note: "vidéo non accessible" }); }
+    let raison = "vidéo non accessible";
+    const clip = post.part || (post.photos?.some(Boolean) && !post.video ? null : await movie(post.video, (x) => { raison = x; }));
+    if (!clip && post.photos?.some(Boolean)) {
+      const r = await carrousel(post, legende).catch(() => null);
+      if (r && read(r)) done = add(r);
+      say({ id: "ecran", ok: !!(r && read(r)), note: r && read(r) ? "photos : " + read(r) : "photos sans recette" });
+      say({ id: "paroles", ok: false, note: "photos, pas de vidéo" });
+    } else if (!clip) { say({ id: "ecran", ok: false, note: raison }); say({ id: "paroles", ok: false, note: raison }); }
     else {
       try {
         const f = await gemini([clip, { text: FILM + (legende ? "\nLégende, pour reconnaître les ingrédients :\n" + legende.slice(0, MAX_CONTEXTE) : "") }], false, { schema: filmSchema });
