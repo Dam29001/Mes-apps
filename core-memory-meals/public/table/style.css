@@ -70,6 +70,10 @@ body:not([data-vue=table]) .dock{background:linear-gradient(#0b0b0d00,#0b0b0df2 
 [data-rang=p]::after{content:"";flex:none;width:30px}
 .bas{justify-content:center;padding:20px 20px 0;margin-top:8px}.court{padding-bottom:0}
 
+/* Relier Muse */
+.pasmuse{list-style:none;padding:0;margin-top:20px}.pasmuse li{display:flex;gap:16px;padding:18px 0;border-top:1px solid var(--trait)}.pasmuse i{flex:none;width:26px;font-style:normal;font-size:22px;font-weight:700;line-height:1.3;color:var(--or)}.pasmuse .fait i{color:var(--ok)}
+.pasmuse div{flex:1;min-width:0}.pasmuse b{font-size:19px;font-weight:600}.pasmuse p{color:var(--doux);margin-top:2px}.pasmuse li>div>.deux,.pasmuse li>div>button,.pasmuse li>div>a{margin-top:12px;width:100%}
+
 /* Fiche */
 .grande{width:calc(350*var(--k));height:calc(350*var(--k));margin:0 auto;border-radius:50%;box-shadow:0 26px 38px #000a}
 .heros{margin:-60px 0 -58px;position:relative}.heros .ph{aspect-ratio:1;-webkit-mask-image:linear-gradient(#0006,#000 22%,#000 62%,#0000 97%);mask-image:linear-gradient(#0006,#000 22%,#000 62%,#0000 97%)}.heros+.fiche{position:relative}.haut:has(+.heros) .ic{filter:drop-shadow(0 1px 3px #000d)}
@@ -126,7 +130,7 @@ body:not([data-vue=table]) .dock{background:linear-gradient(#0b0b0d00,#0b0b0df2 
 .fiche .nom+.verif,.fiche .nom+p{margin-top:10px}
 .lit{height:120px;margin-top:26px;display:grid;place-items:center;color:var(--feu)}.lit .ic{animation:tour 1.6s linear infinite}@keyframes tour{to{rotate:360deg}}
 .reel{position:absolute;left:0;top:0;width:100%;height:400px;object-fit:cover;object-position:50% 62%;z-index:-1;mask-image:linear-gradient(#000 46%,#0000 84%)}.sous{padding-top:238px}
-.haute{display:block;text-align:center}.haute p{font-size:18px;line-height:1.35;margin-bottom:14px}.liens{display:flex;justify-content:center;gap:16px;margin-top:6px}
+.haute{display:block;text-align:center}.haute p{font-size:18px;line-height:1.35;margin-bottom:14px}.liens{display:flex;justify-content:center;gap:4px 12px;flex-wrap:wrap;margin-top:6px}
 [data-vue=importer] .fiche{padding-bottom:250px}
 .compte{font-size:18px;color:var(--doux)}.compte b{font-size:44px;color:#fff;font-weight:700;margin-right:4px}progress{appearance:none;width:100%;height:4px;border:0;margin:8px 0 10px}progress::-webkit-progress-bar{background:#ffffff26;border-radius:2px}progress::-webkit-progress-value{background:var(--feu);border-radius:2px;transition:width .3s}
 

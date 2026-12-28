@@ -27,6 +27,7 @@ Barre : Bibliothèque, Favoris, Parler, Découvrir, Ma table. L’app s’ouvre 
 - **Langue des recettes** (`langue.js`) : VO, FR, EN ou DE, un seul choix pour toute l’app, français au départ. Titres, ingrédients, étapes et cuisine sont traduits tout seuls, puis gardés sur le téléphone. La recette enregistrée ne change jamais ; « Modifier » reste sur son texte. VO montre le texte du créateur (`vo`) ; un combo n’est pas traduit.
 - **Réglages** (engrenage, en haut des quatre onglets) : tes créateurs (voir, ajouter, retirer), partage en famille, copie de sécurité.
 - Migusto et FOOBY sont retirés de Découvrir (25.12.2026, demande de Damien) ; un lien collé de ces sites se lit toujours. Jamais de recette écrite par une IA.
+- **Muse** (Réglages › Muse) : l’assistant de Meta lit Instagram avec le compte de Damien et pose la recette dans la Bibliothèque, pas sur la table. Bouton « Demander à Muse » quand un Reel reste incomplet ; quand la recette arrive, le lien en attente se ferme tout seul.
 - **Ingrédients et quantités** : ceux du créateur, mot pour mot si le site est en français. Étapes raccourcies, bouton vers l’original.
 
 ## Fichiers (`public/`)
@@ -36,6 +37,7 @@ Barre : Bibliothèque, Favoris, Parler, Découvrir, Ma table. L’app s’ouvre 
 | `index.html`, `table/style.css` | page et style |
 | `table/app.js` | navigation, gestes, minuteurs, cadrage de la photo |
 | `table/vues.js` | écrans : table, fiche, cuisine, découvrir, bibliothèque, modifier, réglages |
+| `table/muse.js` | relier Muse : demande à copier, clé, état, déconnexion |
 | `table/createurs.js` | créateurs : suivre, relire, partager la liste, écrans |
 | `table/combo.js`, `table/plan.js` | combo : écran, remplacer · ordre des étapes (calcul seul, testé) |
 | `table/extraits.js` | extraits du Reel en cuisine : passages gardés (`mijote.extraits.v1`, partagés dans `recettes_extraits`), 12 vidéos au plus sur le téléphone |
@@ -84,6 +86,12 @@ Profil public Instagram (page d’intégration, puis profil web), puis son site 
 
 Mêmes secrets que `recipe-import`. Instagram refuse souvent les serveurs : `FIRECRAWL_API_KEY` est alors nécessaire (1 crédit par lecture). Si la lecture échoue, l’app affiche la raison (clé absente, refusée, plus de crédits) et « Réessayer ».
 
+## Porte de Muse (`supabase/functions/muse-recettes`)
+
+Serveur MCP (HTTP « streamable », sans session), un seul outil : `ajouter_recette`. Pas de lecture, de modification ni de suppression. La clé est créée dans l’app et n’est jamais gardée : `household/recettes_cles/muse` contient son empreinte SHA-256, la date de connexion et le titre de la dernière recette. « Déconnecter » coupe l’accès tout de suite. `verify_jwt = false` : Muse n’a pas de compte Supabase, la fonction vérifie elle-même la clé (en-tête `x-api-key`).
+
+Une recette arrive dans `recettes` (`id` en `m-…`, `par: "Muse"`), sa photo dans `recettes_photos`. Même lien ou même titre : rien n’est ajouté.
+
 ## Essais
 
 ```sh
@@ -94,6 +102,7 @@ node core-memory-meals/tests/collections.mjs
 deno run -A core-memory-meals/tests/import_serveur.ts <dossier avec migusto.html, reels.json, site.html et site-recherche.json>
 deno run -A core-memory-meals/tests/traduire_serveur.ts
 deno run -A core-memory-meals/tests/createurs_serveur.ts <dossier avec createurs-insta.json et createurs-site.json>
+deno run -A core-memory-meals/tests/muse_serveur.ts
 ```
 
 Les pages d’essai restent hors de git. Gemini y est simulé.

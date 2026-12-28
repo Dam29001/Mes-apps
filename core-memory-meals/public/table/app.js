@@ -6,12 +6,13 @@ import * as V from "./vues.js";
 import { choisirLangue } from "./langue.js";
 import { vueParler, peindre, taire, vider, saisieParler, photoParler, actionsParler } from "./parler.js";
 import { vueCreateurs, vueSuivre, createur, createurs, deja, recettesDe, nouveau, suivre, relireAnciens, synchroniserCreateurs, actionsCreateurs } from "./createurs.js";
-import { vueImporter, recevoir, nouvelImport, actionsImporter, joindre, joindreEnFond, envoyerLien, saisieImporter, lireLien, enFond, ouvrirPret, pendant, peindreLogo, pomper, jeterImport, rattraper } from "./importer.js";
+import { vueImporter, recevoir, nouvelImport, actionsImporter, joindre, joindreEnFond, envoyerLien, saisieImporter, lireLien, enFond, ouvrirPret, pendant, peindreLogo, pomper, jeterImport, rattraper, fermerFaits } from "./importer.js";
 import { lecture, lireEtapes, completee, completer, synchroniserLectures } from "./lectures.js";
 import { vueMixer, saisieMixer, actionsMixer } from "./mixer.js";
 import { synchroniserCollections, toutesCollections, recevoirCollections, actionsCollections, creerDepuis, renommerDepuis } from "./collections.js";
 import { extrait, preparer, boucler, actionsExtraits } from "./extraits.js";
 import { vueCombo, recetteCombo, saisieCombo, actionsCombo, creerCombo, revoir } from "./combo.js";
+import { vueMuse, etatMuse, actionsMuse } from "./muse.js";
 
 const doux = matchMedia("(prefers-reduced-motion:reduce)");
 let vue = "", id = "", portions = 0, coches = new Set(), etape = 0, charge = false, attente = null;
@@ -42,6 +43,7 @@ function html() {
     case "combo": return vueCombo(coches);
     case "mixer": return vueMixer();
     case "suivre": return vueSuivre();
+    case "muse": return vueMuse();
     case "parler": return vueParler();
     case "importer": return vueImporter();
     case "reglages": return V.vueReglages(attente);
@@ -60,7 +62,7 @@ S.rendu = () => {
   if (vue === "parler") peindre();
   if (vue === "modifier") cadrer();
 };
-const NOMS = { recette: "Recette", cuisine: "En cuisine", verifier: "À garder", modifier: "Modifier", decouvrir: "Découvrir", idee: "Découvrir", createur: "Découvrir", bibliotheque: "Bibliothèque", favoris: "Favoris", combo: "Combo", mixer: "Mixer", suivre: "Nouveau créateur", parler: "Parler", importer: "Importer", reglages: "Réglages" };
+const NOMS = { recette: "Recette", cuisine: "En cuisine", verifier: "À garder", modifier: "Modifier", decouvrir: "Découvrir", idee: "Découvrir", createur: "Découvrir", bibliotheque: "Bibliothèque", favoris: "Favoris", combo: "Combo", mixer: "Mixer", suivre: "Nouveau créateur", muse: "Muse", parler: "Parler", importer: "Importer", reglages: "Réglages" };
 
 // Passage d'un écran à l'autre. L'assiette touchée grandit jusqu'à la fiche.
 function naviguer() {
@@ -160,7 +162,7 @@ function lireForme() {
 
 // ---------- Actions ----------
 const A = {
-  ...actionsParler, ...actionsImporter, ...actionsCreateurs, ...actionsCombo, ...actionsMixer, ...actionsCollections, ...actionsExtraits, extraitencore() { preparer(plat(id), true); },
+  ...actionsParler, ...actionsImporter, ...actionsCreateurs, ...actionsCombo, ...actionsMixer, ...actionsCollections, ...actionsExtraits, ...actionsMuse, extraitencore() { preparer(plat(id), true); },
   // Un cœur, partout pareil : recette du carnet, ou carte gardée dans la Bibliothèque.
   async coeur(v, b) {
     const x = idee(v), r = trouver(v) || (x && deja(x)); if (!r && !x) return;
@@ -370,10 +372,10 @@ document.addEventListener("keydown", (e) => { if (vue === "cuisine" && !e.target
 addEventListener("hashchange", naviguer);
 addEventListener("extraits", () => { if (vue === "cuisine") S.rendu(); });
 addEventListener("traduit", () => { if ([...LISTES, "recette", "idee", "cuisine", "verifier"].includes(vue) && !/^(?:q|dq|bq)$/.test(document.activeElement?.id || "")) garderVue(); });
-addEventListener("carnet", () => { if ([...LISTES, "reglages"].includes(vue) && !/^(?:q|dq|bq|profil|sonsite)$/.test(document.activeElement?.id || "")) garderVue(); });
+addEventListener("carnet", () => { fermerFaits(); if ([...LISTES, "reglages", "muse"].includes(vue) && !/^(?:q|dq|bq|profil|sonsite)$/.test(document.activeElement?.id || "")) garderVue(); });
 let L0 = document.documentElement.clientWidth;
 addEventListener("resize", () => { if (document.documentElement.clientWidth === L0) return; L0 = document.documentElement.clientWidth; if (["", "cuisine"].includes(vue)) garderVue(); });
-const reveil = () => { if (document.hidden) return; pomper(); peindreLogo(); synchroniser().then(() => vue === "reglages" && S.rendu()); lireMuse(); synchroniserLectures(); synchroniserFaites(); synchroniserCollections(); synchroniserCreateurs().then(() => ["createur", "decouvrir"].includes(vue) && relireAnciens()); if (vue === "cuisine") veiller(true); };
+const reveil = () => { if (document.hidden) return; pomper(); peindreLogo(); synchroniser().then(() => vue === "reglages" && S.rendu()); lireMuse(); etatMuse(); synchroniserLectures(); synchroniserFaites(); synchroniserCollections(); synchroniserCreateurs().then(() => ["createur", "decouvrir"].includes(vue) && relireAnciens()); if (vue === "cuisine") veiller(true); };
 document.addEventListener("visibilitychange", reveil); addEventListener("online", reveil);
 
 // Partage Android (?title=…&text=…&url=…) : traité une seule fois, puis retiré de l'adresse.

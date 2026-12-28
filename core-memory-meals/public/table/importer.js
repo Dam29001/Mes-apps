@@ -52,7 +52,7 @@ export function vueImporter() {
     const a = arret(I), nul = rien(I);
     return `${enTete(sortir, "", boutonOrigine(lienSur(I.lien)))}${p ? `<img class="reel" src="${esc(p)}" alt="">` : ""}
     <section class="fiche ${p ? "sous" : ""}">${I.auteur ? `<p class="src">${esc(I.auteur)}</p>` : ""}${dans(I.col)}<h2 class="nom">${esc(I.manque.length ? "Il manque " + I.manque.join(" et ") : a ? "Recette introuvable" : I.erreur || "Recette introuvable")}</h2>${a ? `<p class="raison">Arrêt à l’étape <b>${esc(a.nom)}</b> : ${esc(a.note)}</p>` : I.manque.length && I.erreur ? `<p>${esc(I.erreur)}</p>` : ""}${Object.keys(I.checks).length ? verifs() : ""}</section>
-    <div class="barre haute"><p>${I.dm ? `Commente <b>${esc(I.dm)}</b> sur Instagram, puis joins le DM reçu.` : "Joins la recette reçue ou des captures."}</p>${nul ? `<button class="go rouge" data-a="jeterpartiel">${ic("x", 20)}Supprimer cet import</button>` : ""}${fichiers(I.dm ? "Joindre le DM" : "Joindre un fichier", nul ? "second" : "go")}<div class="liens"><button class="texte" data-a="coller">Coller du texte</button>${qq ? `<button class="texte" data-a="quandmeme">Garder ainsi</button>` : `<button class="texte" data-a="relancer">Réessayer</button>`}${nul ? "" : `<button class="texte danger" data-a="jeterpartiel">${ic("x", 18)}Supprimer</button>`}</div></div>`;
+    <div class="barre haute"><p>${I.dm ? `Commente <b>${esc(I.dm)}</b> sur Instagram, puis joins le DM reçu.` : "Joins la recette reçue ou des captures."}</p>${nul ? `<button class="go rouge" data-a="jeterpartiel">${ic("x", 20)}Supprimer cet import</button>` : ""}${fichiers(I.dm ? "Joindre le DM" : "Joindre un fichier", nul ? "second" : "go")}<div class="liens"><button class="texte" data-a="coller">Coller du texte</button>${social(I.lien) ? `<button class="texte" data-a="demandermuse" data-v="${esc(I.lien)}">Demander à Muse</button>` : ""}${qq ? `<button class="texte" data-a="quandmeme">Garder ainsi</button>` : `<button class="texte" data-a="relancer">Réessayer</button>`}${nul ? "" : `<button class="texte danger" data-a="jeterpartiel">${ic("x", 18)}Supprimer</button>`}</div></div>`;
   }
   return `${tete}<section class="fiche saisie"><h2 class="nom">Colle un lien</h2><button class="ligne vers" data-a="colvers">${ic("dossier", 20)}<span>Collection</span><b>${esc(nomCol(I.col || vers) || "Aucune")}</b>${ic("bas", 16)}</button><form id="lire"><input id="lien" type="text" inputmode="url" autocomplete="off" value="${esc(I.lien)}" placeholder="Instagram, YouTube, site de recettes" aria-label="Lien de la recette"><button class="go">Lire la recette</button></form>
   <p class="aide">Plusieurs liens d’un coup ? Colle-les ensemble.</p>
@@ -259,6 +259,12 @@ export function nouvelImport() { vers = ""; if (I.ouvre) I.ouvre = false; else i
 export async function rattraper() {
   let n = 0;
   for (const X of [...L]) if (statut(X) === "pret" && !X.manque.length && !doublon(X.r) && (await garder({ ...X.r, photo: image(X.r) || X.r.photo, horsTable: true }))) n++;
+  if (n) { noter(); peindreLogo(); }
+}
+// Un lien resté incomplet, puis ajouté par Muse : sa ligne se ferme toute seule.
+export function fermerFaits() {
+  let n = 0;
+  for (const X of L) { const d = X.etat === "partiel" && !X.ouvre && doublon({ id: "", title: "", url: X.lien }); if (d) { Object.assign(X, { etat: "deja", titre: d.title }); n++; } }
   if (n) { noter(); peindreLogo(); }
 }
 export const actionsImporter = {

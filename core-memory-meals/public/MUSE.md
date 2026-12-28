@@ -1,5 +1,7 @@
 # Ajouter une recette à Core Memory Meals
 
+**À utiliser d’abord : la connexion privée** (app › Réglages › Muse, outil `ajouter_recette`). Le dépôt public ci-dessous reste un secours, pour des recettes que Damien veut rendre publiques.
+
 Quand Damien demande un ajout via Muse, lire la dernière version de `core-memory-meals/public/muse.json` sur la branche `main` de `dam29001/Mes-apps`. Ce fichier est servi avec le site. Y déposer uniquement des informations destinées à être publiées. Ne jamais y mettre de données privées, de jetons ou de liens d’accès privés.
 
 Ajouter un objet à la fin du tableau JSON, sans supprimer les autres. Exemple fictif du format
