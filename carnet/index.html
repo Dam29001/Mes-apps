@@ -677,15 +677,18 @@ $("readBtn").addEventListener("click", async () => {
   const btn = $("readBtn"), msg = $("readMsg"); btn.disabled = true; msg.className = "msg"; msg.textContent = "Lecture en cours…";
   const what = [F.ticket ? "image " + 1 + " : le ticket de caisse de la station-service" : null, F.odo ? `image ${F.ticket ? 2 : 1} : le tableau de bord (compteur kilométrique total, et peut-être le compteur de trajet A)` : null].filter(Boolean).join("; ");
   const prompt = `Tu lis des photos prises à la pompe pour un carnet de carburant (Suisse, parfois Allemagne/Autriche). ${what}.
-Réponds UNIQUEMENT avec un objet JSON, sans texte autour, avec ces clés (null si illisible ou absent, ne devine pas) :
-{"date":"AAAA-MM-JJ","station":"Marque, Localité","litres":nombre,"prix_litre":nombre,"total":nombre,"devise":"CHF" ou "EUR","compteur_km":nombre entier (compteur TOTAL, pas le trajet),"trajet_km":nombre (compteur de trajet A) ou null,"doute":"texte court si une valeur est incertaine, sinon null"}`;
+Réponds UNIQUEMENT avec un objet JSON, sans texte autour, avec ces clés (null si illisible ou absent, ne devine pas).
+Sur le ticket, ne prends QUE la ligne du carburant (litres, prix au litre, montant) : ignore les boissons, les achats du shop et le total payé s'il les contient.
+{"date":"AAAA-MM-JJ","station":"Marque, Localité","litres":nombre,"prix_litre":nombre,"total":nombre (montant du CARBURANT seul, sans les boissons ou autres achats du shop),"devise":"CHF" ou "EUR","compteur_km":nombre entier (compteur TOTAL, pas le trajet),"trajet_km":nombre (compteur de trajet A) ou null,"doute":"texte court si une valeur est incertaine, sinon null"}`;
   try {
     const v = await sample.json(prompt, { images: imgs, model: "claude-haiku-5-5", modelTier: "quick" });
     if (!v || typeof v !== "object") throw { code: "parse" };
     const set = (id, val) => { if (val !== null && val !== undefined && val !== "") $(id).value = val; };
     set("fDate", typeof v.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v.date) ? v.date : null);
     set("fStation", typeof v.station === "string" ? v.station.slice(0,80) : null);
-    set("fLit", num(v.litres)); set("fTotal", num(v.total)); set("fOdo", num(v.compteur_km) ? Math.round(num(v.compteur_km)) : null);
+    // Essence seule : si le total lu ne colle pas à litres × prix au litre, il contient des achats du shop.
+    const ess = num(v.litres) && num(v.prix_litre) ? Math.round(num(v.litres) * num(v.prix_litre) * 100) / 100 : null;
+    set("fLit", num(v.litres)); set("fTotal", ess && !(Math.abs(num(v.total) - ess) <= 0.5) ? ess : num(v.total)); set("fOdo", num(v.compteur_km) ? Math.round(num(v.compteur_km)) : null);
     if (v.devise === "EUR" || v.devise === "CHF") { $("fDev").value = v.devise; $("flRate").hidden = v.devise !== "EUR"; }
     if (num(v.trajet_km) && F.cat === "q") { const n = $("fNote"); if (!n.value) n.value = "trajet A " + fmtN(num(v.trajet_km),1) + " km"; }
     const missing = [["fOdo","compteur"],["fLit","litres"],["fTotal","total"]].filter(([id]) => !num($(id).value)).map(a=>a[1]);
@@ -696,7 +699,7 @@ Réponds UNIQUEMENT avec un objet JSON, sans texte autour, avec ces clés (null 
     msg.textContent = e && e.code === "not_granted" ? "Lecture refusée : autorise Claude à lire les photos, ou remplis à la main."
       : e && e.code === "rate_limited" ? "Trop de lectures d'un coup : réessaie dans une minute."
       : "Je n'ai pas réussi à lire les photos. Remplis les champs à la main.";
-  } finally { updateReadBtn(); }
+  } finally { btn.disabled = !(sample && (F.ticket || F.odo)); }
 });
 $("fillSave").addEventListener("click", async () => {
   const msg = $("fillMsg"); msg.className = "msg bad";
@@ -1077,11 +1080,24 @@ async function loadPiquets(){
     try { const mine = await db.doc("config/piquets").get(); if (mine.exists) { S.piqCal = { weeks: mine.data().weeks || [], at: mine.data().agendaDu || null }; render(); } } catch (_) {}
   }
 }
+// Lecture des photos hors Claude : fonction Supabase "carnet-lire" (Gemini), réservée aux membres du Carnet.
+const lecteur = {
+  json: async (prompt, { images }) => {
+    const photos = await Promise.all(images.map(b => new Promise((ok, no) => {
+      const r = new FileReader(); r.onerror = () => no(r.error);
+      r.onload = () => ok({ mime: b.type || "image/jpeg", data: String(r.result).split(",")[1] || "" }); r.readAsDataURL(b);
+    })));
+    const { data, error } = await (await window.maClient()).functions.invoke("carnet-lire", { body: { prompt, images: photos } });
+    if (error) throw { code: error.context && error.context.status === 429 ? "rate_limited" : "error" };
+    return data && data.data;
+  }
+};
 async function boot(){
   render();
   const [d, s, m] = await Promise.all([ claude.use("db"), claude.use("sample").catch(()=>null), claude.use("mcp").catch(()=>null) ]);
   db = d; sample = s; mcp = m;
   if (sample) { try { const lim = await sample.limits(); if (!lim || !lim.images) sample = null; } catch(e) { sample = null; } }
+  if (!sample && db && window.maClient) sample = lecteur;
   if (!db) { $("v-pleins").innerHTML = `<div class="empty">Impossible de joindre la base de données. Vérifie ta connexion et recharge la page.</div>`; $("v-cockpit").innerHTML = $("v-pleins").innerHTML; return; }
   if (!mcp) setSync("bad", "Mise à jour du vault indisponible ici.");
   watch("fills", docs => { S.fills = docs.filter(x => ok(x) && typeof x.date === "string" && num(x.odo) != null).map(x => ({ ...x, odo: num(x.odo), litres: num(x.litres) || 0, chf: num(x.chf) || 0 })); });

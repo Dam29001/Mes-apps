@@ -120,6 +120,7 @@ Ouvre seulement le fichier de la page concernée. `cockpit/` tient dans un seul 
 | Mes-apps | AI Learning (fenêtre du Dashboard perso) | `ai-learning.js` |
 | Mes-apps | Cockpit des projets (onglets Cockpit et Projets) | `cockpit/index.html` |
 | Carnet voiture | Cockpit · Pleins · Trajets · Entretien · Stats | `carnet/pages/cockpit.js` · `pleins.js` · `trajets.js` · `entretien.js` · `stats.js` |
+| Carnet voiture | « Lire les photos » (ticket, compteur, facture) | `lecteur` dans `carnet/index.html` ; Gemini : `supabase/functions/carnet-lire/` |
 | Mes-apps | Linge (Dashboard famille) | `household/linen.js`. L’app Household est supprimée (23.12.26) : `household/index.html` renvoie au Dashboard, l’espace `household` de `docs` reste la source des données de la maison |
 | Olympe | Accueil · Programme · Gods · Progrès | `olympe/pages/accueil.js` · `programme.js` · `gods.js` · `progres.js` |
 | Olympe | Thème « Les marches » (noir, terre cuite, crème) | `olympe/marches.css` ; escalier : `escalier()` dans `olympe/pages/accueil.js` |
