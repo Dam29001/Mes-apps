@@ -1,5 +1,5 @@
 // Les écrans : ma table, la fiche, la cuisine, découvrir, bibliothèque, modifier, réglages.
-import { $, esc, ic, S, carnet, surTable, aimes, trouver, assiette, photo, image, lienSur, famille, doublon, enTete, croix, dock, famillelien, importerlien, reglageslien, large, lie, lecteur, boutonOrigine, fois } from "./noyau.js";
+import { $, esc, ic, S, carnet, surTable, aimes, trouver, assiette, photo, image, imageEtape, lienSur, famille, doublon, enTete, croix, dock, famillelien, importerlien, reglageslien, large, lie, lecteur, boutonOrigine, fois } from "./noyau.js";
 import { lecture } from "./lectures.js";
 import { minutes, dureeCourte, scaled, normalize, minuteur, chrono, ingredientsDe, manque, blank } from "./recette.js";
 import { categories } from "./nuage.js";
@@ -91,8 +91,10 @@ const versPhoto = `<button class="rond" data-a="film" aria-label="Revenir à la 
 const lienOrigine = (r) => lienSur(r.url) || lienSur(r.video);
 const tableOuPas = (r) => `<button class="second pose" data-a="poser" data-v="${esc(r.id)}" aria-pressed="${!r.horsTable}">${ic(r.horsTable ? "assiette" : "moins", 20)}${r.horsTable ? "Mettre sur ma table" : "Retirer de ma table"}</button>`;
 const motGarder = () => (S.origine === "importer" ? "Garder la recette" : "Mettre sur ma table");
+// La photo suit le texte d’origine de l’étape : elle reste la bonne dans toutes les langues.
+const etapesFiche = (r, o) => `<ol class="etapes">${r.steps.map((l, i) => { const src = o.steps.length === r.steps.length ? imageEtape(o, o.steps[i]) : ""; return `<li${src ? ' class="vu"' : ""}><p>${lie(l)}</p>${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async">` : ""}</li>`; }).join("") || "<li>À compléter</li>"}</ol>`;
 export function vueFiche(r, { portions, coches, neuf, film: ouvert }) {
-  const jumelle = neuf && doublon(r); r = traduite(r);
+  const jumelle = neuf && doublon(r), o = r; r = traduite(r);
   const src = lienOrigine(r), base = Number(r.servings), v = lienSur(r.video), film = r.videoDirect || /\.(?:mp4|webm|m4v)(?:$|[?#])/i.test(v), trou = manque(r), lu = film ? "" : lecteur(r);
   return `${enTete(neuf ? `<button class="rond" data-a="jeter" aria-label="Ne pas garder">${ic("x")}</button>` : croix(S.liste, "Revenir"), neuf ? "À garder ?" : "", `${lu ? (ouvert ? versPhoto : "") : boutonOrigine(src)}${neuf ? "" : `<button class="rond coeur" data-a="aimer" aria-pressed="${!!r.favorite}" aria-label="Favori">${ic("coeur")}</button>`}`)}
   ${lu && ouvert ? cadreFilm(r, lu) : `<div class="scene">${neuf || S.liste === "#/" ? `<div class="grande">${assiette(r, "zoom")}</div>` : heros(r)}${lu ? jouer : ""}</div>`}
@@ -102,7 +104,7 @@ export function vueFiche(r, { portions, coches, neuf, film: ouvert }) {
   ${v && !lu ? (film ? `<video controls playsinline preload="none" src="${esc(v)}" ${image(r) ? `poster="${esc(image(r))}"` : ""}></video>` : `<a class="ligne" href="${esc(v)}" target="_blank" rel="noreferrer">${ic("video", 20)}Voir la vidéo</a>`) : ""}
   <div class="titre"><h3>Ingrédients</h3>${base ? `<span class="parts"><button data-a="moins" aria-label="Une portion de moins" ${portions <= 1 ? "disabled" : ""}>${ic("moins", 18)}</button><b aria-live="polite">${portions} pers.</b><button data-a="plus" aria-label="Une portion de plus">${ic("plus", 18)}</button></span>` : ""}</div>
   ${r.combo ? ingredientsCombo(r, portions, coches) : `<ul class="ing">${r.ingredients.map((l, i) => `<li><label><input type="checkbox" data-coche="${i}" ${coches.has(i) ? "checked" : ""}><span>${lie(scaled(l, base, portions))}</span></label></li>`).join("") || "<li>À compléter</li>"}</ul>`}
-  <div class="titre"><h3>Étapes</h3></div>${r.combo ? etapesCombo(r) : `<ol class="etapes">${r.steps.map((l) => `<li>${lie(l)}</li>`).join("") || "<li>À compléter</li>"}</ol>`}
+  <div class="titre"><h3>Étapes</h3></div>${r.combo ? etapesCombo(r) : etapesFiche(r, o)}
   ${r.notes ? `<p class="note">${esc(r.notes)}</p>` : ""}</section>
   <div class="barre">${neuf ? `<button class="second" data-a="corriger">Corriger</button><button class="go" data-a="garder">${motGarder()}</button>` : r.steps.length ? `<a class="go" href="#/cuisine/${encodeURIComponent(r.id)}">Cuisiner</a>` : lienOrigine(r) ? `<a class="second" href="#/modifier/${encodeURIComponent(r.id)}">Écrire</a><button class="go" data-a="completer" ${lecture(r).lit ? "disabled" : ""}>${lecture(r).lit ? "Je lis la vidéo…" : "Trouver les étapes"}</button>` : `<a class="go" href="#/modifier/${encodeURIComponent(r.id)}">Compléter la recette</a>`}</div>`;
 }

@@ -1,12 +1,12 @@
 // Core Memory Meals V2 « Ma table » : navigation, gestes et minuteurs.
-import { $, S, carnet, illisible, trouver, ouvrirCarnet, garder, poser, poserTout, surTable, aimes, aimer, aimerIdee, supprimer, remettre, exporter, restaurer, synchroniser, synchroniserFaites, cuisinee, lireMuse, doublon, dire, aller, lienSur, image, esc, ic, assiette, volet, bulle, fermer } from "./noyau.js";
+import { $, S, carnet, illisible, trouver, ouvrirCarnet, garder, poser, poserTout, surTable, aimes, aimer, aimerIdee, supprimer, remettre, exporter, restaurer, synchroniser, synchroniserFaites, cuisinee, lireMuse, doublon, dire, aller, lienSur, image, esc, ic, assiette, volet, bulle, fermer, enClair, suivrePhotos } from "./noyau.js";
 import { validRecipe, minuteur, chrono, blank } from "./recette.js";
 import { smallPhoto, cloudCreateur } from "./nuage.js";
 import * as V from "./vues.js";
 import { choisirLangue } from "./langue.js";
 import { vueParler, peindre, taire, vider, saisieParler, photoParler, actionsParler } from "./parler.js";
 import { vueCreateurs, vueSuivre, createur, createurs, deja, recettesDe, nouveau, suivre, relireAnciens, synchroniserCreateurs, actionsCreateurs } from "./createurs.js";
-import { vueImporter, recevoir, nouvelImport, actionsImporter, joindre, joindreEnFond, photoImport, envoyerLien, saisieImporter, lireLien, enFond, ouvrirPret, pendant, peindreLogo, pomper, jeterImport, rattraper, fermerFaits } from "./importer.js";
+import { vueImporter, recevoir, nouvelImport, actionsImporter, joindre, joindreEnFond, photoImport, photoEtape, recevoirLue, ouvrirLigne, envoyerLien, saisieImporter, lireLien, enFond, ouvrirPret, pendant, peindreLogo, pomper, jeterImport, rattraper, fermerFaits } from "./importer.js";
 import { lecture, lireEtapes, completee, completer, synchroniserLectures } from "./lectures.js";
 import { vueMixer, saisieMixer, actionsMixer } from "./mixer.js";
 import { synchroniserCollections, toutesCollections, recevoirCollections, actionsCollections, creerDepuis, renommerDepuis } from "./collections.js";
@@ -173,7 +173,7 @@ const A = {
   // La croix, sortie par un appui long : supprimée tout de suite, « Annuler » la remet comme avant.
   async otercarte(v, b) {
     const r = trouver(v), x = r || idee(v); if (!x) return; b.disabled = true;
-    const garde = { ...x, photo: image(x) || x.photo || "" }, carte = b.closest(".carte");
+    const garde = { ...enClair(x), photo: image(x) || x.photo || "" }, carte = b.closest(".carte");
     if (!doux.matches) await carte.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: 0.9 }], { duration: 160, easing: "ease-in", fill: "forwards" }).finished.catch(() => {});
     if (r) { if (!supprimer(v)) return garderVue(); } else if (aimes.some((a) => a.id === v)) await aimerIdee(x);
     navigator.vibrate?.(10); garderVue();
@@ -222,7 +222,7 @@ const A = {
     for (const k of ["url", "video"]) if (edite[k] && !lienSur(edite[k])) return dire("Vérifie le lien, ou laisse-le vide.");
     if (!validRecipe(edite)) return dire("Un champ n’est pas lisible. Vérifie la recette.");
     const j = !id && doublon(edite); if (j && !confirm(`« ${j.title} » est déjà dans ta Bibliothèque. L’ajouter quand même ?`)) return;
-    if (id) edite = revoir(edite, trouver(id));
+    suivrePhotos(edite, id ? trouver(id) : S.brouillon); if (id) edite = revoir(edite, trouver(id));
     const biblio = !id && S.origine === "importer"; if (!id) edite.horsTable = biblio;
     b.disabled = true; const r = await garder(edite); b.disabled = false; if (!r) return;
     if (!id && S.origine === "parler") vider();
@@ -279,18 +279,18 @@ const A = {
   async prendre(v) {
     const x = idee(v || id); if (!x || charge) return;
     const { lu } = lecture(x);
-    if (lu) { // déjà lue : pas de deuxième lecture
+    if (lu && x.insta) { // déjà lue : pas de deuxième lecture, seulement une photo à chaque étape
       const { texte, date, createur: c, insta, aime, ...y } = completee(x, lu);
-      const g = await garder({ ...y, id: crypto.randomUUID(), photo: image(x) || x.photo, video: insta ? x.url : x.video || "", category: lu.category || x.category });
-      if (g) { garderVue(); dire("Sur ta table."); } return;
+      const r = { ...y, id: crypto.randomUUID(), photo: image(x) || x.photo, video: x.url, category: lu.category || x.category };
+      dire("Je prends une photo de chaque étape."); await recevoirLue(x.url, { r, manque: [], film: true }); return garderVue();
     }
     if (x.insta) { const mot = enFond(x.url, true); return mot ? dire(mot) : 0; } // un Reel passe par les 5 vérifications, sans bloquer l'app
     const parti = () => vue !== "idee" || id !== x.id;
     charge = true; if (parti()) dire("Je lis la recette…"); else S.rendu();
     try {
-      const { r } = await pendant(lireLien(x.url));
+      const { r, film, manque } = await pendant(lireLien(x.url));
       Object.assign(r, { photo: image(x) || r.photo, cadre: x.photo ? x.cadre : r.cadre, source: x.source, kcal: r.kcal || String(x.kcal || ""), proteines: r.proteines || String(x.proteines || ""), total: r.total || x.total });
-      charge = false; const g = await garder(r); if (g) { if (!parti()) aller("#/recette/" + encodeURIComponent(g.id)); else dispatchEvent(new Event("carnet")); dire(parti() ? `« ${g.title} » est sur ta table.` : "Sur ta table."); }
+      const X = await recevoirLue(x.url, { r, film, manque }); charge = false; if (!parti()) ouvrirLigne(X);
     } catch (e) { charge = false; if (!parti()) S.rendu(); dire(e.login ? e.message : "Lecture impossible. Ouvre l’original en haut à droite."); }
   },
   exporter() {
@@ -352,6 +352,7 @@ document.addEventListener("change", async (e) => {
   if (el.dataset.coche !== undefined) return el.checked ? coches.add(+el.dataset.coche) : coches.delete(+el.dataset.coche);
   if (el.id === "joindre") return joindre(el.files);
   if (el.id === "photoimport" || el.dataset.photoimport !== undefined) return photoImport(el.files[0]);
+  if (el.dataset.photoetape !== undefined) return photoEtape(+el.dataset.photoetape, el.files[0]);
   if (el.id === "joindrefond") { const f = [...el.files]; fermer(); if (f.length) { joindreEnFond(f); dire("Lecture lancée. Continue ta visite."); } return; }
   if (el.id === "photoparler" && el.files[0]) return photoParler(el.files[0]);
   if (el.dataset.photo !== undefined && el.files[0]) { try { lireForme(); edite.photo = await smallPhoto(el.files[0], 900); delete edite.cadre; garderVue(); } catch { dire("Photo illisible. Essaie un fichier JPEG ou PNG."); } }

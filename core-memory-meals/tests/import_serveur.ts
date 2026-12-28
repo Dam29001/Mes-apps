@@ -26,7 +26,7 @@ globalThis.fetch = (async (q: any, o: any = {}) => {
   if (pages[u]) return rep(pages[u], pages[u][0] === "[" ? "application/json" : "text/html");
   if (u.includes("/wp-json/wp/v2/search")) return rep(u.includes("bourguignon") ? lire("site-recherche.json") : "[]");
   if (u.includes("bourguignon-champignons")) return rep(lire("site.html"), "text/html");
-  if (u === "https://video.test/a.mp4") return new Response(new Uint8Array(2000), { headers: { "Content-Type": "video/mp4" } });
+  if (u === "https://video.test/a.mp4" || u.includes("cdninstagram.com/v.mp4")) return new Response(new Uint8Array(2000), { headers: { "Content-Type": "video/mp4" } });
   if (u.includes("migusto")) return rep(lire("migusto.html"), "text/html");
   if (/\.(webp|jpe?g)/.test(u)) photos.push(u);
   if (/\.(webp|jpe?g)/.test(u)) return refus.has(u) ? new Response("", { status: 403 }) : new Response(new Uint8Array(500), { headers: { "Content-Type": "image/jpeg" } });
@@ -46,8 +46,9 @@ const mots = (l: string[]) => Math.max(...l.map((x) => x.split(/\s+/).length));
 gem = (c) => c.systemInstruction.parts[0].text.includes("localises") ? { box_2d: [100, 50, 900, 850] } : { isRecipe: true, title: "Poulet citron", category: "Plat principal", ingredients: ["2 citrons", "480 g de poulet"], steps: ["Saisis le poulet 10 min.", "Fais gonfler le couscous 10 min."] };
 let r = await appel({ url: "https://migusto.migros.ch/fr/recettes/poulet-au-citron-avec-couscous/3264822", v: 2 });
 ok(r.ingredients.length === 11 && r.ingredients.includes("200 g de couscous") && !r.ingredients.join().includes("480"), "site : 11 ingrédients d'origine, rien de réécrit", r);
-ok(partis().join() === "photo", "site : étapes déjà courtes, aucun appel texte à Gemini");
-ok(r.steps[0] === "Râper fin le zeste des citrons et le réserver." && r.steps.length === 15 && mots(r.steps) <= 20 && ["10 min", "5 min"].every((x) => r.steps.join().includes(x)) && r.kcal === "350" && r.proteines === "36" && r.total === "30 min" && !r.manque.length, "site : étapes courtes, calories, temps", r);
+ok(partis().filter((x) => x !== "photo").join() === "texte,texte", "site : 15 petits gestes, un appel et un seul nouvel essai quand un temps manque");
+ok(r.steps[0] === "Râper fin le zeste des citrons et le réserver. Exprimer le jus des citrons." && r.steps.length === 8 && mots(r.steps) <= 34 && ["10 min", "5 min"].every((x) => r.steps.join().includes(x)) && r.kcal === "350" && r.proteines === "36" && r.total === "30 min" && !r.manque.length, "site : 8 étapes avec les mots du créateur, calories, temps", r);
+ok(r.etapesPhotos.length === 8 && !r.etapesPhotos.some(Boolean), "site sans photo d'étape : c'est dit, rien n'est inventé", r.etapesPhotos);
 ok(r.photo.startsWith("data:image/") && r.photoUrl.includes("recipeimages.migros.ch"), "site : photo prise dans la recette du site", r.photoUrl);
 ok(r.cadre?.r === 0.4, "site : assiette repérée dans la photo", r.cadre);
 // 1 bis. Étapes longues (vraie page, avec récit) : seules les étapes partent. Un nombre inventé ou perdu : le texte du créateur, découpé.
@@ -66,6 +67,31 @@ partis(); gem = fr(["Cuis l’oignon 5 à 6 min.", "Enfourne 1 h 30 à 180 °C."
 ok(partis().join() === "texte,photo" && r.steps.length === 2 && r.title === "Soupe de lentilles" && r.vo?.steps.length === 2, "recette anglaise : un seul appel, traduite et courte", r);
 gem = fr(["Cuis l’oignon."]); r = await appel({ url: "https://blog.test/soup", v: 2 });
 ok(partis().join() === "texte,texte,photo" && r.steps.join("|") === "Cook the onion for 5-6 minutes until soft.|Bake at 350°F for 1 1/2 hours.", "recette anglaise : temps perdu deux fois, texte d'origine découpé", r.steps);
+// 1 bis bis. Vraie page dont chaque étape a sa photo (boeuf.html, facultative) : la photo suit son étape, même réunie avec une autre.
+const existe = (f: string) => { try { Deno.statSync(D + "/" + f); return true; } catch { return false; } };
+if (existe("boeuf.html")) {
+  pages["https://lacuisinedegeraldine.fr/boeuf-bourguignon-traditionnel"] = lire("boeuf.html");
+  const court = [["Sale et poivre le bœuf.", [1]], ["Fais dorer les lardons à l’huile, réserve.", [2, 3]], ["Saisis le bœuf en plusieurs fois, réserve.", [4, 5]], ["Fais revenir oignon, carottes, ail et beurre.", [6, 7]]] as [string, number[]][];
+  gem = (c) => c.systemInstruction.parts[0].text.includes("localises") ? { box_2d: [] } : (envoi = c.contents[0].parts.at(-1).text, { steps: court.map(([texte, de]) => ({ texte, de, photo: 0 })) });
+  partis(); r = await appel({ url: "https://lacuisinedegeraldine.fr/boeuf-bourguignon-traditionnel", v: 2 });
+  ok(partis().filter((x) => x !== "photo").join() === "texte,texte" && r.steps.join().includes("160 °C") && r.steps.join().includes("2,5 à 3 heures"), "étapes oubliées par Gemini : refusées, texte du créateur", r.steps);
+  ok(r.etapesPhotos.length === r.steps.length && r.etapesPhotos.filter((x: string) => /Boeuf-Bourguignon-04\d+/.test(x)).length >= r.steps.length - 2, "photos d'étapes : celles de la source, une par étape", r.etapesPhotos);
+  const num = envoi.split("\n").filter((x) => /^\d+\. /.test(x)).slice(0, 23); // tout repris, étape par étape : accepté
+  gem = (c) => c.systemInstruction.parts[0].text.includes("localises") ? { box_2d: [] } : { steps: num.map((x, i) => ({ texte: x.replace(/^\d+\. /, ""), de: [i + 1], photo: 0 })) };
+  r = await appel({ url: "https://lacuisinedegeraldine.fr/boeuf-bourguignon-traditionnel", v: 2 });
+  ok(partis().filter((x) => x !== "photo").length === 1 && r.etapesPhotos.length === r.steps.length && r.etapesPhotos[0].includes("04119") && r.steps[0].startsWith("Saler, poivrer le bœuf. Faire revenir les lardons"), "étapes toutes reprises : version de Gemini gardée, photos suivies", r.etapesPhotos);
+}
+// Pas-à-pas dans l'article : la photo dont parle l'étape. Une photo sans rapport est refusée, le plat fini n'est jamais proposé.
+const pasApas = (e: unknown[]) => '<html lang="fr"><script type="application/ld+json">' + JSON.stringify({ "@type": "Recipe", name: "Curry", image: "https://blog.test/plat.jpg", recipeIngredient: ["2 oignons", "200 g de lentilles"], recipeInstructions: e }) + '</script><main><img src="/plat-800x600.jpg" alt="Curry"><p>Coupe les oignons en dés.</p><img src="/a.jpg" alt="Oignons coupés"><p>Ajoute les lentilles.</p><img src="/b.jpg" alt="Lentilles dans la casserole"></main></html>';
+const deux = ["Coupe les oignons.", "Cuis les lentilles 15 min."];
+pages["https://blog.test/pas"] = pasApas(deux); gem = (c) => c.systemInstruction.parts[0].text.includes("localises") ? { box_2d: [] } : (envoi = c.contents[0].parts.at(-1).text, { steps: [{ texte: deux[0], de: [1], photo: 1 }, { texte: deux[1], de: [2], photo: 2 }] });
+r = await appel({ url: "https://blog.test/pas", v: 2 }); ok(r.etapesPhotos.join() === "https://blog.test/a.jpg,https://blog.test/b.jpg" && !envoi.includes("Curry —"), "pas-à-pas de l'article : chaque photo à son étape", r.etapesPhotos);
+gem = (c) => c.systemInstruction.parts[0].text.includes("localises") ? { box_2d: [] } : { steps: [{ texte: deux[0], de: [1], photo: 2 }, { texte: deux[1], de: [2], photo: 2 }] };
+r = await appel({ url: "https://blog.test/pas", v: 2 }); ok(r.etapesPhotos.join() === ",https://blog.test/b.jpg", "photo d'un autre geste : refusée", r.etapesPhotos);
+const sec = (n: number) => ({ "@type": "HowToSection", itemListElement: deux.map((text, i) => ({ "@type": "HowToStep", text, image: n ? { "@type": "ImageObject", url: "/plat.jpg" } : ["/e" + i + ".jpg"] })) });
+pages["https://blog.test/pas"] = pasApas([sec(0)]); partis(); r = await appel({ url: "https://blog.test/pas", v: 2 }); ok(r.etapesPhotos.join() === "https://blog.test/e0.jpg,https://blog.test/e1.jpg" && !partis().includes("texte"), "photos déjà rangées par étape : aucun appel à Gemini", r.etapesPhotos);
+gem = () => ({ box_2d: [], steps: [] }); pages["https://blog.test/pas"] = pasApas([sec(1)]); r = await appel({ url: "https://blog.test/pas", v: 2 }); ok(!r.etapesPhotos.some(Boolean), "la photo du plat répétée partout n'est pas une photo d'étape", r.etapesPhotos);
+partis();
 // 1 ter. Photo : image de partage, puis image de l'article, puis même recette ailleurs sur le site. Sinon rien, et c'est dit.
 const ld = { "@type": "Recipe", name: "Curry de lentilles corail", recipeIngredient: ["200 g de lentilles", "1 oignon", "400 ml de lait de coco"], recipeInstructions: ["Cuis 15 min à 95 °C."] }, site = "https://blog.test";
 const pageDe = (tete = "", corps = "", x = {}) => `<html lang="fr"><head><title>Curry de lentilles corail – Blog</title>${tete}<script type="application/ld+json">${JSON.stringify({ ...ld, ...x })}</script></head><body><article>${corps}</article></body></html>`;
@@ -128,7 +154,7 @@ pub.legende = avantL;
 // 4 quinquies. Vignette Instagram : gardée si elle répond. Refusée : photo du site du créateur, sinon l'app prendra une image de la vidéo.
 gem = (c) => c.systemInstruction.parts[0].text.includes("localises") ? { box_2d: [] } : { isRecipe: true, title: "Bourguignon de champignons", category: "Plat principal", ingredients: ["1 kg de champignons", "3 carottes"], steps: ["1. Coupe tout. Fais mijoter 30 min 🍲"] };
 const geraldine = reel["DhAOzfKJ1jI"], granola = reel["DgnQDrIOgyB"]; geraldine.vignette = "https://cdn.test/v.jpg"; granola.vignette = "https://cdn.test/g.jpg"; granola.legende = "300 g d'avoine, 2 cuillères de miel. Enfourne.";
-r = (await appel({ url: "https://www.instagram.com/reel/DhAOzfKJ1jI/", v: 2, flux: true })).at(-1); ok(r.photoUrl === geraldine.vignette && r.steps.join("|") === "Coupe tout.|Fais mijoter 30 min.", "Reel : vignette gardée, étapes découpées", r);
+r = (await appel({ url: "https://www.instagram.com/reel/DhAOzfKJ1jI/", v: 2, flux: true })).at(-1); ok(r.photoUrl === geraldine.vignette && r.steps.join("|") === "Coupe tout. Fais mijoter 30 min." && r.film === true && r.clip === "https://video.test/a.mp4", "Reel : vignette gardée, étape nettoyée, vidéo proposée pour les photos d'étapes", r);
 refus.add(geraldine.vignette).add(granola.vignette);
 r = (await appel({ url: "https://www.instagram.com/reel/DhAOzfKJ1jI/", v: 2, flux: true })).at(-1); ok(r.photo && r.photoUrl.includes("lacuisinedegeraldine.fr"), "Reel sans vignette : photo de la même recette sur le site du créateur", r.photoUrl);
 r = (await appel({ url: "https://www.instagram.com/reel/DgnQDrIOgyB/", v: 2, flux: true })).at(-1); ok(!r.photo && !r.photoUrl && r.film === true, "Reel sans aucune photo : la vidéo reste possible", r);
@@ -159,4 +185,12 @@ const der = notes.at(-1);
 ok(der?.coll === "recettes_imports" && der.id === "essai-suivi-1" && der.data.checks.length > 2 && der.data.reponse?.ingredients?.length === 1 && der.data.auteur.includes("fitmum"), "app quittée : la lecture finit et le résultat est gardé", notes);
 notes.length = 0; await appel({ url: "https://www.instagram.com/reel/DgnQDrIOgyB/", v: 2, flux: true });
 ok(!notes.length, "sans suivi : rien n'est noté", notes);
+// Photos d'un Reel : la vidéo déjà trouvée ressert, seulement si elle vient d'Instagram. Une vidéo jointe rend ses passages.
+gem = () => ({ passages: [{ etape: 1, debut: "00:04", fin: "00:07", visible: true }, { etape: 2, debut: "00:09", fin: "00:12", visible: false }] }); vues.length = 0;
+const brute = async (extraits: unknown) => { n++; return await traiter(new Request("http://127.0.0.1/", { method: "POST", headers: { Authorization: "Bearer a.b.c" }, body: JSON.stringify({ extraits }) })); };
+const lien = "https://www.instagram.com/reel/DgnQDrIOgyB/";
+let v = await brute({ url: lien, steps: ["Mélange.", "Enfourne."], clip: "https://scontent-1.cdninstagram.com/v.mp4" }); await v.body?.cancel();
+ok(v.headers.get("x-extraits") === "[[4,7],null]" && !vues.length, "photos d'un Reel : passages rendus, publication pas relue", v.headers.get("x-extraits"));
+v = await brute({ url: lien, steps: ["Mélange."], clip: "https://pirate.test/v.mp4" }); await v.body?.cancel(); ok(v.ok && vues.length === 1, "adresse de vidéo étrangère : ignorée", vues);
+v = await brute({ steps: ["Mélange.", "Enfourne."], fichier: { mime: "video/mp4", data: "AAAA" } }); ok(JSON.stringify((await v.json()).passages) === "[[4,7],null]", "vidéo jointe : passages rendus");
 Deno.exit(Deno.exitCode || 0);

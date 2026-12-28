@@ -38,6 +38,11 @@ async function preparerUn(r, force) {
   } catch (e) { rates.set(k, e.message); }
   finally { cours.delete(k); dispatchEvent(new Event("extraits")); }
 }
+// Passages déjà trouvés à l'import, pour les photos : « En cuisine » s'en sert sans relire la vidéo.
+export async function garderPassages(r, m, film) {
+  const u = reel(r), k = cleLien(u), h = empreinte(r.steps); if (!u || !bons(m, r.steps.length)) return;
+  noter(k, { m, h }); docs.ecrire([{ coll: COLL, id: k, data: { m, h } }]).catch(() => {}); if (film) await rangerFilm(k, film);
+}
 export async function preparer(r, force = false) {
   const l = r?.combo ? r.combo.plats.map((p) => trouver(p.id)) : [r];
   for (const x of l) if (x?.steps.length) await preparerUn(x, force);

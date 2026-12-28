@@ -73,7 +73,7 @@ export async function importInBrowser(path, body, signal) {
     const video = [recipe.video].flat()[0];
     return {
       kind: "recipe", title: String(recipe.name || ""), source: origin.hostname,
-      ingredients, steps, equipment: lines(recipe.tool), servings: String(recipe.recipeYield || ""),
+      ingredients, steps, instructions: recipe.recipeInstructions, equipment: lines(recipe.tool), servings: String(recipe.recipeYield || ""),
       prep: duration(recipe.prepTime), cook: duration(recipe.cookTime),
       photo: images.shift() || "", photos: images, video: address(video), videoDirect: !!video?.contentUrl,
     };

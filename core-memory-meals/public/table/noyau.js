@@ -58,7 +58,33 @@ async function chargerPhotos() {
     cles.forEach((k, i) => PHOTOS.set(k, vals[i]));
   } catch { /* navigation privée : les photos restent dans la fiche */ }
 }
-async function rangerPhoto(r) {
+// ---------- Photos des étapes : `etapesPhotos` relie une étape à sa photo par son texte. Une étape modifiée ou déplacée ne montre jamais la photo d'une autre. ----------
+export const cleEtape = (t) => { let h = 5381; for (const c of String(t).replace(/\s+/g, " ").trim()) h = (h * 33 ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
+export const imageEtape = (r, t) => image({ photo: r?.etapesPhotos?.[cleEtape(t)] });
+export const illustree = (r) => (r?.steps || []).every((t) => imageEtape(r, t));
+export const relier = (steps, photos) => Object.fromEntries(steps.map((t, i) => [cleEtape(t), photos[i]]).filter(([, p]) => p));
+// La même recette avec ses photos en clair, pour la copier, l'exporter ou la ranger ailleurs.
+export function enClair(r) {
+  const clair = (p) => (/^idb:/.test(p || "") && image({ photo: p })) || p;
+  return { ...r, photo: clair(r.photo), ...(r.etapesPhotos && { etapesPhotos: Object.fromEntries(Object.entries(r.etapesPhotos).map(([k, p]) => [k, clair(p)])) }) };
+}
+// « Modifier » : une étape reformulée à la même place garde sa photo.
+export function suivrePhotos(r, avant) {
+  if (avant?.etapesPhotos && avant.steps.length === r.steps.length) r.steps.forEach((t, i) => { const k = cleEtape(t), p = avant.etapesPhotos[cleEtape(avant.steps[i])]; if (p && !r.etapesPhotos?.[k]) r.etapesPhotos = { ...r.etapesPhotos, [k]: p }; });
+  return r;
+}
+const cleRangee = (id, k) => `e:${id}:${k}`;
+export async function rangerEtapes(r, cle = cleRangee) {
+  const l = Object.entries(r.etapesPhotos || {}).filter(([, p]) => /^data:image\//.test(p)); if (!l.length) return r;
+  try {
+    await magasin("photos", "readwrite", (s) => { for (const [k, p] of l) s.put(p, cle(r.id, k)); }); const y = { ...r.etapesPhotos };
+    for (const [k, p] of l) { PHOTOS.set(cle(r.id, k), p); y[k] = "idb:" + cle(r.id, k); } return { ...r, etapesPhotos: y };
+  } catch { return r; }
+}
+// Celles que la recette ne montre plus s'en vont.
+const trierEtapes = (id, garde = {}) => { const l = new Set(Object.values(garde)); jeterImages([...PHOTOS.keys()].filter((k) => k.startsWith(`e:${id}:`) && !l.has("idb:" + k))); };
+async function rangerPhoto(x) {
+  const r = await rangerEtapes(x);
   if (!/^data:image\//.test(r.photo || "")) return r;
   try { await magasin("photos", "readwrite", (s) => s.put(r.photo, r.id)); PHOTOS.set(r.id, r.photo); return { ...r, photo: "idb:" + r.id }; }
   catch { return r; }
@@ -172,12 +198,14 @@ export async function ouvrirCarnet() {
   } else carnet = parDate(l);
 }
 export async function garder(r) {
-  const neuf = await rangerPhoto({ ...r, cree: r.cree || Date.now(), maj: Date.now() });
+  const utiles = r.etapesPhotos && Object.fromEntries(r.steps.map(cleEtape).filter((k) => r.etapesPhotos[k]).map((k) => [k, r.etapesPhotos[k]]));
+  const neuf = await rangerPhoto({ ...r, ...(utiles && { etapesPhotos: utiles }), cree: r.cree || Date.now(), maj: Date.now() });
   // Une recette aimée dans Découvrir garde son cœur quand elle arrive dans le carnet.
   const aimee = !trouver(r.id) && aimes.find((x) => doublon(neuf, [x]));
   if (aimee) neuf.favorite = true;
   const l = trouver(r.id) ? carnet.map((x) => (x.id === r.id ? neuf : x)) : [neuf, ...carnet];
   if (!ecrire(l)) return null;
+  trierEtapes(neuf.id, neuf.etapesPhotos);
   if (aimee) { noterAimes(aimes.filter((x) => x !== aimee)); pousserFavoris(); }
   pousser(neuf);
   return neuf;
@@ -214,7 +242,7 @@ export async function aimerIdee(x) {
 }
 export function supprimer(id) {
   if (!ecrire(carnet.filter((r) => r.id !== id))) return false;
-  PHOTOS.delete(id); magasin("photos", "readwrite", (s) => s.delete(id)).catch(() => {});
+  PHOTOS.delete(id); magasin("photos", "readwrite", (s) => s.delete(id)).catch(() => {}); trierEtapes(id);
   const f = memoire(SYNC, {}); f.supprimes = { ...f.supprimes, [id]: Date.now() }; localStorage.setItem(SYNC, JSON.stringify(f));
   synchroniser();
   return true;
@@ -224,7 +252,7 @@ export function remettre(r) {
   const f = memoire(SYNC, {}); if (f.supprimes) { delete f.supprimes[r.id]; localStorage.setItem(SYNC, JSON.stringify(f)); }
   return garder(r);
 }
-export const exporter = () => ({ format: "mijote", version: 1, recipes: carnet.map((r) => ({ ...r, photo: image(r).startsWith("data:") ? image(r) : r.photo })) });
+export const exporter = () => ({ format: "mijote", version: 1, recipes: carnet.map(enClair) });
 export async function restaurer(l) {
   illisible = false;
   const t = Date.now();
@@ -254,12 +282,16 @@ export function doublon(r, l = carnet) {
 
 // ---------- Partage en famille : table docs (household / recettes), favoris par personne ----------
 export const famille = { etat: "local", a: 0 };
-const nu = ({ favorite, ...r }) => ({ ...r, photo: /^(?:idb|data):/.test(r.photo || "") ? "doc" : r.photo });
+const enDoc = (p) => (/^(?:idb|data):/.test(p || "") ? "doc" : p);
+const nu = ({ favorite, ...r }) => ({ ...r, photo: enDoc(r.photo), ...(r.etapesPhotos && { etapesPhotos: Object.fromEntries(Object.entries(r.etapesPhotos).map(([k, p]) => [k, enDoc(p)])) }) });
 async function pousser(r) {
   try {
     if (!(await session())) return;
     const p = image(r);
     if (p.startsWith("data:")) await docs.ecrire([{ coll: "recettes_photos", id: r.id, data: { src: p } }]);
+    // Les photos d'étapes ont leur propre ligne. Une photo pas encore reçue ici : on n'écrit pas par-dessus celles de la famille.
+    const e = Object.entries(r.etapesPhotos || {}), l = e.map(([k, p]) => [k, image({ photo: p })]).filter(([, p]) => p.startsWith("data:"));
+    if (l.length && !e.some(([, p]) => p === "doc")) await docs.ecrire([{ coll: "recettes_etapes", id: r.id, data: { photos: Object.fromEntries(l) } }]);
     await docs.ecrire([{ coll: "recettes", id: r.id, data: nu(r) }]);
   } catch { /* hors ligne : renvoyé à la prochaine synchronisation */ }
 }
@@ -324,6 +356,11 @@ async function echanger() {
         const r = await rangerPhoto({ ...l.find((x) => x.id === d.id), photo: d.data?.src || "" });
         l = l.map((x) => (x.id === d.id ? r : x)); change = true;
       }
+    }
+    const etapes = l.filter((r) => Object.values(r.etapesPhotos || {}).includes("doc"));
+    for (let i = 0; i < etapes.length; i += 3) for (const d of await docs.lireIds("recettes_etapes", etapes.slice(i, i + 3).map((r) => r.id))) {
+      const x = l.find((r) => r.id === d.id), r = await rangerEtapes({ ...x, etapesPhotos: Object.fromEntries(Object.entries(x.etapesPhotos).map(([k, p]) => [k, p === "doc" && /^data:image\//.test(d.data?.photos?.[k] || "") ? d.data.photos[k] : p])) });
+      l = l.map((y) => (y.id === d.id ? r : y)); change = true;
     }
     // Favoris : la dernière modification gagne, téléphone ou famille.
     const mien = fav[0]?.data;

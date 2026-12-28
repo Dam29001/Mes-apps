@@ -4,9 +4,9 @@
 // Vidéo : vérifications de la moins chère à la plus chère en jetons (légende, site du créateur, commentaires,
 // puis la vidéo : texte à l'écran, paroles, gestes). On s'arrête dès que la recette est complète.
 // Chacune est annoncée à l'app dès qu'elle est faite. Ce qui manque est dit, jamais inventé.
-// Étapes toujours courtes (etapes.js, partagé avec l'app) et photo toujours prise à la source.
+// Étapes : 8 essentielles au plus (etapes.js, partagé avec l'app), chacune avec la photo que la source en donne. Photo du plat toujours prise à la source.
 // La clé Gemini reste secrète (GEMINI_API_KEY). Seule une lecture en cours est notée, le temps que l'app la reprenne.
-import { raccourcir, courtes, fidele } from "../../../core-memory-meals/public/table/etapes.js";
+import { courtes, decouper, essentiel, fidele, pas, reprises } from "../../../core-memory-meals/public/table/etapes.js";
 const PUBLISHABLE = "sb_publishable_VSal70syHDNt3GMsVMKPxw_oe31qY58";
 // gemini-2.5-flash n'est plus dans la liste : Google le renvoie vers 3.5 flash-lite, ce serait essayer deux fois le même.
 const MODELS = [...new Set([Deno.env.get("GEMINI_MODEL"), "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-helium"].filter(Boolean))] as string[];
@@ -123,21 +123,57 @@ async function photoDe(urls: string[]) {
 }
 // Toutes les images d'une page qui peuvent montrer le plat, la plus sûre d'abord : recette structurée, partage, puis article.
 const PAS_PLAT = /logo|favicon|avatar|gravatar|placeholder|default|sprite|icon|banner|pixel|emoji|\.svg(?:\?|$)/i;
+const srcDe = (img: string) => { const a = (n: string) => img.match(new RegExp(`\\s${n}=["']([^"']+)["']`, "i"))?.[1] || "", src = a("data-lazy-src") || a("data-src") || a("src") || a("srcset").split(/[\s,]/)[0]; return !src || src.startsWith("data:") || (+a("width") && +a("width") < 200) ? null : { src, alt: entities(a("alt")) }; };
+const parId = (v: any, id: string): any => { if (!v || typeof v !== "object") return; if (v["@id"] === id && (v.url || v.contentUrl)) return v; for (const c of Object.values(v)) { const m = parId(c, id); if (m) return m; } };
+// Une image du JSON-LD (adresse, objet ou renvoi « @id ») : son adresse complète, ou "" si ce n'est pas une photo.
+const adresseImage = (x: any, url: string, json?: any) => { const i = x?.["@id"] && !x.url && !x.contentUrl ? parId(json, x["@id"]) : x, s = [i?.url || i?.contentUrl || i].flat()[0]; try { const u = new URL(entities(String(typeof s === "string" ? s : "").trim()), url); return typeof s === "string" && s && /^https?:$/.test(u.protocol) && !PAS_PLAT.test(u.pathname) ? u.href : ""; } catch { return ""; } };
 function images(html: string, url: string, titre: string, r?: any, json?: any): string[] {
   const out: string[] = [], add = (x: unknown) => { try { const u = new URL(entities(String(x || "").trim()), url); if (x && /^https?:$/.test(u.protocol) && !PAS_PLAT.test(u.pathname) && !out.includes(u.href)) out.push(u.href); } catch { /* pas une adresse */ } };
-  const parId = (v: any, id: string): any => { if (!v || typeof v !== "object") return; if (v["@id"] === id && (v.url || v.contentUrl)) return v; for (const c of Object.values(v)) { const m = parId(c, id); if (m) return m; } };
   for (const x of [r?.image, r?.thumbnailUrl].flat()) { const i = x?.["@id"] && !x.url && !x.contentUrl ? parId(json, x["@id"]) : x; for (const y of [i?.url || i?.contentUrl || i].flat()) if (typeof y === "string") add(y); }
   for (const n of ["og:image:secure_url", "og:image", "og:image:url", "twitter:image", "twitter:image:src"]) add(meta(html, n));
   add(html.match(/<link[^>]+rel=["']image_src["'][^>]*>/i)?.[0]?.match(/href=["']([^"']+)["']/i)?.[1]);
   // Dans l'article : seulement une image dont le nom ou la description parle du plat.
   const corps = html.match(/<article[\s\S]*?<\/article>/i)?.[0] || html.match(/<main[\s\S]*?<\/main>/i)?.[0] || "", plat = stems(titre);
   for (const m of corps.matchAll(/<img\b[^>]*>/gi)) {
-    const a = (n: string) => m[0].match(new RegExp(`\\s${n}=["']([^"']+)["']`, "i"))?.[1] || "", src = a("data-lazy-src") || a("data-src") || a("src") || a("srcset").split(/[\s,]/)[0];
-    if (!src || src.startsWith("data:") || (+a("width") && +a("width") < 200)) continue;
-    if (likeness(plat, entities(a("alt")) + " " + src.split("/").pop()!.replace(/[-_.]/g, " ")) > 0) add(src);
+    const i = srcDe(m[0]);
+    if (i && likeness(plat, i.alt + " " + i.src.split("/").pop()!.replace(/[-_.]/g, " ")) > 0) add(i.src);
   }
   return out;
 }
+// --- Photos des étapes, toutes gratuites à trouver. ---
+type Vue = { src: string; alt: string; avant: string; apres: string };
+const memePhoto = (u: string) => u.split("?")[0].replace(/(?:-\d+x\d+|-scaled)+(?=\.\w+$)/, "");
+// 1. Pas dans le JSON-LD, mais posée dans la même ligne que l'étape, dans la fiche recette du site.
+function photosDesLignes(html: string, url: string, l: { t: string; photo: string }[]) {
+  if (l.every((x) => x.photo)) return l;
+  const nu = (t: string) => t.toLowerCase().replace(/[^\p{L}\d]+/gu, " ").trim(), prises = new Set(l.map((x) => x.photo));
+  const lignes = [...html.replace(/<(script|style|noscript)[\s\S]*?<\/\1>/gi, "").matchAll(/<li\b[^>]*>(?:(?!<li\b)[\s\S])*?<\/li>/gi)].filter((m) => /<img\b/i.test(m[0]))
+    .map((m) => ({ t: nu(plain(m[0])), photo: adresseImage(srcDe(m[0].match(/<img\b[^>]*>/i)![0])?.src, url) })).filter((x) => x.photo);
+  return l.map((x) => { const debut = nu(x.t).slice(0, 40), m = !x.photo && debut.length > 8 && lignes.find((y) => y.t.includes(debut) && !prises.has(y.photo)); if (m) prises.add(m.photo); return m ? { ...x, photo: m.photo } : x; });
+}
+// 2. Pas-à-pas dans l'article : chaque photo avec sa description et le texte qui l'entoure. Gemini dit laquelle montre quelle étape.
+function photosArticle(html: string, url: string, plat: string[]): Vue[] {
+  const corps = (html.match(/<article[\s\S]*?<\/article>/i)?.[0] || html.match(/<main[\s\S]*?<\/main>/i)?.[0] || "")
+    .replace(/<(script|style|nav|footer|header|aside|form|svg|noscript)[\s\S]*?<\/\1>/gi, "").split(/<[^>]+(?:id|class)=["'][^"']*(?:comments?-|related|commentaires)/i)[0];
+  const out: Vue[] = [], vues = new Set(plat.slice(0, 3).map(memePhoto)), bouts = corps.split(/(<img\b[^>]*>)/i), mots = (h = "") => plain(h).replace(/\s+/g, " ");
+  for (let i = 1; i < bouts.length && out.length < 24; i += 2) {
+    const im = srcDe(bouts[i]), src = im && adresseImage(im.src, url); if (!src || vues.has(memePhoto(src))) continue;
+    vues.add(memePhoto(src)); out.push({ src, alt: im!.alt.slice(0, 140), avant: mots(bouts[i - 1]).slice(-160), apres: mots(bouts[i + 1]).slice(0, 120) });
+  }
+  return out;
+}
+const listePhotos = (l: Vue[]) => (l.length ? "\n\nPhotos de l'article :\n" + l.map((v, i) => `${i + 1}. ${v.alt || "sans description"} — avant : « ${v.avant} » — après : « ${v.apres} »`).join("\n") : "");
+// La photo choisie doit parler de la même chose que l'étape : un mot de sa description, ou deux mots du texte voisin.
+function vaAvec(v: Vue, etape: string) {
+  const e = stems(etape), n = (t: string) => [...stems(t)].filter((w) => w.length >= 4 && !STOP6.has(w) && e.has(w)).length;
+  return n(v.alt) >= 1 || n(v.avant + " " + v.apres) >= 2;
+}
+// Les étapes rendues par Gemini : un texte, ou { texte, de, photo }. `de` et `photo` comptent à partir de 1.
+type Pas = { t: string; de: number[]; photo: number };
+const lirePas = (l: any): Pas[] => (Array.isArray(l) ? l : []).map((s: any) => (typeof s === "string" ? { t: s.trim(), de: [], photo: 0 } : { t: String(s?.texte || "").trim(), de: (Array.isArray(s?.de) ? s.de : []).map((n: any) => +n - 1).filter((n: number) => n >= 0), photo: +s?.photo || 0 })).filter((s) => s.t).slice(0, 40);
+// 8 étapes au plus ; deux étapes réunies gardent leurs origines et leur photo.
+const reunir = (l: Pas[]): Pas[] => essentiel(l.map((x) => x.t), false).map((e: any) => ({ t: e.t as string, de: [...new Set(e.de.flatMap((k: number) => l[k].de))] as number[], photo: e.de.map((k: number) => l[k].photo).findLast(Boolean) || 0 }));
+
 // Aucune photo sur la page : la même recette, ailleurs sur le site du créateur. Gratuit, sans IA. Un plat seulement voisin est refusé.
 async function photosDuSite(sites: string[], titre: string, page = "", vues: string[] = []): Promise<string[]> {
   // La photo « à la une » de cette page existe parfois sans être affichée.
@@ -305,8 +341,9 @@ async function page(u: URL, french = true): Promise<any> {
     let r, json;
     try { json = JSON.parse(m[1]); r = findRecipe(json); } catch { continue; }
     if (!r) continue;
-    const ingredients = lines(r.recipeIngredient), steps = lines(r.recipeInstructions);
+    const ingredients = lines(r.recipeIngredient), etapes = photosDesLignes(html, url, pas(r.recipeInstructions, plain, (x: unknown) => adresseImage(x, url, json)) as { t: string; photo: string }[]), steps = etapes.map((x) => x.t);
     if (!ingredients.length && !steps.length) continue;
+    const vuesDuPlat = images(html, url, plain(String(r.name || nom)), r, json);
     const video = [r.video].flat().map((v: any) => v?.contentUrl || "").find((v: string) => /^https:\/\//.test(v)) || "";
     return {
       structured: {
@@ -318,14 +355,15 @@ async function page(u: URL, french = true): Promise<any> {
       },
       author: [r.author].flat().map((a: any) => a?.name || (typeof a === "string" ? a : "")).find(Boolean) || "",
       french: /^fr/i.test(html.match(/<html[^>]+lang=["']([^"']+)/i)?.[1] || ""),
-      images: images(html, url, plain(String(r.name || nom)), r, json),
+      images: vuesDuPlat, etapes, article: etapes.every((x) => x.photo) ? [] : photosArticle(html, url, vuesDuPlat),
       source: u.hostname.replace(/^www\./, ""),
       url, video,
     };
   }
   const body = (html.match(/<article[\s\S]*?<\/article>/i)?.[0] || html.match(/<main[\s\S]*?<\/main>/i)?.[0] || html)
     .replace(/<(script|style|nav|footer|header|aside|form|svg|noscript)[\s\S]*?<\/\1>/gi, "");
-  return { text: (meta(html, "og:title") + "\n" + plain(body)).slice(0, 24000), images: images(html, url, nom), nom, url, source: u.hostname.replace(/^www\./, "") };
+  const vuesDuPlat = images(html, url, nom);
+  return { text: (meta(html, "og:title") + "\n" + plain(body)).slice(0, 24000), images: vuesDuPlat, article: photosArticle(html, url, vuesDuPlat), french: /^fr/i.test(html.match(/<html[^>]+lang=["']([^"']+)/i)?.[1] || ""), nom, url, source: u.hostname.replace(/^www\./, "") };
 }
 
 // --- Recette complète sur le site du créateur (lien Instagram). ---
@@ -447,20 +485,26 @@ const schema = {
   },
   required: ["isRecipe", "title", "category", "ingredients", "steps"],
 };
+const etapeSchema = { type: "OBJECT", properties: { texte: { type: "STRING" }, de: { type: "ARRAY", items: { type: "INTEGER" } }, photo: { type: "INTEGER" } }, required: ["texte", "de", "photo"] };
+const pasSchema = { ...schema, properties: { ...schema.properties, steps: { type: "ARRAY", items: etapeSchema } } };
 const RULES = `Tu extrais une recette pour un carnet personnel en français. Mode strict : garde UNIQUEMENT l'essentiel pour cuisiner.
 Titre : le nom du plat, 2 à 6 mots, sans adjectif publicitaire (ex. « Bourguignon de champignons »).
 Ingrédients : un par ligne, « quantité unité ingrédient » (ex. « 200 g de farine »), en unités métriques. Pas de marque, pas de commentaire entre parenthèses sauf s'il change l'achat (ex. « (ou huile d'olive) »). Garde exactement les quantités, n'invente rien.
-Étapes : 12 au plus, dans l'ordre, sans numéro. Une seule action par étape, 16 mots au plus, à l'impératif. Garde toutes les températures, durées et quantités, sans en changer aucune. Aucun récit, aucun avis.
+Étapes : 8 au plus, dans l'ordre, sans numéro ; 6 à 8 pour une longue recette, moins si elle est simple. Une action essentielle par étape, 20 mots au plus, à l'impératif. Réunis les petits gestes qui se suivent (laver, éplucher, couper) ; ne réunis jamais deux temps de cuisson. Garde toutes les températures, durées, quantités et réglages du robot (vitesse, sens inverse), sans en changer aucun. Aucun récit, aucun avis.
 Supprime tout le reste : anecdotes (« personnellement… »), introduction, conseils de service facultatifs, marketing, hashtags, emojis, mentions @, appels à commenter ou à s'abonner.
 Si la source est dans une autre langue, traduis en français. portions = 0 si inconnu ; prep et cook au format « 15 min » ou vide.
 Une quantité absente de la source reste absente : écris l'ingrédient seul. Ne complète jamais avec tes connaissances.
 Si aucune recette n'est présente (par exemple « recette en commentaire » ou « lien en bio »), isRecipe = false et listes vides.`;
 
-// Site en français aux étapes longues : seules les étapes partent à Gemini, les ingrédients restent ceux du créateur.
-const abregeSchema = { type: "OBJECT", properties: { steps: { type: "ARRAY", items: { type: "STRING" } } }, required: ["steps"] };
-const ABREGER = `Raccourcis les étapes de cette recette, en français. Une seule action par étape, 16 mots au plus, à l'impératif, dans l'ordre, sans numéro.
-Garde tous les nombres : durées, températures, quantités. N'en change aucun, n'en ajoute aucun. Garde les repères de cuisson (« jusqu'à ce que la sauce épaississe »).
-Supprime le récit, les avis, les conseils de service et les politesses. N'invente rien.`;
+// Site aux étapes longues ou trop nombreuses : seules les étapes partent à Gemini, les ingrédients restent ceux du créateur.
+const abregeSchema = { type: "OBJECT", properties: { steps: { type: "ARRAY", items: etapeSchema } }, required: ["steps"] };
+// D'où vient chaque étape : c'est ce qui la relie à sa photo et prouve que rien n'est perdu.
+const ORIGINE = `Chaque étape = { texte, de, photo }. de = les numéros de toutes les étapes d'origine qu'elle reprend ; chaque numéro d'origine doit être repris. photo = le numéro de la photo de l'article qui montre ce geste précis ; 0 si aucune ne le montre, si tu hésites ou s'il n'y a pas de liste de photos. Jamais le plat fini pour un geste de préparation, jamais deux fois la même photo.`;
+const ABREGER = `Raccourcis cette recette à l'essentiel, en français : 6 à 8 étapes, moins si elle est simple, jamais plus de 8. Une action essentielle par étape, 20 mots au plus, à l'impératif (tutoiement), dans l'ordre, sans numéro.
+Réunis les petits gestes qui se suivent : laver, éplucher et couper ; ajouter plusieurs ingrédients ; fermer le robot et le lancer. Ne réunis jamais deux temps de cuisson, sauf deux façons de faire la même cuisson (« au four 3 h, ou sur le feu 2 h »).
+Garde tous les nombres : durées, températures, quantités, réglages du robot (vitesse, sens inverse). N'en change aucun, n'en ajoute aucun. Garde les repères de cuisson (« jusqu'à ce que la sauce épaississe »).
+Supprime le récit, les avis, les conseils de service et les politesses. N'invente rien.
+${ORIGINE}`;
 
 const part = { type: "OBJECT", properties: { recette: { type: "BOOLEAN" }, note: { type: "STRING" }, ingredients: { type: "ARRAY", items: { type: "STRING" } }, steps: { type: "ARRAY", items: { type: "STRING" } } }, required: ["recette", "note", "ingredients", "steps"] };
 const filmSchema = { type: "OBJECT", properties: { title: { type: "STRING" }, servings: { type: "INTEGER" }, ecran: part, paroles: part,
@@ -468,7 +512,7 @@ const filmSchema = { type: "OBJECT", properties: { title: { type: "STRING" }, se
 const FILM = `Regarde et écoute cette vidéo de cuisine. Sépare deux sources.
 « ecran » : uniquement ce qui est ÉCRIT à l'image (sous-titres, étiquettes, listes). « paroles » : uniquement ce qui est DIT à voix haute (pas les chansons).
 Pour chacune : recette = vrai si elle donne des ingrédients ou des étapes ; note = 2 à 5 mots en français (ex. « ingrédients et gestes », « musique seulement », « aucun texte ») ; ingredients et steps selon tes règles, sans rien déduire de l'image.
-« gestes » : ce que la personne FAIT à l'image, dans l'ordre, 10 au plus. moment = MM:SS où on le voit ; geste = une action à l'impératif (tutoiement), 16 mots au plus, avec les ingrédients de la légende que tu reconnais ; net = vrai seulement si tu vois clairement l'action.
+« gestes » : ce que la personne FAIT à l'image, dans l'ordre, 8 au plus. moment = MM:SS où on le voit ; geste = une action à l'impératif (tutoiement), 16 mots au plus, avec les ingrédients de la légende que tu reconnais ; net = vrai seulement si tu vois clairement l'action.
 Dans « gestes », aucune durée, température ni quantité, sauf si elle est écrite ou dite. Ce qui n'est pas montré n'existe pas : ne comble aucun trou. Ignore la dégustation et la présentation.
 motcle : le mot à écrire en commentaire pour recevoir la recette, si la vidéo le demande, sinon vide.`;
 const voixSchema = { type: "OBJECT", properties: { titre: { type: "STRING" }, categorie: { type: "STRING", enum: CATEGORIES }, portions: { type: "STRING" }, prep: { type: "STRING" }, cuisson: { type: "STRING" },
@@ -554,7 +598,7 @@ function clean(x: any) {
     prep: String(x.prep || "").trim().slice(0, 30),
     cook: String(x.cook || "").trim().slice(0, 30),
     ingredients: list(x.ingredients),
-    steps: list(x.steps),
+    steps: lirePas(x.steps).map((s) => s.t),
   };
 }
 
@@ -681,20 +725,27 @@ Pour chaque étape, donne le passage où l'on VOIT le mieux ce geste précis : d
 visible = vrai seulement si le geste de cette étape est clairement à l'image, avec les bons ingrédients. Sinon visible = faux : ne propose jamais un passage voisin, le plat fini ou la dégustation à la place.
 Une étape a un seul passage. Ne change ni l'ordre ni les numéros.`;
 const secondes = (t: unknown) => { const m = String(t).match(/^(\d{1,2}):(\d{2})(?:\.\d+)?$/); return m && +m[2] < 60 ? +m[1] * 60 + +m[2] : -1; };
+async function passages(video: { mimeType: string; data: string }, steps: string[]): Promise<([number, number] | null)[]> {
+  const d = await gemini([{ inlineData: video }, { text: "Étapes :\n" + steps.map((s, i) => `${i + 1}. ${s}`).join("\n") }], false, { rules: EXTRAITS, schema: extraitSchema });
+  return steps.map((_, i) => {
+    const p = (Array.isArray(d.passages) ? d.passages : []).find((y: any) => y?.etape === i + 1 && y.visible === true), a = secondes(p?.debut), b = secondes(p?.fin);
+    return a < 0 || b < a ? null : [a, Math.min(a + 6, Math.max(a + 2, b))];
+  });
+}
 async function extraits(x: any) {
+  const steps: string[] = (Array.isArray(x.steps) ? x.steps : []).slice(0, 40).map((s: unknown) => String(s).slice(0, 400));
+  // Une vidéo jointe par Damien : l'app l'a déjà, seuls les passages reviennent.
+  if (typeof x.fichier?.data === "string" && /^video\/(?:mp4|webm|quicktime|3gpp)$/.test(x.fichier.mime)) {
+    if (x.fichier.data.length > 20_500_000 || !steps.length) throw new Problem("Vidéo trop lourde.");
+    return json({ passages: await passages({ mimeType: x.fichier.mime, data: x.fichier.data }, steps) });
+  }
   const u = await safeTarget(String(x.url || ""));
   if (!/(^|\.)instagram\.com$/i.test(u.hostname)) throw new Problem("Seuls les Reels Instagram donnent des extraits.");
-  const steps: string[] = (Array.isArray(x.steps) ? x.steps : []).slice(0, 40).map((s: unknown) => String(s).slice(0, 400));
-  const v = await octets((await instagram(u)).video);
+  // L'app renvoie l'adresse de la vidéo déjà trouvée à l'import (`clip`) : la publication n'est pas relue. Elle expire vite : sinon, comme avant.
+  const clip = String(x.clip || ""), v = (/^https:\/\/[\w.-]+\.(?:cdninstagram\.com|fbcdn\.net)\//i.test(clip) && await octets(clip)) || await octets((await instagram(u)).video);
   if (!v) throw new Problem("Instagram ne donne pas cette vidéo.");
-  let l: ([number, number] | null)[] | null = null; // sans étapes : un autre téléphone connaît déjà les passages, seule la vidéo est demandée
-  if (steps.length) {
-    const d = await gemini([{ inlineData: { mimeType: v.type, data: b64(v.buf) } }, { text: "Étapes :\n" + steps.map((s, i) => `${i + 1}. ${s}`).join("\n") }], false, { rules: EXTRAITS, schema: extraitSchema });
-    l = steps.map((_, i) => {
-      const p = (Array.isArray(d.passages) ? d.passages : []).find((y: any) => y?.etape === i + 1 && y.visible === true), a = secondes(p?.debut), b = secondes(p?.fin);
-      return a < 0 || b < a ? null : [a, Math.min(a + 6, Math.max(a + 2, b))];
-    });
-  }
+  // Sans étapes : un autre téléphone connaît déjà les passages, seule la vidéo est demandée.
+  const l = steps.length ? await passages({ mimeType: v.type, data: b64(v.buf) }, steps) : null;
   return new Response(v.buf, { headers: { ...CORS, "Content-Type": v.type, "Cache-Control": "no-store", "x-extraits": JSON.stringify(l) } });
 }
 
@@ -737,68 +788,83 @@ async function run(body: any, tell?: Say, qui?: (auteur: string) => void) {
         ...(text ? [{ text: text.slice(0, 24000) }] : []),
         ...(before ? [{ text: `Une première lecture avait donné ceci. Les documents ci-dessus font foi ; garde de la première lecture seulement ce qu'ils ne contredisent pas.\nTitre : ${before.title}\nIngrédients :\n${before.ingredients.join("\n")}\nÉtapes :\n${before.steps.join("\n")}` }] : []),
       ];
-      const r = merge(clean(await gemini(parts)), before)!; r.steps = raccourcir(r.steps);
+      const r = merge(clean(await gemini(parts)), before)!; r.steps = reunir(lirePas(r.steps)).map((x) => x.t);
       if (!r.ingredients.length && !r.steps.length) throw new Problem(files.length ? "Aucune recette lisible dans ces fichiers." : "Ce texte ne contient pas de recette.");
       return json({ kind: "recipe", ...r, manque: lacks(r), source: files.length && !before ? (body.v === 2 ? "" : "Captures") : undefined });
     }
     const u = await safeTarget(String(body.url || ""));
     const ig = /(^|\.)instagram\.com$/i.test(u.hostname), yt = /(^|\.)(?:youtube\.com|youtu\.be)$/i.test(u.hostname);
-    let found: any, r: any, dm = "", auteur = "";
+    let found: any, r: any, dm = "", auteur = "", clip = "";
     if (ig || yt) {
       const post = ig ? await instagram(u) : await youtube(u);
       auteur = (ig ? "Reel de @" : "Vidéo de ") + (post.author || "?"); if (auteur.endsWith("?")) auteur = ""; else qui?.(auteur);
       const f = await film(u, post, say);
+      clip = post.video;
       const vignettes = [post.image, ...((post as any).photos || [])];
       if (f.site) found = { ...f.site, images: [...f.site.images, ...vignettes], source: f.site.source + " · blog de l’auteur", igUrl: u.href };
       else {
         const best = f.best, miss = lacks(best);
-        if (best) best.steps = raccourcir(best.steps);
+        if (best) best.steps = reunir(lirePas(best.steps)).map((x) => x.t);
         let vue = await photoDe(vignettes);
         // Vignette refusée : la même recette sur le site du créateur. Sinon l'app prendra une image de la vidéo (`film`).
         if (!vue.photo && !vue.photoUrl && best?.title) vue = await photoDe(await photosDuSite(await creatorSite(post.handle || "", post.text || ""), best.title)).then((x) => (x.photo || x.photoUrl ? x : { ...x, photos: [...x.photos, ...vue.photos] }));
         const { photo } = vue;
-        const reply = { kind: "recipe", ...(best || { title: "", ingredients: [], steps: [] }), source: post.source, ...vue, film: !!post.video, url: "", video: u.href, videoDirect: false, manque: miss, dm: f.dm, vues: !!f.vues, auteur, checks, vo: post.text?.trim() ? { texte: String(post.text).slice(0, 3000) } : undefined };
+        const reply = { kind: "recipe", ...(best || { title: "", ingredients: [], steps: [] }), source: post.source, ...vue, film: !!clip, clip, url: "", video: u.href, videoDirect: false, manque: miss, dm: f.dm, vues: !!f.vues, auteur, checks, vo: post.text?.trim() ? { texte: String(post.text).slice(0, 3000) } : undefined };
         // L'ancienne version de l'app ne connaît pas les fiches incomplètes : elle reçoit un message.
         if (body.v !== 2 && !best?.ingredients.length) throw new Problem("La légende ne contient pas la recette (souvent « en commentaire » ou « en bio »). Faites des captures.");
         if (photo && !miss.length) (reply as any).cadre = await plate(photo);
         return json(reply);
       }
     } else found = await page(u);
+    // Les étapes finales, chacune avec la photo de la source (ou ""). L'app décide : sans photo à chaque étape, la recette reste « À compléter ».
+    let photosEtapes: string[] = [];
+    const article: Vue[] = found.article || [];
     if (found.structured) {
-      const full = r = { ...found.structured, steps: raccourcir(found.structured.steps) };
-      // Raccourcies par Gemini, puis contrôlées. Un nombre inventé ou perdu : un second essai qui le rappelle, puis le texte du créateur, découpé.
+      const full = r = { ...found.structured }, source: { t: string; photo: string }[] = found.etapes, court = decouper(source.map((x) => x.t)) as { t: string; de: number[] }[], lignesCourtes = court.map((x) => x.t);
+      const photoDes = (de: number[]) => de.map((i) => source[i]?.photo).findLast(Boolean) || "";
+      let l = (essentiel(source.map((x) => x.t)) as { t: string; de: number[] }[]).map((x) => ({ t: x.t, photo: photoDes(x.de) }));
+      // Réécrites par Gemini, puis contrôlées. Un nombre inventé, un réglage ou une étape perdus : un second essai qui le rappelle, puis le texte du créateur, réuni en étapes courtes.
       const abreger = async (texte: string, how: { rules?: string; schema?: any }, traduit: boolean) => {
         let rendu: any = null;
         for (let essai = 0; essai < 2; essai++) {
-          const x = clean(await gemini([{ text: texte + (essai ? "\n\nTa première version a perdu ou inventé un nombre. Reprends chaque durée, température et quantité des étapes, sans en ajouter." : "") }], false, how)), l = raccourcir(x.steps);
-          rendu ||= x; if (l.length && fidele(l, full.steps, full.ingredients, traduit)) return { ...x, steps: l };
+          const brut = await gemini([{ text: texte + (essai ? "\n\nTa première version a perdu ou inventé quelque chose. Reprends chaque étape d'origine, avec ses durées, températures, quantités et réglages, sans rien ajouter." : "") }], false, how), x = clean(brut), e = reunir(lirePas(brut.steps)), prises = new Set<number>();
+          rendu ||= x;
+          if (!e.length || !fidele(e.map((y) => y.t), lignesCourtes, full.ingredients, traduit) || e.some((y) => y.de.length) && !reprises(e, lignesCourtes)) continue;
+          l = e.map((y) => {
+            const v = article[y.photo - 1], ok = v && !prises.has(y.photo) && vaAvec(v, y.de.map((i) => lignesCourtes[i] || "").join(" ")); if (ok) prises.add(y.photo);
+            return { t: y.t, photo: photoDes(y.de.flatMap((i) => court[i]?.de || [])) || (ok ? v.src : "") };
+          });
+          return x;
         }
-        return { ...rendu, steps: full.steps };
+        return rendu;
       };
-      const lignes = `Ingrédients :\n${full.ingredients.join("\n")}\nÉtapes :\n`;
-      // En français : ingrédients et quantités restent ceux du créateur. Étapes déjà courtes une fois découpées : aucun appel à Gemini.
-      if (found.french && !courtes(full.steps)) try { r = { ...full, steps: (await abreger(lignes + full.steps.join("\n"), { rules: ABREGER, schema: abregeSchema }, false)).steps }; } catch { /* sans Gemini : le texte du créateur, découpé et sans récit */ }
+      const lignes = `Ingrédients :\n${full.ingredients.join("\n")}\nÉtapes d'origine :\n${lignesCourtes.map((x, i) => `${i + 1}. ${x}`).join("\n")}${listePhotos(article)}`;
+      // En français : ingrédients et quantités restent ceux du créateur. Étapes déjà courtes, et pas de photo à leur attribuer : aucun appel à Gemini.
+      if (found.french && court.length && (!courtes(l.map((x) => x.t)) || article.length >= l.length * 0.6)) try { await abreger(lignes, { rules: ABREGER, schema: abregeSchema }, false); } catch { /* sans Gemini : le texte du créateur, sans récit */ }
       // Autre langue : traduite, raccourcie et passée en unités métriques dans le même appel.
       if (!found.french) try {
-        const short = await abreger(`Titre : ${r.title}\nPortions : ${r.servings}\n${lignes}${found.structured.steps.join("\n")}`, {}, true);
+        const short = await abreger(`Titre : ${r.title}\nPortions : ${r.servings}\n${lignes}`, { rules: RULES + "\n" + ORIGINE, schema: pasSchema }, true);
         if (short.ingredients.length) r = { ...r, ...short, servings: short.servings || r.servings, prep: short.prep || r.prep, cook: short.cook || r.cook, title: short.title || r.title };
       } catch { /* l'app traduit elle-même les lignes restées dans leur langue */ }
+      r.steps = l.map((x) => x.t); photosEtapes = l.map((x) => x.photo);
       if (!CATEGORIES.includes(r.category)) r.category = ""; // vide : l'app la devine d'après le titre
       if (found.author && !found.source.toLowerCase().includes(found.author.toLowerCase()) && body.v === 2) found.source = found.author.slice(0, 60);
     } else {
-      try { r = clean(await gemini([{ text: found.text }])); }
+      let brut: any;
+      try { brut = await gemini([{ text: found.text + listePhotos(article) }], false, article.length ? { rules: RULES + "\n" + ORIGINE + "\nCette source n'a pas d'étapes numérotées : laisse de vide.", schema: pasSchema } : {}); r = clean(brut); }
       catch (e) {
         if (!(e instanceof NoKey)) throw e;
         return json({ kind: "text", text: found.text, source: found.source, ...(await photoDe(found.images)), video: "" });
       }
       if (!r.ingredients.length && !r.steps.length) throw new Problem("Pas de recette trouvée sur cette page.");
-      r.steps = raccourcir(r.steps);
+      const l = reunir(lirePas(brut.steps)), prises = new Set<number>(); r.steps = l.map((x) => x.t);
+      photosEtapes = l.map((x) => { const v = article[x.photo - 1]; if (!v || prises.has(x.photo) || found.french && !vaAvec(v, x.t)) return ""; prises.add(x.photo); return v.src; });
     }
     const video = found.video || (ig || yt ? u.href : ""), titre = found.structured?.title || found.nom || r.title;
     let vue = await photoDe(found.images);
     if (!vue.photo && !vue.photoUrl) vue = await photoDe(await photosDuSite([new URL(found.url || u.href).origin], titre, found.url || u.href, found.images)).then((x) => (x.photo || x.photoUrl ? x : vue));
     const { photo } = vue;
-    return json({ kind: "recipe", ...r, source: found.source, ...vue, cadre: photo && body.v === 2 ? await plate(photo) : undefined, manque: lacks(r), auteur, checks,
+    return json({ kind: "recipe", ...r, etapesPhotos: photosEtapes, film: !!clip, clip, source: found.source, ...vue, cadre: photo && body.v === 2 ? await plate(photo) : undefined, manque: lacks(r), auteur, checks,
       vo: found.structured && !found.french ? { title: found.structured.title, ingredients: found.structured.ingredients, steps: found.structured.steps } : undefined, // la version d'origine, si elle n'est pas en français
       url: found.igUrl ? found.url : "", video, videoDirect: /\.(mp4|webm|m4v)(\?|$)/i.test(video) });
   } catch (e) {
@@ -873,10 +939,11 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Méthode non permise." }, 405);
   const who = await caller(req);
   if (who instanceof Response) return who;
-  const wait = limited(who.id);
-  if (wait) return json({ error: wait === 1 ? "Trop d’imports en peu de temps. Réessayez dans une minute." : "Limite d’imports atteinte pour l’heure. Réessayez plus tard." }, 429);
   let body;
   try { body = await req.json(); } catch { return json({ error: "Requête illisible." }, 400); }
+  // Les photos d'un Reel sont une seconde demande pour la même recette : elles ont leur propre compteur.
+  const wait = limited(who.id + (body?.extraits ? ":extraits" : ""));
+  if (wait) return json({ error: wait === 1 ? "Trop d’imports en peu de temps. Réessayez dans une minute." : "Limite d’imports atteinte pour l’heure. Réessayez plus tard." }, 429);
   if (!body.flux) return run(body);
   // Réponse au fil de l'eau (une ligne JSON par vérification, la fiche à la fin).
   const enc = new TextEncoder();
