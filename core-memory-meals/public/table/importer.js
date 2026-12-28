@@ -1,9 +1,10 @@
 // Importer : un lien, plusieurs liens (Muse), un texte ou des fichiers. Chaque vérification est montrée.
 import { $, esc, ic, S, dire, aller, garder, doublon, lienSur, image, trouver, memoire, cleDoublon } from "./noyau.js";
 import { blank, fromStructured, extract, liens, manque, mettreEnFile } from "./recette.js";
-import { cloudImport, repriseImport, fichierPourNuage, categories, guessCategory, smallPhoto } from "./nuage.js";
+import { cloudImport, cloudExtraits, repriseImport, fichierPourNuage, categories, guessCategory, smallPhoto, photoDuLien, photoDuFilm } from "./nuage.js";
+import { raccourcir } from "./etapes.js";
 import { enTete, croix, boutonOrigine } from "./noyau.js";
-import { NOMS, L, enCours, statut, noter, noterPhoto, ajouterLigne, oter, parLien, lignes, aVoir, peindreSuivi, etapeDe, pourquoi, temps, tarde, arret, court, rien } from "./suivi.js";
+import { NOMS, L, enCours, statut, noter, noterPhoto, ajouterLigne, oter, parLien, lignes, aVoir, peindreSuivi, etapeDe, pourquoi, temps, tarde, arret, court, rien, sansPhoto, SANS_PHOTO } from "./suivi.js";
 import { nomCol, dans, choisirCollection, garderVue } from "./collections.js";
 import { suivre, suivreEnFond, rouvrirEchec, createur } from "./createurs.js";
 
@@ -49,10 +50,15 @@ export function vueImporter() {
   if (I.etat === "lecture") return `${tete}<div class="lit">${ic("tour", 44)}</div><section class="fiche"><h2 class="nom" role="status">${esc(I.quoi)}</h2>${L.includes(I) && !I.ailleurs ? `<p class="raison">${esc(pourquoi(I))}${tarde(I)}</p>` : ""}${social(I.lien) ? verifs() : L.includes(I) && !I.ailleurs ? `<p class="verif la"><b>${ic("tour", 20)}Lecture du site</b><span>${temps(I)}</span></p>` : ""}<p class="aide">Tu peux quitter l’app : la lecture continue.</p>${L.includes(I) ? `<button class="go autre" data-a="autrelien">${ic("plus", 20)}Ajouter un autre lien</button>` : ""}</section>`;
   if (I.etat === "partiel") {
     const p = I.r && (I.r.photo || ""), qq = I.r && (I.r.ingredients.length || I.r.steps.length);
-    const a = arret(I), nul = rien(I);
+    const a = arret(I), nul = rien(I), sans = sansPhoto(I), seule = sans && !I.manque.length;
+    const ajout = (c) => `<label class="${c}">${ic("photo", 20)}Ajouter une photo<input type="file" id="photoimport" accept="image/*"></label>`;
+    // Il ne manque que la photo : sa place vide se touche, comme le bouton.
+    if (seule) return `${enTete(sortir, "", boutonOrigine(lienSur(I.lien)))}<label class="videphoto">${ic("photo", 44)}<span>À compléter</span><input type="file" data-photoimport accept="image/*" aria-label="Ajouter une photo"></label>
+    <section class="fiche"><p class="src">${esc(I.r.source || I.auteur || "")}</p><h2 class="nom">${esc(I.r.title || "Recette")}</h2>${dans(I.col)}<p class="raison" role="status">${esc(SANS_PHOTO)}</p></section>
+    <div class="barre haute">${ajout("go")}<div class="liens"><button class="texte danger" data-a="jeterpartiel">${ic("x", 18)}Supprimer</button></div></div>`;
     return `${enTete(sortir, "", boutonOrigine(lienSur(I.lien)))}${p ? `<img class="reel" src="${esc(p)}" alt="">` : ""}
-    <section class="fiche ${p ? "sous" : ""}">${I.auteur ? `<p class="src">${esc(I.auteur)}</p>` : ""}${dans(I.col)}<h2 class="nom">${esc(I.manque.length ? "Il manque " + I.manque.join(" et ") : a ? "Recette introuvable" : I.erreur || "Recette introuvable")}</h2>${a ? `<p class="raison">Arrêt à l’étape <b>${esc(a.nom)}</b> : ${esc(a.note)}</p>` : I.manque.length && I.erreur ? `<p>${esc(I.erreur)}</p>` : ""}${Object.keys(I.checks).length ? verifs() : ""}</section>
-    <div class="barre haute"><p>${I.dm ? `Commente <b>${esc(I.dm)}</b> sur Instagram, puis joins le DM reçu.` : "Joins la recette reçue ou des captures."}</p>${nul ? `<button class="go rouge" data-a="jeterpartiel">${ic("x", 20)}Supprimer cet import</button>` : ""}${fichiers(I.dm ? "Joindre le DM" : "Joindre un fichier", nul ? "second" : "go")}<div class="liens"><button class="texte" data-a="coller">Coller du texte</button>${social(I.lien) ? `<button class="texte" data-a="demandermuse" data-v="${esc(I.lien)}">Demander à Muse</button>` : ""}${qq ? `<button class="texte" data-a="quandmeme">Garder ainsi</button>` : `<button class="texte" data-a="relancer">Réessayer</button>`}${nul ? "" : `<button class="texte danger" data-a="jeterpartiel">${ic("x", 18)}Supprimer</button>`}</div></div>`;
+    <section class="fiche ${p ? "sous" : ""}">${I.auteur ? `<p class="src">${esc(I.auteur)}</p>` : ""}${dans(I.col)}<h2 class="nom">${esc(I.manque.length ? "Il manque " + [...I.manque, ...(sans ? ["une photo"] : [])].join(" et ") : a ? "Recette introuvable" : I.erreur || "Recette introuvable")}</h2>${a ? `<p class="raison">Arrêt à l’étape <b>${esc(a.nom)}</b> : ${esc(a.note)}</p>` : I.manque.length && I.erreur ? `<p>${esc(I.erreur)}</p>` : ""}${Object.keys(I.checks).length ? verifs() : ""}</section>
+    <div class="barre haute"><p>${I.dm ? `Commente <b>${esc(I.dm)}</b> sur Instagram, puis joins le DM reçu.` : "Joins la recette reçue ou des captures."}</p>${nul ? `<button class="go rouge" data-a="jeterpartiel">${ic("x", 20)}Supprimer cet import</button>` : ""}${fichiers(I.dm ? "Joindre le DM" : "Joindre un fichier", nul ? "second" : "go")}<div class="liens"><button class="texte" data-a="coller">Coller du texte</button>${social(I.lien) ? `<button class="texte" data-a="demandermuse" data-v="${esc(I.lien)}">Demander à Muse</button>` : ""}${sans ? ajout("texte") : qq ? `<button class="texte" data-a="quandmeme">Garder ainsi</button>` : `<button class="texte" data-a="relancer">Réessayer</button>`}${nul ? "" : `<button class="texte danger" data-a="jeterpartiel">${ic("x", 18)}Supprimer</button>`}</div></div>`;
   }
   return `${tete}<section class="fiche saisie"><h2 class="nom">Colle un lien</h2><button class="ligne vers" data-a="colvers">${ic("dossier", 20)}<span>Collection</span><b>${esc(nomCol(I.col || vers) || "Aucune")}</b>${ic("bas", 16)}</button><form id="lire"><input id="lien" type="text" inputmode="url" autocomplete="off" value="${esc(I.lien)}" placeholder="Instagram, YouTube, site de recettes" aria-label="Lien de la recette"><button class="go">Lire la recette</button></form>
   <p class="aide">Plusieurs liens d’un coup ? Colle-les ensemble.</p>
@@ -72,7 +78,8 @@ async function versFiche(d, avant) {
   if (d.cadre && d.cadre.r > 0.1 && d.cadre.r <= 0.6) r.cadre = d.cadre;
   if (lienSur(d.video)) { r.video = lienSur(d.video); r.videoDirect = !!d.videoDirect; }
   if (!r.photo && d.photo) { try { r.photo = await smallPhoto(d.photo); } catch { /* photo illisible */ } }
-  if (!r.photo && d.photoUrl) r.photo = lienSur(d.photoUrl);
+  for (const u of [d.photoUrl, ...(d.photos || [])]) if (!r.photo && lienSur(u)) r.photo = await photoDuLien(lienSur(u));
+  r.film = !!d.film; // une vidéo lisible : de quoi trouver une image si la vignette manque
   if (!r.category || r.category === "Recette" || !categories.includes(r.category)) r.category = guessCategory(r);
   if (!r.source && r.url) r.source = hote(r.url);
   if (d.vo) r.vo = d.vo; else if (avant?.vo) r.vo = avant.vo; // le texte du créateur, pour l’afficher en VO
@@ -81,7 +88,8 @@ async function versFiche(d, avant) {
 // Sans le service : lecture directe du site par le navigateur, quand le site l'autorise.
 async function surTelephone(url) {
   const { importInBrowser } = await import("../pages.js?v=t1");
-  return fromStructured(await importInBrowser("import", JSON.stringify({ url }), AbortSignal.timeout(25000)), url);
+  const r = fromStructured(await importInBrowser("import", JSON.stringify({ url }), AbortSignal.timeout(25000)), url);
+  r.steps = raccourcir(r.steps); if (r.photo) r.photo = await photoDuLien(r.photo); return r;
 }
 // `suivi` = { id, debut } : la lecture continue sur le service si le téléphone la coupe, et se reprend ici.
 export async function lireLien(url, suivre, suivi) {
@@ -89,7 +97,8 @@ export async function lireLien(url, suivre, suivi) {
     const d = (suivi?.debut && await repriseImport(suivi.id, suivi.debut, suivre)) || await cloudImport({ url, suivi: suivi?.id }, AbortSignal.timeout(150000), suivre);
     const r = await versFiche(d);
     if (!r.url && !r.video) r.url = url;
-    return { r, manque: d.manque || manque(r), dm: d.dm || "", auteur: d.auteur || "" };
+    const film = r.film; delete r.film;
+    return { r, manque: d.manque || manque(r), dm: d.dm || "", auteur: d.auteur || "", film };
   } catch (e) {
     if (e.final || e.attendre || social(url)) throw e;
     try { const r = await surTelephone(url); return { r, manque: manque(r), dm: "", auteur: "" }; } catch { throw e; }
@@ -119,7 +128,7 @@ function terminer(X) {
   else if (ici(X)) S.rendu();
   else if (!enCours(X)) {
     if (!suivi) prets.push(X); navigator.vibrate?.(20);
-    dire(s === "table" ? `« ${X.r.title} » est ${X.table ? "sur ta table" : "dans ta Bibliothèque"}.` : s === "deja" ? "Déjà dans ta Bibliothèque." : s === "pret" ? "Recette prête." : X.manque.length ? "Il manque " + X.manque.join(" et ") + "." : "Lecture impossible.");
+    dire(s === "table" ? `« ${X.r.title} » est ${X.table ? "sur ta table" : "dans ta Bibliothèque"}.` : s === "deja" ? "Déjà dans ta Bibliothèque." : s === "pret" ? "Recette prête." : X.manque.length ? "Il manque " + X.manque.join(" et ") + "." : sansPhoto(X) ? SANS_PHOTO + "." : "Lecture impossible.");
   }
   if (suivi) { noterPhoto(X); noter(); }
   pomper(); peindreLogo();
@@ -189,7 +198,10 @@ export function enFond(t, table = false) {
 async function montrer(X, x) {
   X.r = x.r; X.manque = x.manque; X.dm = x.dm || X.dm; X.auteur = x.auteur || X.auteur;
   if (X.col) X.r.collection = X.col;
-  X.etat = x.manque.length ? "partiel" : "pret";
+  // Dernier recours pour la photo : une image de la vidéo. Rien : la recette attend dans « À compléter », jamais gardée en silence.
+  if (!image(X.r) && x.film && (X.r.ingredients.length || X.r.steps.length)) { const n = X.n; try { X.r.photo = await photoDuFilm(x.film === true ? (await cloudExtraits(X.r.video, [])).film : x.film); } catch { /* vidéo refusée */ } if (n !== X.n) return; }
+  X.etat = x.manque.length || !image(X.r) ? "partiel" : "pret";
+  if (sansPhoto(X) && !L.includes(X)) { const v = L.find((y) => y.id === X.de); if (v) oter(v); Object.assign(X, { id: v?.id || crypto.randomUUID(), t: Date.now(), coupes: 0, apres: 0, debut: 0, vu: false, texte: "", ecrire: false }); ajouterLigne(X); }
   // Un lien complet va seul dans la Bibliothèque. Déjà là sous un autre lien : une collection passe, un lien seul te demande.
   if (L.includes(X) && X.etat === "pret") { if (doublon(X.r)) { if (X.auto) { X.etat = "deja"; X.titre = X.r.title; } } else if (await garder({ ...X.r, horsTable: !X.table })) dispatchEvent(new Event("carnet")); }
   terminer(X);
@@ -224,16 +236,16 @@ async function lireFichiers(liste) {
     const prets = []; for (const f of files) prets.push(await fichierPourNuage(f));
     if (prets.reduce((n, f) => n + f.data.length, 0) > 20_000_000) throw Error("Fichiers trop lourds ensemble. Joins-les en deux fois.");
     const d = await cloudImport({ files: prets, text: textes.join("\n"), partiel: avant ? { title: avant.title, ingredients: avant.ingredients, steps: avant.steps } : undefined }, AbortSignal.timeout(120000));
-    const r = await versFiche(d, avant);
+    const r = await versFiche(d, avant); delete r.film;
     if (!avant && files[0]?.type.startsWith("image/") && files.length === 1 && !r.photo) r.photo = ""; // une capture de texte n'est pas une photo du plat
-    if (moi === X.n) montrer(X, { r, manque: manque(r) });
+    if (moi === X.n) await montrer(X, { r, manque: manque(r), film: files.find((f) => f.type.startsWith("video/")) });
   } catch (e) { if (moi === X.n) { if (avant) X.r = avant; rater(X, e); } }
 }
 async function lireTexte(t) {
   const X = I, moi = debuter(X), avant = X.r; Object.assign(X, { etat: "lecture", ailleurs: true, quoi: "Je range ta recette…", texte: t }); const l = X.lien; X.lien = ""; voir(X); X.lien = l;
   let r;
-  try { r = await versFiche(await cloudImport({ text: t, partiel: avant ? { title: avant.title, ingredients: avant.ingredients, steps: avant.steps } : undefined }, AbortSignal.timeout(60000)), avant); }
-  catch (e) { if (moi !== X.n) return; if (e.final) return rater(X, e); r = { ...extract(t, {}), notes: "" }; if (avant) Object.assign(r, { id: avant.id, photo: avant.photo, video: avant.video, source: avant.source }); r.category = guessCategory(r); }
+  try { r = await versFiche(await cloudImport({ text: t, partiel: avant ? { title: avant.title, ingredients: avant.ingredients, steps: avant.steps } : undefined }, AbortSignal.timeout(60000)), avant); delete r.film; }
+  catch (e) { if (moi !== X.n) return; if (e.final) return rater(X, e); r = { ...extract(t, {}), notes: "" }; r.steps = raccourcir(r.steps); if (avant) Object.assign(r, { id: avant.id, photo: avant.photo, video: avant.video, source: avant.source }); r.category = guessCategory(r); }
   if (moi === X.n) montrer(X, { r, manque: manque(r) });
 }
 
@@ -258,6 +270,7 @@ export function nouvelImport() { vers = ""; if (I.ouvre) I.ouvre = false; else i
 // Lues par une ancienne version et restées « à garder » : elles rejoignent la Bibliothèque à l’ouverture.
 export async function rattraper() {
   let n = 0;
+  for (const X of L) if (statut(X) === "pret" && !image(X.r)) { X.etat = "partiel"; n++; }
   for (const X of [...L]) if (statut(X) === "pret" && !X.manque.length && !doublon(X.r) && (await garder({ ...X.r, photo: image(X.r) || X.r.photo, horsTable: true }))) n++;
   if (n) { noter(); peindreLogo(); }
 }
@@ -292,6 +305,13 @@ export const actionsImporter = {
 // Recette refusée ou gardée sous « À garder » : sa ligne du suivi s'en va avec elle.
 export function jeterImport(id) { const X = L.find((x) => x.r?.id === id); if (X) { oter(X); peindreLogo(); } }
 const avecCol = () => { if (I.etat === "saisie") I.col ||= vers; };
+// La photo choisie à la main complète la recette : s'il ne manque rien d'autre, elle va dans la Bibliothèque.
+export async function photoImport(f) {
+  const X = I; if (!X.r || !f) return;
+  try { X.r.photo = await smallPhoto(f, 900); delete X.r.cadre; } catch { return dire("Photo illisible. Essaie un fichier JPEG ou PNG."); }
+  if (!X.manque.length) return montrer(X, { r: X.r, manque: [] });
+  if (L.includes(X)) { noterPhoto(X); noter(); } S.rendu();
+}
 export const joindre = (f) => { if (f.length) { avecCol(); lireFichiers(f); } };
 // Depuis le bouton + : une lecture à part, sans toucher à ce qui attend sur la page Importer.
 export function joindreEnFond(f) { const ici = I; I = vide(); lireFichiers(f); I = ici; }

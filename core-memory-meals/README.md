@@ -19,7 +19,7 @@ Barre : Bibliothèque, Favoris, Parler, Découvrir, Ma table. L’app s’ouvre 
 - **Vidéo** : le bouton lecture sur la photo ouvre la vidéo dans la page (`lecteur` dans `noyau.js`, Instagram et YouTube). Le nom du créateur ouvre l’original.
 - **En cuisine** : une action par écran, ingrédients de l’étape, minuteur tiré du texte (il continue à l’étape suivante), glisser à gauche ou à droite. Recette venue d’un Reel : l’extrait qui montre l’étape tourne en boucle sans le son, sa description est dessous ; toucher = pause. Geste non filmé, YouTube ou site : la photo du plat reste.
 - **Parler** : la dictée est rangée en ingrédients et étapes. Une quantité qui n’a pas été dite reste « combien ? », jamais inventée (`quantiteDite`).
-- **Importer** : lien, plusieurs liens d’un coup (réponse de Muse), texte, captures, PDF ou courte vidéo. Collection facultative au-dessus du champ. Chaque lien a sa ligne dans « Tes imports » (en attente, étape en cours, prête, ce qui manque) et un rond dans la barre au-dessus des onglets. Deux lectures à la fois. En lecture : l’étape, le temps total et la raison de l’attente (`pourquoi`, `attend` dans `suivi.js`). À l’échec : l’étape exacte de l’arrêt (`arret`). Une recette complète va seule dans la Bibliothèque, pas sur la table ; si une recette du même nom y est déjà, l’app demande. Le suivi est gardé sur le téléphone : app fermée ou nouveau partage, rien n’est perdu, la lecture reprend à la réouverture. Une aura tourne autour du logo, il devient vert quand c’est prêt.
+- **Importer** : lien, plusieurs liens d’un coup (réponse de Muse), texte, captures, PDF ou courte vidéo. Collection facultative au-dessus du champ. Chaque lien a sa ligne dans « Tes imports » (en attente, étape en cours, prête, ce qui manque) et un rond dans la barre au-dessus des onglets. Deux lectures à la fois. En lecture : l’étape, le temps total et la raison de l’attente (`pourquoi`, `attend` dans `suivi.js`). À l’échec : l’étape exacte de l’arrêt (`arret`). Une recette complète avec sa photo va seule dans la Bibliothèque, pas sur la table. Sans photo, elle reste dans « À compléter » avec « Ajouter une photo », même venue d’un texte ou de captures ; si une recette du même nom y est déjà, l’app demande. Le suivi est gardé sur le téléphone : app fermée ou nouveau partage, rien n’est perdu, la lecture reprend à la réouverture. Une aura tourne autour du logo, il devient vert quand c’est prêt.
 - **File d’attente** : un lien partagé depuis Android (`./?text=…`) attend dans la file au lieu d’être lu. L’app demande sa collection (existante, nouvelle ou aucune) et la repropose au partage suivant tant que la file n’est pas vide. Elle survit à la fermeture ; un lien déjà dans la file, en lecture ou dans la Bibliothèque est refusé ; toucher un lien change sa collection, la croix le retire. « Importer tout » passe 60 liens au plus dans « Tes imports » ; une recette incomplète garde sa collection. Un profil ou un texte partagé marche comme avant.
 - **Découvrir** (code `createurs`) : seulement les recettes de tes créateurs ; les tiennes sont dans la Bibliothèque. D’abord les 3 plus récentes, puis 5 suggestions du jour : pas encore gardées, proches de ce que tu gardes ou aimes. La catégorie est devinée d’après le titre tant que la recette n’est pas importée. Leurs recettes sont relues deux fois par jour, les anciennes restent (48 au plus). Loupe : chercher chez eux, puis dans leurs sites. L’ancien onglet « Pour toi » y a été réuni (26.12.2026).
 - **Bouton +** : un seul champ. Un lien de recette la lit ; un profil Instagram, un @nom ou la page d’accueil d’un site ajoute le créateur, sans quitter la page. En cas d’échec, le logo ouvre l’explication.
@@ -28,7 +28,7 @@ Barre : Bibliothèque, Favoris, Parler, Découvrir, Ma table. L’app s’ouvre 
 - **Réglages** (engrenage, en haut des quatre onglets) : tes créateurs (voir, ajouter, retirer), partage en famille, copie de sécurité.
 - Migusto et FOOBY sont retirés de Découvrir (25.12.2026, demande de Damien) ; un lien collé de ces sites se lit toujours. Jamais de recette écrite par une IA.
 - **Muse** (Réglages › Muse) : l’assistant de Meta lit Instagram avec le compte de Damien et pose la recette dans la Bibliothèque, pas sur la table. Bouton « Demander à Muse » quand un Reel reste incomplet ; quand la recette arrive, le lien en attente se ferme tout seul.
-- **Ingrédients et quantités** : ceux du créateur, mot pour mot si le site est en français. Étapes raccourcies, bouton vers l’original.
+- **Ingrédients et quantités** : ceux du créateur, mot pour mot si le site est en français. Étapes toujours courtes (`etapes.js`) : une action par étape, sans récit ; aucune quantité, durée ou température perdue ni ajoutée. Bouton vers l’original.
 
 ## Fichiers (`public/`)
 
@@ -47,6 +47,7 @@ Barre : Bibliothèque, Favoris, Parler, Découvrir, Ma table. L’app s’ouvre 
 | `table/noyau.js` | carnet, photos (IndexedDB), partage en famille, doublons, dépôt Muse |
 | `table/nuage.js` | session Supabase, table `docs`, fonction `recipe-import` |
 | `table/recette.js` | quantités, durées, liens, contrôle de la dictée, calculs des collections et de la file |
+| `table/etapes.js` | étapes courtes et contrôle des nombres (calcul seul, testé), partagé avec la fonction `recipe-import` |
 | `pages.js`, `ocr/` | lecture directe d’un site par le navigateur, si le service est indisponible |
 
 Après une modification : changer `?v=` dans `index.html` (feuille de style, `importmap` et `app.js` : tous le même numéro) et `sw.js`, et le numéro de cache dans `sw.js`.
@@ -62,9 +63,13 @@ Après une modification : changer `?v=` dans `index.html` (feuille de style, `im
 Du moins cher au plus cher en jetons, et on s’arrête dès que la recette est complète :
 
 1. **Légende** : si elle renvoie seulement au DM ou à la bio, sans rien qui ressemble à une recette, Gemini n’est pas appelé.
-2. **Site du créateur** (lien en bio) : recette structurée, sans IA. En français et complète, elle est reprise telle quelle, étapes non raccourcies. La recherche Google via Gemini ne part que si la légende parle du blog ou du site. Une page au titre trop peu ressemblant attend en réserve et ne sert que si la suite ne donne rien de complet.
+2. **Site du créateur** (lien en bio) : recette structurée, sans IA. En français et complète, ingrédients repris tels quels et étapes coupées par `etapes.js`. S’il reste des étapes trop longues, un seul appel à Gemini les raccourcit ; si un nombre change, un seul nouvel essai, puis le texte du créateur. La recherche Google via Gemini ne part que si la légende parle du blog ou du site. Une page au titre trop peu ressemblant attend en réserve et ne sert que si la suite ne donne rien de complet.
 3. **Commentaires** : seulement ceux qui ressemblent à une recette, 6000 caractères au plus.
 4. **Vidéo** : texte à l’écran et paroles dans le même appel, avec 1000 caractères de légende au plus. Les gestes vus à l’image sont le dernier recours.
+
+**Photo**, sans IA et dans cet ordre : image de la recette (JSON-LD), `og:image`, miniature Instagram, même recette sur le site du créateur, puis une image de la vidéo prise par le téléphone. Rien trouvé : la recette attend dans « À compléter ».
+
+**Mise en ligne** : la fonction publiée charge ce fichier, et `etapes.js`, depuis GitHub à un commit précis. Après une modification de l’un des deux : fusionner, puis remplacer le numéro de commit. Coller `index.ts` seul ne suffit plus.
 
 Chaque résultat est envoyé tout de suite à l’app. S’il manque quelque chose : ce qui manque est nommé, et « Joindre le DM » complète la fiche.
 
@@ -99,6 +104,7 @@ node core-memory-meals/tests/quantites.mjs
 node core-memory-meals/tests/recette.mjs
 node core-memory-meals/tests/plan.mjs
 node core-memory-meals/tests/collections.mjs
+node core-memory-meals/tests/etapes.mjs
 deno run -A core-memory-meals/tests/import_serveur.ts <dossier avec migusto.html, reels.json, site.html et site-recherche.json>
 deno run -A core-memory-meals/tests/traduire_serveur.ts
 deno run -A core-memory-meals/tests/createurs_serveur.ts <dossier avec createurs-insta.json et createurs-site.json>

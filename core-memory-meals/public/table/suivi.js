@@ -8,6 +8,9 @@ const CLE = "mijote.suivi.v1", MAX = 40, JOUR = 86_400_000;
 export let L = [];
 // Rien trouvé du tout, ni ingrédients ni étapes : on propose de supprimer, pas de compléter.
 export const rien = (x) => x.etat === "partiel" && !x.r?.ingredients?.length && !x.r?.steps?.length;
+// Recette lue mais sans photo : elle attend ici, avec un bouton pour en ajouter une.
+export const SANS_PHOTO = "Pas de photo trouvée — cherche une autre recette ou ajoute une photo";
+export const sansPhoto = (x) => x.etat === "partiel" && !!x.r && !rien(x) && !image(x.r);
 export const enCours = (x) => x.etat === "attente" || x.etat === "lecture";
 // Une recette prête, une fois dans la Bibliothèque, le reste (même si elle est supprimée plus tard).
 export function statut(x) {
@@ -27,7 +30,7 @@ export const parLien = (u) => { const k = cleDoublon(u); return L.find((x) => cl
 // À l'ouverture de l'app : ce qui était en lecture reprend, ce qui est fini depuis un jour s'efface.
 try {
   const l = JSON.parse(localStorage.getItem(CLE)), t = Date.now();
-  if (Array.isArray(l)) L = l.filter((x) => x?.id && lienSur(x.lien) && t - x.t < (x.fini || x.etat === "deja" ? JOUR : 7 * JOUR)).map((x) => ({ ...x, checks: x.checks || {}, manque: x.manque || [], coupes: 0, apres: 0, etat: x.etat === "lecture" ? "attente" : x.etat }));
+  if (Array.isArray(l)) L = l.filter((x) => x?.id && (lienSur(x.lien) || x.etat === "partiel" && x.r) && t - x.t < (x.fini || x.etat === "deja" ? JOUR : 7 * JOUR)).map((x) => ({ ...x, checks: x.checks || {}, manque: x.manque || [], coupes: 0, apres: 0, etat: x.etat === "lecture" ? "attente" : x.etat }));
 } catch { L = []; }
 
 export const court = (u) => { try { const x = new URL(u), h = x.hostname.replace(/^www\./, ""), c = x.pathname.match(/\/(?:p|reels?|tv|shorts)\/([\w-]+)/)?.[1]; return c ? (/instagram/.test(h) ? "Reel " : "Vidéo ") + c.slice(0, 11) : h; } catch { return "Lien"; } };
@@ -49,7 +52,7 @@ export const tarde = (x) => `<span data-lent="${esc(x.id || "")}" ${lent(x) ? ""
 export const attend = (x) => { const s = Math.ceil((x.apres - Date.now()) / 1000); return x.coupes ? `${!navigator.onLine ? "Pas de réseau" : x.motif || "Connexion coupée"} : reprise ${!navigator.onLine ? "dès qu’il revient" : s > 0 ? `dans ${s} s` : "dans un instant"}` : "Attend son tour : 2 lectures à la fois"; };
 // L'étape exacte de l'arrêt. Une panne (vidéo refusée, lecture impossible) passe avant un simple « pas de recette ».
 export function arret(x) {
-  if (x.etat !== "partiel" || x.ailleurs || !L.includes(x)) return null; // `ailleurs` : fichier ou texte joint après coup
+  if (x.etat !== "partiel" || x.ailleurs || !L.includes(x) || sansPhoto(x) && !x.manque.length) return null; // `ailleurs` : fichier ou texte joint après coup
   if (x.erreur) { const k = social(x) && Object.keys(x.checks).length ? etapeDe(x) : ""; return { k, nom: k ? NOMS[k] : "Ouverture du lien", note: x.erreur }; }
   const l = Object.keys(NOMS).filter((k) => x.checks[k] && !x.checks[k].ok), k = l.find((k) => /non (?:accessible|lisible)|impossible/.test(x.checks[k].note)) || l.at(-1);
   return k ? { k, nom: NOMS[k], note: x.checks[k].note } : null;
@@ -71,7 +74,7 @@ const rond = (x, s = statut(x)) => {
 const ligne = (x) => {
   const s = statut(x), n = etapeDe(x), a = arret(x), nul = s === "partiel" && rien(x);
   const sous = s === "lecture" ? (social(x) ? pas(x) : "") + `<small><b>${social(x) ? NOMS[n] || "Presque fini" : "Lecture du site"} · ${temps(x)}</b>${esc(pourquoi(x))}${tarde(x)}</small>` : s === "attente" ? `<small data-attend="${esc(x.id)}">${esc(attend(x))}</small>`
-    : s === "partiel" ? `<small><b>${esc(x.manque.length ? "Il manque " + x.manque.join(" et ") : "Recette introuvable")}</b>${a ? `Arrêt à « ${esc(a.nom)} » : ${esc(a.note)}` : ""}</small>` : `<small>${ETAT[s]}</small>`;
+    : s === "partiel" ? `<small><b>${esc(x.manque.length ? "Il manque " + x.manque.join(" et ") : sansPhoto(x) ? SANS_PHOTO : "Recette introuvable")}</b>${a ? `Arrêt à « ${esc(a.nom)} » : ${esc(a.note)}` : ""}</small>` : `<small>${ETAT[s]}</small>`;
   return `<div class="imp ${s}"><button data-a="ouvririmport" data-v="${esc(x.id)}"${s === "attente" ? " disabled" : ""}>${rond(x, s)}<span class="tx"><strong>${esc(nom(x))}</strong>${sous}${["table", "deja"].includes(s) ? "" : dans(x.col)}</span>${nul ? "" : { pret: "<em>À garder</em>", partiel: "<em>Compléter</em>" }[s] || ""}</button><button class="ot${nul ? " jeter" : ""}" data-a="oterimport" data-v="${esc(x.id)}" aria-label="${nul ? "Supprimer" : "Retirer"} ${esc(nom(x))} du suivi">${nul ? "Supprimer" : ic("x", 18)}</button></div>`;
 };
 // `reste` : dans la Bibliothèque, seulement les liens qui n’y sont pas encore.

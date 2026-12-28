@@ -203,6 +203,29 @@ export async function smallPhoto(source, max = 760, quality = 0.78) {
   return c.toDataURL("image/jpeg", quality);
 }
 
+// Photo d'un lien que le service n'a pas pu lire : copiée ici, sinon son adresse si elle s'affiche. Celles d'Instagram expirent : copie ou rien.
+export async function photoDuLien(u) {
+  try { return await smallPhoto(u); } catch { /* copie refusée par le site */ }
+  if (/(?:cdninstagram|fbcdn)\.(?:com|net)\//.test(u)) return "";
+  return new Promise((ok) => { const i = new Image(), t = setTimeout(() => ok(""), 8000); i.onload = () => { clearTimeout(t); ok(i.naturalWidth >= 200 ? u : ""); }; i.onerror = () => { clearTimeout(t); ok(""); }; i.referrerPolicy = "no-referrer"; i.src = u; });
+}
+// Dernier recours : une image de la vidéo. Le plat est presque toujours montré à la première seconde ; une image noire est sautée.
+export async function photoDuFilm(film) {
+  const v = document.createElement("video"), src = URL.createObjectURL(film); v.muted = true; v.playsInline = true; v.preload = "auto";
+  const attendre = (n, fait) => new Promise((ok, ko) => { const t = setTimeout(() => ko(Error("vidéo lente")), 10000); v.addEventListener(n, () => { clearTimeout(t); ok(); }, { once: true }); v.addEventListener("error", () => { clearTimeout(t); ko(Error("vidéo illisible")); }, { once: true }); fait(); });
+  try {
+    await attendre("loadeddata", () => { v.src = src; });
+    const k = Math.min(1, 900 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true }), fin = Number.isFinite(v.duration) ? v.duration : 1;
+    c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+    for (const t of [Math.min(1, fin / 4), fin / 2, fin * 0.9]) {
+      await attendre("seeked", () => { v.currentTime = t; }); g.drawImage(v, 0, 0, c.width, c.height);
+      const p = g.getImageData(0, 0, c.width, c.height).data; let l = 0, n = 0; for (let i = 0; i < p.length; i += 4096) { l += p[i] + p[i + 1] + p[i + 2]; n += 3; }
+      if (l / n > 24) return c.toDataURL("image/jpeg", 0.8);
+    }
+    return "";
+  } finally { v.removeAttribute("src"); URL.revokeObjectURL(src); }
+}
+
 // Captures envoyées à l'analyse : JPEG ≤ 1600 px, en base64 sans préfixe.
 export async function captureForCloud(file) {
   const url = await smallPhoto(file, 1600, 0.85);

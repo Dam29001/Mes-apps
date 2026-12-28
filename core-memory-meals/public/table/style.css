@@ -263,3 +263,6 @@ body[data-suivi]:is([data-vue=table],[data-vue=favoris],[data-vue=createur],[dat
 .jette{position:absolute;z-index:2;left:0;top:0;width:100%;aspect-ratio:1;display:grid;place-items:center;pointer-events:none}.jette i{pointer-events:auto;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:#e5484d;color:#fff;box-shadow:0 6px 20px #000b;animation:sortir .24s cubic-bezier(.34,1.56,.64,1)}.jette .ic{stroke-width:2.6}.jette:active i{scale:.9}
 @keyframes sortir{from{scale:.4;opacity:0}}@media (prefers-reduced-motion:reduce){.jette i{animation:none}}
 .liens{gap:4px}.liens .texte{white-space:nowrap}.liens .danger{display:inline-flex;align-items:center;gap:6px;color:#ff8d80}
+/* Importer : la place vide de la photo, à toucher pour la remplir */
+.videphoto{position:relative;margin-top:-64px;padding-top:64px;height:330px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--feu);font-weight:700;font-size:16px;cursor:pointer;background:radial-gradient(closest-side,#ff7a3326,#0000)}.videphoto:active .ic{scale:.94}.videphoto .ic{padding:22px;width:92px;height:92px;border-radius:50%;border:1.5px dashed currentColor;transition:scale .14s}
+.liens label.texte{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
