@@ -147,10 +147,12 @@ export async function cloudImport(payload, signal, suivre) {
 }
 
 // Les extraits d'un Reel : la vidéo, et le passage [début, fin] de chaque étape (ou null). Sans étapes : la vidéo seule.
-export async function cloudExtraits(url, steps) {
+// `clip` : l'adresse de la vidéo déjà trouvée par l'import. `fichier` : une vidéo jointe, dont seuls les passages reviennent.
+export async function cloudExtraits(url, steps, clip = "", fichier = null) {
   const token = await accessToken(); if (!token) throw new CloudError(LOGIN, { login: true });
-  let res; try { res = await fetch(ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json", apikey: KEY, Authorization: "Bearer " + token }, body: JSON.stringify({ extraits: { url, steps } }), signal: AbortSignal.timeout(150000) }); }
-  catch (e) { throw new CloudError(e.name === "TimeoutError" ? "La lecture a pris trop de temps." : "Pas de connexion."); }
+  let res; try { res = await fetch(ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json", apikey: KEY, Authorization: "Bearer " + token }, body: JSON.stringify({ extraits: fichier ? { steps, fichier } : { url, steps, ...(clip && { clip }) } }), signal: AbortSignal.timeout(150000) }); }
+  catch (e) { throw new CloudError(e.name === "TimeoutError" ? "La lecture a pris trop de temps." : "Pas de connexion.", { coupe: e.name !== "TimeoutError" }); }
+  if (fichier && res.ok) return { m: (await res.json()).passages || null, film: null };
   if (!res.ok || !/^video\//.test(res.headers.get("Content-Type") || "")) { let d = {}; try { d = await res.json(); } catch { /* réponse vide */ } throw new CloudError(d.error || "Extraits indisponibles."); }
   let m = null; try { m = JSON.parse(res.headers.get("x-extraits")); } catch { /* sans passages */ }
   return { m, film: await res.blob() };
@@ -204,25 +206,29 @@ export async function smallPhoto(source, max = 760, quality = 0.78) {
 }
 
 // Photo d'un lien que le service n'a pas pu lire : copiée ici, sinon son adresse si elle s'affiche. Celles d'Instagram expirent : copie ou rien.
-export async function photoDuLien(u) {
-  try { return await smallPhoto(u); } catch { /* copie refusée par le site */ }
+export async function photoDuLien(u, max = 760) {
+  try { return await smallPhoto(u, max); } catch { /* copie refusée par le site */ }
   if (/(?:cdninstagram|fbcdn)\.(?:com|net)\//.test(u)) return "";
   return new Promise((ok) => { const i = new Image(), t = setTimeout(() => ok(""), 8000); i.onload = () => { clearTimeout(t); ok(i.naturalWidth >= 200 ? u : ""); }; i.onerror = () => { clearTimeout(t); ok(""); }; i.referrerPolicy = "no-referrer"; i.src = u; });
 }
 // Dernier recours : une image de la vidéo. Le plat est presque toujours montré à la première seconde ; une image noire est sautée.
-export async function photoDuFilm(film) {
+export const photoDuFilm = (film) => ouvrirFilm(film, 900, async (prendre, fin) => (await prendre(Math.min(1, fin / 4))) || (await prendre(fin / 2)) || prendre(fin * 0.9));
+// Une image par passage [début, fin] : le milieu du geste. Un geste non filmé reste sans photo.
+export const photosDuFilm = (film, passages) => ouvrirFilm(film, 480, async (prendre) => {
+  const out = []; for (const p of passages) out.push(p ? (await prendre((p[0] + p[1]) / 2)) || (await prendre(p[0])) : ""); return out;
+});
+async function ouvrirFilm(film, max, faire) {
   const v = document.createElement("video"), src = URL.createObjectURL(film); v.muted = true; v.playsInline = true; v.preload = "auto";
   const attendre = (n, fait) => new Promise((ok, ko) => { const t = setTimeout(() => ko(Error("vidéo lente")), 10000); v.addEventListener(n, () => { clearTimeout(t); ok(); }, { once: true }); v.addEventListener("error", () => { clearTimeout(t); ko(Error("vidéo illisible")); }, { once: true }); fait(); });
   try {
     await attendre("loadeddata", () => { v.src = src; });
-    const k = Math.min(1, 900 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true }), fin = Number.isFinite(v.duration) ? v.duration : 1;
+    const k = Math.min(1, max / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true }), fin = Number.isFinite(v.duration) ? v.duration : 1;
     c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
-    for (const t of [Math.min(1, fin / 4), fin / 2, fin * 0.9]) {
-      await attendre("seeked", () => { v.currentTime = t; }); g.drawImage(v, 0, 0, c.width, c.height);
+    return await faire(async (t) => {
+      if (Math.abs(v.currentTime - t) > 0.01) await attendre("seeked", () => { v.currentTime = t; }); g.drawImage(v, 0, 0, c.width, c.height);
       const p = g.getImageData(0, 0, c.width, c.height).data; let l = 0, n = 0; for (let i = 0; i < p.length; i += 4096) { l += p[i] + p[i + 1] + p[i + 2]; n += 3; }
-      if (l / n > 24) return c.toDataURL("image/jpeg", 0.8);
-    }
-    return "";
+      return l / n > 24 ? c.toDataURL("image/jpeg", 0.8) : ""; // une image noire ne montre rien
+    }, fin);
   } finally { v.removeAttribute("src"); URL.revokeObjectURL(src); }
 }
 

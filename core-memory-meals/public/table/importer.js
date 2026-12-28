@@ -1,10 +1,11 @@
 // Importer : un lien, plusieurs liens (Muse), un texte ou des fichiers. Chaque vérification est montrée.
-import { $, esc, ic, S, dire, aller, garder, doublon, lienSur, image, trouver, memoire, cleDoublon } from "./noyau.js";
+import { $, esc, ic, S, dire, aller, garder, doublon, lienSur, image, imageEtape, illustree, relier, cleEtape, enClair, trouver, memoire, cleDoublon } from "./noyau.js";
 import { blank, fromStructured, extract, liens, manque, mettreEnFile } from "./recette.js";
-import { cloudImport, cloudExtraits, repriseImport, fichierPourNuage, categories, guessCategory, smallPhoto, photoDuLien, photoDuFilm } from "./nuage.js";
-import { raccourcir } from "./etapes.js";
-import { enTete, croix, boutonOrigine } from "./noyau.js";
-import { NOMS, L, enCours, statut, noter, noterPhoto, ajouterLigne, oter, parLien, lignes, aVoir, peindreSuivi, etapeDe, pourquoi, temps, tarde, arret, court, rien, sansPhoto, SANS_PHOTO } from "./suivi.js";
+import { cloudImport, cloudExtraits, repriseImport, fichierPourNuage, categories, guessCategory, smallPhoto, photoDuLien, photoDuFilm, photosDuFilm } from "./nuage.js";
+import { essentiel, pas, rejoindre } from "./etapes.js";
+import { garderPassages } from "./extraits.js";
+import { enTete, croix, boutonOrigine, lie } from "./noyau.js";
+import { NOMS, L, enCours, statut, noter, noterPhoto, ajouterLigne, oter, parLien, lignes, aVoir, peindreSuivi, etapeDe, pourquoi, temps, tarde, arret, court, rien, sansPhoto, sansEtapes, sansPhotos, motPhotos, SANS_ETAPES } from "./suivi.js";
 import { nomCol, dans, choisirCollection, garderVue } from "./collections.js";
 import { suivre, suivreEnFond, rouvrirEchec, createur } from "./createurs.js";
 
@@ -50,11 +51,16 @@ export function vueImporter() {
   if (I.etat === "lecture") return `${tete}<div class="lit">${ic("tour", 44)}</div><section class="fiche"><h2 class="nom" role="status">${esc(I.quoi)}</h2>${L.includes(I) && !I.ailleurs ? `<p class="raison">${esc(pourquoi(I))}${tarde(I)}</p>` : ""}${social(I.lien) ? verifs() : L.includes(I) && !I.ailleurs ? `<p class="verif la"><b>${ic("tour", 20)}Lecture du site</b><span>${temps(I)}</span></p>` : ""}<p class="aide">Tu peux quitter l’app : la lecture continue.</p>${L.includes(I) ? `<button class="go autre" data-a="autrelien">${ic("plus", 20)}Ajouter un autre lien</button>` : ""}</section>`;
   if (I.etat === "partiel") {
     const p = I.r && (I.r.photo || ""), qq = I.r && (I.r.ingredients.length || I.r.steps.length);
-    const a = arret(I), nul = rien(I), sans = sansPhoto(I), seule = sans && !I.manque.length;
+    const a = arret(I), nul = rien(I), sans = sansPhoto(I), etapes = !I.manque.length && sansEtapes(I), seule = (sans || etapes) && !I.manque.length;
     const ajout = (c) => `<label class="${c}">${ic("photo", 20)}Ajouter une photo<input type="file" id="photoimport" accept="image/*"></label>`;
     // Il ne manque que la photo : sa place vide se touche, comme le bouton.
+    // Photo du plat là, mais pas à chaque étape : les étapes sont montrées, une place vide par photo manquante.
+    if (seule && etapes) return `${enTete(sortir, "", boutonOrigine(lienSur(I.lien)))}${sans ? `<label class="videphoto">${ic("photo", 44)}<span>Photo du plat</span><input type="file" data-photoimport accept="image/*" aria-label="Ajouter la photo du plat"></label>` : `<img class="reel" src="${esc(image(I.r))}" alt="">`}
+    <section class="fiche${sans ? "" : " sous"}"><p class="src">${esc(I.r.source || I.auteur || "")}</p><h2 class="nom">${esc(I.r.title || "Recette")}</h2>${dans(I.col)}<p class="raison" role="status"><b>${esc(sans ? SANS_ETAPES : motPhotos(I))}</b></p>
+    <ol class="etapes">${I.r.steps.map((l, i) => { const src = imageEtape(I.r, l); return `<li class="vu"><p>${lie(l)}</p>${src ? `<img src="${esc(src)}" alt="">` : `<label class="manque">${ic("photo", 26)}<input type="file" data-photoetape="${i}" accept="image/*" aria-label="Ajouter ta photo de l’étape ${i + 1}"></label>`}</li>`; }).join("")}</ol></section>
+    <div class="barre haute">${I.erreurPhotos && I.suite ? `<button class="go" data-a="relirephotos">${ic("tour", 20)}Réessayer</button>` : `<a class="go" href="#/decouvrir">${ic("loupe", 20)}Chercher une autre recette</a>`}<div class="liens"><button class="texte danger" data-a="jeterpartiel">${ic("x", 18)}Supprimer</button></div></div>`;
     if (seule) return `${enTete(sortir, "", boutonOrigine(lienSur(I.lien)))}<label class="videphoto">${ic("photo", 44)}<span>À compléter</span><input type="file" data-photoimport accept="image/*" aria-label="Ajouter une photo"></label>
-    <section class="fiche"><p class="src">${esc(I.r.source || I.auteur || "")}</p><h2 class="nom">${esc(I.r.title || "Recette")}</h2>${dans(I.col)}<p class="raison" role="status">${esc(SANS_PHOTO)}</p></section>
+    <section class="fiche"><p class="src">${esc(I.r.source || I.auteur || "")}</p><h2 class="nom">${esc(I.r.title || "Recette")}</h2>${dans(I.col)}<p class="raison" role="status">${esc(motPhotos(I))}</p></section>
     <div class="barre haute">${ajout("go")}<div class="liens"><button class="texte danger" data-a="jeterpartiel">${ic("x", 18)}Supprimer</button></div></div>`;
     return `${enTete(sortir, "", boutonOrigine(lienSur(I.lien)))}${p ? `<img class="reel" src="${esc(p)}" alt="">` : ""}
     <section class="fiche ${p ? "sous" : ""}">${I.auteur ? `<p class="src">${esc(I.auteur)}</p>` : ""}${dans(I.col)}<h2 class="nom">${esc(I.manque.length ? "Il manque " + [...I.manque, ...(sans ? ["une photo"] : [])].join(" et ") : a ? "Recette introuvable" : I.erreur || "Recette introuvable")}</h2>${a ? `<p class="raison">Arrêt à l’étape <b>${esc(a.nom)}</b> : ${esc(a.note)}</p>` : I.manque.length && I.erreur ? `<p>${esc(I.erreur)}</p>` : ""}${Object.keys(I.checks).length ? verifs() : ""}</section>
@@ -79,17 +85,26 @@ async function versFiche(d, avant) {
   if (lienSur(d.video)) { r.video = lienSur(d.video); r.videoDirect = !!d.videoDirect; }
   if (!r.photo && d.photo) { try { r.photo = await smallPhoto(d.photo); } catch { /* photo illisible */ } }
   for (const u of [d.photoUrl, ...(d.photos || [])]) if (!r.photo && lienSur(u)) r.photo = await photoDuLien(lienSur(u));
-  r.film = !!d.film; // une vidéo lisible : de quoi trouver une image si la vignette manque
+  // Photo de chaque étape : copiée sur le téléphone. Une adresse qui ne s'affiche pas compte comme absente.
+  const photos = await Promise.all(r.steps.map((_, i) => (lienSur(d.etapesPhotos?.[i]) ? photoDuLien(lienSur(d.etapesPhotos[i]), 480) : "")));
+  r.etapesPhotos = { ...avant?.etapesPhotos, ...relier(r.steps, photos) };
+  r.film = d.film ? d.clip || true : false; // une vidéo lisible : de quoi trouver les images qui manquent
   if (!r.category || r.category === "Recette" || !categories.includes(r.category)) r.category = guessCategory(r);
   if (!r.source && r.url) r.source = hote(r.url);
   if (d.vo) r.vo = d.vo; else if (avant?.vo) r.vo = avant.vo; // le texte du créateur, pour l’afficher en VO
   return r;
 }
+const texteDe = (h) => new DOMParser().parseFromString(h, "text/html").body.textContent.replace(/\s+/g, " ").trim();
+async function etapesDuSite(steps, instructions, url) {
+  const l = pas(instructions, texteDe, (i) => { try { const s = i?.url || i?.contentUrl || i; return typeof s === "string" ? lienSur(new URL(s, url).href) : ""; } catch { return ""; } }), source = l.length ? l : steps.map((t) => ({ t, photo: "" }));
+  return Promise.all(essentiel(source.map((x) => x.t)).map(async (x) => { const p = x.de.map((i) => source[i].photo).findLast(Boolean); return { t: x.t, photo: p ? await photoDuLien(p, 480) : "" }; }));
+}
 // Sans le service : lecture directe du site par le navigateur, quand le site l'autorise.
 async function surTelephone(url) {
-  const { importInBrowser } = await import("../pages.js?v=t1");
-  const r = fromStructured(await importInBrowser("import", JSON.stringify({ url }), AbortSignal.timeout(25000)), url);
-  r.steps = raccourcir(r.steps); if (r.photo) r.photo = await photoDuLien(r.photo); return r;
+  const { importInBrowser } = await import("../pages.js?v=t28");
+  const lu = await importInBrowser("import", JSON.stringify({ url }), AbortSignal.timeout(25000)), r = fromStructured(lu, url);
+  const l = await etapesDuSite(r.steps, lu.instructions, url); r.steps = l.map((x) => x.t); r.etapesPhotos = relier(r.steps, l.map((x) => x.photo));
+  if (r.photo) r.photo = await photoDuLien(r.photo); return r;
 }
 // `suivi` = { id, debut } : la lecture continue sur le service si le téléphone la coupe, et se reprend ici.
 export async function lireLien(url, suivre, suivi) {
@@ -117,7 +132,7 @@ export function peindreLogo() {
   peindreSuivi();
 }
 const debuter = (X) => { X.n = ++tour; cours.add(X); peindreLogo(); return X.n; };
-const montrerRecette = (X) => { S.brouillon = { ...X.r, photo: image(X.r) || X.r.photo }; S.origine = "importer"; aller("#/verifier"); };
+const montrerRecette = (X) => { S.brouillon = enClair(X.r); S.origine = "importer"; aller("#/verifier"); };
 // Fin d'une lecture : sur sa page, on montre ; ailleurs, on prévient sans déranger.
 function terminer(X) {
   cours.delete(X);
@@ -128,7 +143,7 @@ function terminer(X) {
   else if (ici(X)) S.rendu();
   else if (!enCours(X)) {
     if (!suivi) prets.push(X); navigator.vibrate?.(20);
-    dire(s === "table" ? `« ${X.r.title} » est ${X.table ? "sur ta table" : "dans ta Bibliothèque"}.` : s === "deja" ? "Déjà dans ta Bibliothèque." : s === "pret" ? "Recette prête." : X.manque.length ? "Il manque " + X.manque.join(" et ") + "." : sansPhoto(X) ? SANS_PHOTO + "." : "Lecture impossible.");
+    dire(s === "table" ? `« ${X.r.title} » est ${X.table ? "sur ta table" : "dans ta Bibliothèque"}.` : s === "deja" ? "Déjà dans ta Bibliothèque." : s === "pret" ? "Recette prête." : X.manque.length ? "Il manque " + X.manque.join(" et ") + "." : sansPhotos(X) ? motPhotos(X) + "." : "Lecture impossible.");
   }
   if (suivi) { noterPhoto(X); noter(); }
   pomper(); peindreLogo();
@@ -166,11 +181,11 @@ export function ouvrirPret() {
   if (l.length || L.some(enCours)) return aller("#/importer");
   dire("Je lis encore la recette.");
 }
-function ouvrirLigne(X) {
+export function ouvrirLigne(X) {
   const s = statut(X); X.vu = !enCours(X); noter(); peindreLogo();
   if (s === "table" || s === "deja") { const r = trouver(X.r?.id) || doublon({ id: "", title: X.titre || "", url: X.lien }); return r ? aller("#/recette/" + encodeURIComponent(r.id)) : dire("Cette recette n’est plus dans ta Bibliothèque."); }
   if (s === "pret") return montrerRecette(X);
-  if (X.r) X.r.photo = image(X.r) || X.r.photo;
+  if (X.r) X.r = enClair(X.r);
   I = X; X.ouvre = true; aller("#/importer"); S.rendu();
 }
 // Pour une lecture lancée ailleurs dans l'app : le logo s'illumine pareil.
@@ -195,19 +210,55 @@ export function enFond(t, table = false) {
   return "";
 }
 
+// La vidéo d'un Reel et ses passages, demandés une seule fois par lecture.
+async function videoDe(X, clip) { const steps = X.manque.length || illustree(X.r) ? [] : X.r.steps; if (lues.get(X)?.steps !== steps) lues.set(X, { steps, ...(await cloudExtraits(X.r.video, steps, typeof clip === "string" ? clip : "")) }); return lues.get(X); }
+const lues = new WeakMap();
+// Une photo à chaque étape : celles de la source, sinon l'image de la vidéo au moment du geste. Un geste jamais montré rejoint l'étape voisine ; s'il en reste un seul sans photo, la recette attend.
+async function illustrer(X, film) {
+  const r = X.r, steps = r.steps, photos = steps.map((l) => imageEtape(r, l));
+  let l = rejoindre(steps, photos), m = null, v = null;
+  if (!l && film) {
+    if (film instanceof Blob) v = { film, ...(await cloudExtraits("", steps, "", await fichierPourNuage(film))) };
+    else v = await videoDe(X, film);
+    m = v.m; if (!Array.isArray(m) || m.length !== steps.length) throw Error("lecture impossible.");
+    const vues = await photosDuFilm(v.film, m.map((p, i) => (photos[i] ? null : p))); vues.forEach((p, i) => { photos[i] ||= p; });
+    l = rejoindre(steps, photos);
+  }
+  if (X.r !== r) return;
+  if (!l) { r.etapesPhotos = { ...r.etapesPhotos, ...relier(steps, photos) }; return; }
+  r.steps = l.map((e) => e.t); r.etapesPhotos = relier(r.steps, l.map((e) => e.photo)); lues.delete(X);
+  if (m && !(film instanceof Blob)) garderPassages(r, l.map((e) => e.de.map((i) => m[i]).findLast(Boolean) || null), v.film);
+}
 async function montrer(X, x) {
   X.r = x.r; X.manque = x.manque; X.dm = x.dm || X.dm; X.auteur = x.auteur || X.auteur;
   if (X.col) X.r.collection = X.col;
+  X.suite = null; X.erreurPhotos = ""; X.film = x.film instanceof Blob ? false : x.film || false;
+  // Ce qui manque encore est noté : si l'app se ferme pendant les photos, la recette n'est pas relue.
+  if (!x.manque.length && !(image(X.r) && illustree(X.r)) && L.includes(X) && !(x.film instanceof Blob)) { X.suite = { manque: [], film: X.film }; await noterPhoto(X); noter(); voir(X); }
   // Dernier recours pour la photo : une image de la vidéo. Rien : la recette attend dans « À compléter », jamais gardée en silence.
-  if (!image(X.r) && x.film && (X.r.ingredients.length || X.r.steps.length)) { const n = X.n; try { X.r.photo = await photoDuFilm(x.film === true ? (await cloudExtraits(X.r.video, [])).film : x.film); } catch { /* vidéo refusée */ } if (n !== X.n) return; }
-  X.etat = x.manque.length || !image(X.r) ? "partiel" : "pret";
-  if (sansPhoto(X) && !L.includes(X)) { const v = L.find((y) => y.id === X.de); if (v) oter(v); Object.assign(X, { id: v?.id || crypto.randomUUID(), t: Date.now(), coupes: 0, apres: 0, debut: 0, vu: false, texte: "", ecrire: false }); ajouterLigne(X); }
+  if (!image(X.r) && x.film && (X.r.ingredients.length || X.r.steps.length)) { const n = X.n; try { X.r.photo = await photoDuFilm(x.film instanceof Blob ? x.film : (await videoDe(X, x.film)).film); } catch { /* vidéo refusée */ } if (n !== X.n) return; }
+  if (!x.manque.length && !illustree(X.r)) { const n = X.n; try { await illustrer(X, x.film); } catch (e) { if (n === X.n && e.coupe && X.suite && X.coupes < 6) return patienter(X, e); X.erreurPhotos = e.message; } if (n !== X.n) return; }
+  if (!X.erreurPhotos) X.suite = null;
+  X.etat = x.manque.length || !image(X.r) || !illustree(X.r) ? "partiel" : "pret";
+  if (sansPhotos(X) && !L.includes(X)) { const v = L.find((y) => y.id === X.de); if (v) oter(v); Object.assign(X, { id: v?.id || crypto.randomUUID(), t: Date.now(), coupes: 0, apres: 0, debut: 0, vu: false, texte: "", ecrire: false }); ajouterLigne(X); }
   // Un lien complet va seul dans la Bibliothèque. Déjà là sous un autre lien : une collection passe, un lien seul te demande.
   if (L.includes(X) && X.etat === "pret") { if (doublon(X.r)) { if (X.auto) { X.etat = "deja"; X.titre = X.r.title; } } else if (await garder({ ...X.r, horsTable: !X.table })) dispatchEvent(new Event("carnet")); }
   terminer(X);
 }
+// Depuis Découvrir : une recette déjà lue suit la même règle. Rend sa ligne ; elle n'est dans le carnet que si chaque étape a sa photo.
+export async function recevoirLue(lien, x) {
+  const [X] = ajouter([lien], false, true); if (X.etat !== "attente") return X;
+  X.etat = "lecture"; X.debut = Date.now(); debuter(X); await montrer(X, x); return X;
+}
+// Coupée en route : la ligne reprend sa place dans la file.
+function patienter(X, e) {
+  X.coupes++; X.etat = "attente"; X.motif = e.attendre ? "Trop de lectures d’un coup" : "Connexion coupée"; X.apres = Date.now() + (e.attendre ? 20_000 : 2_000);
+  cours.delete(X); noter(); voir(X); pomper();
+}
 const rater = (X, e) => { X.erreur = e.message; X.etat = "partiel"; terminer(X); };
 async function lire(X) {
+  // Recette déjà lue, coupée pendant ses photos : seules les photos sont reprises.
+  if (X.suite && X.r) { Object.assign(X, { etat: "lecture", ailleurs: false, vu: false, quoi: "Photos des étapes…", r: enClair(X.r) }); debuter(X); X.depuis = X.debut = Date.now(); noter(); voir(X); return montrer(X, { r: X.r, ...X.suite }); }
   // Déjà lancée puis coupée il y a moins de 10 minutes : on reprend son résultat, sans relire (ni repayer) la vidéo.
   const reprise = X.debut && Date.now() - X.debut < 600_000;
   Object.assign(X, { etat: "lecture", ailleurs: false, erreur: "", dm: "", r: null, manque: [], vu: false, quoi: social(X.lien) ? "Je cherche la recette…" : "Lecture de " + hote(X.lien) });
@@ -221,8 +272,8 @@ async function lire(X) {
     if (moi !== X.n) return;
     for (const c of e.checks || []) X.checks[c.id] = c;
     if ((e.coupe || e.attendre) && X.coupes < 6) { // coupée ou trop de lectures à la fois : elle attend son tour
-      X.coupes++; X.etat = "attente"; X.motif = e.attendre ? "Trop de lectures d’un coup" : "Connexion coupée"; X.apres = Date.now() + (e.attendre ? 20_000 : 2_000); if (e.attendre) X.debut = 0;
-      cours.delete(X); noter(); voir(X); return pomper();
+      if (e.attendre) X.debut = 0;
+      return patienter(X, e);
     }
     X.debut = 0; rater(X, e);
   }
@@ -245,7 +296,7 @@ async function lireTexte(t) {
   const X = I, moi = debuter(X), avant = X.r; Object.assign(X, { etat: "lecture", ailleurs: true, quoi: "Je range ta recette…", texte: t }); const l = X.lien; X.lien = ""; voir(X); X.lien = l;
   let r;
   try { r = await versFiche(await cloudImport({ text: t, partiel: avant ? { title: avant.title, ingredients: avant.ingredients, steps: avant.steps } : undefined }, AbortSignal.timeout(60000)), avant); delete r.film; }
-  catch (e) { if (moi !== X.n) return; if (e.final) return rater(X, e); r = { ...extract(t, {}), notes: "" }; r.steps = raccourcir(r.steps); if (avant) Object.assign(r, { id: avant.id, photo: avant.photo, video: avant.video, source: avant.source }); r.category = guessCategory(r); }
+  catch (e) { if (moi !== X.n) return; if (e.final) return rater(X, e); r = { ...extract(t, {}), notes: "" }; r.steps = essentiel(r.steps).map((e) => e.t); if (avant) Object.assign(r, { id: avant.id, etapesPhotos: avant.etapesPhotos, photo: avant.photo, video: avant.video, source: avant.source }); r.category = guessCategory(r); }
   if (moi === X.n) montrer(X, { r, manque: manque(r) });
 }
 
@@ -270,8 +321,8 @@ export function nouvelImport() { vers = ""; if (I.ouvre) I.ouvre = false; else i
 // Lues par une ancienne version et restées « à garder » : elles rejoignent la Bibliothèque à l’ouverture.
 export async function rattraper() {
   let n = 0;
-  for (const X of L) if (statut(X) === "pret" && !image(X.r)) { X.etat = "partiel"; n++; }
-  for (const X of [...L]) if (statut(X) === "pret" && !X.manque.length && !doublon(X.r) && (await garder({ ...X.r, photo: image(X.r) || X.r.photo, horsTable: true }))) n++;
+  for (const X of L) if (statut(X) === "pret" && !(image(X.r) && illustree(X.r))) { X.etat = "partiel"; n++; }
+  for (const X of [...L]) if (statut(X) === "pret" && !X.manque.length && !doublon(X.r) && (await garder({ ...enClair(X.r), horsTable: true }))) n++;
   if (n) { noter(); peindreLogo(); }
 }
 // Un lien resté incomplet, puis ajouté par Muse : sa ligne se ferme toute seule.
@@ -283,7 +334,9 @@ export function fermerFaits() {
 export const actionsImporter = {
   coller() { I.ecrire = true; if (I.etat === "partiel") { const { r, lien, auteur, dm, col } = I; I = { ...vide(), r, lien, auteur, dm, col, ecrire: true, de: I.id || I.de }; } S.rendu(); $("#texte")?.focus(); },
   liretexte() { const t = $("#texte").value.trim(); if (t.length < 20) dire("Colle d’abord le texte de la recette."); else { avecCol(); lireTexte(t); } },
-  quandmeme() { const X = I; I = vide(); montrerRecette(X); },
+  // Quantités absentes, mais tu la gardes : d'abord une photo à chaque étape, comme les autres.
+  quandmeme() { const X = I; if (illustree(X.r)) { I = vide(); return montrerRecette(X); } X.suite = { manque: [], film: X.film || false }; X.auto = false; lire(X); },
+  relirephotos() { const X = I; if (L.includes(X) && X.suite) { X.erreurPhotos = ""; lire(X); } },
   relancer() { if (L.includes(I)) { I.debut = 0; I.coupes = 0; lire(I); } else if (lienSur(I.lien)) seulOuListe([I.lien]); else { I = vide(); S.rendu(); } },
   colvers() { choisirCollection(I.col || vers, (id) => { vers = I.col = id; S.rendu(); }); },
   colfile(v) { const x = file().liens.find((y) => y.id === v); if (x) choisirCollection(x.col, (col) => { const f = file(); ecrireFile({ ...f, liens: f.liens.map((y) => (y.id === v ? { ...y, col } : y)) }); garderVue(); }); },
@@ -309,8 +362,17 @@ const avecCol = () => { if (I.etat === "saisie") I.col ||= vers; };
 export async function photoImport(f) {
   const X = I; if (!X.r || !f) return;
   try { X.r.photo = await smallPhoto(f, 900); delete X.r.cadre; } catch { return dire("Photo illisible. Essaie un fichier JPEG ou PNG."); }
-  if (!X.manque.length) return montrer(X, { r: X.r, manque: [] });
-  if (L.includes(X)) { noterPhoto(X); noter(); } S.rendu();
+  await finirPhotos(X);
+}
+// Ta propre photo d'une étape, à la place vide. La dernière posée, la recette va dans la Bibliothèque.
+export async function photoEtape(i, f) {
+  const X = I, l = X.r?.steps[i]; if (!l || !f) return;
+  try { X.r.etapesPhotos = { ...X.r.etapesPhotos, [cleEtape(l)]: await smallPhoto(f, 480) }; } catch { return dire("Photo illisible. Essaie un fichier JPEG ou PNG."); }
+  await finirPhotos(X);
+}
+async function finirPhotos(X) {
+  if (!X.manque.length && image(X.r) && illustree(X.r)) return montrer(X, { r: X.r, manque: [] });
+  if (L.includes(X)) { await noterPhoto(X); noter(); } garderVue();
 }
 export const joindre = (f) => { if (f.length) { avecCol(); lireFichiers(f); } };
 // Depuis le bouton + : une lecture à part, sans toucher à ce qui attend sur la page Importer.

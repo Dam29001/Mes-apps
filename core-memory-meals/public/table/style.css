@@ -87,6 +87,7 @@ body:not([data-vue=table]) .dock{background:linear-gradient(#0b0b0d00,#0b0b0df2 
 .ing input{appearance:none;flex:none;width:22px;height:22px;border:2px solid #7d736e;border-radius:50%;display:grid;place-items:center}.ing input:checked{border-color:var(--feu);background:radial-gradient(circle,var(--feu) 46%,#0000 50%)}
 .ing input:checked+span{color:var(--pale);text-decoration:line-through}
 .etapes{counter-reset:e}.etapes li{counter-increment:e;display:flex;gap:14px;padding:12px 0;border-top:1px solid var(--trait)}.etapes li::before{content:counter(e);flex:none;width:18px;font-weight:700;color:var(--or)}
+.etapes li.vu p{flex:1;min-width:0}.etapes li.vu>:is(img,label){flex:none;width:108px;height:108px;border-radius:12px;object-fit:cover;background:#1d1a1b}.etapes li.vu>.manque{display:grid;place-items:center;color:var(--feu);border:1.5px dashed currentColor;background:none;cursor:pointer}.raison+.etapes{margin-top:18px}
 .fiche video{width:100%;margin-top:18px;border-radius:14px;background:#000}
 .ligne{display:flex;align-items:center;gap:12px;min-height:52px;width:100%;border-bottom:1px solid var(--trait);font-weight:500;cursor:pointer;text-align:left}
 .film{display:block;width:calc(100% - 28px);height:min(74vh,660px);margin:6px 14px 0;border:0;border-radius:20px;background:#17171a}.ing.lue li{padding:12px 0}.pour{color:var(--doux);font-size:15px}.legende{white-space:pre-line}.lire{width:100%;margin-top:22px;display:flex;align-items:center;justify-content:center;gap:10px}
