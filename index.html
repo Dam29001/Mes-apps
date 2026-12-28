@@ -847,13 +847,13 @@ async function load(first){
   $('sync').textContent=fam?'mis à jour '+short(fam.updated_at):'agenda indisponible'
   tasks=[];for(const doc of tk.data||[]){const t=doc.data||{};if(doc.app==='household'&&!t.done&&(prive||t.pour!=='perso'))tasks.push({doc:{...doc,data:{...t,id:doc.id}},home:true,title:t.t||t.title,due:t.due,rec:t.rec,prio:t.prio,color:'#b8c0ca',app:t.pour==='perso'?'Perso':'Maison'});if(doc.app==='carnet'&&!t.fait)tasks.push({doc,key:'fait',title:t.texte,color:'#a78bfa',href:'carnet/',app:'Carnet voiture'})}
   tasks.sort((a,b)=>(b.prio==='h')-(a.prio==='h')||String(a.due||'9').localeCompare(String(b.due||'9')))
-  maison.show(hp.error?[]:hp.data)
+  if(!hp.error)maison.show(hp.data) // en cas d’erreur, la liste déjà affichée reste
   aDeux.show(ad.error?null:ad.data)
   $('bsOpen').hidden=$('bsTop').hidden=$('dockAct').hidden=moi.data!==true
   $('today').textContent=new Date().toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase())
   window.FOYER=(await Promise.resolve(client.from('docs').select('data').eq('app','household').eq('coll','config').eq('id','famille').maybeSingle()).catch(()=>null))?.data?.data||null
   calendar();showTasks();showLinen(lin.error?null:lin.data);summaries()
-  $('status').textContent=''
+  $('status').textContent=hp.error?'Projets maison indisponibles. Réessaie.':''
   play(document.querySelector('.page:not([hidden])'))
   }catch{if(wkStatus){wkStatus="Agenda indisponible";calendar()}$('status').textContent='Actualisation impossible. Vérifie ta connexion et réessaie.'}
  finally{busy=false}
@@ -865,12 +865,12 @@ document.addEventListener('DOMContentLoaded',()=>load(true),{once:true})
 })()
 </script>
 <script src="shared/micro.js?v=orange1"></script>
-<script src="shared/task-sheet.js?v=appui1"></script>
+<script src="shared/task-sheet.js?v=maj1"></script>
 <script src="shared/priority.js?v=orange1"></script>
 <script src="shared/relief.js?v=fluide3"></script>
 <script src="moi/pages/brainstorm-idees.js?v=renvoi1"></script>
 <script src="moi/pages/brainstorm.js?v=renvoi1"></script>
-<script src="shared/update.js?v=appui1" data-app="Dashboard famille" data-mount="#dashboardEdit" data-files="shared/space.css shared/usage-shortcuts.js shared/braise.css shared/argent.css shared/safelight.css shared/finitions.css shared/agenda-chat.js shared/flow.css shared/flow.js shared/modules.css shared/modules.js shared/maison.js shared/a-deux.js moi/pages/ia.js shared/ia.css shared/fond.css shared/brainstorm.css moi/pages/brainstorm.js moi/pages/brainstorm-idees.js index.html"></script>
+<script src="shared/update.js?v=appui1" data-app="Dashboard famille" data-mount="#dashboardEdit" data-files="shared/space.css shared/usage-shortcuts.js shared/braise.css shared/argent.css shared/safelight.css shared/finitions.css shared/agenda-chat.js shared/flow.css shared/flow.js shared/modules.css shared/modules.js shared/maison.js shared/a-deux.js moi/pages/ia.js shared/ia.css shared/fond.css shared/brainstorm.css moi/pages/brainstorm.js moi/pages/brainstorm-idees.js shared/task-sheet.js shared/fin.css shared/priority.js shared/micro.js household/linen.js index.html"></script>
 <script src="shared/usage-shortcuts.js?v=ligne4"></script>
 <script src="shared/flow.js?v=deux1"></script>
 </body>

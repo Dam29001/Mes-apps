@@ -350,20 +350,26 @@ async function doneMany(){
 async function moveTo(list,name,quiet){
  list=list.filter(t=>tagOf(t.item)!==name)
  if(!list.length)return
- const by=new Map(),moved=[];let failed=''
+ const MOVED='Tâche déjà modifiée ailleurs : actualise',by=new Map(),moved=[];let failed=''
  // Une écriture par projet et par case : tâches IA dans prochaine_etape, tâches « À toi » dans en_attente.
  list.forEach(t=>{const k=t.projectId+'¦'+(t.kind==='toi'?'en_attente':'prochaine_etape');by.set(k,[...(by.get(k)||[]),t])})
  try{
   const client=await window.maClient()
   for(const [k,tasks] of by){
    const [id,col]=k.split('¦')
-   const got=await client.from('projets').select(col).eq('id',id).single()
-   if(got.error)throw got.error
-   const parts=(got.data[col]||'').split(' · ').map(x=>x.trim()),hit=[]
-   tasks.forEach(t=>{const i=parts.indexOf(t.item.trim());if(i>=0){parts[i]=t.back||retag(t.item,name);hit.push([t,parts[i]])}})
-   if(!hit.length)continue
-   const upd=await client.from('projets').update({[col]:parts.join(' · '),maj:new Date().toISOString()}).eq('id',id).select('id')
-   if(upd.error||!upd.data?.length)throw upd.error||new Error('denied')
+   // Une autre IA a pu écrire entre la lecture et l’enregistrement : on n’écrit que si « maj » n’a pas bougé, sinon on relit (3 essais, comme geminiSend).
+   let hit=[],ok=false
+   for(let n=0;n<3&&!ok;n++){
+    const got=await client.from('projets').select('maj,'+col).eq('id',id).single()
+    if(got.error)throw got.error
+    const majLu=got.data.maj,parts=(got.data[col]||'').split(' · ').map(x=>x.trim());hit=[]
+    tasks.forEach(t=>{const i=parts.indexOf(t.item.trim());if(i>=0){parts[i]=t.back||retag(t.item,name);hit.push([t,parts[i]])}})
+    if(!hit.length)break
+    const upd=await client.from('projets').update({[col]:parts.join(' · '),maj:new Date().toISOString()}).eq('id',id).eq('maj',majLu).select('id')
+    if(upd.error)throw upd.error
+    ok=upd.data?.length===1
+   }
+   if(!ok){failed=MOVED;continue}
    hit.forEach(([t,item])=>{
     const k=pk(t),next={...t,item,back:undefined}
     if(picked.has(k)){picked.delete(k);picked.set(pk(next),next)}
@@ -375,9 +381,9 @@ async function moveTo(list,name,quiet){
  }catch{failed='Pas enregistré : seul le compte du Cockpit peut changer une tâche'}
  if(picked.size)showBar()
  const missing=list.length-moved.length
- if(!moved.length){toast(failed||'Tâche déjà modifiée ailleurs : actualise');return}
+ if(!moved.length){toast(failed||MOVED);return}
  ;[...new Set(list.map(t=>t.onChange).filter(Boolean))].forEach(f=>f())
- if(!quiet)toast((moved.length>1?moved.length+' tâches':'Tâche')+' → '+label(name)+(missing?' · '+missing+' non changée'+(missing>1?'s':''):''),()=>moveTo(moved,'',true))
+ if(!quiet)toast((moved.length>1?moved.length+' tâches':'Tâche')+' → '+label(name)+(missing?' · '+missing+' non changée'+(missing>1?'s':'')+(failed===MOVED?' : actualise':''):''),()=>moveTo(moved,'',true))
 }
 // ---------- Appui long (0,45 s) sur une tâche ----------
 // Ligne cochée : toutes les tâches cochées changent d’IA. Ligne non cochée : elle seule.
