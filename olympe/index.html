@@ -817,8 +817,10 @@ document.addEventListener("click", async e => {
   }
   const vo = e.target.closest("[data-vote]"); if (vo) { e.stopPropagation(); const [k, v] = vo.dataset.vote.split("|"); const nv = voteOf(k) === +v ? 0 : +v;
     if (!db) { toast("Vote pas enregistré : recharge la page."); return; }
-    S.votes[k] = { v: nv, at: new Date().toISOString() }; render();
-    db.collection("votes").doc(k).set({ v: nv, at: S.votes[k].at }).then(() => toast(nv > 0 ? G[k].n + " : noté, tu veux le faire" : nv < 0 ? G[k].n + " : il ne sera plus proposé" : "Vote retiré")).catch(() => toast("Vote pas enregistré. Réessaie."));
+    const old = S.votes[k], at = new Date().toISOString(); S.votes[k] = { v: nv, at }; render();
+    db.collection("votes").doc(k).set({ v: nv, at }).then(() => toast(nv > 0 ? G[k].n + " : noté, tu veux le faire" : nv < 0 ? G[k].n + " : il ne sera plus proposé" : "Vote retiré")).catch(() => {
+      if (S.votes[k] && S.votes[k].at === at) { if (old) S.votes[k] = old; else delete S.votes[k]; render(); } // un vote plus récent reste
+      toast("Vote pas enregistré. Réessaie."); });
     return; }
   if (e.target.closest(".sheet")) return;
   const s = e.target.closest("[data-slot]"); if (s) { const [date, wod] = s.dataset.slot.split("|"); const l = logFor(s.dataset.slot);
@@ -871,10 +873,12 @@ function confirmDel(t, p, yes, no){ return new Promise(res => { $("dlgNo").textC
 const splitsOf = marks => marks.map((m, i) => Math.round((m - (i ? marks[i - 1] : 0)) * 10) / 10);
 
 /* ---------- stopwatch (survives screen lock and reload) ---------- */
-const W = { wod: null, start: null, acc: 0, run: false, rounds: 0, marks: [], sm: "std" };
+const W = { wod: null, key: null, start: null, acc: 0, run: false, rounds: 0, marks: [], sm: "std" };
 try { const s = JSON.parse(localStorage.getItem("olympe.watch.1") || "null"); if (s && typeof s === "object") Object.assign(W, s); } catch(e) {}
 if (!Array.isArray(W.marks)) W.marks = [];
 const saveW = () => { try { localStorage.setItem("olympe.watch.1", JSON.stringify(W)); } catch(e) {} };
+// Séance ouverte dans la fiche : W.key garde celle pour laquelle le chrono a été lancé.
+const sheetKey = () => O.logId || O.slot || "libre:" + O.wod;
 const elapsed = () => (W.acc + (W.run && W.start ? Date.now() - W.start : 0)) / 1000;
 let lock = null;
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && W.run) wake(true); });
@@ -887,7 +891,7 @@ $("wGo").addEventListener("click", () => {
   startPlan(O.slot);
   if (W.wod !== O.wod) Object.assign(W, { wod: O.wod, start: null, acc: 0, run: false, rounds: 0, marks: [], sm: O.mode });
   if (W.run) { W.acc += Date.now() - W.start; W.run = false; W.start = null; wake(false); }
-  else { W.start = Date.now(); W.run = true; wake(true); try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {} }
+  else { W.key = sheetKey(); W.start = Date.now(); W.run = true; wake(true); try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {} }
   W.sm = O.mode; saveW(); drawWatch();
 });
 $("wRound").addEventListener("click", () => { if (W.wod !== O.wod) return; W.rounds++; saveW(); drawWatch(); });
@@ -918,7 +922,7 @@ $("lSave").addEventListener("click", async () => {
   const id = O.logId || ("s" + date.replace(/-/g, "") + "-" + Date.now().toString(36));
   const doc = { date, wod: O.wod, star: O.star, mode: O.mode, sec, easy: O.easy.filter(k => exKeys().includes(k)), note: $("lNote").value.trim().slice(0, 300), anchor: O.slot ? DAYS[0].date : null, plan: O.slot || null, at: new Date().toISOString() };
   const nSt = stepsOf(O.wod, O.mode).length, oldL = O.logId ? S.logs.find(x => x.id === O.logId) : null;
-  if (W.wod === O.wod && W.sm === O.mode && nSt > 1 && W.marks.length === nSt) doc.splits = splitsOf(W.marks);
+  if (W.wod === O.wod && W.key === sheetKey() && W.sm === O.mode && nSt > 1 && W.marks.length === nSt) doc.splits = splitsOf(W.marks);
   else if (oldL && oldL.splits && oldL.mode === O.mode) doc.splits = oldL.splits;
   const was = best(O.wod, O.mode);
   $("lSave").disabled = true; msg.className = "msg"; msg.textContent = "Enregistrement…";
@@ -1114,7 +1118,7 @@ let tries = 0;
   if (++tries < 60) return setTimeout(wait, 200);
   S.loaded = true; render(); $("v-accueil").insertAdjacentHTML("afterbegin", `<div class="warnbox">Connexion indisponible. Recharge la page pour enregistrer tes séances. Le chrono marche quand même.</div>`); })();
 </script>
-<script src="../shared/update.js?v=appui1" data-app="Olympe" data-files="shared/flow.js shared/flow.css olympe/index.html olympe/olympe.css olympe/marches.css" data-pages='{"Accueil": ["olympe/pages/accueil.js", "olympe/pages/seance.js"], "Programme": ["olympe/pages/programme.js", "olympe/pages/seance.js"], "Gods": "olympe/pages/gods.js", "Progrès": "olympe/pages/progres.js"}'></script>
+<script src="../shared/update.js?v=appui1" data-app="Olympe" data-files="shared/shim.js shared/flow.js shared/flow.css olympe/index.html olympe/olympe.css olympe/marches.css" data-pages='{"Accueil": ["olympe/pages/accueil.js", "olympe/pages/seance.js"], "Programme": ["olympe/pages/programme.js", "olympe/pages/seance.js"], "Gods": ["olympe/pages/gods.js", "olympe/pages/seance.js"], "Progrès": ["olympe/pages/progres.js", "olympe/pages/seance.js"]}'></script>
 <script src="../shared/flow.js?v=perso1" data-flow-app="olympe"></script>
 </body>
 </html>
