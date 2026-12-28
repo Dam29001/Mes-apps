@@ -243,13 +243,13 @@ export async function aimerIdee(x) {
 export function supprimer(id) {
   if (!ecrire(carnet.filter((r) => r.id !== id))) return false;
   PHOTOS.delete(id); magasin("photos", "readwrite", (s) => s.delete(id)).catch(() => {}); trierEtapes(id);
-  const f = memoire(SYNC, {}); f.supprimes = { ...f.supprimes, [id]: Date.now() }; localStorage.setItem(SYNC, JSON.stringify(f));
+  effaces.add(id); noterSync({ supprimes: { ...memoire(SYNC, {}).supprimes, [id]: Date.now() } });
   synchroniser();
   return true;
 }
 // Suppression annulée : la recette revient telle quelle, ici et dans la famille.
 export function remettre(r) {
-  const f = memoire(SYNC, {}); if (f.supprimes) { delete f.supprimes[r.id]; localStorage.setItem(SYNC, JSON.stringify(f)); }
+  const { [r.id]: _, ...supprimes } = memoire(SYNC, {}).supprimes || {}; effaces.delete(r.id); noterSync({ supprimes });
   return garder(r);
 }
 export const exporter = () => ({ format: "mijote", version: 1, recipes: carnet.map(enClair) });
@@ -283,6 +283,8 @@ export function doublon(r, l = carnet) {
 // ---------- Partage en famille : table docs (household / recettes), favoris par personne ----------
 export const famille = { etat: "local", a: 0 };
 const enDoc = (p) => (/^(?:idb|data):/.test(p || "") ? "doc" : p);
+const effaces = new Set(); // supprimées depuis l'ouverture : un envoi parti juste avant ne doit pas les faire revenir
+const noterSync = (x) => localStorage.setItem(SYNC, JSON.stringify({ ...memoire(SYNC, {}), ...x }));
 const nu = ({ favorite, ...r }) => ({ ...r, photo: enDoc(r.photo), ...(r.etapesPhotos && { etapesPhotos: Object.fromEntries(Object.entries(r.etapesPhotos).map(([k, p]) => [k, enDoc(p)])) }) });
 async function pousser(r) {
   try {
@@ -293,11 +295,11 @@ async function pousser(r) {
     const e = Object.entries(r.etapesPhotos || {}), l = e.map(([k, p]) => [k, image({ photo: p })]).filter(([, p]) => p.startsWith("data:"));
     if (l.length && !e.some(([, p]) => p === "doc")) await docs.ecrire([{ coll: "recettes_etapes", id: r.id, data: { photos: Object.fromEntries(l) } }]);
     await docs.ecrire([{ coll: "recettes", id: r.id, data: nu(r) }]);
+    if (effaces.has(r.id) && !trouver(r.id)) { noterSync({ supprimes: { ...memoire(SYNC, {}).supprimes, [r.id]: Date.now() } }); synchroniser(); }
   } catch { /* hors ligne : renvoyé à la prochaine synchronisation */ }
 }
-async function pousserFavoris() {
-  const maj = Date.now(), f = memoire(SYNC, {});
-  localStorage.setItem(SYNC, JSON.stringify({ ...f, favoris: maj }));
+async function pousserFavoris(maj = Date.now()) {
+  noterSync({ favoris: maj });
   try { const s = await session(); if (s) await docs.ecrire([{ coll: "recettes_favoris", id: s.id, data: { ids: carnet.filter((r) => r.favorite).map((r) => r.id), idees: aimes.map((x) => ({ ...x, photo: /^idb:/.test(x.photo || "") ? "" : x.photo })), maj } }]); } catch { /* idem */ }
 }
 // ---------- Cuisinées : ce que tu as terminé, compté par personne (docs, recettes_cuisinees) ----------
@@ -332,12 +334,12 @@ async function echanger() {
   const depart = carnet;
   try {
     const [loin, fav] = await Promise.all([docs.lire("recettes"), docs.lire("recettes_favoris", s.id)]);
-    const f = memoire(SYNC, {}), supprimes = { ...f.supprimes };
+    const supprimes = { ...memoire(SYNC, {}).supprimes }, regle = {}; // regle : suppressions que la famille connaît déjà
     const la = new Map(loin.map((d) => [d.id, d.data])), envoyer = [];
     let l = [...carnet], change = false; const muse = [];
     for (const [id, d] of la) {
       const ici = l.find((r) => r.id === id);
-      if (d.supprime) { if (ici && (ici.maj || 0) <= d.maj) { l = l.filter((r) => r.id !== id); change = true; } delete supprimes[id]; continue; }
+      if (d.supprime) { if (ici && (ici.maj || 0) <= d.maj) { l = l.filter((r) => r.id !== id); change = true; } if (supprimes[id]) regle[id] = supprimes[id]; continue; }
       if (supprimes[id]) continue;
       const r = { ...blank(), ...d, id, favorite: !!ici?.favorite };
       if (!validRecipe(r)) continue;
@@ -362,24 +364,30 @@ async function echanger() {
       const x = l.find((r) => r.id === d.id), r = await rangerEtapes({ ...x, etapesPhotos: Object.fromEntries(Object.entries(x.etapesPhotos).map(([k, p]) => [k, p === "doc" && /^data:image\//.test(d.data?.photos?.[k] || "") ? d.data.photos[k] : p])) });
       l = l.map((y) => (y.id === d.id ? r : y)); change = true;
     }
-    // Favoris : la dernière modification gagne, téléphone ou famille.
-    const mien = fav[0]?.data;
-    if (mien && (mien.maj || 0) > (f.favoris || 0)) {
-      l = l.map((r) => ({ ...r, favorite: mien.ids.includes(r.id) })); change = true;
-      if (Array.isArray(mien.idees)) noterAimes(mien.idees.filter((x) => x?.id && x.title && lienSur(x.url)).map((x) => ({ ...x, photo: x.photo || aimes.find((a) => a.id === x.id)?.photo || "" })));
-      localStorage.setItem(SYNC, JSON.stringify({ ...f, favoris: mien.maj }));
-    }
     if (carnet !== depart) return echanger(); // tu as modifié le carnet entre-temps : on recommence
-    if (change) ecrire(parDate(l));
-    for (const r of envoyer) await pousser(r);
-    const morts = Object.entries(supprimes).filter(([id]) => la.has(id) && !la.get(id).supprime);
+    // Favoris : la dernière modification gagne, téléphone ou famille.
+    const mien = fav[0]?.data, recu = !!mien && (mien.maj || 0) > (memoire(SYNC, {}).favoris || 0);
+    if (recu) { l = l.map((r) => ({ ...r, favorite: mien.ids.includes(r.id) })); change = true; }
+    const ecrit = !change || ecrire(parDate(l)), apres = carnet;
+    if (recu && ecrit) {
+      if (Array.isArray(mien.idees)) noterAimes(mien.idees.filter((x) => x?.id && x.title && lienSur(x.url)).map((x) => ({ ...x, photo: x.photo || aimes.find((a) => a.id === x.id)?.photo || "" })));
+      noterSync({ favoris: mien.maj });
+    }
+    for (const { id } of envoyer) if (trouver(id)) await pousser(trouver(id));
+    // Suppressions relues maintenant : une annulée n'est pas envoyée, une nouvelle attend le tour suivant si elle arrive pendant l'envoi.
+    const attente = () => Object.entries(memoire(SYNC, {}).supprimes || {});
+    const morts = attente().filter(([id, maj]) => regle[id] !== maj && !trouver(id));
     if (morts.length) await docs.ecrire(morts.map(([id, maj]) => ({ coll: "recettes", id, data: { id, supprime: true, maj } })));
-    localStorage.setItem(SYNC, JSON.stringify({ ...memoire(SYNC, {}), supprimes: {} }));
-    if (envoyer.length && !(f.favoris)) await pousserFavoris();
+    const faits = { ...regle, ...Object.fromEntries(morts) };
+    noterSync({ supprimes: Object.fromEntries(attente().filter(([id, maj]) => faits[id] !== maj && !trouver(id))) });
+    // Tes cœurs plus récents que ceux en ligne, ou jamais envoyés, repartent avec leur date.
+    const coeurs = memoire(SYNC, {}).favoris || 0;
+    if (mien ? coeurs > (mien.maj || 0) : coeurs || aimes.length || carnet.some((r) => r.favorite)) await pousserFavoris(coeurs || Date.now());
+    const encore = carnet !== apres || attente().length > 0; // changé pendant l'envoi : un tour de plus
     famille.etat = "partage"; famille.a = Date.now();
     if (change) dispatchEvent(new Event("carnet"));
     if (muse.length) dire(muse.length === 1 ? `Muse a ajouté « ${muse[0]} ».` : `Muse a ajouté ${muse.length} recettes.`);
-    return true;
+    return encore ? echanger() : true;
   } catch { famille.etat = "attente"; return false; }
 }
 

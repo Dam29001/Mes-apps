@@ -6,7 +6,7 @@ import { enTete } from "./vues.js";
 
 const GARDE = "mijote.dictee.v1", Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
 const P = { texte: "", vif: "", ecrit: false, fiche: null, question: "", occupe: false, note: "", photo: "" };
-let rec = null, veut = false, base = "", attente, dernier = 0, envoye = "";
+let rec = null, veut = false, base = "", attente, dernier = 0, envoye = "", analyse = null, ficheDe = "", finit = false; // ficheDe : le texte que P.fiche a rangé
 const coller = (a, b) => [a.trim(), b.trim()].filter(Boolean).join(" ");
 const memo = () => { try { localStorage.setItem(GARDE, P.texte); } catch { /* sans mémoire */ } };
 
@@ -50,18 +50,23 @@ export function ecouter() {
   };
   go(); peindre();
 }
-export function taire() {
+export function taire(net = false) { // net : plus rien ne s'ajoute au texte après l'arrêt
   veut = false; clearTimeout(attente); speechSynthesis?.cancel();
-  if (rec) { rec.onend = null; try { rec.stop(); } catch { /* déjà arrêté */ } rec = null; }
+  if (rec) { rec.onend = null; if (net) rec.onresult = null; try { rec.stop(); } catch { /* déjà arrêté */ } rec = null; }
   if (P.vif) { P.texte = coller(P.texte, P.vif); P.vif = ""; memo(); }
 }
 function bientot() { clearTimeout(attente); attente = setTimeout(ranger, Math.max(2200, 9000 - (Date.now() - dernier))); }
-async function ranger() {
+function ranger() {
+  if (analyse) return analyse;
+  const moi = analyser().finally(() => { if (analyse === moi) analyse = null; });
+  return (analyse = moi);
+}
+async function analyser() {
   const t = P.texte.trim();
-  if (P.occupe || t.length < 12 || t === envoye) return;
+  if ( t.length < 12 || t === envoye) return;
   P.occupe = true; dernier = Date.now(); envoye = t; peindre();
-  try { poser(await cloudImport({ dictee: t }, AbortSignal.timeout(40000)), t); P.note = ""; }
-  catch (e) { P.note = e.login ? "Connecte-toi sur le Dashboard pour que je range ta recette" : e.message; envoye = ""; }
+  try { const d = await cloudImport({ dictee: t }, AbortSignal.timeout(40000)); if (envoye !== t) return; poser(d, t); ficheDe = t; P.note = ""; }
+  catch (e) { if (envoye !== t) return; P.note = e.login ? "Connecte-toi sur le Dashboard pour que je range ta recette" : e.message; envoye = ""; }
   P.occupe = false; peindre();
 }
 // Rien d'inventé : une quantité absente de ce que tu as dit redevient « combien ? ».
@@ -78,22 +83,28 @@ const ligne = ({ quantite: q, nom }) => {
   return `${q} ${unite ? (/^[aeiouyhâàéèêîôû]/i.test(nom) ? "d’" : "de ") : ""}${nom.toLowerCase()}`;
 };
 async function terminer() {
-  taire();
-  if (!P.texte.trim()) return;
-  if (P.texte.trim() !== envoye) { P.occupe = false; await ranger(); }
-  const f = P.fiche, r = { ...blank(), source: "Ma cuisine" };
+  taire(true);
+  const t = P.texte.trim(); if (!t || finit) return;
+  finit = true;
+  try {
+    // L'analyse en cours d'abord ; si elle portait sur un texte plus ancien, on range le texte complet.
+    const bonne = envoye === t; if (analyse) await analyse;
+    if (!bonne && P.texte.trim() === t && ficheDe !== t) await ranger();
+  } finally { finit = false; }
+  if (P.texte.trim() !== t || !$("#dic")) return; // tu as repris la dictée ou quitté la page
+  const f = ficheDe === t ? P.fiche : null, r = { ...blank(), source: "Ma cuisine" };
   if (f && (f.ingredients.length || f.etapes.length)) {
     Object.assign(r, { title: f.titre, servings: /^\d+$/.test(f.portions) ? f.portions : "", prep: f.prep, cook: f.cuisson, ingredients: f.ingredients.map(ligne), steps: f.etapes });
     r.category = categories.includes(f.categorie) ? f.categorie : guessCategory(r);
-  } else { // sans connexion : on garde tes phrases, à relire
-    const x = extract(P.texte.replace(/([.!?])\s+/g, "$1\n").replace(/,?\s+(?:puis|ensuite|après ça)\s+/gi, "\n"));
-    Object.assign(r, { ingredients: x.ingredients, steps: x.steps.length ? x.steps : P.texte.split(/(?<=[.!?])\s+/), title: x.title && x.title.length < 60 ? x.title : "" });
-    r.category = guessCategory(r); dire("Rangé sur le téléphone, sans l’IA. Relis bien.");
+  } else { // analyse ratée : toutes tes phrases deviennent des étapes, à relire
+    const steps = t.split(/\n+|(?<=[.!?])\s+|,?\s+(?=(?:puis|ensuite|après ça)\s)/i).map((x) => x.trim()).filter(Boolean), x = extract(steps.join("\n"));
+    Object.assign(r, { ingredients: x.ingredients, steps, title: x.title && x.title.length < 60 ? x.title : "" });
+    r.category = guessCategory(r); dire("L’analyse n’a pas marché. Ton texte complet est rangé sur le téléphone : relis bien.");
   }
   if (P.photo) r.photo = P.photo;
   S.brouillon = r; S.origine = "parler"; aller("#/modifier");
 }
-export function vider() { Object.assign(P, { texte: "", vif: "", ecrit: false, fiche: null, question: "", occupe: false, note: "", photo: "" }); envoye = ""; try { localStorage.removeItem(GARDE); } catch { /* rien */ } }
+export function vider() { Object.assign(P, { texte: "", vif: "", ecrit: false, fiche: null, question: "", occupe: false, note: "", photo: "" }); envoye = ficheDe = ""; analyse = null; try { localStorage.removeItem(GARDE); } catch { /* rien */ } }
 export function reprendre() { if (!P.texte) { P.texte = localStorage.getItem(GARDE) || ""; } }
 export const actionsParler = {
   parler() { reprendre(); aller("#/parler"); if (!P.ecrit) ecouter(); },
