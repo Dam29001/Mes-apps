@@ -6,7 +6,7 @@ import * as V from "./vues.js";
 import { choisirLangue } from "./langue.js";
 import { vueParler, peindre, taire, vider, saisieParler, photoParler, actionsParler } from "./parler.js";
 import { vueCreateurs, vueSuivre, createur, createurs, deja, recettesDe, nouveau, suivre, relireAnciens, synchroniserCreateurs, actionsCreateurs } from "./createurs.js";
-import { vueImporter, recevoir, nouvelImport, actionsImporter, joindre, joindreEnFond, envoyerLien, saisieImporter, lireLien, enFond, ouvrirPret, pendant, peindreLogo, pomper, jeterImport, rattraper, fermerFaits } from "./importer.js";
+import { vueImporter, recevoir, nouvelImport, actionsImporter, joindre, joindreEnFond, photoImport, envoyerLien, saisieImporter, lireLien, enFond, ouvrirPret, pendant, peindreLogo, pomper, jeterImport, rattraper, fermerFaits } from "./importer.js";
 import { lecture, lireEtapes, completee, completer, synchroniserLectures } from "./lectures.js";
 import { vueMixer, saisieMixer, actionsMixer } from "./mixer.js";
 import { synchroniserCollections, toutesCollections, recevoirCollections, actionsCollections, creerDepuis, renommerDepuis } from "./collections.js";
@@ -351,6 +351,7 @@ document.addEventListener("change", async (e) => {
   const el = e.target;
   if (el.dataset.coche !== undefined) return el.checked ? coches.add(+el.dataset.coche) : coches.delete(+el.dataset.coche);
   if (el.id === "joindre") return joindre(el.files);
+  if (el.id === "photoimport" || el.dataset.photoimport !== undefined) return photoImport(el.files[0]);
   if (el.id === "joindrefond") { const f = [...el.files]; fermer(); if (f.length) { joindreEnFond(f); dire("Lecture lancée. Continue ta visite."); } return; }
   if (el.id === "photoparler" && el.files[0]) return photoParler(el.files[0]);
   if (el.dataset.photo !== undefined && el.files[0]) { try { lireForme(); edite.photo = await smallPhoto(el.files[0], 900); delete edite.cadre; garderVue(); } catch { dire("Photo illisible. Essaie un fichier JPEG ou PNG."); } }

@@ -6,6 +6,7 @@ const vues: string[] = [];
 const notes: any[] = []; // ce que le suivi enregistre
 const envois: any[] = []; // chaque appel à Gemini, pour compter ce qui part
 let gem: (corps: any) => any = () => ({});
+const pages: Record<string, string> = {}, refus = new Set<string>(); let photos: string[] = []; // pages servies telles quelles, images refusées, images demandées
 Deno.env.set("SUPABASE_URL", "https://projet.test"); Deno.env.set("GEMINI_API_KEY", "x");
 (Deno as any).resolveDns = async (_h: string, t: string) => (t === "A" ? ["93.184.216.34"] : []);
 const vrai = globalThis.fetch, rep = (x: unknown, t = "application/json") => new Response(typeof x === "string" ? x : JSON.stringify(x), { headers: { "Content-Type": t } });
@@ -19,14 +20,16 @@ globalThis.fetch = (async (q: any, o: any = {}) => {
   if (u.includes("generativelanguage")) return rep({ candidates: [{ content: { parts: [{ text: JSON.stringify(gem(JSON.parse(o.body))) }] } }] });
   if (u.includes("api.firecrawl.dev")) {
     const a = JSON.parse(o.body).alexandria, r = reel[a.options.url.match(/\/p\/([\w-]+)/)[1]]; vues.push(a.capability);
-    return rep({ success: true, data: { alexandria: [{ data: a.capability.endsWith("comments") ? { comments: r.commentaires.map((text: string) => ({ text, user: {} })) } : { data: { xdt_shortcode_media: { edge_media_to_caption: { edges: [{ node: { text: r.legende } }] }, video_url: "https://video.test/a.mp4", owner: { username: r.auteur } } } } }] } });
+    return rep({ success: true, data: { alexandria: [{ data: a.capability.endsWith("comments") ? { comments: r.commentaires.map((text: string) => ({ text, user: {} })) } : { data: { xdt_shortcode_media: { edge_media_to_caption: { edges: [{ node: { text: r.legende } }] }, video_url: "https://video.test/a.mp4", display_url: r.vignette || "", owner: { username: r.auteur } } } } }] } });
   }
   if (u.includes("web_profile_info")) { const x = Object.values(reel).find((r: any) => r.site && u.endsWith("=" + r.auteur)) as any; return x ? rep({ data: { user: { external_url: x.site } } }) : new Response("", { status: 401 }); }
+  if (pages[u]) return rep(pages[u], pages[u][0] === "[" ? "application/json" : "text/html");
   if (u.includes("/wp-json/wp/v2/search")) return rep(u.includes("bourguignon") ? lire("site-recherche.json") : "[]");
   if (u.includes("bourguignon-champignons")) return rep(lire("site.html"), "text/html");
   if (u === "https://video.test/a.mp4") return new Response(new Uint8Array(2000), { headers: { "Content-Type": "video/mp4" } });
   if (u.includes("migusto")) return rep(lire("migusto.html"), "text/html");
-  if (/\.(webp|jpe?g)/.test(u)) return new Response(new Uint8Array(500), { headers: { "Content-Type": "image/jpeg" } });
+  if (/\.(webp|jpe?g)/.test(u)) photos.push(u);
+  if (/\.(webp|jpe?g)/.test(u)) return refus.has(u) ? new Response("", { status: 403 }) : new Response(new Uint8Array(500), { headers: { "Content-Type": "image/jpeg" } });
   return new Response("", { status: 404 });
 }) as typeof fetch;
 let traiter: (r: Request) => Promise<Response>;
@@ -38,15 +41,45 @@ const partis = () => envois.splice(0).map((c) => c.tools ? "google" : c.contents
 const appel = async (corps: unknown) => { n++; const r = await traiter(new Request("http://127.0.0.1/", { method: "POST", headers: { Authorization: `Bearer a.b.c` }, body: JSON.stringify(corps) })); const t = await r.text(); return t.includes("\n") ? t.trim().split("\n").map((l) => JSON.parse(l)) : JSON.parse(t); };
 const ok = (c: unknown, m: string, x?: unknown) => { console.log((c ? "OK  " : "NON ") + m); if (!c) { console.log(JSON.stringify(x).slice(0, 900)); Deno.exitCode = 1; } };
 
-// 1. Site suisse : quantités exactes, étapes raccourcies seulement si elles sont fidèles.
+const mots = (l: string[]) => Math.max(...l.map((x) => x.split(/\s+/).length));
+// 1. Site suisse : quantités exactes, étapes découpées sans aucun appel à Gemini quand elles sont déjà courtes.
 gem = (c) => c.systemInstruction.parts[0].text.includes("localises") ? { box_2d: [100, 50, 900, 850] } : { isRecipe: true, title: "Poulet citron", category: "Plat principal", ingredients: ["2 citrons", "480 g de poulet"], steps: ["Saisis le poulet 10 min.", "Fais gonfler le couscous 10 min."] };
 let r = await appel({ url: "https://migusto.migros.ch/fr/recettes/poulet-au-citron-avec-couscous/3264822", v: 2 });
 ok(r.ingredients.length === 11 && r.ingredients.includes("200 g de couscous") && !r.ingredients.join().includes("480"), "site : 11 ingrédients d'origine, rien de réécrit", r);
-ok(r.steps[0] === "Saisis le poulet 10 min." && r.kcal === "350" && r.proteines === "36" && r.total === "30 min" && !r.manque.length, "site : étapes courtes, calories, temps", r);
+ok(partis().join() === "photo", "site : étapes déjà courtes, aucun appel texte à Gemini");
+ok(r.steps[0] === "Râper fin le zeste des citrons et le réserver." && r.steps.length === 15 && mots(r.steps) <= 20 && ["10 min", "5 min"].every((x) => r.steps.join().includes(x)) && r.kcal === "350" && r.proteines === "36" && r.total === "30 min" && !r.manque.length, "site : étapes courtes, calories, temps", r);
+ok(r.photo.startsWith("data:image/") && r.photoUrl.includes("recipeimages.migros.ch"), "site : photo prise dans la recette du site", r.photoUrl);
 ok(r.cadre?.r === 0.4, "site : assiette repérée dans la photo", r.cadre);
-gem = () => ({ isRecipe: true, title: "Poulet", category: "Plat principal", ingredients: ["2 citrons"], steps: ["Cuis 25 min à 180 °C.", "Sers."] });
-r = await appel({ url: "https://migusto.migros.ch/fr/recettes/x/1", v: 2 });
-ok(!r.steps.join().includes("180") && r.steps.length === 5, "site : une étape avec un nombre inventé est refusée", r.steps);
+// 1 bis. Étapes longues (vraie page, avec récit) : seules les étapes partent. Un nombre inventé ou perdu : le texte du créateur, découpé.
+const longue = "https://lacuisinedegeraldine.fr/bourguignon-champignons", bonnes = ["Coupe les carottes, les échalotes et les champignons.", "Fais revenir les champignons en plusieurs fois.", "Fais revenir carottes et échalotes.", "Ajoute l’ail haché après 5 minutes.", "Déglace au vin et laisse frémir 2 minutes.", "Laisse mijoter 30 minutes à feu doux."];
+let envoi = ""; gem = (c) => c.systemInstruction.parts[0].text.includes("localises") ? { box_2d: [] } : (envoi = c.contents[0].parts[0].text, { steps: bonnes });
+partis(); r = await appel({ url: longue, v: 2 });
+ok(partis().filter((x) => x !== "photo").join() === "texte" && r.steps.join() === bonnes.join() && !/Personnellement/.test(envoi) && r.ingredients.includes("350 ml vin rouge (type Pinot Noir)"), "étapes longues : un seul appel, étapes courtes, ingrédients du créateur", r.steps);
+for (const [cas, l] of [["inventé", [...bonnes, "Enfourne à 180 °C."]], ["perdu", bonnes.filter((x) => !x.includes("30"))]] as const) {
+  gem = () => ({ steps: l }); r = await appel({ url: longue, v: 2 });
+  ok(!r.steps.join().includes("180") && ["5 minutes", "2 minutes", "30 minutes"].every((x) => r.steps.join().includes(x)) && !/Personnellement|vaut la peine/.test(r.steps.join()), `étapes longues : temps ${cas}, version de Gemini refusée`, r.steps);
+}
+// Une recette anglaise : un seul appel si rien n'est perdu ; sinon un second, puis le texte d'origine découpé.
+const anglais = '<html lang="en"><meta property="og:image" content="https://blog.test/x.jpg"><script type="application/ld+json">' + JSON.stringify({ "@type": "Recipe", name: "Lentil soup", recipeIngredient: ["1 cup lentils", "1 onion"], recipeInstructions: ["Cook the onion for 5-6 minutes until soft. I love this smell!", "Bake at 350°F for 1 1/2 hours."] }) + "</script></html>"; pages["https://blog.test/soup"] = anglais;
+const fr = (steps: string[]) => (c: any) => c.systemInstruction.parts[0].text.includes("localises") ? { box_2d: [] } : { isRecipe: true, title: "Soupe de lentilles", category: "Soupe", ingredients: ["240 ml de lentilles", "1 oignon"], steps };
+partis(); gem = fr(["Cuis l’oignon 5 à 6 min.", "Enfourne 1 h 30 à 180 °C."]); r = await appel({ url: "https://blog.test/soup", v: 2 });
+ok(partis().join() === "texte,photo" && r.steps.length === 2 && r.title === "Soupe de lentilles" && r.vo?.steps.length === 2, "recette anglaise : un seul appel, traduite et courte", r);
+gem = fr(["Cuis l’oignon."]); r = await appel({ url: "https://blog.test/soup", v: 2 });
+ok(partis().join() === "texte,texte,photo" && r.steps.join("|") === "Cook the onion for 5-6 minutes until soft.|Bake at 350°F for 1 1/2 hours.", "recette anglaise : temps perdu deux fois, texte d'origine découpé", r.steps);
+// 1 ter. Photo : image de partage, puis image de l'article, puis même recette ailleurs sur le site. Sinon rien, et c'est dit.
+const ld = { "@type": "Recipe", name: "Curry de lentilles corail", recipeIngredient: ["200 g de lentilles", "1 oignon", "400 ml de lait de coco"], recipeInstructions: ["Cuis 15 min à 95 °C."] }, site = "https://blog.test";
+const pageDe = (tete = "", corps = "", x = {}) => `<html lang="fr"><head><title>Curry de lentilles corail – Blog</title>${tete}<script type="application/ld+json">${JSON.stringify({ ...ld, ...x })}</script></head><body><article>${corps}</article></body></html>`;
+const photoDe = async (html: string) => { pages[site + "/curry"] = html; photos = []; return await appel({ url: site + "/curry", v: 2 }); };
+gem = () => ({ box_2d: [] });
+r = await photoDe(pageDe('<meta property="og:image" content="https://blog.test/curry.jpg">')); ok(r.photo && r.photoUrl.endsWith("/curry.jpg"), "photo : image de partage", r);
+r = await photoDe(pageDe('<meta property="og:image" content="https://blog.test/logo-site.jpg">', '<img src="/pub-montre.jpg" alt="Montre"><img data-src="/img/curry-lentilles.jpg" src="data:,x" alt="">')); ok(r.photoUrl === site + "/img/curry-lentilles.jpg" && photos.length === 1, "photo : image du plat dans l'article, logo et publicité écartés", photos);
+r = await photoDe(pageDe('<meta property="og:image" content="https://blog.test/b.jpg">', "", { image: { "@type": "ImageObject", url: "https://blog.test/refusee.jpg" } })); ok(r.photoUrl.endsWith("refusee.jpg"), "photo : celle de la recette d'abord", r.photoUrl);
+refus.add("https://blog.test/refusee.jpg"); r = await photoDe(pages[site + "/curry"]); ok(r.photoUrl.endsWith("/b.jpg"), "photo refusée : la suivante", r.photoUrl);
+r = await photoDe(pageDe("", "", { image: "https://blog.test/refusee.jpg" })); ok(!r.photo && !r.photoUrl && r.photos[0].endsWith("refusee.jpg"), "photo refusée au service : le téléphone pourra l'essayer", r);
+r = await photoDe(pageDe()); ok(!r.photo && !r.photoUrl && !r.photos.length && r.steps.length === 1 && !r.manque.length, "page sans photo : recette lue, photo absente", r);
+pages[site + "/wp-json/wp/v2/search?search=Curry%20de%20lentilles%20corail&per_page=5&subtype=post"] = JSON.stringify([{ title: "Curry de lentilles vertes", url: site + "/vertes" }, { title: "Mon curry de lentilles corail", url: site + "/autre" }]);
+pages[site + "/vertes"] = '<html><meta property="og:image" content="https://blog.test/vertes.jpg"></html>'; pages[site + "/autre"] = '<html><meta property="og:image" content="https://blog.test/autre.jpg"></html>';
+r = await photoDe(pageDe()); ok(r.photoUrl === site + "/autre.jpg", "photo : même recette ailleurs sur le site, jamais un plat voisin", r.photoUrl);
 
 // 2. Reel où la recette part en DM, d'après la vraie publication.
 const film = (e: any, p: any, motcle = "") => (c: any) => JSON.stringify(c).includes("ecran") && c.contents[0].parts[0].inlineData ? { title: "Granola", ecran: e, paroles: p, motcle } : { isRecipe: false, title: "", category: "Petit déjeuner", ingredients: [], steps: [] };
@@ -72,12 +105,12 @@ ok(l[4].check.id === "paroles" && l[4].check.ok && r.manque.join() === "les quan
 p = partis();
 ok(!p.includes("google"), "Reel sans blog cité : pas de recherche Google", p);
 // 4 bis. La recette complète est en français sur le site du créateur : la vidéo et les commentaires ne sont pas lus.
-gem = (c) => c.systemInstruction.parts[0].text.includes("localises") ? { box_2d: [100, 50, 900, 850] } : { isRecipe: true, title: "Bourguignon de champignons", category: "Plat principal", ingredients: ["1 kg de champignons", "3 carottes"], steps: [] };
+gem = (c) => c.systemInstruction.parts[0].text.includes("localises") ? { box_2d: [100, 50, 900, 850] } : c.systemInstruction.parts[0].text.startsWith("Raccourcis") ? { steps: bonnes } : { isRecipe: true, title: "Bourguignon de champignons", category: "Plat principal", ingredients: ["1 kg de champignons", "3 carottes"], steps: [] };
 vues.length = 0;
 l = await appel({ url: "https://www.instagram.com/reel/DhAOzfKJ1jI/", v: 2, flux: true }); r = l.at(-1); p = partis();
 ok(l.filter((x: any) => x.check).map((x: any) => x.check.id).join() === "legende,site" && l[1].check.ok, "site du créateur : on s'arrête là", l);
-ok(!r.manque.length && r.ingredients.length > 5 && r.steps.length > 1 && r.url.includes("bourguignon-champignons"), "site du créateur : recette complète, mot pour mot", r);
-ok(p.filter((x) => x !== "photo").join() === "texte" && !vues.some((x) => x.endsWith("comments")), "site du créateur : un seul appel texte (la légende), étapes non renvoyées à Gemini", p);
+ok(!r.manque.length && r.ingredients.length > 5 && r.steps.length > 1 && r.url.includes("bourguignon-champignons"), "site du créateur : recette complète, étapes découpées", r);
+ok(p.filter((x) => x !== "photo").join() === "texte,texte" && !vues.some((x) => x.endsWith("comments")) && !/Personnellement/.test(r.steps.join()) && r.photo, "site du créateur : la légende, puis ses étapes longues ; photo du site", p);
 // 4 ter. Commentaires : seuls ceux qui ressemblent à une recette partent, 6000 caractères au plus ; légende de contexte à 1000.
 const pub = reel["DgnQDrIOgyB"], avantC = pub.commentaires, avantL = pub.legende;
 pub.commentaires = [...avantC, ...Array(12).fill("300 g de flocons d'avoine, 100 g de noisettes, 2 cuillères de miel. " + "Mélange puis enfourne. ".repeat(30))]; pub.legende = avantL + "\n" + "Un petit mot sur ma journée. ".repeat(80);
@@ -92,6 +125,14 @@ pub.legende = "Granola : 300 g d'avoine, 2 cuillères de miel. Commente GRANOLA 
 l = await appel({ url: "https://www.instagram.com/reel/DgnQDrIOgyB/", v: 2, flux: true }); p = partis();
 ok(l[0].check.ok && p.join().startsWith("texte") && !p.includes("film"), "légende avec DM et ingrédients : lue, puis arrêt", l);
 pub.legende = avantL;
+// 4 quinquies. Vignette Instagram : gardée si elle répond. Refusée : photo du site du créateur, sinon l'app prendra une image de la vidéo.
+gem = (c) => c.systemInstruction.parts[0].text.includes("localises") ? { box_2d: [] } : { isRecipe: true, title: "Bourguignon de champignons", category: "Plat principal", ingredients: ["1 kg de champignons", "3 carottes"], steps: ["1. Coupe tout. Fais mijoter 30 min 🍲"] };
+const geraldine = reel["DhAOzfKJ1jI"], granola = reel["DgnQDrIOgyB"]; geraldine.vignette = "https://cdn.test/v.jpg"; granola.vignette = "https://cdn.test/g.jpg"; granola.legende = "300 g d'avoine, 2 cuillères de miel. Enfourne.";
+r = (await appel({ url: "https://www.instagram.com/reel/DhAOzfKJ1jI/", v: 2, flux: true })).at(-1); ok(r.photoUrl === geraldine.vignette && r.steps.join("|") === "Coupe tout.|Fais mijoter 30 min.", "Reel : vignette gardée, étapes découpées", r);
+refus.add(geraldine.vignette).add(granola.vignette);
+r = (await appel({ url: "https://www.instagram.com/reel/DhAOzfKJ1jI/", v: 2, flux: true })).at(-1); ok(r.photo && r.photoUrl.includes("lacuisinedegeraldine.fr"), "Reel sans vignette : photo de la même recette sur le site du créateur", r.photoUrl);
+r = (await appel({ url: "https://www.instagram.com/reel/DgnQDrIOgyB/", v: 2, flux: true })).at(-1); ok(!r.photo && !r.photoUrl && r.film === true, "Reel sans aucune photo : la vidéo reste possible", r);
+granola.legende = avantL; delete granola.vignette; delete geraldine.vignette; partis();
 // 5. Sans service ni accès : échec expliqué, pas de message vide.
 Deno.env.delete("FIRECRAWL_API_KEY"); gem = () => ({ isRecipe: false, title: "", category: "Plat principal", ingredients: [], steps: [] });
 l = await appel({ url: "https://www.instagram.com/reel/AAAAAAAAAAA/", v: 2, flux: true });
