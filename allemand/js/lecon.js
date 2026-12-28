@@ -41,7 +41,7 @@ const etapesLecon = [
     const g = u.v.filter(w => w[0]), genres = melange(g).slice(0, 3).map(w => ({k: 'genre', w, ex: regleGenre(w), note: j => noterGenre(w, j)}));
     const vus = new Set(), p = melange(u.v).filter(w => { if (vus.has(w[3]) || vus.has(w[1])) return false; vus.add(w[3]); vus.add(w[1]); return true; }).slice(0, 4);
     const trous = u.gap.map(x => ({k: 'gap', q: x[0], ok: x[1]})), qz = melange(u.g.quiz).map(q => choixQ(q)), ph = melange(u.ph);
-    return {items: [{k: 'paires', l: p.map(w => [(w[0] ? w[0] + ' ' : '') + w[1], w[3]])}, qz[0], trous[0], {k: 'ordre', de: ph[0][0], fr: ph[0][1]}, ...genres.slice(0, 1), qz[1], trous[1], {k: 'dictee', de: ph[1][0], fr: ph[1][1]}, ...genres.slice(1, 2), qz[2], {k: 'ordre', de: ph[2][0], fr: ph[2][1]}, trous[2], ...genres.slice(2), ...qz.slice(3, 4)]};
+    return {items: [{k: 'paires', l: p.map(w => [(w[0] ? w[0] + ' ' : '') + w[1], w[3]])}, qz[0], trous[0], {k: 'ordre', de: ph[0][0], fr: ph[0][1]}, ...genres.slice(0, 1), qz[1], trous[1], {k: 'dictee', de: ph[1][0], fr: ph[1][1]}, ...genres.slice(1, 2), qz[2], {k: 'ordre', de: ph[2][0], fr: ph[2][1]}, trous[2], ...genres.slice(2), ...qz.slice(3, 4)].filter(Boolean)};
   }
 ];
 

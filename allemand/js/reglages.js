@@ -16,8 +16,11 @@ Object.assign(ACT, {
   sauver() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], {type: 'application/json'})); a.download = `allemand-${jour()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); $('#msgCopie').textContent = 'Copie enregistrée dans tes téléchargements.'; },
   effacer(_, b) { if (b.dataset.sur) { localStorage.removeItem(CLE); S = structuredClone(VIDE); dernierP = null; ACT.fermer(); return; } b.dataset.sur = 1; b.textContent = 'Toucher encore pour tout effacer'; b.classList.add('danger'); }
 });
+// Une copie valable : listes et objets au bon format, sinon l’app planterait après l’import.
+const objet = x => !!x && typeof x === 'object' && !Array.isArray(x);
+const copieValable = o => objet(o) && o.v === 1 && ['jours', 'mots'].every(k => Array.isArray(o[k])) && ['cartes', 'ep', 'u', 'reg', 'jeu', 'neuf'].every(k => objet(o[k]));
 document.addEventListener('change', e => {
   if (e.target.id === 'voix') { S.reg.voix = e.target.value; garder(); parler('Guten Tag. Ich bin deine neue Stimme.'); }
   if (e.target.id === 'vit') { S.reg.vit = +e.target.value; garder(); parler('Guten Tag. Wie geht es dir heute?'); }
-  if (e.target.id === 'copie' && e.target.files[0]) e.target.files[0].text().then(t => { const o = JSON.parse(t); if (o.v !== 1 || typeof o.u !== 'object') throw 0; S = Object.assign(structuredClone(VIDE), o); garder(); $('#msgCopie').textContent = 'Copie reprise.'; }).catch(() => { $('#msgCopie').textContent = 'Ce fichier n’est pas une copie de l’app.'; });
+  if (e.target.id === 'copie' && e.target.files[0]) e.target.files[0].text().then(t => { const o = JSON.parse(t); if (!copieValable(o)) throw 0; S = Object.assign(structuredClone(VIDE), o); garder(); $('#msgCopie').textContent = 'Copie reprise.'; }).catch(() => { $('#msgCopie').textContent = 'Ce fichier n’est pas une copie de l’app.'; });
 });
