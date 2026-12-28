@@ -1,13 +1,13 @@
 const scope = self.registration.scope;
 const cachePrefix = "core-memory-meals-" + scope;
-const cacheName = cachePrefix + "v38";
+const cacheName = cachePrefix + "v39";
 const assets = [
   "./",
   "./index.html",
-  "./table/app.js?v=t28",
-  ...["noyau.js", "vues.js", "plan.js", "combo.js", "createurs.js", "parler.js", "importer.js", "suivi.js", "collections.js", "muse.js", "langue.js", "nuage.js", "recette.js", "etapes.js", "lectures.js", "mixer.js", "extraits.js"].map((n) => "./table/" + n + "?v=t28"),
-  "./table/style.css?v=t28",
-  "./pages.js?v=t28",
+  "./table/app.js?v=t29",
+  ...["noyau.js", "vues.js", "plan.js", "combo.js", "createurs.js", "parler.js", "importer.js", "suivi.js", "collections.js", "muse.js", "langue.js", "nuage.js", "recette.js", "etapes.js", "lectures.js", "mixer.js", "extraits.js"].map((n) => "./table/" + n + "?v=t29"),
+  "./table/style.css?v=t29",
+  "./pages.js?v=t29",
   "./samples.js",
   "./manifest.webmanifest",
   "./assets/icon-192.png",

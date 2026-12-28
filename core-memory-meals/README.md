@@ -51,7 +51,7 @@ Barre : Bibliothèque, Favoris, Parler, Découvrir, Ma table. L’app s’ouvre 
 | `table/etapes.js` | étapes courtes et contrôle des nombres (calcul seul, testé), partagé avec la fonction `recipe-import` |
 | `pages.js`, `ocr/` | lecture directe d’un site par le navigateur, si le service est indisponible |
 
-Après une modification : changer `?v=` dans `index.html` (feuille de style, `importmap` et `app.js` : tous le même numéro) et `sw.js`, et le numéro de cache dans `sw.js`.
+Après une modification : changer `?v=` dans `index.html` (feuille de style, `importmap` et `app.js` : tous le même numéro) et `sw.js`, et le numéro de cache dans `sw.js`. Un nouveau fichier s’ajoute aussi dans `data-files` du bouton Update (`index.html`).
 
 ## Données
 

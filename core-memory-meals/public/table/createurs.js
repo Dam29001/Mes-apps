@@ -1,6 +1,6 @@
 // Créateurs : tu suis quelqu'un avec son lien Instagram, ses recettes arrivent dans Découvrir.
 // La liste est commune à la famille (docs, household/recettes_createurs) ; chaque téléphone lit les recettes lui-même.
-import { $, esc, ic, S, carnet, aimes, image, rangerImage, jeterImages, dire, aller, doublon, trouver, enTete, croix, dock, famillelien, reglageslien, volet, bulle, fermer } from "./noyau.js";
+import { $, esc, ic, S, carnet, aimes, image, rangerImage, jeterImages, dire, aller, lienSur, doublon, trouver, enTete, croix, dock, famillelien, reglageslien, volet, bulle, fermer } from "./noyau.js";
 import { blank, mots, legende } from "./recette.js";
 import { langue, LANGUES } from "./langue.js";
 import { cloudCreateur, session, docs, smallPhoto, categories, guessCategory } from "./nuage.js";
@@ -104,20 +104,26 @@ export async function relireAnciens() { // deux fois par jour, sans rien demande
   enCours = true;
   try { for (const c of [...E.liste]) if (Date.now() - (c.vu || 0) > JOUR || (!c.lu && !c.erreur)) { try { await relire(c); dispatchEvent(new Event("carnet")); } catch (e) { rater(c, e); dispatchEvent(new Event("carnet")); } } } finally { enCours = false; }
 }
-export async function synchroniserCreateurs() {
+let echange;
+export function synchroniserCreateurs() { return (echange ||= echanger().finally(() => { echange = null; })); }
+async function echanger() {
   try {
     if (!navigator.onLine || !(await session())) return;
-    const la = new Map((await docs.lire("recettes_createurs")).map((d) => [d.id, d.data])); let l = [...E.liste], change = false; const supprimes = { ...E.supprimes };
+    const la = new Map((await docs.lire("recettes_createurs")).map((d) => [d.id, d.data])); let l = [...E.liste], change = false; const supprimes = { ...E.supprimes }, regle = {}; // regle : retraits que la famille connaît déjà
     for (const [id, d] of la) {
       const ici = l.find((c) => c.id === id);
-      if (d.supprime) { if (ici && ici.cree <= d.maj) { l = l.filter((c) => c !== ici); change = true; } delete supprimes[id]; continue; }
+      if (d.supprime) { if (ici && ici.cree <= d.maj) { l = l.filter((c) => c !== ici); change = true; } if (supprimes[id]) regle[id] = supprimes[id]; continue; }
       if (supprimes[id] || ici || !d.nom) continue;
       l.push({ ...d, id, site: d.site || "", handle: d.handle || "", recettes: [], vu: 0 }); change = true;
     }
-    const morts = Object.entries(supprimes).filter(([id]) => la.has(id));
-    await envoyer([...l.filter((c) => !la.has(c.id) || la.get(c.id).supprime).map(partage), ...morts.map(([id, maj]) => ({ coll: "recettes_createurs", id, data: { supprime: true, maj } }))]);
-    if (change || morts.length) noter(l, {});
+    if (change) noter(l, E.supprimes); // avant l'envoi : ce que tu changes pendant n'est pas écrasé
+    const morts = Object.entries(supprimes).filter(([id, maj]) => regle[id] !== maj), ids = () => E.liste.map((c) => c.id).sort().join(), avant = ids();
+    const lignes = [...l.filter((c) => !la.has(c.id) || la.get(c.id).supprime).map(partage), ...morts.map(([id, maj]) => ({ coll: "recettes_createurs", id, data: { supprime: true, maj } }))];
     if (change) dispatchEvent(new Event("carnet"));
+    if (lignes.length) await docs.ecrire(lignes); // un échec s'arrête ici : les retraits restent en attente
+    const faits = { ...regle, ...Object.fromEntries(morts) };
+    if (Object.keys(faits).length) noter(E.liste, Object.fromEntries(Object.entries(E.supprimes || {}).filter(([id, maj]) => faits[id] !== maj)));
+    if (ids() !== avant || Object.keys(E.supprimes || {}).length) return echanger(); // changé pendant l'envoi : un tour de plus
   } catch { /* hors ligne */ }
 }
 export const actionsCreateurs = {
@@ -201,8 +207,8 @@ export function vueCreateurs(cartes, c) {
 }
 // Un seul créateur, ouvert depuis Réglages.
 function vueCreateur(cartes, c) {
-  const r = recettesDe(c), ou = c.handle ? "https://www.instagram.com/" + c.handle + "/" : c.site;
-  return `${enTete(croix(S.retour, "Revenir"), "", `<a class="rond" href="${esc(ou)}" target="_blank" rel="noreferrer" aria-label="Ouvrir ${c.handle ? "son Instagram" : "son site"}">${ic("sortie", 20)}</a>`)}<h1>${esc(c.nom)}</h1>
+  const r = recettesDe(c), ou = lienSur(c.handle ? "https://www.instagram.com/" + encodeURIComponent(c.handle) + "/" : c.site);
+  return `${enTete(croix(S.retour, "Revenir"), "", ou ? `<a class="rond" href="${esc(ou)}" target="_blank" rel="noreferrer" aria-label="Ouvrir ${c.handle ? "son Instagram" : "son site"}">${ic("sortie", 20)}</a>` : "")}<h1>${esc(c.nom)}</h1>
     ${r.length ? cartes(r, { nom: false, lien }) : `<div class="rien">${vide(c)}</div>`}
     <div class="actes bas"><button data-a="relirecreateur" data-v="${esc(c.id)}">${ic("tour", 18)}<span>Relire</span></button><button data-a="retirer" data-v="${esc(c.id)}">${ic("corbeille", 18)}<span>Retirer</span></button></div><div class="pied"></div>${dock("decouvrir")}`;
 }
