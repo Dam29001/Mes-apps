@@ -14,8 +14,9 @@ const cts = (n) => Math.round(n * 100) / 100, proche = (a, b, e = 0.03) => Math.
 export const joli = (n) => { const t = String(n || "").replace(/\s+/g, " ").trim().toLowerCase(); return t.replace(/^./, (c) => c.toUpperCase()); };
 
 // « Lait 6x1,5L » → 9000 ml ; « Pâtes 500g » → 500 g.
-export function contenance(nom) {
-  const m = String(nom).match(/(?:(\d{1,2})\s*x\s*)?(\d+(?:[.,]\d+)?)\s*(kg|g|gr|ml|cl|dl|l|lt)\b/i); if (!m) return null;
+export function contenance(nom) { // « 53g+ - 63g » : le calibre d'un œuf, pas le poids de la boîte
+  if (/\d\s*g\s*\+|\d\s*g?\s*-\s*\d+\s*g\b/i.test(nom)) return null;
+  const m = String(nom).match(/(?:(\d{1,2})\s*x\s*)?(\d+(?:[.,]\d+)?)\s*(kg|g|gr|ml|cl|dl|l|lt)\b(?!\s*(?:\+|-\s*\d))/i); if (!m) return null;
   const q = quantite(m[2] + " " + m[3].toLowerCase().replace(/^gr$/, "g").replace(/^lt$/, "l")); return q && (q.u === "g" || q.u === "ml") ? { n: q.n * (+m[1] || 1), u: q.u } : null;
 }
 export function lireTicket(texte) {
@@ -33,7 +34,9 @@ export function lireTicket(texte) {
     const f = s.match(/^(\d{1,2})\s*x\s*(\d+[.,]\d{2})(?:\s+(-?\d+[.,]\d{2}))?\s*[A-Z0-9*]?$/i); // « 2 x 1.60 » seul
     if (f && t.lignes.length) { const d = t.lignes.at(-1); if (proche(f[1] * nombre(f[2]), d.prix)) { d.n = +f[1]; } continue; }
     if (ENTETE.test(s)) continue;
-    const m = s.match(new RegExp(`^(.*?[\\p{L}].*?)\\s+((?:(?:${NB})(?:\\s*x)?\\s+)*(?:-?\\d{1,4}[.,]\\d{2}-?))\\s*(?:chf)?\\s*[A-Z0-9*]{0,2}$`, "iu")); if (!m) continue;
+    const m = s.match(new RegExp(`^(.*?[\\p{L}].*?)\\s+((?:(?:${NB})(?:\\s*x)?\\s+)*(?:-?\\d{1,4}[.,]\\d{2}-?))\\s*(?:chf)?\\s*[\\p{L}\\d*]{0,2}$`, "iu"));
+    // Un article avec un prix que je ne sais pas lire : il entre quand même, marqué à vérifier. Rien ne disparaît en silence.
+    if (!m) { const d = [...s.matchAll(/\d{1,4}[.,]\d{2}(?!\d)/g)].at(-1), nom = d && s.slice(0, d.index).trim(); if (nom && nom.replace(/[^\p{L}]/gu, "").length > 2) t.lignes.push({ nom: joli(nom), prix: nombre(d[0]), n: 1, poids: 0, remise: 0, doute: true }); continue; }
     const nb = (m[2].match(new RegExp(NB, "g")) || []).map(nombre); let nom = m[1].replace(/[\s.:*-]+$/, "").replace(/^\d{4,}\s+/, "").trim(); if (nom.replace(/[^\p{L}]/gu, "").length < 2) continue;
     let prix = nb.at(-1);
     if (nb.length >= 2 && !Number.isInteger(nb.at(-1)) || nb.length === 1) prix = nb.at(-1);

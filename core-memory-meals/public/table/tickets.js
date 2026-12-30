@@ -67,8 +67,9 @@ function garderTicket(bis) {
 }
 function finir(t, id) {
   const { maj, id: _, ...x } = t, d = L.ecrire({ ...(K.id && K.id !== id && { [K.id]: null }), [id]: x }), nouveau = !K.id, l = t.lignes.filter((y) => y.alimentaire !== false); K = neuf(); fermer(); aller("#/budget");
+  const m = new Map(); for (const y of l) { const k = y.cle || y.nom, z = m.get(k); if (z) z.n = (z.n || 1) + (y.n || 1), z.poids += y.poids || 0; else m.set(k, { ...y }); } const groupes = [...m.values()]; // deux lignes du même produit : une seule tuile, 2
   const mot = () => dire(T("Ticket enregistré.", "Receipt saved.", "Beleg gespeichert."), () => { d(); redessiner(); });
-  if (nouveau && l.length) setTimeout(() => verifier(l.map((y) => ({ nom: y.nom, q: y.poids ? y.poids + " g" : y.contenance ? y.contenance.n * (y.n || 1) + " " + y.contenance.u : y.n > 1 ? String(y.n) : "", lieu: y.lieu })), undefined, T("Ticket enregistré. Tout ranger dans tes réserves ?", "Receipt saved. Store it all?", "Beleg gespeichert. Alles einräumen?")), 60); else mot();
+  if (nouveau && l.length) setTimeout(() => verifier(groupes.map((y) => ({ nom: y.nom, q: y.poids ? y.poids + " g" : y.contenance ? y.contenance.n * (y.n || 1) + " " + y.contenance.u : y.n > 1 ? String(y.n) : "", lieu: y.lieu })), undefined, T("Ticket enregistré. Tout ranger dans tes réserves ?", "Receipt saved. Store it all?", "Beleg gespeichert. Alles einräumen?")), 60); else mot();
 }
 
 // ---------- Budget ----------
