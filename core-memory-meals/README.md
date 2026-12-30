@@ -1,8 +1,19 @@
 # Core Memory Meals
 
-Le carnet de recettes de la famille, ouvert depuis le Dashboard famille (icône couverts). V2 « Ma table » (25.12.2026, design choisi par Damien) : les plats sont des assiettes vues d’en haut, posées sur le fond de braise. Les assiettes ne servent que sur Ma table et sa fiche : les autres onglets montrent de grandes photos (`cartes()` dans `vues.js`).
+Le carnet de recettes de la famille, ouvert depuis le Dashboard famille (icône couverts). « Ma table » A8 (30.12.2026, prototype A8.1 validé par Damien) : thème clair, ivoire et chocolat. C’est une exception au style sombre d’`AGENTS.md`.
 
-Barre : Bibliothèque, Favoris, Parler, Découvrir, Ma table. L’app s’ouvre sur la Bibliothèque. Importer : icône lien en haut de Bibliothèque et de Ma table, bouton + en haut de Découvrir. Réglages : engrenage en haut à droite.
+Barre : Accueil, Recettes, Planning, Réserves, Learning. L’app s’ouvre sur l’Accueil. Dans Recettes, une rangée mène à Toutes, Favoris, Cuisinées, Ma table (les assiettes), Découvrir et Parler. Importer et la langue (Réglages) sont en haut. Retour au Dashboard famille : Réglages.
+
+## A8 : où changer quoi
+
+- **Style** : `table/theme.css` porte toutes les couleurs, polices, tailles, rayons et durées. `table/a8.css` dessine les écrans A8, `table/style.css` les écrans plus anciens. Aucune couleur ailleurs, sauf la porcelaine des assiettes.
+- **Accueil** : cuisine à reprendre et minuteurs, plat du jour (sinon une idée de la Bibliothèque), semaine, derniers imports. Pas de réserves ni de courses avant le lot 2.
+- **Semaine** (`semaine.js`) : heure de Zurich. Mardi à jeudi, la prépa de mercredi passe devant ; vendredi à lundi, celle de dimanche. Un groupe passé montre ses prochaines dates. Lot 1 : sur ce téléphone seulement (`mijote.semaine.v1`).
+- **Fiche** : quantité à droite (`partager` ; une ligne ambiguë reste entière), recette écrite et vidéo originale, note perso, étapes sans photo ou à photo répétée signalées (`photosEtapes`). Filtre « Photos à compléter » dans Recettes.
+- **Adapter** : panneau du bas, avant et après, « Annuler » et « Revenir à l’original ». Note, portions et ingrédient remplacé vont dans `perso.js`, jamais dans la recette.
+- **Cuisine** : l’étape, les portions, l’appareil et les minuteurs sont gardés (`mijote.cuisson.v1`). Un minuteur garde son heure de fin : une fermeture ne le décale pas. Une seule cuisson à la fois, l’app demande avant de la remplacer.
+- **Appareils** (`appareils.js`) : un réglage n’est affiché que si la source l’écrit pour cet appareil et s’il tient dans la notice ; sinon il est barré avec la raison. Notices lues : Monsieur Cuisine Smart SKMS 1200 A1, HYSapientia HYS-AFO-01A. Cookeo Touch Mini CE922110 : réglages toujours bloqués. Rice cooker : modèle inconnu. Les modèles exacts de Damien restent à confirmer.
+- **Langue** : VO, FR, EN ou DE pour les recettes ; l’Accueil, la fiche, la cuisine et Adapter suivent (`textes.js`). Les autres écrans restent en français.
 
 ## Ce que fait l’app
 
@@ -17,8 +28,9 @@ Barre : Bibliothèque, Favoris, Parler, Découvrir, Ma table. L’app s’ouvre 
 - **Cuisinées** : « Terminé » à la dernière étape compte la recette (`cuisinee()` dans `noyau.js`, gardé par personne dans `recettes_cuisinees`) et une coche verte paraît sur sa photo. La croix, en haut à droite des étapes, quitte sans rien compter.
 - **Cœur** : sur chaque carte et chaque fiche. Une recette aimée hors du carnet garde sa carte (titre, lien, photo) dans la Bibliothèque ; mise sur la table, elle garde son cœur.
 - **Vidéo** : le bouton lecture sur la photo ouvre la vidéo dans la page (`lecteur` dans `noyau.js`, Instagram et YouTube). Le nom du créateur ouvre l’original.
-- **En cuisine** : une action par écran, ingrédients de l’étape, minuteur tiré du texte (il continue à l’étape suivante), glisser à gauche ou à droite. Recette venue d’un Reel : l’extrait qui montre l’étape tourne en boucle sans le son, sa description est dessous ; toucher = pause. Geste non filmé, YouTube ou site : la photo du plat reste.
+- **En cuisine** : une action par écran, ingrédients de l’étape, minuteurs tirés du texte ou libres, plusieurs à la fois, glisser à gauche ou à droite. La photo de l’étape est à côté de l’extrait du Reel, en boucle et sans le son ; toucher = pause. Sans photo : la place le dit, la photo du plat ne la remplace pas.
 - **Parler** : la dictée est rangée en ingrédients et étapes. Une quantité qui n’a pas été dite reste « combien ? », jamais inventée (`quantiteDite`).
+- **Compléter à la main** : un import incomplet ou raté garde son lien jusqu’à ce que tu le complètes ou le supprimes. Ce qui a été lu est déjà rempli.
 - **Importer** : lien, plusieurs liens d’un coup (réponse de Muse), texte, captures, PDF ou courte vidéo. Collection facultative au-dessus du champ. Chaque lien a sa ligne dans « Tes imports » (en attente, étape en cours, prête, ce qui manque) et un rond dans la barre au-dessus des onglets. Deux lectures à la fois. En lecture : l’étape, le temps total et la raison de l’attente (`pourquoi`, `attend` dans `suivi.js`). À l’échec : l’étape exacte de l’arrêt (`arret`). Une recette complète, avec sa photo et une photo à chaque étape, va seule dans la Bibliothèque, pas sur la table. Sans photo, elle reste dans « À compléter » avec « Ajouter une photo », même venue d’un texte ou de captures ; si une recette du même nom y est déjà, l’app demande. Le suivi est gardé sur le téléphone : app fermée ou nouveau partage, rien n’est perdu, la lecture reprend à la réouverture. Une aura tourne autour du logo, il devient vert quand c’est prêt.
 - **File d’attente** : un lien partagé depuis Android (`./?text=…`) attend dans la file au lieu d’être lu. L’app demande sa collection (existante, nouvelle ou aucune) et la repropose au partage suivant tant que la file n’est pas vide. Elle survit à la fermeture ; un lien déjà dans la file, en lecture ou dans la Bibliothèque est refusé ; toucher un lien change sa collection, la croix le retire. « Importer tout » passe 60 liens au plus dans « Tes imports » ; une recette incomplète garde sa collection. Un profil ou un texte partagé marche comme avant.
 - **Découvrir** (code `createurs`) : seulement les recettes de tes créateurs ; les tiennes sont dans la Bibliothèque. D’abord les 3 plus récentes, puis 5 suggestions du jour : pas encore gardées, proches de ce que tu gardes ou aimes. La catégorie est devinée d’après le titre tant que la recette n’est pas importée. Leurs recettes sont relues deux fois par jour, les anciennes restent (48 au plus). Loupe : chercher chez eux, puis dans leurs sites. L’ancien onglet « Pour toi » y a été réuni (26.12.2026).
@@ -35,9 +47,14 @@ Barre : Bibliothèque, Favoris, Parler, Découvrir, Ma table. L’app s’ouvre 
 
 | Fichier | Rôle |
 |---|---|
-| `index.html`, `table/style.css` | page et style |
+| `index.html`, `table/style.css` | page et style des écrans plus anciens |
+| `table/theme.css`, `table/a8.css` | réglages du style A8 · écrans A8 |
+| `table/accueil.js`, `table/semaine.js` | Accueil, Planning, pages en attente · calcul de la semaine (testé) |
+| `table/fiche.js`, `table/adapter.js`, `table/perso.js` | fiche · panneau Adapter · note et version de chacun |
+| `table/cuisine.js`, `table/cuisson.js`, `table/appareils.js` | écran de cuisine · session et minuteurs (testé) · réglages des appareils (testé) |
+| `table/textes.js` | textes FR, EN, DE des écrans A8 |
 | `table/app.js` | navigation, gestes, minuteurs, cadrage de la photo |
-| `table/vues.js` | écrans : table, fiche, cuisine, découvrir, bibliothèque, modifier, réglages |
+| `table/vues.js` | écrans : table, découvrir, bibliothèque, modifier, réglages |
 | `table/muse.js` | relier Muse : demande à copier, clé, état, déconnexion |
 | `table/createurs.js` | créateurs : suivre, relire, partager la liste, écrans |
 | `table/combo.js`, `table/plan.js` | combo : écran, remplacer · ordre des étapes (calcul seul, testé) |
@@ -56,7 +73,7 @@ Après une modification : changer `?v=` dans `index.html` (feuille de style, `im
 ## Données
 
 - Téléphone : `localStorage` `mijote.carnet.v1` (même format que la V1), photos dans IndexedDB `core-memory-meals` (étapes : clés `e:<recette>:<étape>`). Au premier passage en V2, l’ancien carnet est copié dans `copies/avant-v2` et les 6 recettes d’exemple non modifiées sont retirées.
-- Famille : table `docs`, `app = 'household'` : `recettes` (une ligne par recette, `supprime: true` après une suppression), `recettes_photos`, `recettes_etapes` (photos des étapes, une ligne par recette), `recettes_favoris` (une ligne par personne : `ids` du carnet, `idees` = cartes aimées hors du carnet), `recettes_createurs` (une ligne par créateur : nom, portrait, site), `recettes_collections` (une ligne par collection : `nom`, `maj`, `supprime`). Une recette porte l’`id` de sa collection dans `collection` ; sans ce champ, ou si la collection est supprimée, elle n’en a pas. La modification la plus récente gagne. Accès : ceux du Dashboard famille (`members`, `household`).
+- Famille : table `docs`, `app = 'household'` : `recettes` (une ligne par recette, `supprime: true` après une suppression), `recettes_photos`, `recettes_etapes` (photos des étapes, une ligne par recette), `recettes_favoris` (une ligne par personne : `ids` du carnet, `idees` = cartes aimées hors du carnet), `recettes_createurs` (une ligne par créateur : nom, portrait, site), `recettes_perso` (une ligne par personne : `liste` = recette → `{note, portions, adapte, maj}` ; ajoutée par A8, sans migration : l’effacer remet les originaux), `recettes_collections` (une ligne par collection : `nom`, `maj`, `supprime`). Une recette porte l’`id` de sa collection dans `collection` ; sans ce champ, ou si la collection est supprimée, elle n’en a pas. La modification la plus récente gagne. Accès : ceux du Dashboard famille (`members`, `household`).
 - Cadre de l’assiette : `cadre = {x, y, r}`, centre et rayon dans la photo, de 0 à 1.
 
 ## Lecture d’un Reel ou d’une vidéo (`supabase/functions/recipe-import`)
@@ -101,6 +118,7 @@ Une recette arrive dans `recettes` (`id` en `m-…`, `par: "Muse"`), sa photo da
 ## Essais
 
 ```sh
+node core-memory-meals/tests/a8.mjs
 node core-memory-meals/tests/quantites.mjs
 node core-memory-meals/tests/recette.mjs
 node core-memory-meals/tests/plan.mjs
@@ -117,6 +135,6 @@ Les pages d’essai restent hors de git. Gemini y est simulé.
 ## Ressources intégrées
 
 - OCR : modèle français du projet [tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast), sous licence Apache 2.0 (`data/LICENSE`).
-- Police : Figtree (`shared/fonts/`), licence SIL Open Font License.
+- Polices : Fraunces et DM Sans (`shared/fonts/`), licence SIL Open Font License.
 - Photos d’exemple de la V1 (Unsplash), gardées pour les recettes d’exemple modifiées ou favorites.
 - `server.py` : ancien serveur local facultatif, sans interface dédiée.

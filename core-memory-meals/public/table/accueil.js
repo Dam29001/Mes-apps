@@ -1,0 +1,77 @@
+// Accueil : le plat du jour, la cuisine à reprendre, la semaine, les derniers imports. Et les pages Planning, Réserves et Learning, en attente des lots 2 et 3.
+import { $, esc, ic, carnet, trouver, photo, image, hautA8, dock, volet, fermer, dire, fois } from "./noyau.js";
+import { barreRecherche, cartes, gardees } from "./vues.js";
+import { titre } from "./langue.js";
+import { minutes, dureeCourte, normalize } from "./recette.js";
+import { C, actifs } from "./cuisson.js";
+import { lignesMinuteurs } from "./cuisine.js";
+import { L, statut, court } from "./suivi.js";
+import { aujourdhui, groupes, platDu, choisirPlat } from "./semaine.js";
+import { recetteCombo } from "./combo.js";
+import { T, langueUI } from "./textes.js";
+
+const locale = () => ({ fr: "fr-CH", en: "en-GB", de: "de-CH" })[langueUI()];
+const nomJour = (d, long) => { const s = new Intl.DateTimeFormat(locale(), { timeZone: "UTC", weekday: long ? "long" : "short" }).format(Date.parse(d + "T00:00:00Z")).replace(".", ""); return s[0].toUpperCase() + s.slice(1); };
+let vole = new Set(), entree = true; // les plats qui viennent se poser
+const plat = (d) => { const id = platDu(d); return id ? trouver(id) : null; };
+function jour(d, i, auj) {
+  const r = plat(d), t = r ? titre(r) || "Sans titre" : T("Choisir", "Choose", "Wählen"), pose = r && (entree || vole.has(d));
+  return `<button class="repas-j${d === auj ? " auj" : ""}" data-a="jour" data-v="${d}" aria-label="${esc(`${nomJour(d, true)} ${+d.slice(8)} : ${r ? titre(r) : T("choisir un plat", "choose a dish", "Gericht wählen")}`)}"><span class="j">${nomJour(d)}</span><span class="pose${pose ? " vole" : ""}" style="--i:${i}">${r ? photo(r) : `<i class="plus-j">${ic("plus", 22)}</i>`}</span><span class="n">${esc(t)}</span></button>`;
+}
+export function semaine() {
+  const auj = aujourdhui(), g = groupes(auj); let i = 0;
+  const h = `<div class="prepas">${g.ordre.map(({ k, jours }, n) => `<section class="prepa-g ${k}${n ? "" : " devant"}" data-groupe="${k}"><h3>${k === "dim" ? T("Prépa dimanche", "Sunday prep", "Prep Sonntag") : T("Prépa mercredi", "Wednesday prep", "Prep Mittwoch")}</h3><div>${jours.map((d) => jour(d, i++, auj)).join("")}</div></section>`).join("")}</div>`;
+  vole = new Set(); entree = false; return h;
+}
+// Rien de prévu : une recette de ta Bibliothèque, la même toute la journée, d'abord celles jamais cuisinées.
+function idee(auj) {
+  const l = carnet.filter((r) => r.steps.length && !r.combo && image(r)), neuves = l.filter((r) => !fois(r.id)), c = neuves.length ? neuves : l;
+  return c.length ? [...c].sort((a, b) => (a.id < b.id ? -1 : 1))[Math.floor(Date.parse(auj) / 864e5) % c.length] : null;
+}
+export function vueAccueil() {
+  const auj = aujourdhui(), prevu = plat(auj), r = prevu || idee(auj), enCours = C && (C.id === "combo" ? recetteCombo() : trouver(C.id)), t = r && dureeCourte(minutes(r));
+  const attente = L.filter((x) => !["table", "deja"].includes(statut(x))).sort((a, b) => b.t - a.t).slice(0, 2);
+  const neufs = gardees().filter((x) => trouver(x.id) && x.id !== r?.id).slice(0, attente.length ? 2 : 4);
+  return `${hautA8()}<div class="accueil"><h1>${T("On mange quoi ce soir ?", "What’s for dinner?", "Was essen wir heute?")}</h1>${barreRecherche("hq")}
+  ${enCours ? `<section class="reprise"><button class="notice-a gros" data-a="cuisiner" data-v="${esc(C.id)}">${ic("couverts", 24)}<span><b>${T("Reprendre la cuisine", "Resume cooking", "Weiterkochen")}</b>${esc(titre(enCours))} · ${T("étape", "step", "Schritt")} ${Math.min(C.etape + 1, enCours.steps.length)} / ${enCours.steps.length}</span>${ic("suite", 22)}</button>${actifs().length ? `<div id="mns">${lignesMinuteurs()}</div>` : ""}</section>` : ""}
+  ${r ? `<section class="hero"><a href="#/recette/${encodeURIComponent(r.id)}" data-plat="${esc(r.id)}" aria-label="${esc(titre(r))}">${photo(r)}</a><div><span>${prevu ? `${T("Ce soir", "Tonight", "Heute Abend")} · ${nomJour(auj)}` : T("Une idée pour ce soir", "An idea for tonight", "Eine Idee für heute")}</span><h2>${esc(titre(r))}</h2>${t ? `<span>${t}</span>` : ""}<a class="go" href="#/recette/${encodeURIComponent(r.id)}">${T("Cuisiner", "Cook", "Kochen")}${ic("suite", 20)}</a></div></section>`
+    : `<section class="vide-a"><p>${T("Ta Bibliothèque est vide. Colle le lien d’une recette pour commencer.", "Your library is empty. Paste a recipe link to start.", "Deine Bibliothek ist leer. Füge einen Rezeptlink ein.")}</p><a class="go" href="#/importer">${ic("plus", 20)}${T("Importer", "Import", "Import")}</a></section>`}
+  ${carnet.length ? `<section><div class="titre"><h2>${T("Ma semaine", "My week", "Meine Woche")}</h2><a class="texte" href="#/planning">${T("Planning", "Plan", "Plan")}${ic("suite", 18)}</a></div><div id="semaine">${semaine()}</div></section>` : ""}
+  ${neufs.length || attente.length ? `<section><div class="titre"><h2>${T("Derniers imports", "Recent imports", "Letzte Importe")}</h2><a class="texte" href="#/bibliotheque">${T("Toutes", "All", "Alle")}${ic("suite", 18)}</a></div>${attente.map((x) => `<a class="ligne" href="#/importer">${ic("lien", 20)}<span>${esc(x.r?.title || x.titre || court(x.lien))}</span><b>${x.etat === "partiel" ? T("À compléter", "Incomplete", "Unvollständig") : T("En lecture", "Reading", "Wird gelesen")}</b></a>`).join("")}${neufs.length ? cartes(neufs, { lien: (x) => "#/recette/" + encodeURIComponent(x.id), h: 0.8 }) : ""}</section>` : ""}</div><div class="pied"></div>${dock("accueil")}`;
+}
+const bientot = (i, t, p) => `<div class="bientot">${ic(i, 40)}<h2>${t}</h2><p>${p}</p></div>`;
+export function vuePlanning() {
+  const auj = aujourdhui(), g = groupes(auj);
+  return `${hautA8()}<div class="accueil"><h1>${T("Ma semaine", "My week", "Meine Woche")}</h1><div id="semaine">${semaine()}</div>
+  <section><div class="titre"><h2>Week-end</h2><span>${T("Cuisine libre", "Open menu", "Freie Küche")}</span></div>${g.weekend.map((d) => { const r = plat(d); return `<button class="ligne" data-a="jour" data-v="${d}"><span>${nomJour(d, true)}</span><b>${esc(r ? titre(r) : T("Choisir", "Choose", "Wählen"))}</b>${ic("suite", 18)}</button>`; }).join("")}</section>
+  <p class="notice-a">${ic("agenda", 20)}<span>${T("Gardé sur ce téléphone. Le planning partagé, les portions et les courses arrivent au lot 2.", "Saved on this phone. Shared planning, servings and shopping come in batch 2.", "Auf diesem Handy gespeichert. Gemeinsamer Plan, Portionen und Einkäufe folgen in Teil 2.")}</span></p></div><div class="pied"></div>${dock("planning")}`;
+}
+export const vueReserves = () => `${hautA8()}<div class="accueil"><h1>${T("Mes réserves", "My pantry", "Mein Vorrat")}</h1>${bientot("frigo", T("Au lot 2", "In batch 2", "In Teil 2"), T("Frigo, placards, congélateur et liste de courses.", "Fridge, cupboards, freezer and shopping list.", "Kühlschrank, Vorrat, Gefrierfach und Einkaufsliste."))}</div>${dock("reserves")}`;
+export const vueLearning = () => `${hautA8()}<div class="accueil"><h1>Learning</h1>${bientot("ecole", T("Au lot 3", "In batch 3", "In Teil 3"), T("Gestes, appareils et SOS cuisine, avec de vrais visuels.", "Techniques, appliances and kitchen SOS, with real visuals.", "Techniken, Geräte und Küchen-SOS mit echten Bildern."))}</div>${dock("learning")}`;
+
+// ---------- Choisir le plat d'un jour ----------
+let J = "";
+export function listeJour(q = "") {
+  const n = normalize(q.trim()), l = carnet.filter((r) => !n || normalize([r.title, titre(r), ...r.ingredients].join(" ")).includes(n));
+  return l.map((r) => `<button class="choix-j" data-a="jourplat" data-v="${esc(r.id)}" aria-pressed="${platDu(J) === r.id}">${photo(r)}<span>${esc(titre(r) || "Sans titre")}</span></button>`).join("") || `<p class="aide">${T("Aucune recette trouvée.", "No recipe found.", "Kein Rezept gefunden.")}</p>`;
+}
+let redessiner = () => {};
+export const brancherAccueil = (f) => { redessiner = f; };
+const changer = (d, id, mot) => { const defaire = choisirPlat(d, id); if (id) vole.add(d); fermer(); redessiner(); dire(mot, () => { defaire(); redessiner(); }); };
+function ouvrirJour(d) {
+  J = d; const r = plat(d);
+  volet(`<div class="vtete"><h2>${nomJour(d, true)} ${+d.slice(8)}</h2><button class="rond" data-a="fermer" aria-label="${T("Fermer", "Close", "Schließen")}">${ic("x")}</button></div>${carnet.length > 6 ? `<label class="champ"><input id="jq" type="search" autocomplete="off" placeholder="${T("Chercher un plat", "Search a dish", "Gericht suchen")}" aria-label="${T("Chercher un plat", "Search a dish", "Gericht suchen")}"></label>` : ""}<div class="vscroll" id="jliste">${listeJour()}</div>${r ? `<div class="deux"><button class="second" data-a="jourplat" data-v="">${T("Retirer", "Remove", "Entfernen")}</button><a class="go" href="#/recette/${encodeURIComponent(r.id)}">${T("Voir la recette", "Open recipe", "Rezept öffnen")}</a></div>` : ""}`);
+}
+export const actionsAccueil = {
+  jour(d) { ouvrirJour(d); },
+  jourplat(id) { changer(J, id, id ? `${nomJour(J, true)} : ${titre(trouver(id))}` : T("Plat retiré.", "Dish removed.", "Gericht entfernt.")); },
+};
+// Minuit ou retour dans l'app : si la priorité a changé, les groupes entiers glissent à leur nouvelle place.
+let vu = aujourdhui();
+export function verifierJour() {
+  const auj = aujourdhui(); if (auj === vu) return; vu = auj;
+  const el = $("#semaine"); if (!el) return;
+  const avant = [...el.querySelectorAll("[data-groupe]")].map((x) => [x.dataset.groupe, x.getBoundingClientRect()]);
+  redessiner(); if (matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  for (const [k, a] of avant) { const x = document.querySelector(`[data-groupe="${k}"]`), b = x?.getBoundingClientRect(); if (x && (a.left !== b.left)) x.animate([{ transform: `translateX(${a.left - b.left}px)` }, { transform: "none" }], { duration: 180, easing: "cubic-bezier(.2,.8,.2,1)" }); }
+}

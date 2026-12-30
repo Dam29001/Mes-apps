@@ -2,6 +2,7 @@
 import { samples } from "../samples.js";
 import { validRecipe, normalize, blank } from "./recette.js";
 import { session, docs, categories, guessCategory } from "./nuage.js";
+import { T, langueUI } from "./textes.js";
 
 export const $ = (s, el = document) => el.querySelector(s);
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -10,6 +11,9 @@ const TRAITS = {
   lien: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.700 1.700M14 11a5 5 0 0 0-7.500-.5l-3 3a5 5 0 0 0 7 7l1.700-1.700"/>',
   boussole: '<circle cx="12" cy="12" r="10"/><path d="m16 8-2 6-6 2 2-6z"/>',
   coeur: '<path d="M19 14c1.500-1.500 3-3.200 3-5.500A5.500 5.500 0 0 0 16.500 3c-1.800 0-3 .5-4.500 2-1.500-1.500-2.700-2-4.500-2A5.500 5.500 0 0 0 2 8.500c0 2.300 1.500 4 3 5.500l7 7z"/>',
+  maison: '<path d="M3 10l9-7 9 7v11h-6v-8H9v8H3Z"/>', livre: '<path d="M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15"/>', agenda: '<path d="M3 5h18v16H3ZM7 3v4m10-4v4M3 10h18"/>',
+  frigo: '<path d="M5 3h14v18H5ZM5 11h14M8 7v1m0 6v2"/>', ecole: '<path d="M1 9l11-6 11 6-11 6ZM6 12v6q6 5 12 0v-6m4-8v8"/>', bol: '<path d="M2 11h20q-1 9-10 9T2 11M9 7Q6 5 9 2M15 7Q12 5 15 2"/>',
+  fleche: '<path d="M20 12H4m7-7-7 7 7 7"/>', cadenas: '<path d="M5 11h14v10H5ZM8 11V7a4 4 0 0 1 8 0v4"/>', adapter: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>', minuterie: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
   retour: '<path d="m15 18-6-6 6-6"/>', suite: '<path d="m9 18 6-6-6-6"/>',
   loupe: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.500-3.500"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>',
   ok: '<path d="M20 6 9 17l-5-5"/>', plus: '<path d="M12 5v14M5 12h14"/>', moins: '<path d="M5 12h14"/>',
@@ -31,10 +35,12 @@ const TRAITS = {
 export const ic = (n, t = 22) => `<svg class="ic" width="${t}" height="${t}" viewBox="0 0 24 24" aria-hidden="true">${TRAITS[n]}</svg>`;
 export const lienSur = (s) => { try { const u = new URL(s); return /^https?:$/.test(u.protocol) ? u.href : ""; } catch { return ""; } };
 
+// Le message se pose au-dessus des boutons du bas, quelle que soit leur hauteur : il n'en couvre jamais un.
+export function placerMessage() { const b = $(".barre") || $(".dock"); $("#notice").style.bottom = b ? Math.min(innerHeight * 0.7, innerHeight - b.getBoundingClientRect().top + 12) + "px" : ""; }
 let fin;
 // `annuler` : un geste qui se défait. Le message reste alors plus longtemps, avec son bouton.
 export function dire(t, annuler) {
-  const el = $("#notice"); el.textContent = t; el.classList.add("on");
+  const el = $("#notice"); placerMessage(); el.textContent = t; el.classList.add("on");
   if (annuler) { const b = document.createElement("button"); b.textContent = "Annuler"; b.onclick = () => { el.classList.remove("on"); annuler(); }; el.append(b); }
   clearTimeout(fin); fin = setTimeout(() => el.classList.remove("on"), annuler ? 7000 : 3200);
 }
@@ -62,6 +68,21 @@ async function chargerPhotos() {
 export const cleEtape = (t) => { let h = 5381; for (const c of String(t).replace(/\s+/g, " ").trim()) h = (h * 33 ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
 export const imageEtape = (r, t) => image({ photo: r?.etapesPhotos?.[cleEtape(t)] });
 export const illustree = (r) => (r?.steps || []).every((t) => imageEtape(r, t));
+// La photo d'une étape, même dans un combo (elle vient alors du plat d'origine). « doc » : elle arrive de la famille.
+function lienPhoto(r, e) {
+  const o = r?.combo?.ordre?.[e], b = o && trouver(r.combo.plats[o.p]?.id), t = r?.steps?.[e];
+  return (b && b.steps[o.e] === t ? b : r)?.etapesPhotos?.[cleEtape(t)] || "";
+}
+export const photoEtape = (r, e) => image({ photo: lienPhoto(r, e) });
+// Étapes sans photo, ou qui répètent la photo d'une autre étape : { total, bonnes, vides, repetees }.
+export function photosEtapes(r) {
+  const vues = new Map(), vides = [], repetees = [], n = r?.steps?.length || 0;
+  for (let e = 0; e < n; e++) {
+    const brut = lienPhoto(r, e), p = image({ photo: brut }); if (brut === "doc") continue;
+    if (!p) vides.push(e); else if (vues.has(p)) repetees.push(e); else vues.set(p, e);
+  }
+  return { total: n, bonnes: n - vides.length - repetees.length, vides, repetees };
+}
 export const relier = (steps, photos) => Object.fromEntries(steps.map((t, i) => [cleEtape(t), photos[i]]).filter(([, p]) => p));
 // La même recette avec ses photos en clair, pour la copier, l'exporter ou la ranger ailleurs.
 export function enClair(r) {
@@ -162,14 +183,18 @@ export const famillelien = `<a class="retour" href="../../">${ic("retour", 20)}F
 export const importerlien = `<a class="rond" href="#/importer" aria-label="Importer une recette">${ic("lien")}</a>`;
 export const reglageslien = `<a class="rond" href="#/reglages" aria-label="Réglages">${ic("reglages")}</a>`;
 export const croix = (h, nom = "Fermer") => `<a class="rond" href="${h}" aria-label="${nom}">${ic("x")}</a>`;
-export const dock = (ici) => `<nav class="dock" aria-label="Recettes">${[["bibliotheque", "#/bibliotheque", "livres", "Bibliothèque"], ["favoris", "#/favoris", "coeur", "Favoris"], ["parler", "#/parler", "mic", "Parler"], ["decouvrir", "#/decouvrir", "boussole", "Découvrir"], ["table", "#/", "assiette", "Ma table"]]
-  .map(([v, h, i, t]) => `<a ${v === "parler" ? 'class="mic" data-a="parler" ' : ""}href="${h}"${v === ici ? ' aria-current="page"' : ""}>${ic(i, v === "parler" ? 28 : 22)}<span>${t}</span></a>`).join("")}</nav>`;
+// En-tête A8 : la marque, Importer et la langue. `retour` : la flèche qui ramène à la liste.
+export const hautA8 = (retour = "") => `<header class="haut a8"><span class="marque">${retour ? `<a class="rond" href="${esc(retour)}" aria-label="${T("Retour", "Back", "Zurück")}">${ic("fleche", 24)}</a>` : `<i>${ic("bol", 24)}</i>`}Ma table</span><span class="dr"><a class="bouton" href="#/importer">${ic("plus", 22)}${T("Importer", "Import", "Import")}</a><a class="rond" href="#/reglages" aria-label="${T("Langue et réglages", "Language and settings", "Sprache und Einstellungen")}">${langueUI().toUpperCase()}</a></span></header>`;
+const ONGLETS = [["accueil", "maison", () => T("Accueil", "Home", "Start")], ["bibliotheque", "livre", () => T("Recettes", "Recipes", "Rezepte")], ["planning", "agenda", () => T("Planning", "Plan", "Plan")], ["reserves", "frigo", () => T("Réserves", "Pantry", "Vorrat")], ["learning", "ecole", () => T("Learning", "Learning", "Lernen")]];
+export const dock = (ici) => { const la = ONGLETS.some(([v]) => v === ici) ? ici : "bibliotheque"; return `<nav class="dock nav" aria-label="Navigation">${ONGLETS.map(([v, i, t]) => `<a href="#/${v}"${v === la ? ' aria-current="page"' : ""}>${ic(i, 24)}<span>${t()}</span></a>`).join("")}</nav>`; };
+// Recettes : toutes, favoris, cuisinées, Ma table, Découvrir, et Parler.
+export const rayons = (ici) => `<div class="rayons" data-rang="ray">${[["bibliotheque", T("Toutes", "All", "Alle")], ["favoris", T("Favoris", "Favourites", "Favoriten")], ["cuisinees", T("Cuisinées", "Cooked", "Gekocht")], ["", "Ma table"], ["decouvrir", T("Découvrir", "Discover", "Entdecken")]].map(([v, t]) => `<a href="#/${v}"${v === ici ? ' aria-current="true"' : ""}>${t}</a>`).join("")}<a href="#/parler" data-a="parler">${ic("mic", 20)}${T("Parler", "Speak", "Sprechen")}</a></div>`;
 
 // ---------- Carnet ----------
 const CLE = "mijote.carnet.v1", SYNC = "mijote.famille.v1";
 export let carnet = [];
 export let illisible = false;
-export const S = { q: "", cat: "", fav: false, appareil: "", brouillon: null, liste: "#/" };
+export const S = { q: "", cat: "", fav: false, appareil: "", brouillon: null, liste: "#/accueil" };
 // Le carnet est la Bibliothèque. Ma table n’en montre qu’une partie : tout, sauf ce qui porte `horsTable`.
 export const surTable = () => carnet.filter((r) => !r.horsTable);
 export const trouver = (id) => carnet.find((r) => r.id === id);

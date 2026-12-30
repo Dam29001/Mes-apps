@@ -47,7 +47,7 @@ export async function preparer(r, force = false) {
   const l = r?.combo ? r.combo.plats.map((p) => trouver(p.id)) : [r];
   for (const x of l) if (x?.steps.length) await preparerUn(x, force);
 }
-export const vueExtrait = (x) => `<div class="extrait" data-a="extraitpause"><video id="extrait" data-cle="${esc(x.k)}" src="${esc(x.src)}" muted playsinline preload="auto" disablepictureinpicture aria-label="Extrait de la vidéo pour cette étape"></video><i>${ic("lecture", 30)}</i></div>`;
+export const vueExtrait = (x) => `<div class="extrait" data-a="extraitpause"><video id="extrait" data-cle="${esc(x.k)}" src="${esc(x.src)}" muted playsinline preload="auto" disablepictureinpicture aria-label="Extrait de la vidéo pour cette étape"></video><i>${ic("lecture", 26)}</i></div>`;
 export const etatExtrait = (x) => (!x ? "" : x.lit ? `<p class="prepa" role="status">${ic("tour", 16)}Je cherche les extraits dans la vidéo…</p>` : x.erreur ? `<button class="prepa" data-a="extraitencore">${ic("tour", 16)}Extraits : ${esc(x.erreur)} Réessayer</button>` : "");
 const calme = matchMedia("(prefers-reduced-motion:reduce)");
 // Le passage tourne en boucle. `avant` = la vidéo déjà à l'écran : on la garde, sans la recharger.

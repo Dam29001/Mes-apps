@@ -1,21 +1,19 @@
 const scope = self.registration.scope;
 const cachePrefix = "core-memory-meals-" + scope;
-const cacheName = cachePrefix + "v39";
+const cacheName = cachePrefix + "v40";
 const assets = [
   "./",
   "./index.html",
-  "./table/app.js?v=t29",
-  ...["noyau.js", "vues.js", "plan.js", "combo.js", "createurs.js", "parler.js", "importer.js", "suivi.js", "collections.js", "muse.js", "langue.js", "nuage.js", "recette.js", "etapes.js", "lectures.js", "mixer.js", "extraits.js"].map((n) => "./table/" + n + "?v=t29"),
-  "./table/style.css?v=t29",
-  "./pages.js?v=t29",
+  "./table/app.js?v=t30",
+  ...["noyau.js", "vues.js", "fiche.js", "cuisine.js", "accueil.js", "adapter.js", "cuisson.js", "perso.js", "appareils.js", "semaine.js", "textes.js", "plan.js", "lectures.js", "mixer.js", "combo.js", "createurs.js", "parler.js", "importer.js", "collections.js", "suivi.js", "extraits.js", "muse.js", "langue.js", "nuage.js", "recette.js", "etapes.js"].map((n) => "./table/" + n + "?v=t30"),
+  ...["theme.css", "style.css", "a8.css"].map((n) => "./table/" + n + "?v=t30"),
+  "./pages.js?v=t30",
   "./samples.js",
   "./manifest.webmanifest",
   "./assets/icon-192.png",
   "./assets/icon-512.png",
-  "../../shared/brainstorm-fond.webp",
-  "../../shared/fonts/figtree.css",
-  "../../shared/fonts/figtree-latin-wght-normal.woff2",
-  "../../shared/fonts/figtree-latin-ext-wght-normal.woff2",
+  "../../shared/fonts/ma-table.css",
+  ...["fraunces-latin-400", "fraunces-latin-ext-400", "dm-sans-latin-400", "dm-sans-latin-ext-400", "dm-sans-latin-700", "dm-sans-latin-ext-700"].map((n) => "../../shared/fonts/" + n + "-normal.woff2"),
 ].map(path => new URL(path, scope).href);
 self.addEventListener("install", (event) =>
   event.waitUntil(
@@ -74,3 +72,9 @@ async function openSharedRecipe(request) {
   target.hash = "partage?" + payload;
   return Response.redirect(target.href, 303);
 }
+
+// Un minuteur a sonné pendant que l'app était cachée : toucher l'alerte y ramène.
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((l) => { const c = l.find((x) => x.url.startsWith(scope)); return c ? c.focus() : self.clients.openWindow(scope); }));
+});
