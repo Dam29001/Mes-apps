@@ -86,8 +86,9 @@
   .id-g{display:flex;align-items:center;gap:6px;padding-bottom:3px;font-size:14px;font-weight:500}.id-g em{margin-left:auto;font-style:normal;font-weight:400;color:var(--gris)}.id-co.me .id-g,.id-co.me em{color:var(--o)}.id-co p+.id-g{margin-top:14px}
   .id-co p{margin:0;padding:9px 0;font-size:14.5px;line-height:1.35;color:var(--clair);overflow-wrap:break-word}.id-co p+p{border-top:1px solid #ffffff14}
   #v-idees .id-say{min-height:44px;margin:2px 0 6px;font-size:14px;color:var(--gris)}.id-raw{margin:0 0 14px;font-size:14.5px;line-height:1.45;color:var(--clair);white-space:pre-wrap;overflow-wrap:anywhere}.id .pj{margin:0 0 12px}
-  .id-new{display:flex;gap:8px;padding:13px 0;border-bottom:1px solid var(--trait)}.id-new>div{flex:1;min-width:0;line-height:1.4;overflow-wrap:anywhere}.id-new small{display:block;margin-top:4px;font-size:14px;color:var(--gris)}
+  .id-new{display:flex;flex-wrap:wrap;gap:0 8px;padding:13px 0;border-bottom:1px solid var(--trait)}.id-new>div{flex:1;min-width:0;line-height:1.4;overflow-wrap:anywhere}.id-new small{display:block;margin-top:4px;font-size:14px;color:var(--gris)}
   #v-idees .id-x{flex:none;width:44px;height:44px;margin:-10px -14px 0 0;text-align:center;font-size:20px;color:var(--gris)}
+  #v-idees .id-new>.id-sur{flex:0 0 100%;display:flex;align-items:center;gap:20px;color:var(--gris)}#v-idees .id-new>[hidden]{display:none}.id-sur span{flex:1}#v-idees .id-sur button{min-height:44px;color:var(--ink);font-weight:500}#v-idees .id-sur .oui{color:#ff8a7a}
   .id-ask{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px;color:var(--gris)}#v-idees .id-ask button{display:flex;align-items:center;gap:7px;min-height:48px;color:var(--ink);font-weight:500}
   @media(prefers-reduced-motion:reduce){#v-idees *,#v-idees *::before,#v-idees *::after{transition:none!important}}
   .foot{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;margin-top:16px}
@@ -125,7 +126,8 @@
     <textarea id="d-next" rows="2"></textarea>
     <label for="d-wait">Attend une action de ta part</label>
     <textarea id="d-wait" rows="2" placeholder="Rien"></textarea>
-    <div class="btns"><button value="cancel" formnovalidate>Annuler</button><button value="ok" class="ok">Enregistrer</button></div>
+    <p class="wait" id="d-msg" role="alert" hidden></p>
+    <div class="btns"><button value="cancel" formnovalidate>Annuler</button><button value="ok" class="ok" id="d-ok">Enregistrer</button></div>
   </form>
 </dialog>
 
@@ -358,7 +360,8 @@
     var liste = function(l){ return l.map(function(x){ return ligneIdee(x, reste); }).join(""); };
     var h = '<div class="id-top"><div><h2>Idées</h2><p>' + (todo.length ? todo.length + ' à trier' : 'Rien à trier') + '</p></div>' + (dictee() ? '<button type="button" class="id-mic">' + MIC + 'Dicter</button>' : '') + '</div>';
     if (todo.length) h += '<h3 class="id-h">À trier</h3>' + todo.map(function(x){
-      return '<div class="id-new"><div>' + esc(x.data.texte || "Photo ou fichier") + '<small>' + jour(x) + '</small>' + pj(x) + '</div><button type="button" class="id-x" data-del="' + esc(x.id) + '" aria-label="Supprimer cette idée">×</button></div>';
+      var nb = pieces(x).length;
+      return '<div class="id-new"><div>' + esc(x.data.texte || "Photo ou fichier") + '<small>' + jour(x) + '</small>' + pj(x) + '</div><button type="button" class="id-x" data-del="' + esc(x.id) + '" aria-label="Supprimer cette idée">×</button><div class="id-sur" role="group" aria-label="Confirmer la suppression" hidden><span>Supprimer l’idée' + (nb ? (nb > 1 ? ' et ses ' + nb + ' fichiers' : ' et son fichier') : '') + ' ?</span><button type="button" data-non>Annuler</button><button type="button" class="oui" data-oui="' + esc(x.id) + '">Supprimer</button></div></div>';
     }).join("") + '<div class="id-ask">Trier avec' + Object.keys(ASK).map(function(a){ return '<button type="button" data-ask="' + a + '">' + logo(a, 18) + a + '</button>'; }).join("") + '</div>';
     if (done.length) h += '<button type="button" class="id-all" role="switch" aria-checked="false">Tout agrandir<i></i></button>';
     if (encours.length) h += (todo.length ? '<h3 class="id-h">En cours</h3>' : '') + liste(encours);
@@ -397,13 +400,21 @@
       if (w) w.location.href = r.data.signedUrl; else location.href = r.data.signedUrl;
     }; });
     thumbs().catch(function(){});
-    $("v-idees").querySelectorAll("[data-del]").forEach(function(b){ b.onclick = async function(){
-      var x = IDEES.find(function(i){ return i.id === b.dataset.del; });
-      var t = await q("docs"); var r = await t.delete().eq("app","moi").eq("coll","brainstorm").eq("id", b.dataset.del);
-      if (r.error) { alert("Suppression impossible : " + r.error.message); return; }
+    // La croix demande d'abord : l'idée et ses pièces jointes ne se récupèrent pas.
+    $("v-idees").querySelectorAll("[data-del]").forEach(function(b){ b.onclick = function(){
+      var sur = b.parentNode.querySelector(".id-sur"); b.hidden = true; sur.hidden = false; sur.querySelector("[data-non]").focus();
+    }; });
+    $("v-idees").querySelectorAll("[data-non]").forEach(function(b){ b.onclick = function(){
+      var x = b.closest(".id-new").querySelector("[data-del]"); b.parentNode.hidden = true; x.hidden = false; x.focus();
+    }; });
+    $("v-idees").querySelectorAll("[data-oui]").forEach(function(b){ b.onclick = async function(){
+      b.disabled = true;
+      var x = IDEES.find(function(i){ return i.id === b.dataset.oui; });
+      var t = await q("docs"); var r = await t.delete().eq("app","moi").eq("coll","brainstorm").eq("id", b.dataset.oui);
+      if (r.error) { b.disabled = false; alert("Suppression impossible : " + r.error.message); return; }
       var paths = x ? pieces(x).map(function(f){ return f.path; }) : [];
       if (paths.length) (await store()).remove(paths).catch(function(){});
-      IDEES = IDEES.filter(function(x){ return x.id !== b.dataset.del; }); renderIdees();
+      IDEES = IDEES.filter(function(x){ return x.id !== b.dataset.oui; }); renderIdees();
     }; });
   }
   function edit(id){
@@ -411,21 +422,40 @@
     var maj = !!p.maj_version, cur = maj ? (+p.maj_pct || 0) : p.pct; // mise à jour en cours : le curseur règle maj_pct
     $("d-nom").textContent = p.nom + (maj ? " · " + p.maj_version : ""); $("d-pct").value = cur; $("d-pctv").textContent = cur + " %";
     $("d-statut").value = p.statut; $("d-fin").value = (maj ? p.maj_fin : p.fin) || ""; $("d-next").value = p.prochaine_etape || ""; $("d-wait").value = p.en_attente || "";
-    $("d-pct").oninput = function(){ $("d-pctv").textContent = $("d-pct").value + " %"; };
+    // Version lue à l'ouverture : si une IA écrit pendant que la fiche est ouverte, rien n'est écrasé.
+    // Le curseur va de 5 en 5 : 94 s'affiche à 95. Seul un geste compte comme un changement.
+    var majOuverture = p.maj, touche = false, conflit = false;
+    var lu = {}; ["d-statut","d-fin","d-next","d-wait"].forEach(function(k){ lu[k] = $(k).value; });
+    var change = function(k){ return $(k).value !== lu[k]; };
+    $("d-msg").hidden = true; $("d-ok").textContent = "Enregistrer";
+    $("d-pct").oninput = function(){ touche = true; $("d-pctv").textContent = $("d-pct").value + " %"; };
     $("dlg").onclose = async function(){
-      if ($("dlg").returnValue !== "ok") return;
-      var pct = +$("d-pct").value, st = $("d-statut").value;
+      var ok = $("dlg").returnValue === "ok";
+      if (conflit) { await loadProjets().catch(function(e){ alert("Lecture impossible : " + e.message); }); if (ok) edit(id); return; }
+      if (!ok) return;
+      var pct = touche ? +$("d-pct").value : cur, st = $("d-statut").value, upd = {};
       if (pct === 100) st = "Terminé"; else if (st === "Terminé") st = pct >= 90 ? "Presque fini" : "En cours";
-      var upd = { pct: pct, statut: st, fin: $("d-fin").value || null, prochaine_etape: $("d-next").value.trim() || null, en_attente: $("d-wait").value.trim() || null, maj: new Date().toISOString() };
+      if (change("d-next")) upd.prochaine_etape = $("d-next").value.trim() || null;
+      if (change("d-wait")) upd.en_attente = $("d-wait").value.trim() || null;
+      if (change("d-fin")) upd[maj ? "maj_fin" : "fin"] = $("d-fin").value || null;
+      if (pct !== cur) upd[maj ? "maj_pct" : "pct"] = pct;
+      if (!maj && (pct !== cur || change("d-statut")) && st !== p.statut) upd.statut = st;
       if (maj) {
-        upd.pct = p.pct; upd.statut = p.statut; upd.fin = p.fin; upd.maj_pct = pct; upd.maj_fin = $("d-fin").value || null;
         // À 100 %, la mise à jour devient la version publiée (AGENTS.md › Versions des projets).
-        if (pct === 100) Object.assign(upd, { pct: 100, statut: "Terminé", version: p.maj_version, fin: upd.maj_fin || p.fin, maj_version: null, maj_nom: null, maj_pct: null, maj_debut: null, maj_fin: null });
+        if (pct === 100) Object.assign(upd, { pct: 100, statut: "Terminé", version: p.maj_version, fin: $("d-fin").value || p.fin, maj_version: null, maj_nom: null, maj_pct: null, maj_debut: null, maj_fin: null });
       }
-      var t = await q("projets"); var r = await t.update(upd).eq("id", id);
+      if (!Object.keys(upd).length) return;
+      upd.maj = new Date().toISOString();
+      var t = await q("projets"); var r = await t.update(upd).eq("id", id).eq("maj", majOuverture).select("id");
       if (r.error) { alert("Enregistrement impossible : " + r.error.message); return; }
-      Object.assign(p, upd); renderProjets();
+      if (!r.data.length) {
+        // La fiche revient avec le texte saisi : il peut être copié avant d'actualiser.
+        conflit = true; $("d-msg").textContent = "Projet modifié ailleurs : actualise"; $("d-msg").hidden = false; $("d-ok").textContent = "Actualiser";
+        $("dlg").returnValue = ""; $("dlg").showModal(); return;
+      }
+      Object.assign(PROJ.find(function(x){ return x.id === id; }) || p, upd); renderProjets();
     };
+    $("dlg").returnValue = ""; // sinon le geste Retour garderait le « ok » de la fois d'avant
     $("dlg").showModal();
   }
 

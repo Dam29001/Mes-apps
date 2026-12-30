@@ -193,34 +193,61 @@ document.addEventListener('click',e=>{
 
 
 // Linge : même tableau que Household › Linge (sans l’historique des lavages), enregistré dans docs household/linge/etat.
-let LINGE=null,linenClient=null,linenRev=-1,linenBusy=false,linenAgain=false
+let LINGE=null,linenClient=null,linenBusy=false,linenAgain=false
 const linenHistory=[]
 const linenPart=k=>JSON.stringify({washLog:LINGE.washLog?.[k],lv:LINGE.lv[k],last:LINGE.last[k],ready:LINGE.ready[k],loads:LINGE.loads.filter(l=>l.k===k)})
 function linenRestore(k,js){const p=JSON.parse(js);LINGE.washLog||={};[['washLog',p.washLog],['lv',p.lv],['last',p.last],['ready',p.ready]].forEach(([f,v])=>{if(v==null)delete LINGE[f][k];else LINGE[f][k]=v});LINGE.loads=LINGE.loads.filter(l=>l.k!==k).concat(p.loads||[])}
+// Une autre page, le widget ou une IA a pu écrire entre-temps : on n’écrit que si « updated_at » est celui de la dernière lecture.
+// Sinon la version en ligne est rechargée et Damien est prévenu. Les gestes faits pendant un envoi partent ensemble au tour suivant.
+let linenVu='',linenSale=false,linenSeq=0
+const linenRates=new Set()
+const linenLigne=q=>q.eq('app','household').eq('coll','linge').eq('id','etat')
+function linenPrevenir(){
+ $('status').textContent='Linge modifié ailleurs : version en ligne rechargée. Refais ton dernier geste.'
+}
 async function linenSave(){
+ linenSale=true;linenSeq++
  if(!linenClient)return
  if(linenBusy){linenAgain=true;return}
  linenBusy=true
- LINGE._rev=(+LINGE._rev||0)+1;linenRev=LINGE._rev
- const r=await linenClient.from('docs').upsert({app:'household',coll:'linge',id:'etat',data:JSON.parse(JSON.stringify(LINGE)),updated_at:new Date().toISOString()})
- if(r?.error)$('status').textContent='Linge : enregistrement impossible. Réessaie.'
- linenBusy=false
- if(linenAgain){linenAgain=false;linenSave()}
+ try{
+  do{
+   linenAgain=false
+   LINGE._rev=(+LINGE._rev||0)+1
+   const at=new Date().toISOString()
+   const r=await linenLigne(linenClient.from('docs').update({data:JSON.parse(JSON.stringify(LINGE)),updated_at:at})).eq('updated_at',linenVu).select('updated_at')
+   if(r.error){linenRates.add(Date.parse(at));$('status').textContent='Linge : enregistrement impossible. Réessaie.';continue}
+   if(r.data.length){linenVu=r.data[0].updated_at;linenSale=linenAgain;continue}
+   const net=await linenLigne(linenClient.from('docs').select('data,updated_at')).maybeSingle()
+   if(net.error||!net.data){$('status').textContent='Linge modifié ailleurs : actualise.';linenAgain=false;continue}
+   // Réponse perdue en route : la version en ligne est notre propre envoi, on continue dessus.
+   if(linenRates.has(Date.parse(net.data.updated_at))){linenVu=net.data.updated_at;linenAgain=true;continue}
+   linenAgain=false;linenHistory.length=0
+   linenPoser(net.data);linenPrevenir()
+  }while(linenAgain)
+ }catch{$('status').textContent='Linge : enregistrement impossible. Réessaie.'}
+ finally{linenBusy=false}
+}
+function linenPoser(doc){
+ LINGE=doc.data;linenVu=doc.updated_at;linenSale=false
+ ;['lv','last','ready','la','h','auto','washLog'].forEach(x=>LINGE[x]=Object.assign({},LINGE[x]||{}))
+ LINGE.loads=Array.isArray(LINGE.loads)?LINGE.loads:[]
+ mountLinenCard()
 }
 function mountLinenCard(){
  const host=document.createElement('div')
  $('linen').replaceChildren(host)
  mountLinen(host,{data:LINGE,historyStack:linenHistory,part:linenPart,restore:linenRestore,putL:linenSave,uid:()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),today:()=>day(Date.now()),refresh:mountLinenCard})
 }
-function showLinen(doc,client){
+function showLinen(doc,client,seq){
  linenClient=client
- const d=doc?.data
- if(!d||typeof mountLinen!=='function'){$('linen').innerHTML=empty('Linge indisponible');return}
- if(linenBusy||(+d._rev||0)<=linenRev&&LINGE)return
- LINGE=d;['lv','last','ready','la','h','auto','washLog'].forEach(x=>LINGE[x]=Object.assign({},LINGE[x]||{}))
- LINGE.loads=Array.isArray(LINGE.loads)?LINGE.loads:[]
- linenRev=+LINGE._rev||0
- mountLinenCard()
+ if(!doc?.data||typeof mountLinen!=='function'){$('linen').innerHTML=empty('Linge indisponible');return}
+ // Un geste fait pendant la lecture, ou rien de neuf en ligne : on garde l’écran.
+ if(LINGE&&(linenBusy||seq!==linenSeq||doc.updated_at===linenVu))return
+ // Notre propre envoi dont la réponse s’est perdue : les gestes à l’écran sont plus récents.
+ if(LINGE&&linenRates.has(Date.parse(doc.updated_at))){linenVu=doc.updated_at;if(linenSale)linenSave();return}
+ const perdu=LINGE&&linenSale
+ linenPoser(doc);if(perdu)linenPrevenir()
 }
 
 function populateFamily(docs){
@@ -254,6 +281,7 @@ function populateFamily(docs){
 async function load(){
  if(busy)return
  busy=true
+ const linenLu=linenSeq
  $('refresh').disabled=true
  try{
   const client=await maClient()
@@ -264,7 +292,7 @@ async function load(){
   const [calendarResult,taskResult,linenResult,ia,access]=await Promise.all([
    client.from('docs').select('app,coll,id,data,updated_at').eq('app','household').eq('coll','calendar').eq('id','family'),
    client.from('docs').select('app,coll,id,data').in('app',['household','carnet']).eq('coll','tasks'),
-   client.from('docs').select('data').eq('app','household').eq('coll','linge').eq('id','etat').maybeSingle(),
+   client.from('docs').select('data,updated_at').eq('app','household').eq('coll','linge').eq('id','etat').maybeSingle(),
    dashboardIA.docs(client),
    client.rpc('is_member',{a:'moi'})
   ])
@@ -273,9 +301,9 @@ async function load(){
   $('personalLink').hidden=$('bsOpen').hidden=access.data!==true
   const family=populateFamily([...calendarResult.data,...taskResult.data])
   window.FOYER=(await Promise.resolve(client.from('docs').select('data').eq('app','household').eq('coll','config').eq('id','famille').maybeSingle()).catch(()=>null))?.data?.data||null
-  showLinen(linenResult.error?null:linenResult.data,client)
-  $('board').hidden=false
   $('status').textContent=ia.error?'Automatisations temporairement indisponibles.':''
+  showLinen(linenResult.error?null:linenResult.data,client,linenLu)
+  $('board').hidden=false
   $('stamp').textContent='Actualisé à '+time(Date.now())
   await dashboardIA.refresh(ia.data,[],family)
  }catch{
