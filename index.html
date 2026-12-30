@@ -762,11 +762,52 @@ $('iaOpen').addEventListener('click',async()=>{if(!client)return;const r=await d
 let famDoc=null
 
 // ---------- Linge : le même composant que Household › Linge ----------
-let LINGE=null,linRev=-1,linBusy=false,linAgain=false
+let LINGE=null,linBusy=false,linAgain=false
 const linHist=[]
 const linPart=k=>JSON.stringify({washLog:LINGE.washLog?.[k],lv:LINGE.lv[k],last:LINGE.last[k],ready:LINGE.ready[k],loads:LINGE.loads.filter(l=>l.k===k)})
 function linRestore(k,js){const p=JSON.parse(js);LINGE.washLog||={};[['washLog',p.washLog],['lv',p.lv],['last',p.last],['ready',p.ready]].forEach(([f,v])=>{if(v==null)delete LINGE[f][k];else LINGE[f][k]=v});LINGE.loads=LINGE.loads.filter(l=>l.k!==k).concat(p.loads||[])}
-async function linSave(){sumLinen();if(!client)return;if(linBusy){linAgain=true;return}linBusy=true;LINGE._rev=(+LINGE._rev||0)+1;linRev=LINGE._rev;const r=await client.from('docs').upsert({app:'household',coll:'linge',id:'etat',data:JSON.parse(JSON.stringify(LINGE)),updated_at:new Date().toISOString()});if(r?.error)$('status').textContent='Linge : enregistrement impossible. Réessaie.';linBusy=false;if(linAgain){linAgain=false;linSave()}}
+// Une autre page, le widget ou une IA a pu écrire entre-temps : on n’écrit que si « updated_at » est celui de la dernière lecture.
+// Sinon la version en ligne est rechargée et Damien est prévenu. Les gestes faits pendant un envoi partent ensemble au tour suivant.
+let linVu='',linSale=false,linSeq=0
+const linRates=new Set()
+const linLigne=q=>q.eq('app','household').eq('coll','linge').eq('id','etat')
+// Un ancien message « Linge : … » disparaît dès qu’un envoi réussit.
+function linEfface(){if($('status').textContent.startsWith('Linge'))$('status').textContent=''}
+function linPrevenir(){
+ // En haut de l’écran, sans décaler le tableau sous le doigt.
+ if(window.Micro)Micro.toast('Linge modifié ailleurs : refais ton geste',{ms:6000})
+ else $('status').textContent='Linge modifié ailleurs : version en ligne rechargée. Refais ton dernier geste.'
+}
+async function linSave(){
+ sumLinen()
+ linSale=true;linSeq++
+ if(!client)return
+ if(linBusy){linAgain=true;return}
+ linBusy=true
+ try{
+  do{
+   linAgain=false
+   LINGE._rev=(+LINGE._rev||0)+1
+   const at=new Date().toISOString()
+   const r=await linLigne(client.from('docs').update({data:JSON.parse(JSON.stringify(LINGE)),updated_at:at})).eq('updated_at',linVu).select('updated_at')
+   if(r.error){linRates.add(Date.parse(at));$('status').textContent='Linge : enregistrement impossible. Réessaie.';continue}
+   if(r.data.length){linVu=r.data[0].updated_at;linSale=linAgain;linEfface();continue}
+   const net=await linLigne(client.from('docs').select('data,updated_at')).maybeSingle()
+   if(net.error||!net.data){$('status').textContent='Linge modifié ailleurs : actualise.';linAgain=false;continue}
+   // Réponse perdue en route : la version en ligne est notre propre envoi, on continue dessus.
+   if(linRates.has(Date.parse(net.data.updated_at))){linVu=net.data.updated_at;linAgain=true;continue}
+   linAgain=false;linHist.length=0
+   linPoser(net.data);linPrevenir()
+  }while(linAgain)
+ }catch{$('status').textContent='Linge : enregistrement impossible. Réessaie.'}
+ finally{linBusy=false}
+}
+function linPoser(doc){
+ LINGE=doc.data;linVu=doc.updated_at;linSale=false;linEfface()
+ ;['lv','last','ready','la','h','auto','washLog'].forEach(x=>LINGE[x]=Object.assign({},LINGE[x]||{}))
+ LINGE.loads=Array.isArray(LINGE.loads)?LINGE.loads:[]
+ mountLin();sumLinen()
+}
 // Même palette Midnight que le calendrier. Les gestes et données restent dans mountLinen.
 const LINEN_DARK=`
 :host([midnight]){color:var(--text);--paper:var(--cardB);--line:var(--btn);--font:Figtree,system-ui,sans-serif;margin:0;display:block}
@@ -820,18 +861,26 @@ function sumLinen(){
  $('sumLin').innerHTML=wash+run+put?'Linge : '+pn(wash)+' à laver, '+pn(run)+' en cours et '+pn(put)+' à ranger.':'Tout le linge est rangé.'
 }
 function mountLin(){const h=document.createElement('div');$('linen').replaceChildren(h);mountLinen(h,{data:LINGE,historyStack:linHist,part:linPart,restore:linRestore,putL:linSave,uid:()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),today:()=>day(Date.now()),refresh:mountLin});if(h.shadowRoot){h.setAttribute('midnight','');const st=document.createElement('style');st.textContent=LINEN_DARK;h.shadowRoot.appendChild(st)}}
-function showLinen(doc){const d=doc?.data;if(!d||typeof mountLinen!=='function'){$('linen').innerHTML='<p class="empty">Linge indisponible</p>';$('sumLin').textContent='Linge indisponible pour le moment.';return}if(linBusy||(+d._rev||0)<=linRev&&LINGE)return;LINGE=d;['lv','last','ready','la','h','auto','washLog'].forEach(x=>LINGE[x]=Object.assign({},LINGE[x]||{}));LINGE.loads=Array.isArray(LINGE.loads)?LINGE.loads:[];linRev=+LINGE._rev||0;mountLin();sumLinen()}
+function showLinen(doc,seq){
+ if(!doc?.data||typeof mountLinen!=='function'){$('linen').innerHTML='<p class="empty">Linge indisponible</p>';$('sumLin').textContent='Linge indisponible pour le moment.';return}
+ // Un geste fait pendant la lecture, ou rien de neuf en ligne : on garde l’écran.
+ if(LINGE&&(linBusy||seq!==linSeq||doc.updated_at===linVu))return
+ // Notre propre envoi dont la réponse s’est perdue : les gestes à l’écran sont plus récents.
+ if(LINGE&&linRates.has(Date.parse(doc.updated_at))){linVu=doc.updated_at;if(linSale)linSave();return}
+ const perdu=LINGE&&linSale
+ linPoser(doc);if(perdu)linPrevenir()
+}
 
 // ---------- Chargement ----------
 let busy=false
 async function load(first){
- if(busy)return;busy=true
+ if(busy)return;busy=true;const linLu=linSeq
  try{
   client=await maClient()
   const [cal,tk,lin,moi,qu,hp,ft,ad]=await Promise.all([
    client.from('docs').select('app,coll,id,data,updated_at').eq('app','household').eq('coll','calendar').in('id',['family','personal']),
    client.from('docs').select('app,coll,id,data').in('app',['household','carnet']).eq('coll','tasks'),
-   client.from('docs').select('data').eq('app','household').eq('coll','linge').eq('id','etat').maybeSingle(),
+   client.from('docs').select('data,updated_at').eq('app','household').eq('coll','linge').eq('id','etat').maybeSingle(),
    client.rpc('is_member',{a:'moi'}),
    client.from('docs').select('id,data').eq('app','household').eq('coll','agenda_queue'),
    client.from('docs').select('id,data').eq('app','household').eq('coll','projects'),
@@ -852,8 +901,8 @@ async function load(first){
   $('bsOpen').hidden=$('bsTop').hidden=$('dockAct').hidden=moi.data!==true
   $('today').textContent=new Date().toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase())
   window.FOYER=(await Promise.resolve(client.from('docs').select('data').eq('app','household').eq('coll','config').eq('id','famille').maybeSingle()).catch(()=>null))?.data?.data||null
-  calendar();showTasks();showLinen(lin.error?null:lin.data);summaries()
   $('status').textContent=hp.error?'Projets maison indisponibles. Réessaie.':''
+  calendar();showTasks();showLinen(lin.error?null:lin.data,linLu);summaries()
   play(document.querySelector('.page:not([hidden])'))
   }catch{if(wkStatus){wkStatus="Agenda indisponible";calendar()}$('status').textContent='Actualisation impossible. Vérifie ta connexion et réessaie.'}
  finally{busy=false}
