@@ -6,6 +6,7 @@ import { achats } from "./prepa.js";
 import { aujourdhui, ecartJours, groupes, platDu, portionsDe, repasActifs } from "./semaine.js";
 import { versionDe } from "./perso.js";
 import { titre } from "./langue.js";
+import { visuel } from "./visuels.js";
 import { cloudVoir } from "./nuage.js";
 import { T, langueUI } from "./textes.js";
 
@@ -17,7 +18,6 @@ export const nomLieu = (l) => ({ frigo: T("Frigo", "Fridge", "Kühlschrank"), pl
 const icLieu = { frigo: "frigo", placards: "placard", congelateur: "surgele" };
 const nomRayon = (r) => ({ legume: T("Légumes", "Vegetables", "Gemüse"), fruit: T("Fruits", "Fruit", "Obst"), viande: T("Viande", "Meat", "Fleisch"), poisson: T("Poisson", "Fish", "Fisch"), frais: T("Frais", "Dairy", "Frisch"), feculent: T("Féculents", "Starches", "Beilagen"), pain: T("Pain", "Bread", "Brot"), epicerie: T("Épicerie", "Pantry", "Vorrat"), surgele: T("Surgelés", "Frozen", "Tiefkühl"), boisson: T("Boissons", "Drinks", "Getränke"), maison: T("Maison", "Home", "Haushalt"), autre: T("Autres", "Other", "Andere") })[r];
 const ORDRE = ["legume", "fruit", "viande", "poisson", "frais", "feculent", "pain", "epicerie", "surgele", "boisson", "maison", "autre"];
-export const picto = (nom, t = 30) => { const r = rayonDe(nom).rayon; return ic(r === "maison" ? "menage" : r === "autre" ? "panier" : r, t); };
 export const tete = (t) => `<div class="vtete"><h2>${t}</h2><button class="rond" data-a="fermer" aria-label="${T("Fermer", "Close", "Schließen")}">${ic("x")}</button></div>`;
 const joli = (d) => new Intl.DateTimeFormat({ fr: "fr-CH", en: "en-GB", de: "de-CH" }[langueUI()], { timeZone: "UTC", day: "numeric", month: "short" }).format(Date.parse(d + "T00:00:00Z"));
 
@@ -26,7 +26,7 @@ let lieu = "frigo";
 const delai = (d) => { if (!d) return null; const n = ecartJours(aujourdhui(), d); return n < 0 ? T("Date passée", "Past date", "Abgelaufen") : n === 0 ? T("Aujourd’hui", "Today", "Heute") : n <= 3 ? n + T(" j", " d", " T.") : joli(d); };
 function tuile(x) {
   const d = delai(x.date), vite = x.date && ecartJours(aujourdhui(), x.date) <= 3;
-  return `<button class="alim${vite ? " vite" : ""}" data-a="alim" data-v="${esc(x.id)}">${picto(x.nom, 34)}<b>${esc(x.nom)}</b>${x.q || d ? `<span>${[x.q && lie(x.q), d].filter(Boolean).join(" · ")}</span>` : ""}</button>`;
+  return `<button class="alim${vite ? " vite" : ""}" data-a="alim" data-v="${esc(x.id)}">${visuel(x.nom, 44)}<b>${esc(x.nom)}</b>${x.q || d ? `<span>${[x.q && lie(x.q), d].filter(Boolean).join(" · ")}</span>` : ""}</button>`;
 }
 export function vueReserves() {
   const tous = R.tous(), l = tous.filter((x) => x.lieu === lieu).sort((a, b) => (a.date || "9") < (b.date || "9") ? -1 : (a.date || "9") > (b.date || "9") ? 1 : a.nom.localeCompare(b.nom, "fr")), n = aAcheter().length;
@@ -63,7 +63,7 @@ export function verifier(l, fin = () => () => {}, note = "") {
 }
 function peindreV() {
   const n = V.lignes.filter((x) => x.oui && x.nom.trim()).length;
-  volet(`${tete(T("C’est juste ?", "Is this right?", "Stimmt das?"))}${V.note ? `<p class="aide">${V.note}</p>` : ""}<div class="vscroll verifs">${V.lignes.map((x, i) => `<div class="v-l${x.oui ? "" : " non"}"><button class="carre" data-a="voui" data-v="${i}" aria-pressed="${x.oui}" aria-label="${esc(x.nom)}">${x.oui ? ic("ok", 22) : ""}</button><input data-vi="${i}" data-c="nom" value="${esc(x.nom)}" aria-label="${T("Aliment", "Item", "Lebensmittel")}"><input data-vi="${i}" data-c="q" value="${esc(x.q)}" placeholder="–" aria-label="${T("Quantité", "Quantity", "Menge")}"><button class="carre" data-a="vlieu" data-v="${i}" aria-label="${nomLieu(x.lieu)}">${ic(icLieu[x.lieu], 22)}</button></div>`).join("")}</div>
+  volet(`${tete(T("C’est juste ?", "Is this right?", "Stimmt das?"))}${V.note ? `<p class="aide">${V.note}</p>` : ""}<div class="vscroll verifs">${V.lignes.map((x, i) => `<div class="v-l${x.oui ? "" : " non"}"><button class="carre" data-a="voui" data-v="${i}" aria-pressed="${x.oui}" aria-label="${esc(x.nom)}">${x.oui ? ic("ok", 22) : ""}</button>${visuel(x.nom, 26)}<input data-vi="${i}" data-c="nom" value="${esc(x.nom)}" aria-label="${T("Aliment", "Item", "Lebensmittel")}"><input data-vi="${i}" data-c="q" value="${esc(x.q)}" placeholder="–" aria-label="${T("Quantité", "Quantity", "Menge")}"><button class="carre" data-a="vlieu" data-v="${i}" aria-label="${nomLieu(x.lieu)}">${ic(icLieu[x.lieu], 22)}</button></div>`).join("")}</div>
   <button class="go plein-l" data-a="vok" ${n ? "" : "disabled"}>${ic("ok", 22)}${T("Ranger", "Store", "Einräumen")} ${n || ""}</button>`);
 }
 export function saisieReserves(el) { if (el.dataset.vi !== undefined && V) V.lignes[+el.dataset.vi][el.dataset.c] = el.value; }
@@ -110,7 +110,7 @@ export function courseSemaine(jours = joursAVenir()) {
 const pourQui = (x) => Object.keys(x.par || {}).map((s) => (s === "semaine" ? T("Semaine", "Week", "Woche") : s === "moi" ? "" : titre(trouver(s) || { title: "" }))).filter(Boolean).join(" · ");
 export function vueCourses() {
   const l = C.tous().map((x) => ({ ...x, q: qAchat(x), rayon: rayonDe(x.nom).rayon })), reste = l.filter((x) => !x.pris), pris = l.filter((x) => x.pris);
-  const ligne = (x) => `<li><label><input type="checkbox" data-course="${esc(x.id)}" ${x.pris ? "checked" : ""}><span class="nom-i">${esc(x.nom)}${pourQui(x) ? `<small>${esc(pourQui(x))}</small>` : ""}</span>${x.q ? `<strong>${lie(x.q)}</strong>` : ""}</label><button class="carre nu" data-a="courseoter" data-v="${esc(x.id)}" aria-label="${T("Retirer", "Remove", "Entfernen")} ${esc(x.nom)}">${ic("x", 18)}</button></li>`;
+  const ligne = (x) => `<li><label><input type="checkbox" data-course="${esc(x.id)}" ${x.pris ? "checked" : ""}>${visuel(x.nom, 28)}<span class="nom-i">${esc(x.nom)}${pourQui(x) ? `<small>${esc(pourQui(x))}</small>` : ""}</span>${x.q ? `<strong>${lie(x.q)}</strong>` : ""}</label><button class="carre nu" data-a="courseoter" data-v="${esc(x.id)}" aria-label="${T("Retirer", "Remove", "Entfernen")} ${esc(x.nom)}">${ic("x", 18)}</button></li>`;
   return `${hautA8("#/reserves")}<div class="accueil"><h1>${T("Mes courses", "Shopping list", "Einkaufsliste")}</h1>
   <form class="recherche" id="fcourse"><input id="cq" autocomplete="off" enterkeyhint="done" placeholder="${T("lait, pain, 6 œufs", "lait, pain, 6 œufs", "lait, pain, 6 œufs")}" aria-label="${T("Ajouter à la liste", "Add to list", "Zur Liste hinzufügen")}"><button type="button" data-a="cmicro" aria-label="${T("Dicter", "Dictate", "Diktat")}">${ic("mic", 22)}</button><button aria-label="${T("Ajouter", "Add", "Hinzufügen")}">${ic("plus", 24)}</button></form>
   ${reste.length ? ORDRE.filter((r) => reste.some((x) => x.rayon === r)).map((r) => `<section class="ray"><h3>${ic(r === "maison" ? "menage" : r === "autre" ? "panier" : r, 26)}${nomRayon(r)}</h3><ul class="ing">${reste.filter((x) => x.rayon === r).map(ligne).join("")}</ul></section>`).join("") : `<div class="bientot petit">${ic("panier", 44)}<p>${pris.length ? T("Tout est dans le panier.", "Everything is in the cart.", "Alles ist im Korb.") : T("Rien à acheter.", "Nothing to buy.", "Nichts zu kaufen.")}</p></div>`}
@@ -126,7 +126,7 @@ let K = null; // { r, portions, l }
 export const manquants = (r, portions) => face(besoins(r, portions), enReserve()).filter((x) => x.manque !== null);
 function peindreCourses() {
   const n = K.l.filter((x) => x.oui).length;
-  volet(`${tete(T("À acheter ?", "Buy what?", "Was kaufen?"))}<div class="vscroll verifs">${K.l.map((x, i) => `<div class="v-l${x.oui ? "" : " non"}"><button class="carre" data-a="coui" data-v="${i}" aria-pressed="${x.oui}" aria-label="${esc(x.nom)}">${x.oui ? ic("ok", 22) : ""}</button><span class="nom-i">${esc(x.nom)}<small>${x.stock ? x.partiel ? `${T("Tu as", "You have", "Du hast")} ${esc(x.stock.q)}` : T("Déjà là", "In stock", "Vorhanden") : ""}</small></span><strong>${lie(x.manque ?? x.q ?? "")}</strong>${!x.stock && !K.r.combo ? `<button class="carre" data-a="remplacer" data-v="${i}" aria-label="${T("Remplacer", "Replace", "Ersetzen")} ${esc(x.nom)}">${ic("change", 22)}</button>` : ""}</div>`).join("")}</div>
+  volet(`${tete(T("À acheter ?", "Buy what?", "Was kaufen?"))}<div class="vscroll verifs">${K.l.map((x, i) => `<div class="v-l${x.oui ? "" : " non"}"><button class="carre" data-a="coui" data-v="${i}" aria-pressed="${x.oui}" aria-label="${esc(x.nom)}">${x.oui ? ic("ok", 22) : ""}</button>${visuel(x.nom, 26)}<span class="nom-i">${esc(x.nom)}<small>${x.stock ? x.partiel ? `${T("Tu as", "You have", "Du hast")} ${esc(x.stock.q)}` : T("Déjà là", "In stock", "Vorhanden") : ""}</small></span><strong>${lie(x.manque ?? x.q ?? "")}</strong>${!x.stock && !K.r.combo ? `<button class="carre" data-a="remplacer" data-v="${i}" aria-label="${T("Remplacer", "Replace", "Ersetzen")} ${esc(x.nom)}">${ic("change", 22)}</button>` : ""}</div>`).join("")}</div>
   <button class="go plein-l" data-a="cajouter" ${n ? "" : "disabled"}>${ic("panier", 22)}${T("Ajouter", "Add", "Hinzufügen")} ${n || ""}</button>`);
 }
 // Pour remplacer : ce que tu as déjà, du même rayon.
@@ -142,7 +142,7 @@ export function proposerRetrait(r, portions, fin) {
 }
 function peindreU() {
   const n = U.l.filter((x) => x.oui).length;
-  volet(`${tete(T("Qu’est-ce qui a servi ?", "What did you use?", "Was wurde verbraucht?"))}<div class="vscroll verifs">${U.l.map((x, i) => `<div class="v-l${x.oui ? "" : " non"}"><button class="carre" data-a="uoui" data-v="${i}" aria-pressed="${x.oui}" aria-label="${esc(x.stock.nom)}">${x.oui ? ic("ok", 22) : ""}</button><span class="nom-i">${esc(x.stock.nom)}</span><strong>${x.reste ? `${lie(x.stock.q)} → ${lie(x.reste)}` : T("Fini ?", "Gone?", "Leer?")}</strong></div>`).join("")}</div><div class="deux"><button class="second" data-a="unon">${T("Ne rien changer", "Change nothing", "Nichts ändern")}</button><button class="go" data-a="uok" ${n ? "" : "disabled"}>${T("Mettre à jour", "Update", "Aktualisieren")} ${n || ""}</button></div>`);
+  volet(`${tete(T("Qu’est-ce qui a servi ?", "What did you use?", "Was wurde verbraucht?"))}<div class="vscroll verifs">${U.l.map((x, i) => `<div class="v-l${x.oui ? "" : " non"}"><button class="carre" data-a="uoui" data-v="${i}" aria-pressed="${x.oui}" aria-label="${esc(x.stock.nom)}">${x.oui ? ic("ok", 22) : ""}</button>${visuel(x.stock.nom, 26)}<span class="nom-i">${esc(x.stock.nom)}</span><strong>${x.reste ? `${lie(x.stock.q)} → ${lie(x.reste)}` : T("Fini ?", "Gone?", "Leer?")}</strong></div>`).join("")}</div><div class="deux"><button class="second" data-a="unon">${T("Ne rien changer", "Change nothing", "Nichts ändern")}</button><button class="go" data-a="uok" ${n ? "" : "disabled"}>${T("Mettre à jour", "Update", "Aktualisieren")} ${n || ""}</button></div>`);
 }
 const finU = (defaire) => { const f = U?.fin; U = null; fermer(); f?.(defaire); };
 

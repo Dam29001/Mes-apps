@@ -34,3 +34,4 @@ small{display:block;font-size:17px;color:var(--pale);font-weight:400}
 .stock{display:flex;align-items:center;gap:6px}#fcourse input{padding-left:14px}
 .app-f .tuiles strong{font-size:21px}.sos p{margin:0}
 #volet .film{display:block;width:100%;max-width:100%;margin:12px 0 0;box-sizing:border-box}
+.vis{flex:none;display:inline-block;font:normal 30px/1.15 "Noto Color Emoji",emoji;text-align:center}.puces-i .vis{align-self:center;margin-right:2px}.ing .ic,.v-l>.ic{flex:none}.ing input:checked~.vis{opacity:.4}.alim{min-height:124px}

@@ -5,7 +5,7 @@ const assets = [
   "./",
   "./index.html",
   "./table/app.js?v=t32",
-  ...["noyau.js", "vues.js", "fiche.js", "cuisine.js", "accueil.js", "adapter.js", "cuisson.js", "perso.js", "appareils.js", "semaine.js", "textes.js", "partage.js", "aliments.js", "prepa.js", "ticket.js", "reserves.js", "famille.js", "tickets.js", "learning.js", "plan.js", "lectures.js", "mixer.js", "combo.js", "createurs.js", "parler.js", "importer.js", "collections.js", "suivi.js", "extraits.js", "muse.js", "langue.js", "nuage.js", "recette.js", "etapes.js"].map((n) => "./table/" + n + "?v=t32"),
+  ...["noyau.js", "vues.js", "fiche.js", "cuisine.js", "accueil.js", "adapter.js", "cuisson.js", "perso.js", "appareils.js", "semaine.js", "textes.js", "partage.js", "aliments.js", "prepa.js", "ticket.js", "reserves.js", "visuels.js", "famille.js", "tickets.js", "learning.js", "plan.js", "lectures.js", "mixer.js", "combo.js", "createurs.js", "parler.js", "importer.js", "collections.js", "suivi.js", "extraits.js", "muse.js", "langue.js", "nuage.js", "recette.js", "etapes.js"].map((n) => "./table/" + n + "?v=t32"),
   ...["theme.css", "style.css", "a8.css", "maison.css"].map((n) => "./table/" + n + "?v=t32"),
   "./pages.js?v=t32",
   "./samples.js",

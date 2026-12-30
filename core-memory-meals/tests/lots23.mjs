@@ -46,6 +46,10 @@ assert.equal(K.lireTicket("n'importe quoi").lignes.length, 0);
 // Lecture réelle : le code TVA « A » lu « À », un prix abîmé, le calibre des œufs
 const sale = K.lireTicket("LIDL\nCHF\nFromage 5.00 A\nLidl Plus Rabatt -0.50\nPoires 3.60 À\n3 x 1.20\nLidl Plus Rabatt -0.60\nOeufs CH 53g+ - 63g 5.00 A\nSoupe 2.50 A?!\nà payer 15.00\n01.12.26");
 assert.deepEqual(sale.lignes.map((x) => [x.nom, x.prix, x.n, x.remise, x.doute]), [["Fromage", 5, 1, 0.5, false], ["Poires", 3.6, 3, 0.6, false], ["Oeufs ch 53g+ - 63g", 5, 1, 0, false], ["Soupe", 2.5, 1, 0, true]]); assert.equal(K.ecart(sale), 0); assert.equal(K.contenance("Oeufs CH 53g+ - 63g"), null); assert.deepEqual(K.contenance("Pâtes 500g"), { n: 500, u: "g" });
+// Œufs : à la pièce, jamais au kilo ; sans le nombre, aucun prix
+const oe = { nom: "Oeufs CH 53g+ - 63g", prix: 5, n: 2 }; assert.equal(K.prixUnitaire({ ...oe, contenance: K.contenance(oe.nom) }), null); assert.deepEqual(K.prixUnitaire({ ...oe, contenance: { n: 10, u: "oeuf" } }), { chf: 0.25, u: "oeuf" });
+assert.deepEqual(["10 oeufs", "Oeufs 6 pièces", "Eier 12 Stk", "Nouilles aux oeufs 500g", "Des oeufs CH 53g+ - 63g"].map((x) => K.contenance(x)?.n ?? 0), [10, 6, 12, 500, 0]);
+assert.equal(K.prevoir([{ nom: "Œufs", q: "4" }], [{ nom: "Oeufs", achats: [{ prix: 5, unitaire: { chf: 0.5, u: "oeuf" } }] }]).chf, 2);
 const m = (t) => K.reconnaitre(t, (c) => (c === "banane" ? { nom: "Bananes bio", duree: 7 } : null)), L = m(lidl), M = m(migros);
 assert.equal(L.lignes[0].nom, "Bananes bio"); assert.equal(L.lignes[3].alimentaire, false); assert.deepEqual(K.prixUnitaire(L.lignes[0]), { chf: 1.98, u: "kg" }); assert.deepEqual(K.prixUnitaire(L.lignes[1]), { chf: 1.07, u: "l" }); assert.deepEqual(K.prixUnitaire(L.lignes[2]), { chf: 1.7, u: "kg" }); assert.equal(K.prixUnitaire(L.lignes[3]), null);
 assert.equal(K.numero(lidl), K.numero(K.lireTicket("LIDL\nX 13.79\nTOTAL 13.79\n24.11.2026")));

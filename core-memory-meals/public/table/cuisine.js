@@ -7,6 +7,7 @@ import { platDe } from "./combo.js";
 import { lienOrigine } from "./fiche.js";
 import { C, actifs } from "./cuisson.js";
 import { APPAREILS, appareilDe, verdict } from "./appareils.js";
+import { visuel, imageDe } from "./visuels.js";
 import { T } from "./textes.js";
 import { gesteDe } from "./learning.js";
 
@@ -53,7 +54,7 @@ export function vueCuisine(r, e, { portions, o = r, alertes = false }) {
   <div class="avance" role="progressbar" aria-valuemin="1" aria-valuemax="${n}" aria-valuenow="${e + 1}" aria-label="${T("Avancement", "Progress", "Fortschritt")}"><i style="transform:scaleX(${((e + 1) / n).toFixed(4)})"></i></div>
   <div class="geste"><div id="pas">${plat ? `<b class="quel">${esc(plat.nom)}</b>` : ""}<h1 class="${tete.length > 120 ? "long" : tete.length > 64 ? "moyen" : ""}">${lie(tete)}</h1>${suite ? `<p class="suite">${lie(suite)}</p>` : ""}${etatExtrait(x)}
   ${tuiles(brute, e, ds.length > 0)}
-  ${ing.length ? `<ul class="puces-i">${ing.map((y) => { const { q, nom } = partager(scaled(y, base, portions)); return `<li>${q ? `<strong>${lie(q)}</strong>` : ""}${lie(nom)}</li>`; }).join("")}</ul>` : ""}</div>
+  ${ing.length ? `<ul class="puces-i">${ing.map((y) => { const { q, nom } = partager(scaled(y, base, portions)); const src = !plat && brute.ingredients.length === r.ingredients.length ? brute.ingredients[r.ingredients.indexOf(y)] : y, de = partager(src).nom; return `<li>${imageDe(de) ? visuel(de, 24) : ""}${q ? `<strong>${lie(q)}</strong>` : ""}${lie(nom)}</li>`; }).join("")}</ul>` : ""}</div>
   <div class="cadrans" id="mns">${ds.filter((s) => !la.some((m) => m.e === e && m.s === s)).map((s) => `<div class="cad"><button class="rond-t neuf" data-a="lancer" data-v="${s}" aria-label="${T("Lancer", "Start", "Starten")} ${duree(s)}">${ic("lecture", 24)}<strong>${duree(s)}</strong></button></div>`).join("")}${la.map((m) => cadran(m, e)).join("")}
   <div class="outils-c">${gesteDe(brute.steps[e]) ? `<button class="carre" data-a="geste" data-v="${gesteDe(brute.steps[e]).k}" aria-label="${T("Voir le geste", "See the technique", "Technik ansehen")} : ${esc(T(...gesteDe(brute.steps[e]).nom))}">${ic("ecole", 24)}</button>` : ""}<button class="carre" data-a="autreduree" aria-label="${T("Autre minuteur", "Other timer", "Anderer Timer")}">${ic("minuterie", 24)}</button><button class="carre${k ? " mis" : ""}" data-a="robot" aria-label="${T("Choisir l’appareil", "Choose appliance", "Gerät wählen")}">${ic("robot", 24)}</button>${alertes ? `<button class="carre" data-a="alertes" aria-label="${T("M’avertir quand un minuteur sonne", "Notify me when a timer ends", "Bei Timer-Ende benachrichtigen")}">${ic("cloche", 24)}</button>` : ""}</div></div></div></section>
   <div class="barre pied-c"><button class="second" data-a="avant" aria-label="${T("Étape précédente", "Previous step", "Vorheriger Schritt")}" ${e ? "" : "disabled"}>${ic("retour", 26)}</button>${e === n - 1 ? `<button class="go" data-a="terminercuisson">${ic("ok", 24)}${T("Terminer", "Finish", "Fertig")}</button>` : `<button class="go" data-a="apres">${T("Suivant", "Next", "Weiter")}${ic("suite", 24)}</button>`}</div>`;

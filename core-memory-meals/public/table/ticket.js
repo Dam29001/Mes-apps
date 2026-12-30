@@ -1,7 +1,7 @@
 // Lire un ticket de caisse suisse (Lidl, Migros, Aldi, Coop…) à partir de son texte, et compter. Calcul seul, rien n'est deviné :
 // une ligne douteuse est marquée, et la somme est comparée au total imprimé.
 import { normalize } from "./recette.js";
-import { cleDe, rayonDe, quantite, meme } from "./aliments.js";
+import { cleDe, rayonDe, quantite, meme, noyauDe } from "./aliments.js";
 
 const MAGASINS = [["Lidl", /\bl[i1l]d[l1i]\b/i], ["Migros", /migros|cumulus/i], ["Aldi", /\baldi\b/i], ["Coop", /\bcoop\b|supercard/i], ["Denner", /denner/i], ["Manor", /manor/i], ["Volg", /\bvolg\b/i], ["Spar", /\bspar\b/i], ["Aligro", /aligro/i]];
 const TOTAL = /^\W*(?:total(?!\s*(?:tva|mwst|gespart|rabais))|summe|zu zahlen|a payer|à payer|montant (?:total|du)|gesamt|betrag|somme)\b/i;
@@ -13,10 +13,12 @@ const nombre = (s) => { const n = parseFloat(s.replace(/-$/, "").replace(",", ".
 const cts = (n) => Math.round(n * 100) / 100, proche = (a, b, e = 0.03) => Math.abs(a - b) <= e;
 export const joli = (n) => { const t = String(n || "").replace(/\s+/g, " ").trim().toLowerCase(); return t.replace(/^./, (c) => c.toUpperCase()); };
 
-// « Lait 6x1,5L » → 9000 ml ; « Pâtes 500g » → 500 g.
-export function contenance(nom) { // « 53g+ - 63g » : le calibre d'un œuf, pas le poids de la boîte
-  if (/\d\s*g\s*\+|\d\s*g?\s*-\s*\d+\s*g\b/i.test(nom)) return null;
-  const m = String(nom).match(/(?:(\d{1,2})\s*x\s*)?(\d+(?:[.,]\d+)?)\s*(kg|g|gr|ml|cl|dl|l|lt)\b(?!\s*(?:\+|-\s*\d))/i); if (!m) return null;
+// Des œufs se comptent : le prix se compare à la pièce. « 53g+ - 63g » est leur calibre, jamais le poids de la boîte.
+export const sontOeufs = (nom) => noyauDe(nom).slice(0, 2).some((w) => /^(?:oeuf|eier|ei)$/.test(w)) && !/p[aâ]tes|nouille|nudel|kinder|chocolat/i.test(nom);
+// « Lait 6x1,5L » → 9000 ml ; « Pâtes 500g » → 500 g ; « 10 œufs » → 10 pièces ; sinon rien.
+export function contenance(nom) {
+  if (sontOeufs(nom)) { const n = String(nom).match(/(?:^|\s)(\d{1,2})\s*(?:x|er|pcs?|pi[eè]ces?|st(?:k|ück)?|[oœ]e?ufs?|eier)(?![\p{L}\d])/iu); return n && +n[1] ? { n: +n[1], u: "oeuf" } : null; }
+  const m = String(nom).match(/(?:(\d{1,2})\s*x\s*)?(\d+(?:[.,]\d+)?)\s*(kg|g|gr|ml|cl|dl|l|lt)\b/i); if (!m || /\d\s*g?\s*-\s*\d+\s*g\b/i.test(nom)) return null;
   const q = quantite(m[2] + " " + m[3].toLowerCase().replace(/^gr$/, "g").replace(/^lt$/, "l")); return q && (q.u === "g" || q.u === "ml") ? { n: q.n * (+m[1] || 1), u: q.u } : null;
 }
 export function lireTicket(texte) {
@@ -59,9 +61,10 @@ export const numero = (t) => normalize(`${t.magasin}-${t.date}-${Number(t.total 
 export function reconnaitre(t, produits) {
   return { ...t, lignes: t.lignes.map((x) => { const brut = x.brut || x.nom, cle = cleDe(brut), p = produits(cle), r = rayonDe(p?.nom || brut); return { ...x, brut, cle, nom: p?.nom || x.nom, alimentaire: p?.alimentaire ?? r.rayon !== "maison", lieu: p?.lieu || r.lieu, contenance: x.contenance || p?.contenance || contenance(brut) || null }; }) };
 }
-// CHF par kilo ou par litre, seulement si le poids ou la contenance est connu.
+// CHF par kilo, par litre ou par œuf, seulement si le poids ou la contenance est connu.
 export function prixUnitaire(x) {
   const c = x.poids ? { n: x.poids, u: "g" } : x.contenance ? { n: x.contenance.n * (x.n || 1), u: x.contenance.u } : null;
+  if (c?.n && c.u === "oeuf") return { chf: cts(net(x) / c.n), u: "oeuf" };
   return c?.n ? { chf: cts(net(x) / c.n * 1000), u: c.u === "g" ? "kg" : "l" } : null;
 }
 
@@ -102,7 +105,7 @@ export function prevoir(achats, produits) {
   let chf = 0, sans = 0;
   for (const b of achats) {
     const p = produits.find((x) => meme(x.nom, b.nom)), y = p?.achats.at(-1); if (!y) { sans++; continue; }
-    const q = quantite(b.q), u = y.unitaire; chf += q && u && (q.u === "g" && u.u === "kg" || q.u === "ml" && u.u === "l") ? q.n / 1000 * u.chf : y.prix;
+    const q = quantite(b.q), u = y.unitaire; if (u?.u === "oeuf" && q && !q.u) { chf += q.n * u.chf; continue; } chf += q && u && (q.u === "g" && u.u === "kg" || q.u === "ml" && u.u === "l") ? q.n / 1000 * u.chf : y.prix;
   }
   return { chf: cts(chf), sans, sur: achats.length };
 }
