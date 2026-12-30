@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fffaf1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Le carnet de recettes de la famille : parler, importer, cuisiner.">
+<title>Essai · Ma table A8</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="./assets/icon-192.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="../../shared/fonts/ma-table.css">
+<link rel="stylesheet" href="./table/theme.css?v=t31">
+<link rel="stylesheet" href="./table/style.css?v=t31">
+<link rel="stylesheet" href="./table/a8.css?v=t31">
+<script type="importmap">{"imports":{"./table/noyau.js":"./table/noyau.js?v=t31","./table/vues.js":"./table/vues.js?v=t31","./table/fiche.js":"./table/fiche.js?v=t31","./table/cuisine.js":"./table/cuisine.js?v=t31","./table/accueil.js":"./table/accueil.js?v=t31","./table/adapter.js":"./table/adapter.js?v=t31","./table/cuisson.js":"./table/cuisson.js?v=t31","./table/perso.js":"./table/perso.js?v=t31","./table/appareils.js":"./table/appareils.js?v=t31","./table/semaine.js":"./table/semaine.js?v=t31","./table/textes.js":"./table/textes.js?v=t31","./table/plan.js":"./table/plan.js?v=t31","./table/lectures.js":"./table/lectures.js?v=t31","./table/mixer.js":"./table/mixer.js?v=t31","./table/combo.js":"./table/combo.js?v=t31","./table/createurs.js":"./table/createurs.js?v=t31","./table/parler.js":"./table/parler.js?v=t31","./table/importer.js":"./table/importer.js?v=t31","./table/collections.js":"./table/collections.js?v=t31","./table/suivi.js":"./table/suivi.js?v=t31","./table/extraits.js":"./table/extraits.js?v=t31","./table/muse.js":"./table/muse.js?v=t31","./table/langue.js":"./table/langue.js?v=t31","./table/nuage.js":"./table/nuage.js?v=t31","./table/recette.js":"./table/recette.js?v=t31","./table/etapes.js":"./table/etapes.js?v=t31"}}</script>
+<script type="module" src="./table/app.js?v=t31"></script>
+</head>
+<body data-vue="accueil">
+<main id="app"><noscript>Active JavaScript pour ouvrir le carnet.</noscript></main>
+<div id="maj" hidden></div>
+<button id="logo" type="button" data-a="logo" disabled><img src="./assets/icon-192.png" alt="" width="40" height="40"><i></i></button>
+<a id="suivi" href="#/importer" aria-label="Suivi des imports" hidden></a>
+<dialog id="volet" aria-label="Choix"></dialog>
+<div id="bulle" popover role="dialog" aria-label="Choix"></div>
+<div id="notice" role="status" aria-live="polite"></div>
+</body>
+</html>
