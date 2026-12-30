@@ -50,6 +50,8 @@ assert.deepEqual(sale.lignes.map((x) => [x.nom, x.prix, x.n, x.remise, x.doute])
 const oe = { nom: "Oeufs CH 53g+ - 63g", prix: 5, n: 2 }; assert.equal(K.prixUnitaire({ ...oe, contenance: K.contenance(oe.nom) }), null); assert.deepEqual(K.prixUnitaire({ ...oe, contenance: { n: 10, u: "oeuf" } }), { chf: 0.25, u: "oeuf" });
 assert.deepEqual(["10 oeufs", "Oeufs 6 pièces", "Eier 12 Stk", "Nouilles aux oeufs 500g", "Des oeufs CH 53g+ - 63g"].map((x) => K.contenance(x)?.n ?? 0), [10, 6, 12, 500, 0]);
 assert.equal(K.prevoir([{ nom: "Œufs", q: "4" }], [{ nom: "Oeufs", achats: [{ prix: 5, unitaire: { chf: 0.5, u: "oeuf" } }] }]).chf, 2);
+// Le même article deux fois : une ligne, prix et rabais additionnés ; un autre format reste à part
+const dbl = K.cumuler(K.lireTicket("LIDL\nRavioli 1.80 A\nLait 1L 1.50 A\nRavioli 1.80 A\nRabais -0.30\nLait 2L 2.80 A\nTOTAL 7.60\n01.12.26")); assert.deepEqual(dbl.lignes.map((x) => [x.nom, x.n, x.prix, x.remise]), [["Ravioli", 2, 3.6, 0.3], ["Lait 1l", 1, 1.5, 0], ["Lait 2l", 1, 2.8, 0]]); assert.equal(K.ecart(dbl), 0);
 const m = (t) => K.reconnaitre(t, (c) => (c === "banane" ? { nom: "Bananes bio", duree: 7 } : null)), L = m(lidl), M = m(migros);
 assert.equal(L.lignes[0].nom, "Bananes bio"); assert.equal(L.lignes[3].alimentaire, false); assert.deepEqual(K.prixUnitaire(L.lignes[0]), { chf: 1.98, u: "kg" }); assert.deepEqual(K.prixUnitaire(L.lignes[1]), { chf: 1.07, u: "l" }); assert.deepEqual(K.prixUnitaire(L.lignes[2]), { chf: 1.7, u: "kg" }); assert.equal(K.prixUnitaire(L.lignes[3]), null);
 assert.equal(K.numero(lidl), K.numero(K.lireTicket("LIDL\nX 13.79\nTOTAL 13.79\n24.11.2026")));

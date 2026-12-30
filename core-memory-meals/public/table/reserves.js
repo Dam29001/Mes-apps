@@ -12,7 +12,8 @@ import { T, langueUI } from "./textes.js";
 
 const R = partage("recettes_reserves"), C = partage("recettes_courses");
 let redessiner = () => {}; export const brancherReserves = (f) => { redessiner = f; };
-export const enReserve = () => R.tous();
+export const enReserve = () => R.tous().filter((x) => !x.utilise); // utilisé : archivé en bas, il ne compte plus
+const utilises = () => R.tous().filter((x) => x.utilise).sort((a, b) => b.utilise - a.utilise);
 export const LIEUX = ["frigo", "placards", "congelateur"];
 export const nomLieu = (l) => ({ frigo: T("Frigo", "Fridge", "Kühlschrank"), placards: T("Placards", "Cupboards", "Vorrat"), congelateur: T("Congélateur", "Freezer", "Gefrierfach") })[l];
 const icLieu = { frigo: "frigo", placards: "placard", congelateur: "surgele" };
@@ -26,19 +27,21 @@ let lieu = "frigo";
 const delai = (d) => { if (!d) return null; const n = ecartJours(aujourdhui(), d); return n < 0 ? T("Date passée", "Past date", "Abgelaufen") : n === 0 ? T("Aujourd’hui", "Today", "Heute") : n <= 3 ? n + T(" j", " d", " T.") : joli(d); };
 function tuile(x) {
   const d = delai(x.date), vite = x.date && ecartJours(aujourdhui(), x.date) <= 3;
-  return `<button class="alim${vite ? " vite" : ""}" data-a="alim" data-v="${esc(x.id)}">${visuel(x.nom, 44)}<b>${esc(x.nom)}</b>${x.q || d ? `<span>${[x.q && lie(x.q), d].filter(Boolean).join(" · ")}</span>` : ""}</button>`;
+  return `<button class="alim${x.utilise ? " fait" : vite ? " vite" : ""}" data-a="alim" data-v="${esc(x.id)}" aria-pressed="${!!x.utilise}" aria-label="${esc([x.nom, x.q].filter(Boolean).join(", "))}. ${x.utilise ? T("Utilisé. Toucher pour remettre", "Used. Tap to put back", "Verbraucht. Tippen zum Zurücklegen") : T("Toucher : utilisé. Appui long : modifier", "Tap: used. Long press: edit", "Tippen: verbraucht. Lang drücken: ändern")}">${visuel(x.nom, 44)}<b>${esc(x.nom)}</b>${x.q || d ? `<span>${[x.q && lie(x.q), d].filter(Boolean).join(" · ")}</span>` : ""}</button>`;
 }
 export function vueReserves() {
-  const tous = R.tous(), l = tous.filter((x) => x.lieu === lieu).sort((a, b) => (a.date || "9") < (b.date || "9") ? -1 : (a.date || "9") > (b.date || "9") ? 1 : a.nom.localeCompare(b.nom, "fr")), n = aAcheter().length;
+  const tous = enReserve(), faits = utilises(), l = tous.filter((x) => x.lieu === lieu).sort((a, b) => (a.date || "9") < (b.date || "9") ? -1 : (a.date || "9") > (b.date || "9") ? 1 : a.nom.localeCompare(b.nom, "fr")), n = aAcheter().length;
   return `${hautA8()}<div class="accueil"><h1>${T("Mes réserves", "My pantry", "Mein Vorrat")}</h1>
   <div class="rayons serre lieux">${LIEUX.map((x) => { const c = tous.filter((y) => y.lieu === x).length; return `<button data-a="lieu" data-v="${x}" aria-pressed="${x === lieu}">${nomLieu(x)}${c ? ` ${c}` : ""}</button>`; }).join("")}</div>
   <div class="choix-3"><button data-a="resajout">${ic("plus", 28)}${T("Ajouter", "Add", "Neu")}</button><button data-a="resdicter">${ic("mic", 28)}${T("Dicter", "Dictate", "Diktat")}</button><button data-a="resphoto">${ic("photo", 28)}Photo</button></div>
   ${l.length ? `<div class="alims">${l.map(tuile).join("")}</div>` : `<div class="bientot petit">${ic(icLieu[lieu], 44)}<p>${T("Rien ici pour l’instant.", "Nothing here yet.", "Noch leer.")}</p></div>`}
+  ${l.length ? `<p class="aide geste-r">${T("Toucher : utilisé · Appui long : modifier", "Tap: used · Long press: edit", "Tippen: verbraucht · Lang: ändern")}</p>` : ""}
+  ${faits.length ? `<section class="faits"><div class="titre"><h2>${T("Utilisés", "Used", "Verbraucht")} ${faits.length}</h2><button class="texte" data-a="alimvider">${ic("corbeille", 20)}${T("Vider", "Clear", "Leeren")}</button></div><div class="alims">${faits.map(tuile).join("")}</div></section>` : ""}
   <section class="liens-r"><a class="ligne" href="#/courses">${ic("panier", 24)}<span>${T("Mes courses", "Shopping list", "Einkaufsliste")}</span><b>${n || ""}</b>${ic("suite", 18)}</a><a class="ligne" href="#/budget">${ic("ticket", 24)}<span>${T("Tickets et budget", "Receipts and budget", "Belege und Budget")}</span>${ic("suite", 18)}</a></section></div><div class="pied"></div>${dock("reserves")}`;
 }
 function voletAliment(id) {
-  const x = R.lire(id); if (!x) return;
-  volet(`${tete(`${esc(x.nom)}`)}<div class="deux"><button class="second" data-a="alimracheter" data-v="${esc(id)}">${ic("panier", 22)}${T("À racheter", "Buy again", "Nachkaufen")}</button><button class="go" data-a="alimfini" data-v="${esc(id)}">${ic("ok", 22)}${T("Fini", "Gone", "Leer")}</button></div>
+  const x = R.lire(id); if (!x) return; navigator.vibrate?.(15);
+  volet(`${tete(`${esc(x.nom)}`)}<div class="deux"><button class="second" data-a="alimracheter" data-v="${esc(id)}">${ic("panier", 22)}${T("À racheter", "Buy again", "Nachkaufen")}</button><button class="go" data-a="alim" data-v="${esc(id)}">${ic(x.utilise ? "retour" : "ok", 22)}${x.utilise ? T("Remettre", "Put back", "Zurück") : T("Utilisé", "Used", "Verbraucht")}</button></div>
   <form id="falim" data-id="${esc(id)}"><div class="deux"><label class="champ">${T("Quantité", "Quantity", "Menge")}<input id="aq" value="${esc(x.q || "")}" autocomplete="off" placeholder="${T("facultatif", "optional", "freiwillig")}"></label><label class="champ">${T("À manger avant", "Use by", "Essen bis")}<input id="ad" type="date" value="${esc(x.date || "")}"></label></div>
   <div class="rayons serre" role="group" aria-label="${T("Où ?", "Where?", "Wo?")}">${LIEUX.map((l) => `<button type="button" data-a="alimlieu" data-v="${l}" aria-pressed="${l === x.lieu}">${ic(icLieu[l], 20)}${nomLieu(l)}</button>`).join("")}</div><button class="second plein-l">${T("Enregistrer", "Save", "Speichern")}</button></form>`);
 }
@@ -46,11 +49,18 @@ export function enregistrerAliment(f) {
   const id = f.dataset.id, { maj, id: _, ...x } = R.lire(id) || {}, l = f.querySelector("[data-a=alimlieu][aria-pressed=true]")?.dataset.v || x.lieu, y = { ...x, q: $("#aq").value.trim(), date: $("#ad").value, lieu: l }, n = l + ":" + id.slice(id.indexOf(":") + 1);
   const defaire = R.ecrire({ ...(n !== id && { [id]: null }), [n]: y }); fermer(); redessiner(); dire(T("Enregistré.", "Saved.", "Gespeichert."), () => { defaire(); redessiner(); });
 }
+// Un appui : utilisé, il descend dans « Utilisés ». Un autre appui : il revient à sa place, avec sa quantité et sa date.
+function basculer(v) {
+  const x = R.lire(v); if (!x) return; const { maj, utilise, ...y } = x, ou = () => document.querySelector(`.alim[data-v="${CSS.escape(v)}"]`), a = ou()?.getBoundingClientRect();
+  R.ecrire({ [v]: utilise ? y : { ...y, utilise: Date.now() } }); if (utilise) lieu = y.lieu; navigator.vibrate?.(10); fermer(); redessiner();
+  const b = ou(), z = b?.getBoundingClientRect(); if (a && z && !matchMedia("(prefers-reduced-motion:reduce)").matches) b.animate([{ transform: `translate(${a.left - z.left}px,${Math.max(-500, Math.min(500, a.top - z.top))}px)`, zIndex: 3 }, { transform: "none", zIndex: 3 }], { duration: 260, easing: "cubic-bezier(.2,.8,.2,1)" });
+}
+export const modifierAliment = (v) => voletAliment(v);
 // Le même aliment au même endroit : on additionne si les unités vont ensemble, sinon les deux restent écrits.
 export function mettreEnReserve(l) {
   const x = {};
   for (const { nom, q, lieu: ou, date } of l) {
-    const id = (ou || rayonDe(nom).lieu) + ":" + cleDe(nom), a = x[id] || R.lire(id), s = a?.q && q ? ajouterQ(a.q, q) : null, { maj, ...reste } = a || {};
+    const id = (ou || rayonDe(nom).lieu) + ":" + cleDe(nom), b = x[id] || R.lire(id), a = b?.utilise ? null : b, s = a?.q && q ? ajouterQ(a.q, q) : null, { maj, ...reste } = a || {};
     x[id] = { ...reste, nom: a?.nom || nom, lieu: ou || rayonDe(nom).lieu, q: s ? ecrireQ(s) : a?.q && q && a.q !== q ? a.q + " + " + q : q || a?.q || "", date: date || a?.date || "" };
   }
   return R.ecrire(x);
@@ -148,10 +158,10 @@ const finU = (defaire) => { const f = U?.fin; U = null; fermer(); f?.(defaire); 
 
 const retour = (mot, defaire) => { redessiner(); dire(mot, () => { defaire(); redessiner(); }); };
 export const actionsReserves = {
-  lieu(v) { lieu = v; redessiner(); }, alim(v) { voletAliment(v); },
+  lieu(v) { lieu = v; redessiner(); }, alim(v) { basculer(v); },
+  alimvider() { const l = utilises(), d = R.ecrire(Object.fromEntries(l.map((x) => [x.id, null]))); retour(`${l.length} ${T("effacés.", "cleared.", "gelöscht.")}`, d); },
   alimlieu(v, b) { b.parentElement.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); },
-  alimfini(v) { const x = R.lire(v), d = R.ecrire({ [v]: null }); fermer(); retour(`${x.nom} : ${T("fini.", "gone.", "leer.")}`, d); },
-  alimracheter(v) { const x = R.lire(v), a = R.ecrire({ [v]: null }), b = ajouterCourses("moi", [{ nom: x.nom, q: "" }]); fermer(); retour(`${x.nom} : ${T("dans tes courses.", "on your list.", "auf der Liste.")}`, () => { a(); b(); }); },
+  alimracheter(v) { const x = R.lire(v), { maj, ...y } = x, a = R.ecrire({ [v]: { ...y, utilise: x.utilise || Date.now() } }), b = ajouterCourses("moi", [{ nom: x.nom, q: "" }]); fermer(); retour(`${x.nom} : ${T("dans tes courses.", "on your list.", "auf der Liste.")}`, () => { a(); b(); }); },
   resajout() { voletAjout(); }, resdicter() { voletAjout(); ecouter("#ajliste", $("[data-a=ajmicro]")); }, ajmicro(_, b) { ecouter("#ajliste", b); }, cmicro(_, b) { ecouter("#cq", b); },
   resphoto() { volet(`${tete("Photo")}<div class="apps"><label class="app-l">${ic("frigo", 34)}${T("Frigo, placard", "Fridge, cupboard", "Kühlschrank")}<input type="file" accept="image/*" id="photofrigo" hidden></label><a class="app-l" href="#/ticket">${ic("ticket", 34)}${T("Ticket", "Receipt", "Beleg")}</a></div><p class="aide">${T("La photo du frigo est lue en ligne par l’IA, puis oubliée.", "The fridge photo is read online by AI, then forgotten.", "Das Foto wird online von der KI gelesen und nicht gespeichert.")}</p>`); },
   voui(v) { V.lignes[+v].oui = !V.lignes[+v].oui; peindreV(); }, vlieu(v) { const x = V.lignes[+v]; x.lieu = LIEUX[(LIEUX.indexOf(x.lieu) + 1) % 3]; peindreV(); },
@@ -162,6 +172,6 @@ export const actionsReserves = {
   coui(v) { K.l[+v].oui = !K.l[+v].oui; peindreCourses(); },
   cajouter() { const l = K.l.filter((x) => x.oui).map((x) => ({ nom: x.nom, q: x.manque ?? x.q })), d = ajouterCourses(K.r.id, l); fermer(); retour(`${l.length} ${T("dans tes courses.", "on your list.", "auf der Liste.")}`, d); },
   uoui(v) { U.l[+v].oui = !U.l[+v].oui; peindreU(); }, unon() { finU(() => {}); },
-  uok() { finU(R.ecrire(Object.fromEntries(U.l.filter((x) => x.oui).map((x) => { const { id, maj, ...y } = x.stock; return [id, x.reste ? { ...y, q: x.reste } : null]; })))); },
+  uok() { finU(R.ecrire(Object.fromEntries(U.l.filter((x) => x.oui).map((x) => { const { id, maj, ...y } = x.stock; return [id, x.reste ? { ...y, q: x.reste } : { ...y, utilise: Date.now() }]; })))); },
 };
 export const aRemplacer = (i) => K.l[+i];

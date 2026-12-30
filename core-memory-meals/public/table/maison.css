@@ -35,3 +35,4 @@ small{display:block;font-size:17px;color:var(--pale);font-weight:400}
 .app-f .tuiles strong{font-size:21px}.sos p{margin:0}
 #volet .film{display:block;width:100%;max-width:100%;margin:12px 0 0;box-sizing:border-box}
 .vis{flex:none;display:inline-block;font:normal 30px/1.15 "Noto Color Emoji",emoji;text-align:center}.puces-i .vis{align-self:center;margin-right:2px}.ing .ic,.v-l>.ic{flex:none}.ing input:checked~.vis{opacity:.4}.alim{min-height:124px}
+.alim{position:relative;-webkit-touch-callout:none;user-select:none}.alim.tenu{transform:scale(.94)}.alim.fait{background:none;border:1px dashed var(--trait);color:var(--pale)}.alim.fait b{text-decoration:line-through}.alim.fait :is(.vis,.ic){opacity:.45}.geste-r{text-align:center;margin:-8px 0 0}

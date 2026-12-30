@@ -7,7 +7,7 @@ import { vueFiche } from "./fiche.js";
 import { vueCuisine, voletRobot } from "./cuisine.js";
 import { vueAccueil, vuePlanning, listeJour, actionsAccueil, brancherAccueil, verifierJour, poserVol } from "./accueil.js";
 import { synchroniserPartages } from "./partage.js";
-import { vueReserves, vueCourses, actionsReserves, brancherReserves, saisieReserves, photoReserves, enregistrerAliment, lireAjout, cocherCourse, ecrireCourse, courseRecette, proposerRetrait, aRemplacer, remplacants } from "./reserves.js";
+import { vueReserves, vueCourses, actionsReserves, brancherReserves, saisieReserves, photoReserves, enregistrerAliment, lireAjout, cocherCourse, ecrireCourse, modifierAliment, courseRecette, proposerRetrait, aRemplacer, remplacants } from "./reserves.js";
 import { vuePrepa, actionsFamille, brancherFamille, saisieFoyer } from "./famille.js";
 import { vueTicket, vueBudget, actionsTickets, brancherTickets, saisieTicket, photoTicket, lireColle, enregistrerLigne, enregistrerProduit } from "./tickets.js";
 import { vueLearning, actionsLearning, brancherLearning, connaitre } from "./learning.js";
@@ -386,7 +386,7 @@ function sortirCroix(carte) {
   const a = carte?.querySelector("[data-plat]"); if (!a) return; rangerCroix(); navigator.vibrate?.(15); croisee = carte; carte.classList.add("ote");
   carte.insertAdjacentHTML("beforeend", `<button class="jette" data-a="otercarte" data-v="${esc(a.dataset.plat)}" aria-label="Supprimer : ${esc(a.querySelector("b")?.textContent)}"><i>${ic("x", 30)}</i></button>`);
 }
-const TENIR = "#table .plat[data-plat],#biblio .carte a", tenirSur = (el) => (el.closest("#biblio") ? sortirCroix(el.closest(".carte")) : voletPlat(el.dataset.plat));
+const TENIR = "#table .plat[data-plat],#biblio .carte a,.alim", tenirSur = (el) => (el.matches(".alim") ? modifierAliment(el.dataset.v) : el.closest("#biblio") ? sortirCroix(el.closest(".carte")) : voletPlat(el.dataset.plat));
 const lacher = () => { if (!tenu) return; clearTimeout(tenu.t); tenu.el.classList.remove("tenu"); tenu = null; };
 document.addEventListener("pointerdown", (e) => {
   avale = false; lacher(); if (!croisee?.isConnected) croisee = null; // la carte a été supprimée ou redessinée

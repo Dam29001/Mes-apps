@@ -1,7 +1,7 @@
 // Tickets de caisse et budget. Lu sur le téléphone, vérifié par toi, puis compté. La photo n'est jamais gardée.
 import { $, esc, ic, volet, fermer, dire, hautA8, dock, aller } from "./noyau.js";
 import { partage } from "./partage.js";
-import { lireTicket, sontOeufs, reconnaitre, somme, ecart, net, numero, prixUnitaire, depenses, repere, produitsDe, consomme, prevoir, meilleur, joli, contenance } from "./ticket.js";
+import { lireTicket, sontOeufs, cumuler, reconnaitre, somme, ecart, net, numero, prixUnitaire, depenses, repere, produitsDe, consomme, prevoir, meilleur, joli, contenance } from "./ticket.js";
 import { cleDe, rayonDe } from "./aliments.js";
 import { tete, verifier, aAcheter, LIEUX, nomLieu } from "./reserves.js";
 import { visuel } from "./visuels.js";
@@ -15,13 +15,13 @@ const parU = (u) => (u === "oeuf" ? T("œuf", "egg", "Ei") : u);
 const chf = (n) => (+n || 0).toFixed(2), rond = (n) => Math.round(+n || 0);
 const jj = (d) => (d ? new Intl.DateTimeFormat({ fr: "fr-CH", en: "en-GB", de: "de-CH" }[langueUI()], { timeZone: "UTC", day: "numeric", month: "short" }).format(Date.parse(d + "T00:00:00Z")) : "");
 const produit = (cle) => P.lire(cle);
-const tickets = () => L.tous().map((t) => reconnaitre(t, produit)).sort((a, b) => (a.date < b.date ? 1 : -1));
+const tickets = () => L.tous().map((t) => cumuler(reconnaitre(t, produit))).sort((a, b) => (a.date < b.date ? 1 : -1));
 
 // ---------- Lire et vérifier ----------
 let K = null, ouvert = ""; // le ticket sur l'établi : { t, etat, mot, id }
 const neuf = () => ({ t: null, etat: "", mot: "", id: "" });
 export function vueTicket(id) {
-  if (id && (!K || K.id !== id)) { const t = L.lire(id); K = t ? { t: reconnaitre(structuredClone(t), produit), etat: "", mot: "", id } : neuf(); } if (!id && (!K || K.id)) K = neuf();
+  if (id && (!K || K.id !== id)) { const t = L.lire(id); K = t ? { t: cumuler(reconnaitre(structuredClone(t), produit)), etat: "", mot: "", id } : neuf(); } if (!id && (!K || K.id)) K = neuf();
   const t = K.t, haut = `${hautA8("#/budget")}<div class="accueil"><h1>${t ? t.magasin || T("Ticket", "Receipt", "Beleg") : T("Un ticket", "A receipt", "Ein Beleg")}</h1>`;
   if (K.etat === "lecture") return `${haut}<div class="bientot petit"><div class="lit">${ic("tour", 44)}</div><p role="status">${T("Je lis ton ticket…", "Reading your receipt…", "Ich lese deinen Beleg…")}</p></div></div>${dock("reserves")}`;
   if (!t) return `${haut}${K.mot ? `<p class="alerte" role="alert">${esc(K.mot)}</p>` : ""}<div class="apps"><label class="app-l">${ic("photo", 34)}${T("Photo", "Photo", "Foto")}<input type="file" accept="image/*" id="phototicket" hidden></label><button data-a="tcoller">${ic("crayon", 34)}${T("Coller le texte", "Paste text", "Text einfügen")}</button></div>${K.fichier ? `<button class="second plein-l" data-a="tenligne">${ic("photo", 22)}${T("Relire en ligne avec l’IA", "Read online with AI", "Online mit KI lesen")}</button>` : ""}<p class="aide">Lidl · Migros · Aldi · Coop. ${T("Lu sur ton téléphone. La photo n’est pas gardée.", "Read on your phone. The photo is not kept.", "Auf dem Handy gelesen. Das Foto wird nicht gespeichert.")}</p></div>${dock("reserves")}`;
@@ -34,7 +34,7 @@ export function vueTicket(id) {
 }
 const motEcart = (t) => { const e = ecart(t); return !t.total ? `${ic("ticket", 22)}<span>${T("Total non lu. Somme des lignes", "Total not read. Sum of lines", "Total nicht gelesen. Summe")} : <b>${chf(somme(t))}</b></span>` : Math.abs(e) < 0.03 ? `${ic("ok", 22)}<span>${T("Les lignes font bien le total.", "Lines match the total.", "Die Zeilen ergeben das Total.")}</span>` : `${ic("cloche", 22)}<span><b>${chf(Math.abs(e))} CHF ${e > 0 ? T("manquent", "missing", "fehlen") : T("en trop", "too much", "zu viel")}</b> ${T("dans les lignes.", "in the lines.", "in den Zeilen.")}</span>`; };
 export function saisieTicket(el) { const k = el.dataset.tc; if (!k || !K?.t) return; K.t[k] = k === "total" ? +el.value.replace(",", ".") || 0 : el.value; $("#tecart").innerHTML = motEcart(K.t); if (k === "date") { const b = $("[data-a=tgarder]"); b.disabled = !el.value; b.textContent = el.value ? T("Enregistrer", "Save", "Speichern") : T("Il manque la date", "Date missing", "Datum fehlt"); } }
-function poser(t, fichier) { K = t.lignes.length ? { t: reconnaitre(t, produit), etat: "", mot: "", id: "", fichier } : { ...neuf(), fichier, mot: T("Je n’arrive pas à lire ce ticket. Reprends la photo bien à plat, ou colle le texte.", "I can’t read this receipt. Retake it flat, or paste the text.", "Beleg nicht lesbar. Flach neu fotografieren oder Text einfügen.") }; redessiner(); }
+function poser(t, fichier) { K = t.lignes.length ? { t: cumuler(reconnaitre(t, produit)), etat: "", mot: "", id: "", fichier } : { ...neuf(), fichier, mot: T("Je n’arrive pas à lire ce ticket. Reprends la photo bien à plat, ou colle le texte.", "I can’t read this receipt. Retake it flat, or paste the text.", "Beleg nicht lesbar. Flach neu fotografieren oder Text einfügen.") }; redessiner(); }
 export async function photoTicket(f) {
   K = { ...neuf(), etat: "lecture" }; redessiner(); const moi = K;
   try { const { importInBrowser } = await import("../pages.js?v=t32"); const { text } = await importInBrowser("ocr", f); if (K === moi) poser(lireTicket(text), f); }

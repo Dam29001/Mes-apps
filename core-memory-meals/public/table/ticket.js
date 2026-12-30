@@ -61,6 +61,13 @@ export const numero = (t) => normalize(`${t.magasin}-${t.date}-${Number(t.total 
 export function reconnaitre(t, produits) {
   return { ...t, lignes: t.lignes.map((x) => { const brut = x.brut || x.nom, cle = cleDe(brut), p = produits(cle), r = rayonDe(p?.nom || brut); return { ...x, brut, cle, nom: p?.nom || x.nom, alimentaire: p?.alimentaire ?? r.rayon !== "maison", lieu: p?.lieu || r.lieu, contenance: x.contenance || p?.contenance || contenance(brut) || null }; }) };
 }
+// Le même article écrit deux fois sur le ticket : une seule ligne, tout est additionné.
+export function cumuler(t) {
+  const l = []; for (const x of t.lignes) {
+    const y = l.find((z) => normalize(z.brut || z.nom) === normalize(x.brut || x.nom) && !z.poids === !x.poids && !z.doute && !x.doute); if (!y) { l.push({ ...x }); continue; }
+    Object.assign(y, { prix: cts(y.prix + x.prix), remise: cts((y.remise || 0) + (x.remise || 0)), poids: (y.poids || 0) + (x.poids || 0), n: x.poids ? 1 : (y.n || 1) + (x.n || 1) });
+  } return { ...t, lignes: l };
+}
 // CHF par kilo, par litre ou par œuf, seulement si le poids ou la contenance est connu.
 export function prixUnitaire(x) {
   const c = x.poids ? { n: x.poids, u: "g" } : x.contenance ? { n: x.contenance.n * (x.n || 1), u: x.contenance.u } : null;
