@@ -4,7 +4,7 @@ import { validRecipe, chrono, blank } from "./recette.js";
 import { smallPhoto, cloudCreateur } from "./nuage.js";
 import * as V from "./vues.js";
 import { vueFiche } from "./fiche.js";
-import { vueCuisine } from "./cuisine.js";
+import { vueCuisine, voletRobot } from "./cuisine.js";
 import { vueAccueil, vuePlanning, vueReserves, vueLearning, listeJour, actionsAccueil, brancherAccueil, verifierJour } from "./accueil.js";
 import { actionsAdapter, saisieAdapter, brancher } from "./adapter.js";
 import * as K from "./cuisson.js";
@@ -143,6 +143,7 @@ function battre() {
   }
   if (finis.length) { sonner(); if (["cuisine", "accueil"].includes(vue)) garderVue(); }
   for (const m of K.actifs()) if (m.marche) for (const b of document.querySelectorAll(`[data-mn="${m.i}"]`)) b.textContent = chrono(Math.ceil(m.reste));
+  for (const m of K.actifs()) for (const b of document.querySelectorAll(`[data-arc="${m.i}"]`)) b.style.setProperty("--p", (m.reste / m.s).toFixed(4));
   if (!K.enMarche()) { clearInterval(horloge); horloge = null; }
 }
 const compter = () => { if (K.enMarche()) { battre(); horloge ||= setInterval(battre, 500); } };
@@ -287,7 +288,8 @@ const A = {
   mnpause(v) { K.basculer(v); compter(); garderVue(); }, mnstop(v) { K.arreter(v); garderVue(); },
   autreduree() { volet(`<div class="vtete"><h2>${T("Autre durée", "Other time", "Andere Zeit")}</h2><button class="rond" data-a="fermer" aria-label="${T("Fermer", "Close", "Schließen")}">${ic("x")}</button></div><form id="fduree"><label class="champ">Minutes<input id="mduree" type="number" inputmode="numeric" min="1" max="600" required></label><button class="go plein-l">${T("Lancer", "Start", "Starten")}</button></form>`); $("#mduree").focus(); },
   async alertes() { const p = await Notification.requestPermission().catch(() => ""); dire(p === "granted" ? T("Alertes activées.", "Notifications on.", "Benachrichtigungen an.") : T("Alertes refusées par le téléphone.", "Notifications blocked by the phone.", "Vom Handy blockiert.")); garderVue(); },
-  appareil(v) { const la = K.C.appareil ?? (Object.keys({ mc: 1, hys: 1, cookeo: 1 }).find((k) => cite(k, plat(id))) || ""); K.changer({ appareil: la === v ? "" : v }); garderVue(); },
+  appareil(v) { const la = K.C.appareil ?? (Object.keys({ mc: 1, hys: 1, cookeo: 1 }).find((k) => cite(k, plat(id))) || ""); K.changer({ appareil: la === v ? "" : v }); garderVue(); A.robot(); },
+  robot() { const r = plat(id); volet(voletRobot(r, etapeDe(r))); },
   langue(v) { choisirLangue(v); fermer(); garderVue(); },
   film() { const k = id || vue; film = film === k ? "" : k; S.rendu(); scrollTo(0, 0); },
   async etapes() { // lire la recette complète sans la mettre sur la table
@@ -411,11 +413,11 @@ document.addEventListener("change", async (e) => {
   }
 });
 // Photo d'étape introuvable (site hors ligne, lien mort) : la place reste, et le dit.
-document.addEventListener("error", (e) => { const i = e.target; if (i.tagName !== "IMG" || !i.closest(".medias,.etapes.a8")) return; const en = !!i.closest(".medias"), v = document.createElement(en ? "div" : "span"); v.className = en ? "vide-m" : "vide-p"; v.innerHTML = ic("photo", 24) + (en ? `<span>${T("Photo introuvable", "Photo not found", "Foto nicht gefunden")}</span>` : ""); if (!en) v.setAttribute("aria-label", T("Photo introuvable", "Photo not found", "Foto nicht gefunden")); const m = i.closest(".medias:not(.deux-m)"); i.replaceWith(v); m?.classList.add("rien-m"); }, true);
+document.addEventListener("error", (e) => { const i = e.target; if (i.tagName !== "IMG" || !i.closest(".medias,.etapes.a8")) return; if (i.dataset.secours) { i.src = i.dataset.secours; delete i.dataset.secours; i.insertAdjacentHTML("afterend", `<span class="etq bas-g">${ic("photo", 18)}${T("Photo du plat", "Photo of the dish", "Foto des Gerichts")}</span>`); return; } const en = !!i.closest(".medias"), v = document.createElement(en ? "div" : "span"); v.className = en ? "vide-m" : "vide-p"; v.innerHTML = ic("photo", 24) + (en ? `<span>${T("Photo introuvable", "Photo not found", "Foto nicht gefunden")}</span>` : ""); if (!en) v.setAttribute("aria-label", T("Photo introuvable", "Photo not found", "Foto nicht gefunden")); const m = i.closest(".medias:not(.deux-m)"); i.replaceWith(v); m?.classList.add("rien-m"); }, true);
 document.addEventListener("error", (e) => { const p = e.target.tagName === "IMG" && e.target.closest(".as,.ph"); if (p) { p.classList.add("perdue"); e.target.remove(); } }, true);
 // En cuisine : glisser à gauche ou à droite change d'étape.
 let depart = null;
-document.addEventListener("pointerdown", (e) => { depart = vue === "cuisine" && !e.target.closest(".barre,.rayons,input,dialog") ? [e.clientX, e.clientY] : null; });
+document.addEventListener("pointerdown", (e) => { depart = vue === "cuisine" && !e.target.closest(".barre,.rayons,input,dialog,button") ? [e.clientX, e.clientY] : null; });
 document.addEventListener("pointerup", (e) => { if (!depart) return; const dx = e.clientX - depart[0], dy = e.clientY - depart[1]; depart = null; if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.6) allerEtape(etapeDe(plat(id)) + (dx < 0 ? 1 : -1)); });
 document.addEventListener("keydown", (e) => { if (vue === "cuisine" && !e.target.closest("input,textarea")) { if (e.key === "ArrowRight") A.apres(); if (e.key === "ArrowLeft") A.avant(); } });
 

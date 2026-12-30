@@ -39,7 +39,7 @@ export function verdict(k, r, etape) {
   if (g.vitesse !== undefined) met(T("Vitesse", "Speed", "Stufe"), String(g.vitesse).replace(".", ","));
   if (g.temp !== undefined) met(T("Température", "Temperature", "Temperatur"), g.temp ? g.temp + " °C" : T("Sans chauffe", "No heat", "Ohne Hitze"));
   if (g.dureeTexte) met(T("Durée", "Time", "Dauer"), g.dureeTexte);
-  if (g.gauche) met(T("Rotation", "Blade", "Drehung"), T("À gauche", "Reverse", "Links"));
+  if (g.gauche) met(T("Rotation", "Blade", "Drehung"), T("Gauche", "Reverse", "Links"));
   if (g.turbo) met("Turbo", T("Oui", "Yes", "Ja"));
   // Un réglage de robot, pas une simple cuisson à la poêle ou au four.
   const robot = k === "mc" ? g.vitesse !== undefined || g.gauche || g.turbo : k === "hys" ? g.temp >= 40 : k === "cookeo" ? !!g.mode : false;

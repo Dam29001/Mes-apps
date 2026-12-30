@@ -11,6 +11,8 @@ const TRAITS = {
   lien: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.700 1.700M14 11a5 5 0 0 0-7.500-.5l-3 3a5 5 0 0 0 7 7l1.700-1.700"/>',
   boussole: '<circle cx="12" cy="12" r="10"/><path d="m16 8-2 6-6 2 2-6z"/>',
   coeur: '<path d="M19 14c1.500-1.500 3-3.200 3-5.500A5.500 5.500 0 0 0 16.500 3c-1.800 0-3 .5-4.500 2-1.500-1.500-2.700-2-4.500-2A5.500 5.500 0 0 0 2 8.500c0 2.300 1.500 4 3 5.500l7 7z"/>',
+  thermo: '<path d="M14 14.500V5a2 2 0 0 0-4 0v9.500a4.500 4.500 0 1 0 4 0zM12 9v8"/>', vitesse: '<path d="M4 18a9 9 0 1 1 16 0M12 14l4-5"/><circle cx="12" cy="14" r="1.500"/>', gauche: '<path d="M4 12a8 8 0 1 0 3-6.200M7 2v4h4"/>',
+  cloche: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>', robot: '<path d="M7 3h10l-1 11H8zM17 6h3v5h-3.300M6 14h12v7H6zM10 17.500h4"/>', turbo: '<path d="M13 2 5 14h6l-1 8 9-12h-6z"/>',
   maison: '<path d="M3 10l9-7 9 7v11h-6v-8H9v8H3Z"/>', livre: '<path d="M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15"/>', agenda: '<path d="M3 5h18v16H3ZM7 3v4m10-4v4M3 10h18"/>',
   frigo: '<path d="M5 3h14v18H5ZM5 11h14M8 7v1m0 6v2"/>', ecole: '<path d="M1 9l11-6 11 6-11 6ZM6 12v6q6 5 12 0v-6m4-8v8"/>', bol: '<path d="M2 11h20q-1 9-10 9T2 11M9 7Q6 5 9 2M15 7Q12 5 15 2"/>',
   fleche: '<path d="M20 12H4m7-7-7 7 7 7"/>', cadenas: '<path d="M5 11h14v10H5ZM8 11V7a4 4 0 0 1 8 0v4"/>', adapter: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>', minuterie: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
