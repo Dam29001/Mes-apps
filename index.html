@@ -771,6 +771,8 @@ function linRestore(k,js){const p=JSON.parse(js);LINGE.washLog||={};[['washLog',
 let linVu='',linSale=false,linSeq=0
 const linRates=new Set()
 const linLigne=q=>q.eq('app','household').eq('coll','linge').eq('id','etat')
+// Un ancien message « Linge : … » disparaît dès qu’un envoi réussit.
+function linEfface(){if($('status').textContent.startsWith('Linge'))$('status').textContent=''}
 function linPrevenir(){
  // En haut de l’écran, sans décaler le tableau sous le doigt.
  if(window.Micro)Micro.toast('Linge modifié ailleurs : refais ton geste',{ms:6000})
@@ -789,7 +791,7 @@ async function linSave(){
    const at=new Date().toISOString()
    const r=await linLigne(client.from('docs').update({data:JSON.parse(JSON.stringify(LINGE)),updated_at:at})).eq('updated_at',linVu).select('updated_at')
    if(r.error){linRates.add(Date.parse(at));$('status').textContent='Linge : enregistrement impossible. Réessaie.';continue}
-   if(r.data.length){linVu=r.data[0].updated_at;linSale=linAgain;continue}
+   if(r.data.length){linVu=r.data[0].updated_at;linSale=linAgain;linEfface();continue}
    const net=await linLigne(client.from('docs').select('data,updated_at')).maybeSingle()
    if(net.error||!net.data){$('status').textContent='Linge modifié ailleurs : actualise.';linAgain=false;continue}
    // Réponse perdue en route : la version en ligne est notre propre envoi, on continue dessus.
@@ -801,7 +803,7 @@ async function linSave(){
  finally{linBusy=false}
 }
 function linPoser(doc){
- LINGE=doc.data;linVu=doc.updated_at;linSale=false
+ LINGE=doc.data;linVu=doc.updated_at;linSale=false;linEfface()
  ;['lv','last','ready','la','h','auto','washLog'].forEach(x=>LINGE[x]=Object.assign({},LINGE[x]||{}))
  LINGE.loads=Array.isArray(LINGE.loads)?LINGE.loads:[]
  mountLin();sumLinen()
