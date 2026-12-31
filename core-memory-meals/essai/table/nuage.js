@@ -254,3 +254,14 @@ export function guessCategory(r) {
   for (const [cat, re] of guesses) if (re.test(text)) return cat;
   return "Plat principal";
 }
+
+// Une photo regardée en ligne (fonction « ask » déjà en service, réservée à la famille). Rend ce qu'elle a compris, en JSON. Rien n'est gardé.
+export async function cloudVoir(fichier, consigne) {
+  const token = await accessToken(); if (!token) throw new CloudError(LOGIN, { login: true });
+  let p = ""; for (const [max, q] of [[1100, 0.6], [900, 0.55], [760, 0.5], [600, 0.45], [480, 0.4]]) { p = await smallPhoto(fichier, max, q); if (p.length < 110_000) break; }
+  if (p.length >= 115_000) throw new CloudError("Photo trop lourde. Recadre-la.");
+  let r; try { r = await fetch(SUPA + "/functions/v1/ask", { method: "POST", headers: { "Content-Type": "application/json", apikey: KEY, Authorization: "Bearer " + token }, body: JSON.stringify({ app: "household", contents: [{ role: "user", parts: [{ text: consigne }, { inlineData: { mimeType: "image/jpeg", data: p.slice(p.indexOf(",") + 1) } }] }] }), signal: AbortSignal.timeout(20000) }); } catch { throw new CloudError("Pas de réponse. Réessaie avec du réseau."); }
+  if (!r.ok) throw new CloudError(r.status === 429 ? "Trop de photos d’un coup. Réessaie dans une minute." : "Lecture de la photo indisponible.");
+  const t = ((await r.json()).content?.parts || []).map((x) => x.text || "").join(""), m = t.match(/[[{][\s\S]*[\]}]/);
+  try { return JSON.parse(m[0]); } catch { throw new CloudError("Rien de lisible sur cette photo."); }
+}
