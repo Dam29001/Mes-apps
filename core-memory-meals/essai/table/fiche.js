@@ -8,7 +8,9 @@ import { etapesCombo, ingredientsCombo } from "./combo.js";
 import { chiffres, origine } from "./vues.js";
 import { perso } from "./perso.js";
 import { C } from "./cuisson.js";
+import { visuel } from "./visuels.js";
 import { T } from "./textes.js";
+import { manquants, enReserve } from "./reserves.js";
 
 export const heros = (r) => `<div class="heros">${photo(r, 0.72)}</div>`;
 export const cadreFilm = (r, src) => `<iframe class="film" src="${esc(src)}" title="Vidéo : ${esc(r.title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
@@ -51,8 +53,8 @@ export function vueFiche(r, { portions, coches, neuf, film: ouvert }) {
   ${p.note ? `<button class="notice-a" data-a="noteperso" data-v="${id}">${ic("crayon", 20)}<span><b>${T("Ma note", "My note", "Meine Notiz")}</b> : ${esc(p.note)}</span></button>` : ""}
   ${base ? `<div class="titre"><h2>${T("Portions", "Servings", "Portionen")}</h2><span class="parts"><button data-a="moins" aria-label="${T("Une portion de moins", "One serving less", "Eine Portion weniger")}" ${portions <= 1 ? "disabled" : ""}>${ic("moins", 20)}</button><b aria-live="polite">${portions}</b><button data-a="plus" aria-label="${T("Une portion de plus", "One serving more", "Eine Portion mehr")}">${ic("plus", 20)}</button></span></div>` : ""}
   <div class="titre"><h2>${T("Ingrédients", "Ingredients", "Zutaten")}</h2></div>
-  ${r.combo ? ingredientsCombo(r, portions, coches) : `<ul class="ing">${r.ingredients.map((l, i) => `<li><label><input type="checkbox" data-coche="${i}" ${coches.has(i) ? "checked" : ""}>${ligneIng(l, base, portions)}</label></li>`).join("") || `<li>${T("À compléter", "Missing", "Fehlt")}</li>`}</ul>`}
-  ${neuf ? "" : `<div class="outils">${r.combo || !r.steps.length ? "" : `<button class="bouton" data-a="adapter-a8" data-v="${id}">${ic("adapter", 22)}${T("Adapter", "Adapt", "Anpassen")}</button>`}<button class="bouton" data-a="poser" data-v="${id}" aria-pressed="${!r.horsTable}">${ic(r.horsTable ? "assiette" : "moins", 20)}${r.horsTable ? T("Mettre sur Ma table", "Add to Ma table", "Auf Ma table") : T("Retirer de Ma table", "Remove from Ma table", "Von Ma table")}</button>${p.note ? "" : `<button class="bouton" data-a="noteperso" data-v="${id}">${ic("crayon", 20)}${T("Ma note", "My note", "Meine Notiz")}</button>`}</div>`}
+  ${r.combo ? ingredientsCombo(r, portions, coches) : `<ul class="ing">${r.ingredients.map((l, i) => `<li><label><input type="checkbox" data-coche="${i}" ${coches.has(i) ? "checked" : ""}>${visuel(partager(o.ingredients.length === r.ingredients.length ? o.ingredients[i] : l).nom, 26)}${ligneIng(l, base, portions)}</label></li>`).join("") || `<li>${T("À compléter", "Missing", "Fehlt")}</li>`}</ul>`}
+  ${neuf ? "" : `<div class="outils">${r.combo || !r.steps.length ? "" : `<button class="bouton" data-a="adapter-a8" data-v="${id}">${ic("adapter", 22)}${T("Adapter", "Adapt", "Anpassen")}</button>`}${r.ingredients.length ? `<button class="bouton" data-a="courserecette" data-v="${id}">${ic("panier", 22)}${T("Courses", "Shopping", "Einkauf")}${enReserve().length ? ` · ${manquants(o, portions).length}` : ""}</button>` : ""}<button class="bouton" data-a="poser" data-v="${id}" aria-pressed="${!r.horsTable}">${ic(r.horsTable ? "assiette" : "moins", 20)}${r.horsTable ? T("Mettre sur Ma table", "Add to Ma table", "Auf Ma table") : T("Retirer de Ma table", "Remove from Ma table", "Von Ma table")}</button>${p.note ? "" : `<button class="bouton" data-a="noteperso" data-v="${id}">${ic("crayon", 20)}${T("Ma note", "My note", "Meine Notiz")}</button>`}</div>`}
   <div class="titre"><h2>${T("Étapes", "Steps", "Schritte")}</h2></div>${r.steps.length ? motPhotosEtapes(o) : ""}${r.combo ? etapesCombo(r) : etapes(r, o)}
   ${r.notes ? `<p class="note">${esc(r.notes)}</p>` : ""}
   ${col ? `<button class="ligne vers" data-a="colfiche" data-v="${neuf ? "" : id}">${ic("dossier", 20)}<span>Collection</span><b>${esc(nomCol(r.collection) || "Aucune")}</b>${ic("bas", 16)}</button>` : ""}
