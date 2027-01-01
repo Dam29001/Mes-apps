@@ -37,7 +37,7 @@ export function saisieTicket(el) { const k = el.dataset.tc; if (!k || !K?.t) ret
 function poser(t, fichier) { K = t.lignes.length ? { t: cumuler(reconnaitre(t, produit)), etat: "", mot: "", id: "", fichier } : { ...neuf(), fichier, mot: T("Je n’arrive pas à lire ce ticket. Reprends la photo bien à plat, ou colle le texte.", "I can’t read this receipt. Retake it flat, or paste the text.", "Beleg nicht lesbar. Flach neu fotografieren oder Text einfügen.") }; redessiner(); }
 export async function photoTicket(f) {
   K = { ...neuf(), etat: "lecture" }; redessiner(); const moi = K;
-  try { const { importInBrowser } = await import("../pages.js?v=t35"); const { text } = await importInBrowser("ocr", f); if (K === moi) poser(lireTicket(text), f); }
+  try { const { importInBrowser } = await import("../pages.js?v=t36"); const { text } = await importInBrowser("ocr", f); if (K === moi) poser(lireTicket(text), f); }
   catch { if (K === moi) { K = { ...neuf(), fichier: f, mot: T("Lecture impossible sur ce téléphone.", "Cannot read on this phone.", "Lesen auf diesem Handy nicht möglich.") }; redessiner(); } }
 }
 const CONSIGNE = "Lis ce ticket de caisse suisse. N'invente rien : une valeur illisible reste vide. Réponds seulement en JSON : {\"magasin\":\"Lidl\",\"date\":\"AAAA-MM-JJ\",\"total\":0.00,\"lignes\":[{\"nom\":\"...\",\"n\":1,\"prix\":0.00,\"remise\":0.00,\"poids_g\":0}]}. prix = montant de la ligne avant rabais, remise = rabais positif de cette ligne.";

@@ -19,7 +19,7 @@ export const REPAS = ["matin", "midi", "gouter", "soir"];
 export const platDu = (d, repas = "soir") => P.lire(d)?.[repas] || "";
 // { "2027-01-04": id } pour un repas. Rend de quoi annuler.
 export function poserPlats(x, repas = "soir") {
-  return P.ecrire(Object.fromEntries(Object.entries(x).map(([d, id]) => { const { maj, ...j } = P.lire(d) || {}, y = { ...j }; if (id) y[repas] = id; else delete y[repas]; return [d, Object.keys(y).length ? y : null]; })));
+  return P.ecrire(Object.fromEntries(Object.entries(x).map(([d, id]) => { const { maj, majRepas, ...j } = P.lire(d) || {}, y = { ...j }; if (id) y[repas] = id; else delete y[repas]; return [d, Object.keys(y).length ? y : null]; })));
 }
 export const choisirPlat = (d, id, repas) => poserPlats({ [d]: id }, repas);
 export const plusTard = (d, n) => iso(utc(d) + n * JOUR);

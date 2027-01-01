@@ -1,34 +1,38 @@
 // Mes plats : la photo prise par la famille remplace celle de la recette, dans la forme choisie.
 // Une ligne par plat et par jour (`recettes_plats`) ; la photo est à part (`recettes_plats_photos`), gardée sur le téléphone, jamais dans le dépôt.
-import { $, esc, ic, carnet, trouver, image, dire, aller, hautA8, titreEcran, dock, magasin, volet, fermer } from "./noyau.js";
+import { $, esc, ic, carnet, trouver, image, dire, aller, hautA8, titreEcran, dock, magasin, volet, fermer, garder as garderRecette, supprimer, fois, doublon } from "./noyau.js";
+import { blank } from "./recette.js";
 import { partage } from "./partage.js";
 import { docs, session } from "./nuage.js";
-import { aujourdhui } from "./semaine.js";
+import { aujourdhui, choisirPlat, platDu } from "./semaine.js";
 import { titre } from "./langue.js";
 import { T, langueUI } from "./textes.js";
 
 const P = partage("recettes_plats"), COLL = "recettes_plats_photos", ATTENTE = "mijote.plats.attente", IMG = new Map();
 let redessiner = () => {}; export const brancherAssiettes = (f) => { redessiner = f; };
 const attente = () => { try { const x = JSON.parse(localStorage.getItem(ATTENTE)); return Array.isArray(x) ? x : []; } catch { return []; } };
-const noterAttente = (l) => { try { localStorage.setItem(ATTENTE, JSON.stringify(l)); } catch { /* renvoyé si la page reste ouverte */ } };
+const noterAttente = (l) => { localStorage.setItem(ATTENTE, JSON.stringify(l)); };
 const PHOTO = /^data:image\/(?:jpeg|webp);base64,[\w+/=]+$/;
 // Photos déjà sur ce téléphone, lues une fois à l'ouverture.
 export async function ouvrirPlats() { try { const k = await magasin("photos", "readonly", (s) => s.getAllKeys()), v = await magasin("photos", "readonly", (s) => s.getAll()); k.forEach((x, i) => String(x).startsWith("plat:") && IMG.set(String(x).slice(5), v[i])); } catch { /* elles reviendront du nuage */ } }
-const garderImage = async (cle, src) => { IMG.set(cle, src); try { await magasin("photos", "readwrite", (s) => s.put(src, "plat:" + cle)); } catch { /* reste en mémoire */ } };
+const garderImage = async (cle, src) => { await magasin("photos", "readwrite", (s) => s.put(src, "plat:" + cle)); IMG.set(cle, src); };
 // Envoie ce qui attend, puis va chercher les photos prises sur l'autre téléphone.
 export async function synchroniserPlats() {
   try {
-    if (!navigator.onLine || !(await session())) return;
-    for (const cle of attente()) { if (IMG.has(cle)) await docs.ecrire([{ coll: COLL, id: cle, data: { src: IMG.get(cle) } }]); noterAttente(attente().filter((x) => x !== cle)); }
+    if (!navigator.onLine || !(await session())) return false;
+    for (const cle of attente()) { if(!P.tous().some(x=>x.p===cle)){noterAttente(attente().filter(x=>x!==cle));continue} if (!IMG.has(cle)) return false; await docs.ecrire([{ coll: COLL, id: cle, data: { src: IMG.get(cle) } }]); noterAttente(attente().filter((x) => x !== cle)); }
     const l = P.tous().filter((x) => x.p && !IMG.has(x.p)).map((x) => x.p); let n = 0;
     for (let i = 0; i < l.length; i += 6) for (const d of await docs.lireIds(COLL, l.slice(i, i + 6))) if (PHOTO.test(d.data?.src || "")) { await garderImage(d.id, d.data.src); n++; }
     if (n) dispatchEvent(new Event("carnet"));
-  } catch { /* au prochain réveil */ }
+    return !attente().length && P.tous().every(x=>!x.p || IMG.has(x.p));
+  } catch { return false; }
 }
 
 // ---------- Ce qu'on montre ----------
 const ligneDe = (r, d) => d + "_" + r;
 export const platsCuisines = () => P.tous().filter((x) => x.d && x.r).sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : (b.maj || 0) - (a.maj || 0)));
+// Une recette terminée et photographiée le même jour ne compte pas deux fois.
+export const nombreServi = id => id ? Math.max(fois(id), platsCuisines().filter(x=>x.r===id).length) : 0;
 const derniere = (id) => platsCuisines().find((x) => x.r === id && IMG.has(x.p));
 // La photo garde la forme choisie : ronde, naturelle (bord doux, comme servi), fleur ou carrée.
 const FORMES = { rond: () => T("Ronde", "Round", "Rund"), nature: () => T("Naturelle", "Natural", "Natürlich"), fleur: () => T("Fleur", "Flower", "Blume"), carre: () => T("Carrée", "Square", "Quadrat") }, forme = (x) => "f-" + (FORMES[x.f] ? x.f : "rond");
@@ -64,7 +68,7 @@ export async function photoPlat(f, id) {
   if (!f) return; const r = trouver(id);
   try {
     const b = await createImageBitmap(f, { imageOrientation: "from-image" }), q = Math.min(1, 1400 / Math.max(b.width, b.height)), c = document.createElement("canvas"); c.width = Math.round(b.width * q); c.height = Math.round(b.height * q); c.getContext("2d").drawImage(b, 0, 0, c.width, c.height); b.close();
-    const v = trouverAssiette(c); K = { id: r ? id : "", f: "rond", img: c, url: c.toDataURL("image/jpeg", 0.86), trouvee: !!v, ...(v || { x: c.width / 2, y: c.height / 2, r: Math.min(c.width, c.height) * 0.42 }) }; aller("#/plat/" + (r ? encodeURIComponent(id) : "neuf"));
+    const v = trouverAssiette(c); K = { id: r ? id : "", creation: !r, f: "rond", nom: "", produits: "", categorie:"Plat principal", note:"", diner:false, img: c, url: c.toDataURL("image/jpeg", 0.86), trouvee: !!v, ...(v || { x: c.width / 2, y: c.height / 2, r: Math.min(c.width, c.height) * 0.42 }) }; aller("#/plat/" + (r ? encodeURIComponent(id) : "neuf"));
   } catch { dire(T("Photo illisible. Essaie une autre.", "Unreadable photo. Try another.", "Foto nicht lesbar. Nimm ein anderes.")); }
 }
 const style = () => { const k = 50 / K.r; return `width:${(K.img.width * k).toFixed(2)}%;height:auto;left:${(50 - K.x * k).toFixed(2)}%;top:${(50 - K.y * k).toFixed(2)}%`; };
@@ -78,20 +82,30 @@ export function vuePlat(id) {
   return `<header class="haut a8 ajout"><a class="rond plein" href="${r ? "#/recette/" + encodeURIComponent(r.id) : "#/accueil"}" aria-label="${T("Annuler", "Cancel", "Abbrechen")}">${ic("x", 24)}</a><b>${T("Ajouter un plat", "Add a dish", "Gericht hinzufügen")}</b><button class="rond valide" data-a="pgarder" aria-label="${T("Garder", "Keep", "Behalten")}">${ic("ok", 24)}</button></header>
   <div class="accueil atelier"><div class="scene-p" id="atelier"><span class="assiette bord"><span class="mets"><span class="taille f-${K.f}"><img id="metsv" src="${K.url}" alt="${T("Ta photo", "Your photo", "Dein Foto")}" draggable="false" style="${style()}"></span></span></span></div>
   <label class="zoom-p">${ic("moins", 20)}<input type="range" id="pzoom" min="0" max="100" value="${zoom()}" aria-label="${T("Agrandir la photo", "Zoom photo", "Foto vergrößern")}">${ic("plus", 20)}</label>
-  <section><h2 class="lab">${T("Plat", "Dish", "Gericht")}</h2><button class="nom-p" data-a="pquel">${r ? esc(titre(r)) : `<i>${T("Quel plat ?", "Which dish?", "Welches Gericht?")}</i>`}${ic("bas", 20)}</button></section>
-  <section><h2 class="lab">${T("Forme", "Shape", "Form")}</h2><div class="choix-p">${Object.entries(FORMES).map(([k, t]) => `<button data-a="pforme" data-v="${k}" aria-pressed="${K.f === k}" aria-label="${t()}"><i class="f-${k}"></i></button>`).join("")}</div></section></div><div class="pied court"></div>`;
+  <div class="deplacer" aria-label="Déplacer le cadrage">${[["g","←","Gauche"],["h","↑","Haut"],["b","↓","Bas"],["d","→","Droite"]].map(([v,s,t])=>`<button data-a="pcadre" data-v="${v}" aria-label="${t}">${s}</button>`).join("")}</div>
+  <section><h2 class="lab">Plat</h2>${!r?`<input class="nom-p" type="text" data-photo-champ="nom" maxlength="80" value="${esc(K.nom)}" placeholder="Nom de ton plat" aria-label="Nom du plat">`:""}
+  ${carnet.length?`<button class="nom-p" data-a="pquel">${r?esc(titre(r)):"Choisir dans mes recettes"}${ic("bas",20)}</button>`:""}</section>
+  <section><h2 class="lab">${T("Forme", "Shape", "Form")}</h2><div class="choix-p">${Object.entries(FORMES).map(([k, t]) => `<button data-a="pforme" data-v="${k}" aria-pressed="${K.f === k}" aria-label="${t()}"><i class="f-${k}"></i></button>`).join("")}</div></section>
+  ${!r?`<div class="details-photo">
+    <label>Catégorie<select class="nom-p" data-photo-champ="categorie">${["Plat principal","Petit déjeuner","Goûter","Entrée","Dessert","Accompagnement"].map(s=>`<option ${K.categorie===s?"selected":""}>${s}</option>`).join("")}</select></label>
+    <label>Ingrédients<input class="nom-p" data-photo-champ="produits" maxlength="480" value="${esc(K.produits)}" placeholder="Riz, carottes, poulet"></label>
+    <label>Note familiale<textarea class="nom-p" data-photo-champ="note" maxlength="1200" rows="2" placeholder="Pour la prochaine fois">${esc(K.note)}</textarea></label>
+  </div>`:""}
+  ${!platDu(aujourdhui(),"soir")?`<label class="diner-p"><input type="checkbox" data-photo-champ="diner" ${K.diner?"checked":""}> Ajouter au dîner de ce soir</label>`:""}
+  <button data-a="pgarder" class="go plein-l">${ic("ok",22)}Enregistrer</button></div><div class="pied court"></div>`;
 }
 // ---------- L'appareil photo rond, ouvert par le + ----------
 let FLUX = null, POUR = "", FACE = "environment";
 const couper = () => { FLUX?.getTracks().forEach((t) => t.stop()); FLUX = null; };
 $("#volet")?.addEventListener("close", couper);
+document.addEventListener("visibilitychange",()=>{if(document.hidden){couper();$("#viseur")?.parentElement.classList.remove("vif")}});
 async function filmer() {
   couper(); let f; try { f = await navigator.mediaDevices.getUserMedia({ video: { facingMode: FACE, width: { ideal: 1440 }, height: { ideal: 1440 } } }); } catch { return dire(T("Appareil photo bloqué. Choisis une photo.", "Camera blocked. Pick a photo.", "Kamera blockiert. Wähle ein Foto.")); }
   const v = $("#viseur"); if (!v || !$("#volet").open) return f.getTracks().forEach((t) => t.stop()); FLUX = f; v.srcObject = f; v.play().catch(() => {}); v.parentElement.classList.add("vif");
 }
 export async function ouvrirAppareil(id = "") {
   POUR = id;
-  volet(`<div class="appareil"><i class="poignee"></i><div class="oeil"><video id="viseur" playsinline muted></video><button data-a="filmer">${ic("photo", 40)}<span>${T("Ouvrir l’appareil photo", "Open camera", "Kamera öffnen")}</span></button></div>
+  volet(`<div class="appareil"><div class="vtete"><h2>${id?"Photo de mon plat":"Ajouter un plat"}</h2><button data-a="fermer" class="rond" aria-label="Fermer">${ic("x",22)}</button></div><div class="oeil"><video id="viseur" playsinline muted></video><button data-a="filmer">${ic("photo", 40)}<span>${T("Ouvrir l’appareil photo", "Open camera", "Kamera öffnen")}</span></button></div>
   <div class="declenche"><label class="rond plein" aria-label="${T("Choisir une photo", "Pick a photo", "Foto wählen")}">${ic("galerie", 24)}<input type="file" accept="image/*" data-plat-photo="${esc(id || "neuf")}" hidden></label><button class="obturateur" data-a="declencher" aria-label="${T("Photographier", "Take photo", "Fotografieren")}"></button><button class="rond plein" data-a="retourner" aria-label="${T("Changer de caméra", "Switch camera", "Kamera wechseln")}">${ic("change", 24)}</button></div>
   ${id ? "" : `<div class="autres"><button data-a="versimporter">${ic("lien", 22)}${T("Lien de recette", "Recipe link", "Rezeptlink")}</button><button data-a="parler">${ic("mic", 22)}${T("Parler", "Speak", "Sprechen")}</button></div>`}</div>`);
   // L'appareil s'ouvre seul si Damien l'a déjà autorisé. Sinon il attend son appui.
@@ -102,12 +116,39 @@ function declencher() {
   const n = Math.min(v.videoWidth, v.videoHeight), c = document.createElement("canvas"); c.width = c.height = n; c.getContext("2d").drawImage(v, (v.videoWidth - n) / 2, (v.videoHeight - n) / 2, n, n, 0, 0, n, n);
   navigator.vibrate?.(15); const id = POUR; c.toBlob((b) => { fermer(); photoPlat(b, id); }, "image/jpeg", 0.92);
 }
-const quelPlat = () => montrer(`${tete(T("Quel plat ?", "Which dish?", "Welches Gericht?"))}<div class="vscroll grille-3">${[...carnet].sort((a, b) => titre(a).localeCompare(titre(b), "fr")).map((r) => `<button class="choix-j" data-a="pplat" data-v="${esc(r.id)}" aria-pressed="${K.id === r.id}">${rond(r)}<span>${esc(titre(r) || "Sans titre")}</span></button>`).join("")}</div>`);
+const quelPlat = () => montrer(`${tete(T("Quel plat ?", "Which dish?", "Welches Gericht?"))}<button class="second plein-l" data-a="pnouveau">${ic("plus",20)}Créer un nouveau plat</button><div class="vscroll grille-3">${[...carnet].sort((a, b) => titre(a).localeCompare(titre(b), "fr")).map((r) => `<button class="choix-j" data-a="pplat" data-v="${esc(r.id)}" aria-pressed="${K.id === r.id}">${rond(r)}<span>${esc(titre(r) || "Sans titre")}</span></button>`).join("")}</div>`);
+document.addEventListener("input",e=>{
+  const cle=e.target.dataset.photoChamp;
+  if(K && ["nom","produits","categorie","note","diner"].includes(cle)) K[cle]=cle==="diner"?e.target.checked:e.target.value;
+});
+let enregistrement=false;
+async function enregistrerPhoto() {
+  if(!K || enregistrement)return;
+  enregistrement=true;
+  try { await garder(); }catch { dire("Enregistrement impossible. Réessaie sans fermer la photo."); }
+  finally { enregistrement=false; }
+}
 async function garder() {
-  const k = K; if (!trouver(k.id)) return quelPlat(); const c = document.createElement("canvas"); c.width = c.height = 520; c.getContext("2d").drawImage(k.img, k.x - k.r, k.y - k.r, 2 * k.r, 2 * k.r, 0, 0, 520, 520);
-  const src = c.toDataURL("image/jpeg", 0.82), d = aujourdhui(), l = platsCuisines().find((x) => x.r === k.id && !x.p) || { id: ligneDe(k.id, d), r: k.id, d }, p = l.id.replace(/[^\w-]/g, "").slice(0, 60) + "-" + Date.now().toString(36);
-  await garderImage(p, src); noterAttente([...attente(), p]); const defaire = P.ecrire({ [l.id]: { r: l.r, d: l.d, f: k.f, p } }); synchroniserPlats(); K = null; navigator.vibrate?.(20);
-  location.replace("#/recette/" + encodeURIComponent(k.id)); setTimeout(() => dire(T("Ton plat est servi.", "Your dish is served.", "Dein Gericht ist serviert."), () => { defaire(); redessiner(); }), 200);
+  const k=K;
+  let cree;
+  if(!trouver(k.id)){
+    if(!k.nom.trim()){dire("Donne un nom à ton plat ou sélectionne une recette.");$('[data-photo-champ="nom"]')?.focus();return}
+    const r={...blank(),title:k.nom.trim(),source:"Cuisine familiale",category:k.categorie,
+      ingredients:k.produits.split(/[,;\n]/).map(x=>x.trim()).filter(Boolean),notes:k.note.trim()};
+    if(doublon(r,carnet)){dire("Ce nom existe déjà. Choisis la recette ou précise le nom.");return}
+    const enregistre=await garderRecette(r);if(!enregistre)return;
+    k.id=enregistre.id; cree=enregistre;
+  }
+  const c = document.createElement("canvas"); c.width = c.height = 520; c.getContext("2d").drawImage(k.img, k.x - k.r, k.y - k.r, 2 * k.r, 2 * k.r, 0, 0, 520, 520);
+  const src = c.toDataURL("image/jpeg", 0.82), d = aujourdhui(), l = platsCuisines().find((x) => x.r === k.id && x.d === d) || { id: ligneDe(k.id, d), r: k.id, d }, p = l.id.replace(/[^\w-]/g, "").slice(0, 60) + "-" + crypto.randomUUID();
+  await garderImage(p, src); noterAttente([...attente(), p]); const defaire = P.ecrire({ [l.id]: { r: l.r, d: l.d, f: k.f, p } }); const planifier=k.diner&&!platDu(d,"soir"); const retirer=planifier?choisirPlat(d,k.id,"soir"):null; K = null; navigator.vibrate?.(20);
+  location.replace(k.creation?"#/accueil":"#/recette/"+encodeURIComponent(k.id));
+  const confirmation = planifier ? "Plat ajouté au dîner." : k.diner ? "Photo gardée. Le dîner est déjà prévu." : cree ? "Plat ajouté au carnet." : "Photo enregistrée.";
+  setTimeout(()=>dire(confirmation,()=>{
+    defaire(); retirer?.();
+    if (cree && trouver(k.id)?.maj===cree.maj && !platsCuisines().some(x=>x.r===k.id)) supprimer(k.id);
+    redessiner();
+  }),200);
 }
 export const zoomer = (el) => { if (!K) return; const m = Math.min(K.img.width, K.img.height); K.r = m * (0.12 + 0.38 * (1 - el.value / 100)); placer(); };
 // Glisser pour centrer, écarter deux doigts pour agrandir.
@@ -144,7 +185,9 @@ export function vueMois(m) {
 let montrer = () => {}; export const brancherVolet = (f) => { montrer = f; };
 const tete = (t) => `<div class="vtete"><h2>${t}</h2><button class="rond" data-a="fermer" aria-label="${T("Fermer", "Close", "Schließen")}">${ic("x")}</button></div>`;
 export const actionsAssiettes = {
-  pforme(f) { K.f = f; redessiner(); }, pgarder() { garder(); }, pquel() { quelPlat(); },
+  pforme(f) { K.f = f; redessiner(); }, pgarder() { enregistrerPhoto(); },
+  pnouveau(){K.id="";K.creation=true;fermer();history.replaceState(null,"","#/plat/neuf");redessiner()},
+  pcadre(v){if(!K)return;const p=K.r*.12;K.x+=v==="g"?-p:v==="d"?p:0;K.y+=v==="h"?-p:v==="b"?p:0;placer()}, pquel() { quelPlat(); },
   pplat(id) { K.id = id; fermer(); history.replaceState(null, "", "#/plat/neuf"); redessiner(); }, photoplat(id) { ouvrirAppareil(id); }, filmer() { filmer(); }, declencher() { declencher(); }, retourner() { FACE = FACE === "user" ? "environment" : "user"; filmer(); },
   mjour(d) { const l = platsCuisines().filter((x) => x.d === d && trouver(x.r)); montrer(`${tete(fmt(d, { weekday: "long", day: "numeric", month: "long" }).replace(/^./, (c) => c.toUpperCase()))}<div class="jour-m">${l.map((x) => `<a href="#/recette/${encodeURIComponent(x.r)}">${IMG.has(x.p) ? servie(x) : rond({ ...trouver(x.r), id: "" })}<b>${esc(titre(trouver(x.r)))}</b></a>`).join("")}</div>`); },
   pvoir(v) { const x = P.lire(v); if (!x) return; montrer(`${tete(joli(x.d))}<div class="scene-p">${servie(x)}</div><button class="second plein-l danger" data-a="poter" data-v="${esc(v)}">${ic("corbeille", 22)}${T("Retirer cette photo", "Remove this photo", "Foto entfernen")}</button>`); },

@@ -52,3 +52,33 @@ body #logo:is(.aura,.pret){left:auto!important;right:max(64px,calc(50vw - 216px)
 .plus-p>span{border:0;background:var(--teinte)}.mes-p .plus-p{width:110px}.mes-p .plus-p>span{margin:0 auto}
 @media(min-width:600px),(orientation:landscape) and (max-height:480px){.cartes.rondes,.grille-3{grid-template-columns:repeat(4,minmax(0,1fr))}.cal>span,.cal>button{aspect-ratio:auto;height:60px}.cal>button>span{width:54px}.cal .multi{grid-template-columns:repeat(2,28px);justify-content:center}.cal .multi>span{width:28px}}
 @media(prefers-reduced-motion:reduce){.rond:active,.dock :is(a,button):active,.obturateur:active{transform:none}}
+
+/* Ma Table v3 · conserver les vrais plats, sans habillage de vaisselle. */
+.deplacer,.diner-p{display:flex;gap:8px;align-items:center;justify-content:center}
+.deplacer button{min-width:48px;height:48px;border-radius:12px;background:var(--teinte);font-size:23px}
+.diner-p{min-height:48px;justify-content:flex-start}.diner-p input{width:24px;height:24px;accent-color:var(--encre)}
+.details-photo,.details-photo label{display:grid;gap:8px;min-width:0}.details-photo{gap:16px}
+.details-photo :is(input,textarea,select),.atelier input.nom-p{border:0;min-width:0;max-width:100%;font:500 17px var(--texte);color:var(--encre);padding:12px}
+#etat-famille .aide{margin-block:6px 12px}#etat-famille .ligne{margin:0}
+.rondes .carte small{color:var(--doux);font-weight:500}.rondes .carte:active .nue{transform:scale(.96)}.rondes .nue{transition:transform var(--motion) var(--sortie)}
+.appareil .vtete{display:flex;justify-content:space-between;align-items:center;min-height:48px;width:100%}
+@media(max-height:480px) and (orientation:landscape){.appareil .oeil{width:clamp(110px,30vh,148px);height:auto;aspect-ratio:1}.appareil{gap:6px}.haut.ajout{position:static}}
+
+/* Le groupe prioritaire se distingue par la graisse, le type de trait reste fixe. */
+:root{--r:12px}
+.rayons{position:relative}
+.rayons>*,.atelier .nom-p,.choix-3>:is(a,button){border-radius:var(--r)}
+.apercu .lab{display:flex;align-items:center;justify-content:space-between}
+.ap-groupe{margin:16px 0 24px;border-top:1px solid var(--encre)}
+.ap-groupe[data-prepa="mer"]{border-top-style:dashed}
+.ap-groupe h3 a{display:flex;align-items:center;justify-content:space-between;min-height:52px;font-size:21px;font-weight:500}
+.ap-groupe.prioritaire h3 a{font-weight:800}
+.etapes.a8 .vide-p{align-content:center;gap:4px;text-align:center;font-size:17px;line-height:1.1}
+.ap-cases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ap-cases button{min-width:0;display:grid;align-content:start;justify-items:center;gap:8px;padding:0;line-height:1.2;font-size:17px}
+.ap-photo{width:100%;aspect-ratio:1;display:grid;place-items:center}
+.ap-photo>.ic{padding:12px;width:48px;height:48px;border-radius:12px;background:var(--teinte)}
+.ap-photo>:is(.assiette,.nue){width:100%;height:auto;aspect-ratio:1}
+.ap-plat{font-weight:700;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.apercu>.aide{margin:0 0 12px}
+@media(prefers-reduced-motion:reduce){.rondes .carte:active .nue{transform:none}}

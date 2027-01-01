@@ -36,7 +36,7 @@ async function nouvelleCle() {
 export const actionsMuse = {
   async musedemande() { if (await copier(DEMANDE, "demande")) { S.rendu(); dire("Copié. Colle-le dans Muse."); } },
   async musecle(_, b) {
-    if (!(await session().catch(() => null))) return dire("Connecte-toi une fois sur le Dashboard.");
+    if (!(await session().catch(() => null))) return dire("Connecte-toi une fois sur le tableau de bord.");
     if (M.relie && !confirm("Créer une nouvelle clé ? L’ancienne ne marchera plus.")) return;
     b.disabled = true; const { cle, hash } = await nouvelleCle();
     if (!(await copier(cle, "cle"))) { b.disabled = false; return; }

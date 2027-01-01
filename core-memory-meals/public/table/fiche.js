@@ -8,12 +8,12 @@ import { etapesCombo, ingredientsCombo } from "./combo.js";
 import { chiffres, origine } from "./vues.js";
 import { perso } from "./perso.js";
 import { C } from "./cuisson.js";
-import { mesPhotos } from "./assiettes.js";
+import { mesPhotos, rond, aSaPhoto } from "./assiettes.js";
 import { visuel } from "./visuels.js";
 import { T } from "./textes.js";
 import { manquants, enReserve } from "./reserves.js";
 
-export const heros = (r) => `<div class="heros">${photo(r, 0.72)}</div>`;
+export const heros = (r) => !image(r) && aSaPhoto(r.id) ? `<div class="scene-p">${rond(r)}</div>` : `<div class="heros">${photo(r, 0.72)}</div>`;
 export const cadreFilm = (r, src) => `<iframe class="film" src="${esc(src)}" title="Vidéo : ${esc(r.title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
 export const jouer = `<button class="jouer" data-a="film" aria-label="Lire la vidéo">${ic("lecture", 30)}</button>`;
 export const versPhoto = `<button class="rond" data-a="film" aria-label="Revenir à la photo">${ic("photo", 22)}</button>`;
@@ -37,7 +37,7 @@ export function motPhotosEtapes(r) {
   return `<p class="notice-a">${ic("photo", 20)}<span><b>${T("Photos à compléter", "Photos missing", "Fotos fehlen")} · ${p.bonnes} / ${p.total}</b><br>${quoi[0].toUpperCase() + quoi.slice(1)}${rep}.</span></p>`;
 }
 // La photo suit le texte d'origine de l'étape : elle reste la bonne dans toutes les langues.
-const etapes = (r, o) => { const rep = new Set(photosEtapes(o).repetees); return `<ol class="etapes a8">${r.steps.map((l, i) => { const src = o.steps.length === r.steps.length && !rep.has(i) ? imageEtape(o, o.steps[i]) : ""; return `<li class="vu"><p>${lie(l)}</p>${src ? `<img src="${esc(src)}" alt="${T("Photo de l’étape", "Photo of step", "Foto zu Schritt")} ${i + 1}" loading="lazy" decoding="async">` : `<span class="vide-p" role="img" aria-label="${T("Photo à compléter", "Photo missing", "Foto fehlt")}">${ic("photo", 24)}</span>`}</li>`; }).join("") || `<li>${T("À compléter", "Missing", "Fehlt")}</li>`}</ol>`; };
+const etapes = (r, o) => { const rep = new Set(photosEtapes(o).repetees); return `<ol class="etapes a8">${r.steps.map((l, i) => { const src = o.steps.length === r.steps.length && !rep.has(i) ? imageEtape(o, o.steps[i]) : ""; return `<li class="vu"><p>${lie(l)}</p>${src ? `<img src="${esc(src)}" alt="${T("Photo de l’étape", "Photo of step", "Foto zu Schritt")} ${i + 1}" loading="lazy" decoding="async">` : `<span class="vide-p" role="img" aria-label="${T("Photo à compléter", "Photo missing", "Foto fehlt")}">${ic("photo", 24)} ${T("À compléter", "Missing", "Fehlt")}</span>`}</li>`; }).join("") || `<li>${T("À compléter", "Missing", "Fehlt")}</li>`}</ol>`; };
 
 export function vueFiche(r, { portions, coches, neuf, film: ouvert }) {
   const jumelle = neuf && doublon(r), o = r, p = neuf ? {} : perso(r.id); r = traduite(r);

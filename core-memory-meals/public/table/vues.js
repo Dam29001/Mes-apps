@@ -10,7 +10,8 @@ import { nomCol, collections } from "./collections.js";
 import { enFile } from "./importer.js";
 import { etatTexte } from "./muse.js";
 import { T } from "./textes.js";
-import { rond, aSaPhoto } from "./assiettes.js";
+import { blocFamille } from "./liaison.js";
+import { rond, aSaPhoto, nombreServi } from "./assiettes.js";
 import { reprise } from "./accueil.js";
 import { heros, cadreFilm, jouer, versPhoto, lienOrigine, motGarder } from "./fiche.js";
 export { enTete, croix };
@@ -88,12 +89,12 @@ export const origine = (r) => { const t = String(r.source || "").split(/\s+sur I
 // ---------- Les cartes : de grandes photos, un cœur, deux lignes de texte ----------
 export const qui = (r) => origine(r).replace(/^Instagram\s*·\s*/, "").replace(/\s+·\s+[^·]*$/, "");
 export const estAime = (r) => !!(trouver(r.id) || deja(r))?.favorite || aimes.some((x) => x.id === r.id);
-const fait = (r) => { const id = (trouver(r.id) || deja(r))?.id; return fois(id) || aSaPhoto(id); }; // terminée, ou photographiée par toi
+const fait = (r) => { const id = (trouver(r.id) || deja(r))?.id; return nombreServi(id) || aSaPhoto(id); }; // terminée, ou photographiée par toi
 // `une` : une grande photo toutes les 5 recettes. `h` = hauteur / largeur des autres.
 export function cartes(items, { lien, une = false, h = 1.2, nom = true, assiettes = false }) {
   return `<div class="cartes${assiettes ? " rondes" : ""}">${items.map((r, i) => {
     const g = une && i % 5 === 0, t = titre(r) || "Sans titre", temps = dureeCourte(minutes(r)), q = nom ? qui(r) : "", on = estAime(r);
-    return `<article class="carte${g ? " grand" : ""}"><a href="${lien(r)}" data-plat="${esc(r.id)}">${assiettes ? rond(r) : photo(r, g ? 0.72 : h)}<b>${esc(t)}</b>${assiettes ? fois(r.id) ? `<small>${fois(r.id)} ${T("fois", "×", "×")}</small>` : "" : q || temps ? `<span class="sous-t">${q ? `<span>${esc(q)}</span>` : ""}${temps ? `<i>${temps}</i>` : ""}</span>` : ""}</a>${assiettes ? "</article>" : `<button class="aime" data-a="coeur" data-v="${esc(r.id)}" aria-pressed="${on}" aria-label="Favori : ${esc(t)}">${ic("coeur", 24)}</button>${trouver(r.id) && aRevoir(r) ? `<i class="photos-m" role="img" aria-label="${photosEtapes(r).bonnes} étapes sur ${r.steps.length} ont leur photo">${ic("photo", 18)}${photosEtapes(r).bonnes}/${r.steps.length}</i>` : ""}${fait(r) ? `<i class="faite" role="img" aria-label="Déjà cuisinée">${ic("ok", 16)}</i>` : ""}</article>`}`;
+    return `<article class="carte${g ? " grand" : ""}"><a href="${lien(r)}" data-plat="${esc(r.id)}">${assiettes ? rond(r) : photo(r, g ? 0.72 : h)}<b>${esc(t)}</b>${assiettes ? `<small>${nombreServi(r.id) ? nombreServi(r.id) + " " + T("fois","×","×") : T("À tester","To try","Probieren")}</small>` : q || temps ? `<span class="sous-t">${q ? `<span>${esc(q)}</span>` : ""}${temps ? `<i>${temps}</i>` : ""}</span>` : ""}</a>${assiettes ? "</article>" : `<button class="aime" data-a="coeur" data-v="${esc(r.id)}" aria-pressed="${on}" aria-label="Favori : ${esc(t)}">${ic("coeur", 24)}</button>${trouver(r.id) && aRevoir(r) ? `<i class="photos-m" role="img" aria-label="${photosEtapes(r).bonnes} étapes sur ${r.steps.length} ont leur photo">${ic("photo", 18)}${photosEtapes(r).bonnes}/${r.steps.length}</i>` : ""}${fait(r) ? `<i class="faite" role="img" aria-label="Déjà cuisinée">${ic("ok", 16)}</i>` : ""}</article>`}`;
   }).join("")}</div>`;
 }
 const versFiche = (r) => { const d = trouver(r.id) || deja(r); return d ? "#/recette/" + encodeURIComponent(d.id) : "#/idee/" + encodeURIComponent(r.id); };
@@ -191,14 +192,12 @@ export function vueModifier(r, neuf) {
 
 // ---------- Réglages ----------
 export function vueReglages(attente) {
-  const e = famille.etat;
   return `${enTete(croix(S.liste, "Revenir"), "Réglages")}<section class="fiche"><div class="titre"><h3>${T("Langue", "Language", "Sprache")}</h3></div>${choixLangue()}<p class="aide">Recettes, accueil, fiche et cuisine. Les autres écrans restent en français.</p>${listeCreateurs()}<div class="titre"><h3>Partage en famille</h3></div>
-  <p class="ligne">${ic(e === "partage" ? "ok" : "attente", 20)}${e === "partage" ? "Carnet commun à jour. Tes favoris restent à toi." : e === "attente" ? "Pas encore envoyé. L’app réessaie au retour du réseau." : "Pas connecté sur ce téléphone."}</p>
-  ${e === "local" ? `<a class="second" href="../../">Me connecter sur le Dashboard</a>` : ""}
+  ${blocFamille()}
   <div class="titre"><h3>Muse</h3></div><a class="ligne" href="#/muse">${ic("suite", 20)}<span>${esc(etatTexte())}</span></a>
   <div class="titre"><h3>Copie de sécurité</h3></div><p class="ligne">${carnet.length} recette${carnet.length > 1 ? "s" : ""} sur ce téléphone.</p>
   <div class="deux"><button class="second" data-a="exporter">Exporter</button><label class="second">Restaurer<input type="file" id="restaurer" accept=".json,application/json"></label></div>
   ${attente ? `<p class="alerte">Remplacer tes ${carnet.length} recettes par les ${attente.length} de ce fichier ?</p><div class="deux"><button class="second" data-a="nonrestaurer">Annuler</button><button class="go" data-a="ouirestaurer">Remplacer</button></div>` : ""}
-  <a class="ligne" href="../../">${ic("retour", 20)}<span>Dashboard famille</span></a>
+  <a class="ligne" href="../../">${ic("retour", 20)}<span>Tableau de bord familial</span></a>
   <div class="titre"><h3>Améliorer cette app</h3></div></section>`;
 }

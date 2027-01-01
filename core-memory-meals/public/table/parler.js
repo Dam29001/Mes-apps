@@ -66,7 +66,7 @@ async function analyser() {
   if ( t.length < 12 || t === envoye) return;
   P.occupe = true; dernier = Date.now(); envoye = t; peindre();
   try { const d = await cloudImport({ dictee: t }, AbortSignal.timeout(40000)); if (envoye !== t) return; poser(d, t); ficheDe = t; P.note = ""; }
-  catch (e) { if (envoye !== t) return; P.note = e.login ? "Connecte-toi sur le Dashboard pour que je range ta recette" : e.message; envoye = ""; }
+  catch (e) { if (envoye !== t) return; P.note = e.login ? "Connecte-toi sur le tableau de bord pour que je range ta recette" : e.message; envoye = ""; }
   P.occupe = false; peindre();
 }
 // Rien d'inventé : une quantité absente de ce que tu as dit redevient « combien ? ».

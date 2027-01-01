@@ -1,16 +1,16 @@
 // Core Memory Meals, « Ma table » A8 : navigation, gestes et minuteurs.
-import { $, S, placerMessage, carnet, illisible, trouver, ouvrirCarnet, garder, poser, poserTout, surTable, aimes, aimer, aimerIdee, supprimer, remettre, exporter, restaurer, synchroniser, synchroniserFaites, cuisinee, lireMuse, doublon, dire, aller, lienSur, image, esc, ic, assiette, volet, bulle, fermer, enClair, suivrePhotos } from "./noyau.js";
+import { $, S, placerMessage, carnet, illisible, trouver, ouvrirCarnet, garder, poser, poserTout, surTable, aimes, aimer, aimerIdee, supprimer, remettre, exporter, restaurer, synchroniserFaites, cuisinee, lireMuse, doublon, dire, aller, lienSur, image, esc, ic, assiette, volet, bulle, fermer, enClair, suivrePhotos } from "./noyau.js";
 import { validRecipe, chrono, blank, normalize } from "./recette.js";
 import { smallPhoto, cloudCreateur } from "./nuage.js";
 import * as V from "./vues.js";
 import { vueFiche } from "./fiche.js";
 import { vueCuisine, voletRobot } from "./cuisine.js";
 import { vuePlanning, listeJour, actionsAccueil, brancherAccueil, verifierJour, poserVol } from "./accueil.js";
-import { synchroniserPartages } from "./partage.js";
+import { actualiserFamille, suivreFamille } from "./liaison.js";
 import { vueReserves, vueCourses, actionsReserves, brancherReserves, saisieReserves, photoReserves, enregistrerAliment, lireAjout, cocherCourse, ecrireCourse, modifierAliment, courseRecette, proposerRetrait, aRemplacer, remplacants } from "./reserves.js";
 import { vuePrepa, actionsFamille, brancherFamille, saisieFoyer } from "./famille.js";
 import { vueTicket, vueBudget, actionsTickets, brancherTickets, saisieTicket, photoTicket, lireColle, enregistrerLigne, enregistrerProduit } from "./tickets.js";
-import { vuePlat, vueMois, actionsAssiettes, brancherAssiettes, brancherVolet, ouvrirAppareil, ouvrirPlats, synchroniserPlats, noterPlat, photoPlat, zoomer } from "./assiettes.js";
+import { vuePlat, vueMois, actionsAssiettes, brancherAssiettes, brancherVolet, ouvrirAppareil, ouvrirPlats, noterPlat, photoPlat, zoomer } from "./assiettes.js";
 import { vueLearning, actionsLearning, brancherLearning, connaitre } from "./learning.js";
 import { actionsAdapter, saisieAdapter, brancher } from "./adapter.js";
 import * as K from "./cuisson.js";
@@ -82,13 +82,15 @@ S.rendu = () => {
   const lue = $("#extrait");
   $("#app").innerHTML = h; if (vue === "cuisine") { const r = plat(id), o = id === "combo" ? r : trouver(id); if (o.steps.length === r.steps.length) boucler(lue, extrait(o, etapeDe(r))); }
   document.documentElement.lang = langueUI(); document.body.dataset.vue = vue || "table";
-  const la = $(".rayons [aria-current]"); if (la && !rangs.some(([k]) => k === "ray")) la.parentElement.scrollLeft = la.offsetLeft - 72;
+  const la = $(".rayons [aria-current]"); if (la && !rangs.some(([k]) => k === "ray")) la.parentElement.scrollLeft = la.previousElementSibling ? la.offsetLeft - 72 : 0;
   for (const [k, x] of rangs) { const el = document.querySelector(`[data-rang="${k}"]`); if (el) el.scrollLeft = x; }
+  if (la && (la.offsetLeft < la.parentElement.scrollLeft || la.offsetLeft+la.offsetWidth > la.parentElement.scrollLeft+la.parentElement.clientWidth))
+    la.parentElement.scrollLeft = la.offsetLeft - 16;
   $("#maj").hidden = vue !== "reglages"; placerMessage();
   if (vue === "parler") peindre();
   if (vue === "modifier") cadrer();
 };
-const NOMS = { accueil: "Accueil", planning: "Planning", reserves: "Réserves", learning: "Learning", courses: "Courses", budget: "Budget", ticket: "Ticket", prepa: "Prépa", mois: "Ce qu’on a mangé", plat: "Ton plat", cuisinees: "Cuisinées", recette: "Recette", cuisine: "En cuisine", verifier: "À garder", modifier: "Modifier", decouvrir: "Découvrir", idee: "Découvrir", createur: "Découvrir", bibliotheque: "Bibliothèque", favoris: "Favoris", combo: "Combo", mixer: "Mixer", suivre: "Nouveau créateur", muse: "Muse", parler: "Parler", importer: "Importer", reglages: "Réglages" };
+const NOMS = { accueil: "Accueil", planning: "Planning", reserves: "Réserves", learning: "Apprendre", courses: "Courses", budget: "Budget", ticket: "Ticket", prepa: "Prépa", mois: "Ce qu’on a mangé", plat: "Ton plat", cuisinees: "Cuisinées", recette: "Recette", cuisine: "En cuisine", verifier: "À garder", modifier: "Modifier", decouvrir: "Découvrir", idee: "Découvrir", createur: "Découvrir", bibliotheque: "Bibliothèque", favoris: "Favoris", combo: "Combo", mixer: "Mixer", suivre: "Nouveau créateur", muse: "Muse", parler: "Parler", importer: "Importer", reglages: "Réglages" };
 
 // Passage d'un écran à l'autre. L'assiette touchée grandit jusqu'à la fiche.
 function naviguer() {
@@ -116,7 +118,7 @@ function naviguer() {
     if (vue === "cuisine" && avant !== "cuisine") { if (!K.C && plat(id)?.steps.length) K.demarrer(id, perso(id).portions || Number(plat(id).servings) || 0); veiller(true); preparer(id === "combo" ? plat(id) : trouver(id)); }
     if (avant === "cuisine" && vue !== "cuisine") veiller(false); // l'étape et les minuteurs restent (cuisson.js)
     S.rendu();
-    document.title = (NOMS[vue] || "Ma table") + " · Core Memory Meals";
+    document.title = (NOMS[vue] || "Ma table") + " · Ma Table";
     // Une recette sans étapes se complète toute seule, une fois. En cas d'échec, le bouton reste.
     if (vue === "idee" && navigator.onLine) { const x = idee(id), l = x && lecture(x); if (x?.insta && !l.lu && !l.lit && !l.erreur && !x.steps.length && !deja(x)) A.etapes(); }
     scrollTo(0, !vue || LISTES.includes(vue) && ["idee", "recette"].includes(avant) ? hauts.get(vue + "/" + id) || 0 : 0);
@@ -199,6 +201,7 @@ function lireForme() {
 
 // ---------- Actions ----------
 const A = {
+  actualiserFamille() { actualiserFamille(true); },
   ...actionsParler, ...actionsImporter, ...actionsCreateurs, ...actionsCombo, ...actionsMixer, ...actionsCollections, ...actionsExtraits, ...actionsMuse, ...actionsAccueil, ...actionsAdapter, ...actionsReserves, ...actionsFamille, ...actionsTickets, ...actionsLearning, ...actionsAssiettes,
   courserecette(v) { const r = plat(v); if (r) courseRecette(r, portions); },
   // Il manque un ingrédient : Adapter s'ouvre dessus, avec ce que tu as déjà en réserve.
@@ -433,7 +436,7 @@ document.addEventListener("change", async (e) => {
       const b = JSON.parse(await el.files[0].text());
       if (b.format !== "mijote" || b.version !== 1 || !Array.isArray(b.recipes) || !b.recipes.every(validRecipe) || new Set(b.recipes.map((r) => r.id)).size !== b.recipes.length) throw 0;
       attente = Object.assign(b.recipes, { collections: b.collections }); S.rendu();
-    } catch { dire("Ce fichier n’est pas une copie de Core Memory Meals."); }
+    } catch { dire("Ce fichier ne contient pas de sauvegarde Ma Table."); }
   }
 });
 // Photo d'étape introuvable (site hors ligne, lien mort) : la place reste, et le dit.
@@ -451,7 +454,7 @@ addEventListener("traduit", () => { if ([...LISTES, "recette", "idee", "cuisine"
 addEventListener("carnet", () => { fermerFaits(); if ([...LISTES, "reglages", "muse"].includes(vue) && !/^(?:q|dq|bq|hq|profil|sonsite)$/.test(document.activeElement?.id || "")) garderVue(); });
 let L0 = document.documentElement.clientWidth;
 addEventListener("resize", () => { if (document.documentElement.clientWidth === L0) return; L0 = document.documentElement.clientWidth; if (["", "cuisine"].includes(vue)) garderVue(); });
-const reveil = () => { if (document.hidden) return; pomper(); peindreLogo(); synchroniser().then(() => vue === "reglages" && S.rendu()); lireMuse(); etatMuse(); synchroniserLectures(); synchroniserFaites(); synchroniserPerso(); synchroniserPartages().then(synchroniserPlats); connaitre(); synchroniserCollections(); verifierJour(); compter(); synchroniserCreateurs().then(() => ["createur", "decouvrir"].includes(vue) && relireAnciens()); if (vue === "cuisine") veiller(true); };
+const reveil = () => { if (document.hidden) return; pomper(); peindreLogo(); actualiserFamille(); lireMuse(); etatMuse(); synchroniserLectures(); synchroniserFaites(); synchroniserPerso(); connaitre(); synchroniserCollections(); verifierJour(); compter(); synchroniserCreateurs().then(() => ["createur", "decouvrir"].includes(vue) && relireAnciens()); if (vue === "cuisine") veiller(true); };
 document.addEventListener("visibilitychange", reveil); addEventListener("online", reveil);
 
 // Partage Android (?title=…&text=…&url=…) : traité une seule fois, puis retiré de l'adresse.
@@ -463,5 +466,5 @@ await ouvrirCarnet(); await ouvrirPlats();
 document.fonts?.load('700 17px Figtree').then(() => vue === "" && garderVue());
 setInterval(() => { if (!document.hidden) verifierJour(); }, 30_000); // minuit à Zurich : la prépa du moment passe devant
 await rattraper().catch(() => {});
-naviguer(); reveil();
+suivreFamille(); naviguer(); reveil();
 navigator.serviceWorker?.register("./sw.js").catch(() => {});

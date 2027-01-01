@@ -197,7 +197,7 @@ export const croix = (h, nom = "Fermer") => `<a class="rond" href="${h}" aria-la
 const langueLien = () => `<a class="rond" href="#/reglages" aria-label="${T("Langue et réglages", "Language and settings", "Sprache und Einstellungen")}">${langueUI().toUpperCase()}</a>`;
 export const hautA8 = (retour = "") => `<header class="haut a8${retour ? "" : " nu"}">${retour ? `<a class="rond" href="${esc(retour)}" aria-label="${T("Retour", "Back", "Zurück")}">${ic("fleche", 24)}</a>` : "<i></i>"}<span class="dr">${langueLien()}</span></header>`;
 export const titreEcran = (t, outils = "") => `<header class="ecran"><h1>${t}</h1><span>${outils}${langueLien()}</span></header>`;
-const ONGLETS = [["accueil", "livre", () => T("Mes recettes", "My recipes", "Meine Rezepte")], ["planning", "agenda", () => T("Planning", "Plan", "Plan")], ["", "plus", () => T("Ajouter", "Add", "Neu")], ["reserves", "frigo", () => T("Réserves", "Pantry", "Vorrat")], ["learning", "ecole", () => T("Learning", "Learning", "Lernen")]];
+const ONGLETS = [["accueil", "livre", () => T("Mes recettes", "My recipes", "Meine Rezepte")], ["planning", "agenda", () => T("Planning", "Plan", "Plan")], ["", "plus", () => T("Ajouter", "Add", "Neu")], ["reserves", "frigo", () => T("Réserves", "Pantry", "Vorrat")], ["learning", "ecole", () => T("Apprendre", "Learning", "Lernen")]];
 export const dock = (ici) => { const la = ici && ONGLETS.some(([v]) => v === ici) ? ici : "accueil"; return `<nav class="dock nav" aria-label="Navigation">${ONGLETS.map(([v, i, t]) => v ? `<a href="#/${v}" aria-label="${t()}"${v === la ? ' aria-current="page"' : ""}>${ic(i, 26)}</a>` : `<button data-a="ajouter" aria-label="${t()}">${ic(i, 28)}</button>`).join("")}</nav>`; };
 // Recettes : toutes, favoris, cuisinées, Ma table, Découvrir, et Parler.
 export const rayons = (ici, n = 0) => `<div class="rayons" data-rang="ray">${[["accueil", T("Toutes", "All", "Alle") + (n ? ` (${n})` : "")], ["favoris", ic("coeur", 22), T("Favoris", "Favourites", "Favoriten")], ["cuisinees", T("Cuisinées", "Cooked", "Gekocht")], ["decouvrir", T("Découvrir", "Discover", "Entdecken")], ["", "Ma table"]].map(([v, t, nom]) => `<a href="#/${v}"${nom ? ` aria-label="${nom}"` : ""}${v === ici ? ' aria-current="true"' : ""}>${t}</a>`).join("")}</div>`;
@@ -323,7 +323,7 @@ const enDoc = (p) => (/^(?:idb|data):/.test(p || "") ? "doc" : p);
 const effaces = new Set(); // supprimées depuis l'ouverture : un envoi parti juste avant ne doit pas les faire revenir
 const noterSync = (x) => localStorage.setItem(SYNC, JSON.stringify({ ...memoire(SYNC, {}), ...x }));
 const nu = ({ favorite, ...r }) => ({ ...r, photo: enDoc(r.photo), ...(r.etapesPhotos && { etapesPhotos: Object.fromEntries(Object.entries(r.etapesPhotos).map(([k, p]) => [k, enDoc(p)])) }) });
-async function pousser(r) {
+async function pousser(r, verifier = false) {
   try {
     if (!(await session())) return;
     const p = image(r);
@@ -333,7 +333,7 @@ async function pousser(r) {
     if (l.length && !e.some(([, p]) => p === "doc")) await docs.ecrire([{ coll: "recettes_etapes", id: r.id, data: { photos: Object.fromEntries(l) } }]);
     await docs.ecrire([{ coll: "recettes", id: r.id, data: nu(r) }]);
     if (effaces.has(r.id) && !trouver(r.id)) { noterSync({ supprimes: { ...memoire(SYNC, {}).supprimes, [r.id]: Date.now() } }); synchroniser(); }
-  } catch { /* hors ligne : renvoyé à la prochaine synchronisation */ }
+  } catch (e) { if(verifier) throw e; dispatchEvent(new Event("partage-local")); }
 }
 async function pousserFavoris(maj = Date.now()) {
   noterSync({ favoris: maj });
@@ -406,11 +406,12 @@ async function echanger() {
     const mien = fav[0]?.data, recu = !!mien && (mien.maj || 0) > (memoire(SYNC, {}).favoris || 0);
     if (recu) { l = l.map((r) => ({ ...r, favorite: mien.ids.includes(r.id) })); change = true; }
     const ecrit = !change || ecrire(parDate(l)), apres = carnet;
+    if(!ecrit) throw Error("Carnet local indisponible");
     if (recu && ecrit) {
       if (Array.isArray(mien.idees)) noterAimes(mien.idees.filter((x) => x?.id && x.title && lienSur(x.url)).map((x) => ({ ...x, photo: x.photo || aimes.find((a) => a.id === x.id)?.photo || "" })));
       noterSync({ favoris: mien.maj });
     }
-    for (const { id } of envoyer) if (trouver(id)) await pousser(trouver(id));
+    for (const { id } of envoyer) if (trouver(id)) await pousser(trouver(id),true);
     // Suppressions relues maintenant : une annulée n'est pas envoyée, une nouvelle attend le tour suivant si elle arrive pendant l'envoi.
     const attente = () => Object.entries(memoire(SYNC, {}).supprimes || {});
     const morts = attente().filter(([id, maj]) => regle[id] !== maj && !trouver(id));
@@ -431,7 +432,7 @@ async function echanger() {
 // ---------- Muse : dépôt public muse.json (inchangé) ----------
 const MUSE = CLE + ".muse.v1";
 export async function lireMuse() {
-  if (illisible || document.hidden) return;
+  if (!navigator.onLine || illisible || document.hidden) return;
   try {
     const rep = await fetch("./muse.json", { cache: "no-store", signal: AbortSignal.timeout(12000) });
     const flux = rep.ok ? await rep.json() : [];
