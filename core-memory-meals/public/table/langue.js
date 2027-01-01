@@ -3,17 +3,18 @@
 import { esc, dire } from "./noyau.js";
 import { legende } from "./recette.js";
 import { cloudTraduire } from "./nuage.js";
+import { T } from "./textes.js";
 
 const CLE = "mijote.langue.v1", MEMO = "mijote.traductions.v1", MAX = 3000;
-export const LANGUES = { vo: ["VO", "Langue d’origine"], fr: ["FR", "Français"], en: ["EN", "Anglais"], de: ["DE", "Allemand"] };
+export const LANGUES = { vo: ["VO", T("Langue d’origine", "Original language", "Originalsprache")], fr: ["FR", T("Français", "French", "Französisch")], en: ["EN", T("Anglais", "English", "Englisch")], de: ["DE", T("Allemand", "German", "Deutsch")] };
 const lire = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
-let L = Object.hasOwn(LANGUES, lire(CLE) || "") ? lire(CLE) : "fr", T = {};
-try { T = JSON.parse(lire(MEMO)) || {}; } catch { T = {}; }
-for (const l of ["fr", "en", "de"]) T[l] = new Map(Array.isArray(T[l]) ? T[l] : []);
+let L = Object.hasOwn(LANGUES, lire(CLE) || "") ? lire(CLE) : "fr", memo = {};
+try { memo = JSON.parse(lire(MEMO)) || {}; } catch { memo = {}; }
+for (const l of ["fr", "en", "de"]) memo[l] = new Map(Array.isArray(memo[l]) ? memo[l] : []);
 export const langue = () => L;
 function noter() {
-  for (const l of ["fr", "en", "de"]) if (T[l].size > MAX) T[l] = new Map([...T[l]].slice(-MAX));
-  try { localStorage.setItem(MEMO, JSON.stringify({ fr: [...T.fr], en: [...T.en], de: [...T.de] })); } catch { /* reste en mémoire */ }
+  for (const l of ["fr", "en", "de"]) if (memo[l].size > MAX) memo[l] = new Map([...memo[l]].slice(-MAX));
+  try { localStorage.setItem(MEMO, JSON.stringify({ fr: [...memo.fr], en: [...memo.en], de: [...memo.de] })); } catch { /* reste en mémoire */ }
 }
 
 // ---------- La file : ce qui s'affiche sans traduction part tout seul, en un ou deux envois ----------
@@ -21,7 +22,7 @@ const file = new Set(); let court = false, prevu = 0, pause = 0, erreur = "", de
 const LOT = 60, TEXTE = 9000;
 function tr(s) {
   const t = String(s || "").trim(); if (!/\p{L}{2}/u.test(t)) return s;
-  const v = T[L].get(t); if (v !== undefined) return v;
+  const v = memo[L].get(t); if (v !== undefined) return v;
   if (Date.now() >= pause && navigator.onLine) { file.add(t); clearTimeout(prevu); prevu = setTimeout(vider, 30); }
   return s;
 }
@@ -33,7 +34,7 @@ async function vider() {
       const lot = []; let n = 0;
       for (const t of file) { if (lot.length && (lot.length >= LOT || n + t.length > TEXTE)) break; lot.push(t); n += t.length; }
       const r = await cloudTraduire(l, lot);
-      lot.forEach((t, i) => T[l].set(t, r[i] || t));
+      lot.forEach((t, i) => memo[l].set(t, r[i] || t));
       if (l === L) lot.forEach((t) => file.delete(t));
       noter();
     }
@@ -69,6 +70,6 @@ export function traduite(r) {
   return { ...y, ingredients: r.ingredients.map(tr), steps: r.steps.map(tr), notes: tr(r.notes), ...(r.texte ? { texte: tr(r.texte) } : {}) };
 }
 // Pour la recherche : le titre affiché, s'il est déjà traduit.
-export const titreVu = (r) => (L === "vo" ? "" : T[L].get(String(r.title || "").trim()) || "");
+export const titreVu = (r) => (L === "vo" ? "" : memo[L].get(String(r.title || "").trim()) || "");
 // VO · FR · EN · DE, sous le nom du plat. À appeler après traduite() : l'attente est alors connue.
-export const choixLangue = () => `<div class="langues" role="group" aria-label="Langue de la recette">${Object.entries(LANGUES).map(([k, [c, n]]) => `<button data-a="langue" data-v="${k}" aria-pressed="${k === L}" aria-label="${n}">${c}</button>`).join("")}<span role="status">${file.size || court ? "Je traduis…" : esc(erreur && L !== "vo" ? "Non traduit" : "")}</span></div>`;
+export const choixLangue = () => `<div class="langues" role="group" aria-label="${T("Langue de la recette", "Recipe language", "Sprache des Rezepts")}">${Object.entries(LANGUES).map(([k, [c, n]]) => `<button data-a="langue" data-v="${k}" aria-pressed="${k === L}" aria-label="${n}">${c}</button>`).join("")}<span role="status">${file.size || court ? T("Je traduis…", "Translating…", "Ich übersetze…") : esc(erreur && L !== "vo" ? T("Non traduit", "Not translated", "Nicht übersetzt") : "")}</span></div>`;

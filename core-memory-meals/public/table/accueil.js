@@ -66,7 +66,7 @@ export function vuePlanning() {
 let J = "";
 export function listeJour(q = "") {
   const n = normalize(q.trim()), l = carnet.filter((r) => !n || normalize([r.title, titre(r), ...r.ingredients].join(" ")).includes(n));
-  return l.map((r) => `<button class="choix-j" data-a="jourplat" data-v="${esc(r.id)}" aria-pressed="${platDu(J, R) === r.id}">${rond(r)}<span>${esc(titre(r) || "Sans titre")}</span></button>`).join("") || `<p class="aide">${T("Aucune recette trouvée.", "No recipe found.", "Kein Rezept gefunden.")}</p>`;
+  return l.map((r) => `<button class="choix-j" data-a="jourplat" data-v="${esc(r.id)}" aria-pressed="${platDu(J, R) === r.id}">${rond(r)}<span>${esc(titre(r) || T("Sans titre", "Untitled", "Ohne Titel"))}</span></button>`).join("") || `<p class="aide">${T("Aucune recette trouvée.", "No recipe found.", "Kein Rezept gefunden.")}</p>`;
 }
 let redessiner = () => {};
 export const brancherAccueil = (f) => { redessiner = f; };

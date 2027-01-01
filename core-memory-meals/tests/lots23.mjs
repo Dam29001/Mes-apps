@@ -1,6 +1,6 @@
 // Calculs des lots 2 et 3 : aliments, réserves, planning, conservation, tickets, budget.
 import assert from "node:assert/strict";
-globalThis.localStorage = { d: {}, getItem(k) { return this.d[k] ?? null; }, setItem(k, v) { this.d[k] = v; }, removeItem(k) { delete this.d[k]; } };
+globalThis.dispatchEvent ||= () => true; globalThis.localStorage = { d: {}, getItem(k) { return this.d[k] ?? null; }, setItem(k, v) { this.d[k] = v; }, removeItem(k) { delete this.d[k]; } };
 localStorage.d["mijote.semaine.v1"] = JSON.stringify({ "2027-01-04": "vieux" });
 const D = new URL("../public/table/", import.meta.url), de = (n) => import(new URL(n, D)), A = await de("aliments.js"), S = await de("semaine.js"), P = await de("prepa.js"), K = await de("ticket.js");
 

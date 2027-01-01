@@ -5,6 +5,7 @@ import { blank, scaled, normalize, ingredient, dureeCourte } from "./recette.js"
 import { planifier, moments, court, ecarts } from "./plan.js";
 import { cloudImport } from "./nuage.js";
 import { C as cuisson, finir as finirCuisson } from "./cuisson.js";
+import { T, message } from "./textes.js";
 
 const CLE = "mijote.combo.v1"; // le combo en cours survit à une fermeture de l'app en pleine cuisine
 let C = null; // { plats: [copies de recettes] }
@@ -21,7 +22,7 @@ export function fabriquer(plats, { pers = Math.max(0, ...plats.map((r) => +r.ser
   const photo = plats.find((r) => image(trouver(r.id) || r)) || {};
   return { ...blank(), id: "combo", title: plats.map((r) => court(r.title)).join(" + ").slice(0, 140), source: "Combo", category: "Plat principal", servings: pers ? String(pers) : "", total: dureeCourte(P.total), kcal: somme("kcal"), proteines: somme("proteines"),
     equipment: [...new Set(plats.flatMap((r) => r.equipment))], ingredients: ing.flat(), steps: P.etapes.map((x) => plats[x.p].steps[x.e]), photo: photo.photo || "", cadre: photo.cadre,
-    notes: plats.filter((r) => r.adapte).map((r) => `${court(r.title)} : ${r.adapte.de} remplacé par ${r.adapte.par}, quantités proposées par l’IA.`).join("\n"),
+    notes: plats.filter((r) => r.adapte).map((r) => `${court(r.title)} : ${r.adapte.de} ${T("remplacé par", "replaced with", "ersetzt durch")} ${r.adapte.par}${T(", quantités proposées par l’IA.", ", quantities suggested by AI.", ", Mengen von der KI vorgeschlagen.")}`).join("\n"),
     combo: { plats: plats.map((r, i) => ({ id: r.id, title: r.title, photo: /^https:/.test(r.photo) || (/^data:/.test(r.photo) && r.photo.length < 24000) ? r.photo : "", cadre: r.cadre, n: ing[i].length })), ordre: P.etapes, servir: P.servir, total: P.total, seuls: P.seuls } };
 }
 // À quel plat appartient l'étape `e` ? Rien si la liste a été réécrite à la main.
@@ -32,11 +33,11 @@ export function platDe(r, e) {
   return { nom: court(p.title), ingredients: entier ? r.ingredients.slice(avant, avant + p.n) : r.ingredients, r: trouver(p.id) || p };
 }
 const mini = (p) => `<span class="mini">${assiette({ ...(trouver(p.id) || p), combo: null })}</span>`;
-const VERBE = [[/mijot/i, "mijote"], [/au frais/i, "au frais"], [/four|enfourn/i, "au four"], [/gonfl/i, "gonfle"], [/repos/i, "repose"], [/marin/i, "marine"]];
+const VERBE = [[/mijot/i, T("mijote", "simmers", "köchelt")], [/au frais/i, T("au frais", "in the fridge", "im Kühlschrank")], [/four|enfourn/i, T("au four", "in the oven", "im Ofen")], [/gonfl/i, T("gonfle", "rises", "geht auf")], [/repos/i, T("repose", "rests", "ruht")], [/marin/i, T("marine", "marinates", "mariniert")]];
 export function etapesCombo(r) {
   const c = r.combo; if (c.ordre.length !== r.steps.length) return `<ol class="etapes">${r.steps.map((l) => `<li>${lie(l)}</li>`).join("")}</ol>`;
   return moments(c.ordre, c.servir).map(({ de, etapes }) => {
-    const x = c.ordre[de], titre = x ? `${mini(c.plats[x.p])}<span>${VERBE.find(([v]) => v.test(r.steps[de]))?.[1] || "cuit"} ${lie(dureeCourte(x.attente))}<i>pendant ce temps</i></span>` : `<span>${{ debut: "D’abord", suite: "Ensuite", servir: "Pour servir" }[de]}</span>`;
+    const x = c.ordre[de], titre = x ? `${mini(c.plats[x.p])}<span>${VERBE.find(([v]) => v.test(r.steps[de]))?.[1] || T("cuit", "cooks", "gart")} ${lie(dureeCourte(x.attente))}<i>${T("pendant ce temps", "meanwhile", "währenddessen")}</i></span>` : `<span>${{ debut: T("D’abord", "First", "Zuerst"), suite: T("Ensuite", "Then", "Dann"), servir: T("Pour servir", "To serve", "Zum Servieren") }[de]}</span>`;
     return `<section class="moment ${x ? "pendant" : ""}"><h4>${titre}</h4><ol>${etapes.map((i) => `<li>${mini(c.plats[c.ordre[i].p])}<p>${lie(r.steps[i])}</p></li>`).join("")}</ol></section>`;
   }).join("");
 }
@@ -50,15 +51,15 @@ export function ingredientsCombo(r, portions, coches) {
 // ---------- L'écran du combo ----------
 export function vueCombo(coches) {
   const r = recetteCombo(); if (!r) return null;
-  const c = r.combo, T = c.total;
-  const barres = c.plats.map((p, i) => `<div class="voie">${mini(p)}<span>${c.ordre.filter((x) => x.p === i).map((x) => `<i style="left:${(x.debut / T * 100).toFixed(2)}%;width:${(x.mains / T * 100).toFixed(2)}%"></i>${x.attente ? `<i class="seul" style="left:${((x.debut + x.mains) / T * 100).toFixed(2)}%;width:${(Math.min(x.attente, T - x.debut - x.mains) / T * 100).toFixed(2)}%"></i>` : ""}`).join("")}</span></div>`).join("");
-  return `${enTete(croix("#/", "Revenir à la table"))}
-  <div class="repas n${c.plats.length}">${C.plats.map((p, i) => `<div><span class="plato">${assiette({ ...(p.adapte ? p : trouver(p.id) || p), combo: null })}</span><b>${esc(court(p.title))}</b>${p.adapte ? `<small>${esc(p.adapte.par)}</small>` : ""}<button data-a="remplacer" data-v="${i}" aria-label="Remplacer dans ${esc(p.title)}">${ic("change", 18)}Remplacer</button></div>`).join("")}</div>
-  <section class="fiche combo-f"><h2 class="nom">${lie(dureeCourte(T))} pour tout</h2><p class="src">environ, au lieu de ${lie(dureeCourte(c.seuls))} l’un après l’autre</p>
-  <div class="voies" aria-hidden="true">${barres}<p><i></i>tu cuisines<i class="seul"></i>ça cuit seul</p></div>
-  <div class="titre"><h3>Les étapes, dans l’ordre</h3></div>${etapesCombo(r)}
-  <details><summary>Ingrédients${r.servings ? ` pour ${r.servings}` : ""}</summary>${ingredientsCombo(r, 0, coches)}</details>${r.notes ? `<p class="note">${esc(r.notes)}</p>` : ""}</section>
-  <div class="barre"><button class="second" data-a="gardercombo">Enregistrer</button><button class="go" data-a="cuisiner" data-v="combo">Cuisiner</button></div>`;
+  const c = r.combo, duree = c.total;
+  const barres = c.plats.map((p, i) => `<div class="voie">${mini(p)}<span>${c.ordre.filter((x) => x.p === i).map((x) => `<i style="left:${(x.debut / duree * 100).toFixed(2)}%;width:${(x.mains / duree * 100).toFixed(2)}%"></i>${x.attente ? `<i class="seul" style="left:${((x.debut + x.mains) / duree * 100).toFixed(2)}%;width:${(Math.min(x.attente, duree - x.debut - x.mains) / duree * 100).toFixed(2)}%"></i>` : ""}`).join("")}</span></div>`).join("");
+  return `${enTete(croix("#/", T("Revenir à la table", "Back to the table", "Zurück zum Tisch")))}
+  <div class="repas n${c.plats.length}">${C.plats.map((p, i) => `<div><span class="plato">${assiette({ ...(p.adapte ? p : trouver(p.id) || p), combo: null })}</span><b>${esc(court(p.title))}</b>${p.adapte ? `<small>${esc(p.adapte.par)}</small>` : ""}<button data-a="remplacer" data-v="${i}" aria-label="${T("Remplacer dans", "Replace in", "Ersetzen in")} ${esc(p.title)}">${ic("change", 18)}${T("Remplacer", "Replace", "Ersetzen")}</button></div>`).join("")}</div>
+  <section class="fiche combo-f"><h2 class="nom">${lie(dureeCourte(duree))} ${T("pour tout", "in total", "insgesamt")}</h2><p class="src">${T(`environ, au lieu de ${lie(dureeCourte(c.seuls))} l’un après l’autre`, `approx., instead of ${lie(dureeCourte(c.seuls))} one after the other`, `etwa, statt ${lie(dureeCourte(c.seuls))} nacheinander`)}</p>
+  <div class="voies" aria-hidden="true">${barres}<p><i></i>${T("tu cuisines", "hands-on", "aktiv kochen")}<i class="seul"></i>${T("ça cuit seul", "cooks by itself", "kocht von selbst")}</p></div>
+  <div class="titre"><h3>${T("Les étapes, dans l’ordre", "The steps, in order", "Die Schritte der Reihe nach")}</h3></div>${etapesCombo(r)}
+  <details><summary>${T("Ingrédients", "Ingredients", "Zutaten")}${r.servings ? ` ${T("pour", "for", "für")} ${r.servings}` : ""}</summary>${ingredientsCombo(r, 0, coches)}</details>${r.notes ? `<p class="note">${esc(r.notes)}</p>` : ""}</section>
+  <div class="barre"><button class="second" data-a="gardercombo">${T("Enregistrer", "Save", "Speichern")}</button><button class="go" data-a="cuisiner" data-v="combo">${T("Cuisiner", "Cook", "Kochen")}</button></div>`;
 }
 
 // ---------- Remplacer ----------
@@ -69,23 +70,23 @@ const choixPlats = () => {
   return carnet.filter((r) => r.steps.length && !r.combo && !dedans.has(r.id) && (!q || normalize(r.title).includes(q)));
 };
 function suite() {
-  if (R.quoi) return `<button class="go" data-a="adapter" ${R.par.trim().length < 2 ? "disabled" : ""}>Adapter la recette</button>`;
+  if (R.quoi) return `<button class="go" data-a="adapter" ${R.par.trim().length < 2 ? "disabled" : ""}>${T("Adapter la recette", "Adapt the recipe", "Rezept anpassen")}</button>`;
   const l = choixPlats();
   return l.length ? `<div class="rayon">${l.map((r) => `<button data-a="echanger" data-v="${esc(r.id)}"><span class="plato">${assiette(r)}</span><b>${esc(court(r.title))}</b></button>`).join("")}</div>`
-    : `<p class="aide">${R.par.trim() ? `« ${esc(R.par.trim())} » n’est pas dans ton carnet.` : "Pas d’autre recette dans ton carnet."}</p><button class="second" data-a="coller-lien">${ic("lien", 20)}Coller son lien</button>`;
+    : `<p class="aide">${R.par.trim() ? T(`« ${esc(R.par.trim())} » n’est pas dans ton carnet.`, `“${esc(R.par.trim())}” is not in your recipe book.`, `„${esc(R.par.trim())}“ ist nicht in deinem Rezeptbuch.`) : T("Pas d’autre recette dans ton carnet.", "No other recipe in your recipe book.", "Kein anderes Rezept in deinem Rezeptbuch.")}</p><button class="second" data-a="coller-lien">${ic("lien", 20)}${T("Coller son lien", "Paste its link", "Link einfügen")}</button>`;
 }
 function peindre() {
-  const p = C.plats[R.p], tete = (t) => `<div class="vtete"><h2>${t}</h2><button class="rond" data-a="fermer" aria-label="Fermer">${ic("x")}</button></div>`;
-  if (R.etat === "lecture") return volet(`${tete("J’adapte la recette…")}<div class="lit">${ic("tour", 44)}</div><p class="aide centre">${esc(nomDe(R.quoi))} → ${esc(R.par)}</p>`);
+  const p = C.plats[R.p], tete = (t) => `<div class="vtete"><h2>${t}</h2><button class="rond" data-a="fermer" aria-label="${T("Fermer", "Close", "Schließen")}">${ic("x")}</button></div>`;
+  if (R.etat === "lecture") return volet(`${tete(T("J’adapte la recette…", "Adapting the recipe…", "Ich passe das Rezept an…"))}<div class="lit">${ic("tour", 44)}</div><p class="aide centre">${esc(nomDe(R.quoi))} → ${esc(R.par)}</p>`);
   if (R.etat === "propo") {
     const bloc = (t, k) => { const { moins, plus } = ecarts(p[k], R.r[k]); return moins.length + plus.length ? `<h3>${t}</h3><ul class="ecart">${moins.map((l) => `<li class="moins">${lie(l)}</li>`).join("")}${plus.map((l) => `<li class="plus">${lie(l)}</li>`).join("")}</ul>` : ""; };
-    return volet(`${tete(esc(R.r.title))}<p class="alerte">Proposé par l’IA. Vérifie les quantités.</p><div class="vscroll">${bloc("Ingrédients", "ingredients")}${bloc("Étapes", "steps")}</div><div class="deux"><button class="second" data-a="autrechoix">Autre chose</button><button class="go" data-a="prendrepropo">Remplacer</button></div>`);
+    return volet(`${tete(esc(R.r.title))}<p class="alerte">${T("Proposé par l’IA. Vérifie les quantités.", "Suggested by AI. Check the quantities.", "KI-Vorschlag. Prüfe die Mengen.")}</p><div class="vscroll">${bloc(T("Ingrédients", "Ingredients", "Zutaten"), "ingredients")}${bloc(T("Étapes", "Steps", "Schritte"), "steps")}</div><div class="deux"><button class="second" data-a="autrechoix">${T("Autre chose", "Something else", "Etwas anderes")}</button><button class="go" data-a="prendrepropo">${T("Remplacer", "Replace", "Ersetzen")}</button></div>`);
   }
   const noms = p.ingredients.filter((l) => !/^\s*(?:sel|poivre|salt)\b|\beau\b|cuisson|décorer/i.test(l));
-  volet(`${tete(`Remplacer`)}
-  <div class="puces" data-rang="r"><button data-a="quoi" data-v="" aria-pressed="${!R.quoi}">Tout le plat</button>${noms.map((l) => `<button data-a="quoi" data-v="${esc(l)}" aria-pressed="${R.quoi === l}">${esc(nomDe(l))}</button>`).join("")}</div>
-  <label class="champ">${R.quoi ? `${esc(nomDe(R.quoi))}, par quoi ?` : `${esc(court(p.title))}, par quel plat ?`}<input id="parquoi" autocomplete="off" enterkeyhint="done" value="${esc(R.par)}" placeholder="${R.quoi ? "mille-feuille de légumes" : "Chercher dans ton carnet"}"></label>
-  ${R.erreur ? `<p class="alerte">${esc(R.erreur)}</p>` : ""}<div id="vsuite">${suite()}</div>`);
+  volet(`${tete(T("Remplacer", "Replace", "Ersetzen"))}
+  <div class="puces" data-rang="r"><button data-a="quoi" data-v="" aria-pressed="${!R.quoi}">${T("Tout le plat", "The whole dish", "Das ganze Gericht")}</button>${noms.map((l) => `<button data-a="quoi" data-v="${esc(l)}" aria-pressed="${R.quoi === l}">${esc(nomDe(l))}</button>`).join("")}</div>
+  <label class="champ">${R.quoi ? `${esc(nomDe(R.quoi))}, ${T("par quoi ?", "replace with what?", "womit ersetzen?")}` : `${esc(court(p.title))}, ${T("par quel plat ?", "replace with which dish?", "durch welches Gericht?")}`}<input id="parquoi" autocomplete="off" enterkeyhint="done" value="${esc(R.par)}" placeholder="${R.quoi ? T("mille-feuille de légumes", "vegetable bake", "Gemüseauflauf") : T("Chercher dans ton carnet", "Search your recipe book", "Im Rezeptbuch suchen")}"></label>
+  ${R.erreur ? `<p class="alerte">${esc(message(R.erreur))}</p>` : ""}<div id="vsuite">${suite()}</div>`);
 }
 export const saisieCombo = (el) => { R.par = el.value; $("#vsuite").innerHTML = suite(); };
 async function adapter() {
@@ -104,7 +105,7 @@ const finir = (p, r) => { C.plats[p] = r; noter(); R = null; fermer(); const y =
 export async function creerCombo() {
   const x = recetteCombo(), cle = (r) => [r.title, r.servings, ...r.ingredients, ...r.steps].join("\n"), deja = carnet.find((r) => r.combo && cle(r) === cle(x));
   const r = deja || (await garder({ ...x, id: crypto.randomUUID(), photo: image(x) || "", horsTable: true }));
-  if (r) { aller("#/recette/" + encodeURIComponent(r.id)); dire(deja ? "Déjà dans ta Bibliothèque." : "Combo ajouté à ta Bibliothèque."); }
+  if (r) { aller("#/recette/" + encodeURIComponent(r.id)); dire(deja ? T("Déjà dans ta Bibliothèque.", "Already in your Library.", "Schon in deiner Bibliothek.") : T("Combo ajouté à ta Bibliothèque.", "Combo added to your Library.", "Combo in deiner Bibliothek gespeichert.")); }
   return r;
 }
 export const actionsCombo = {
@@ -112,17 +113,17 @@ export const actionsCombo = {
   fincombo() { S.choix = null; S.rendu(); },
   choisir(v) {
     const r = trouver(v), i = S.choix.indexOf(v);
-    if (r.combo) return dire("C’est déjà un combo.");
-    if (!r.steps.length) return dire("Il lui manque les étapes. Appui long, puis Modifier.");
-    if (i >= 0) S.choix.splice(i, 1); else if (S.choix.length >= 4) return dire("4 plats au plus."); else S.choix.push(v);
+    if (r.combo) return dire(T("C’est déjà un combo.", "It is already a combo.", "Das ist schon ein Combo."));
+    if (!r.steps.length) return dire(T("Il lui manque les étapes. Appui long, puis Modifier.", "Its steps are missing. Long press, then Edit.", "Die Schritte fehlen. Lang drücken, dann Bearbeiten."));
+    if (i >= 0) S.choix.splice(i, 1); else if (S.choix.length >= 4) return dire(T("4 plats au plus.", "4 dishes at most.", "Höchstens 4 Gerichte.")); else S.choix.push(v);
     const y = scrollY; S.rendu(); scrollTo(0, y);
   },
   regrouper() { if (cuisson?.id === "combo") finirCuisson(); C = { plats: S.choix.map((v) => structuredClone(trouver(v))) }; S.choix = null; noter(); aller("#/combo"); },
   remplacer(v) { R = { p: +v, quoi: "", par: "", etat: "choix", r: null, erreur: "" }; peindre(); },
   quoi(v) { R.quoi = v; R.par = ""; R.erreur = ""; const x = $(".puces")?.scrollLeft; peindre(); $(".puces").scrollLeft = x; if (v) $("#parquoi").focus(); },
   adapter, autrechoix() { R.etat = "choix"; peindre(); },
-  prendrepropo() { finir(R.p, R.r); dire("Recette adaptée, étapes regroupées."); },
-  echanger(v) { const r = structuredClone(trouver(v)); finir(R.p, r); dire("Plat remplacé, étapes regroupées."); },
+  prendrepropo() { finir(R.p, R.r); dire(T("Recette adaptée, étapes regroupées.", "Recipe adapted, steps combined.", "Rezept angepasst, Schritte zusammengefasst.")); },
+  echanger(v) { const r = structuredClone(trouver(v)); finir(R.p, r); dire(T("Plat remplacé, étapes regroupées.", "Dish replaced, steps combined.", "Gericht ersetzt, Schritte zusammengefasst.")); },
   async gardercombo(_, b) { b.disabled = true; await creerCombo(); b.disabled = false; },
 };
 // Après une retouche à la main, les étapes ne correspondent plus : la liste redevient simple, sans mélanger les plats.

@@ -1,13 +1,13 @@
 const scope = self.registration.scope;
 const cachePrefix = "core-memory-meals-" + scope;
-const cacheName = cachePrefix + "v46";
+const cacheName = cachePrefix + "v47";
 const assets = [
   "./",
   "./index.html",
-  "./table/app.js?v=t36",
-  ...["noyau.js", "vues.js", "fiche.js", "cuisine.js", "accueil.js", "adapter.js", "cuisson.js", "perso.js", "appareils.js", "semaine.js", "textes.js", "partage.js", "liaison.js", "aliments.js", "prepa.js", "ticket.js", "reserves.js", "assiettes.js", "visuels.js", "famille.js", "tickets.js", "learning.js", "plan.js", "lectures.js", "mixer.js", "combo.js", "createurs.js", "parler.js", "importer.js", "collections.js", "suivi.js", "extraits.js", "muse.js", "langue.js", "nuage.js", "recette.js", "etapes.js"].map((n) => "./table/" + n + "?v=t36"),
-  ...["theme.css", "style.css", "a8.css", "maison.css", "epure.css"].map((n) => "./table/" + n + "?v=t36"),
-  "./pages.js?v=t36",
+  "./table/app.js?v=t37",
+  ...["noyau.js", "vues.js", "fiche.js", "cuisine.js", "accueil.js", "adapter.js", "cuisson.js", "perso.js", "appareils.js", "semaine.js", "textes.js", "partage.js", "liaison.js", "aliments.js", "prepa.js", "ticket.js", "reserves.js", "assiettes.js", "visuels.js", "famille.js", "tickets.js", "learning.js", "plan.js", "lectures.js", "mixer.js", "combo.js", "createurs.js", "parler.js", "importer.js", "collections.js", "suivi.js", "extraits.js", "muse.js", "langue.js", "nuage.js", "recette.js", "etapes.js"].map((n) => "./table/" + n + "?v=t37"),
+  ...["theme.css", "style.css", "a8.css", "maison.css", "epure.css"].map((n) => "./table/" + n + "?v=t37"),
+  "./pages.js?v=t37",
   "./samples.js",
   "./manifest.webmanifest",
   "./assets/icon-192.png",
@@ -45,7 +45,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   // Le panneau de mise à jour reste facultatif. Il reprend la version en ligne à la reconnexion.
-  if (event.request.method === "GET" && url.href === new URL("../../shared/update.js?v=orange1", scope).href) {
+  if (event.request.method === "GET" && url.href === new URL("../../shared/update.js?v=langue1", scope).href) {
     const vide = () => new Response("", { headers: { "Content-Type": "application/javascript" } });
     event.respondWith(self.navigator.onLine ? fetch(event.request).catch(vide) : vide());
     return;

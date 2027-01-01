@@ -2,7 +2,7 @@
 import { samples } from "../samples.js";
 import { validRecipe, normalize, blank } from "./recette.js";
 import { session, docs, categories, guessCategory } from "./nuage.js";
-import { T, langueUI } from "./textes.js";
+import { T, langueUI, message } from "./textes.js";
 
 export const $ = (s, el = document) => el.querySelector(s);
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -50,8 +50,8 @@ export function placerMessage() { const b = $(".barre") || $(".dock"); $("#notic
 let fin;
 // `annuler` : un geste qui se défait. Le message reste alors plus longtemps, avec son bouton.
 export function dire(t, annuler) {
-  const el = $("#notice"); placerMessage(); el.textContent = t; el.classList.add("on");
-  if (annuler) { const b = document.createElement("button"); b.textContent = "Annuler"; b.onclick = () => { el.classList.remove("on"); annuler(); }; el.append(b); }
+  const el = $("#notice"); placerMessage(); el.textContent = message(t); el.classList.add("on");
+  if (annuler) { const b = document.createElement("button"); b.textContent = T("Annuler", "Cancel", "Abbrechen"); b.onclick = () => { el.classList.remove("on"); annuler(); }; el.append(b); }
   clearTimeout(fin); fin = setTimeout(() => el.classList.remove("on"), annuler ? 7000 : 3200);
 }
 export const aller = (h) => { if (location.hash === h) dispatchEvent(new HashChangeEvent("hashchange")); else location.hash = h; };
@@ -183,16 +183,16 @@ export const large = () => Math.min(document.documentElement.clientWidth, 560);
 export const enTete = (g, m = "", d = "") => `<header class="haut">${g}<b class="mil">${m}</b><span class="dr">${d}</span></header>`;
 // Un film se reconnaît à son triangle ; les autres liens gardent la flèche.
 const estFilm = (u) => /(?:instagram\.com\/(?:[\w.]+\/)?(?:reels?|tv)|youtube\.com|youtu\.be|tiktok\.com)\//i.test(u);
-export const boutonOrigine = (u) => (u ? `<a class="rond" href="${esc(u)}" target="_blank" rel="noreferrer" aria-label="${estFilm(u) ? "Voir la vidéo" : "Ouvrir l’original"}">${ic(estFilm(u) ? "lecture" : "sortie", estFilm(u) ? 24 : 20)}</a>` : "");
+export const boutonOrigine = (u) => (u ? `<a class="rond" href="${esc(u)}" target="_blank" rel="noreferrer" aria-label="${estFilm(u) ? T("Voir la vidéo", "Watch the video", "Video ansehen") : T("Ouvrir l’original", "Open the original", "Original öffnen")}">${ic(estFilm(u) ? "lecture" : "sortie", estFilm(u) ? 24 : 20)}</a>` : "");
 // La vidéo lue dans l'app : adresse du lecteur d'Instagram ou de YouTube, sinon rien.
 export function lecteur(r) {
   const u = lienSur(r?.video) || (estFilm(r?.url || "") ? lienSur(r.url) : ""), i = r?.insta || u.match(/instagram\.com\/(?:[\w.]+\/)?(?:p|reels?|tv)\/([\w-]+)/i)?.[1], y = u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/))([\w-]{6,})/i)?.[1];
   return i ? `https://www.instagram.com/reel/${encodeURIComponent(i)}/embed/` : y ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(y)}?playsinline=1` : "";
 }
-export const famillelien = `<a class="retour" href="../../">${ic("retour", 20)}Famille</a>`;
-export const importerlien = `<a class="rond" href="#/importer" aria-label="Importer une recette">${ic("lien")}</a>`;
-export const reglageslien = `<a class="rond" href="#/reglages" aria-label="Réglages">${ic("reglages")}</a>`;
-export const croix = (h, nom = "Fermer") => `<a class="rond" href="${h}" aria-label="${nom}">${ic("x")}</a>`;
+export const famillelien = `<a class="retour" href="../../">${ic("retour", 20)}${T("Famille", "Family", "Familie")}</a>`;
+export const importerlien = `<a class="rond" href="#/importer" aria-label="${T("Importer une recette", "Import a recipe", "Rezept importieren")}">${ic("lien")}</a>`;
+export const reglageslien = `<a class="rond" href="#/reglages" aria-label="${T("Réglages", "Settings", "Einstellungen")}">${ic("reglages")}</a>`;
+export const croix = (h, nom = T("Fermer", "Close", "Schließen")) => `<a class="rond" href="${h}" aria-label="${nom}">${ic("x")}</a>`;
 // En-tête épuré : le titre de l'écran et ses outils. `retour` : une flèche ronde à la place.
 const langueLien = () => `<a class="rond" href="#/reglages" aria-label="${T("Langue et réglages", "Language and settings", "Sprache und Einstellungen")}">${langueUI().toUpperCase()}</a>`;
 export const hautA8 = (retour = "") => `<header class="haut a8${retour ? "" : " nu"}">${retour ? `<a class="rond" href="${esc(retour)}" aria-label="${T("Retour", "Back", "Zurück")}">${ic("fleche", 24)}</a>` : "<i></i>"}<span class="dr">${langueLien()}</span></header>`;
@@ -200,7 +200,7 @@ export const titreEcran = (t, outils = "") => `<header class="ecran"><h1>${t}</h
 const ONGLETS = [["accueil", "livre", () => T("Mes recettes", "My recipes", "Meine Rezepte")], ["planning", "agenda", () => T("Planning", "Plan", "Plan")], ["", "plus", () => T("Ajouter", "Add", "Neu")], ["reserves", "frigo", () => T("Réserves", "Pantry", "Vorrat")], ["learning", "ecole", () => T("Apprendre", "Learning", "Lernen")]];
 export const dock = (ici) => { const la = ici && ONGLETS.some(([v]) => v === ici) ? ici : "accueil"; return `<nav class="dock nav" aria-label="Navigation">${ONGLETS.map(([v, i, t]) => v ? `<a href="#/${v}" aria-label="${t()}"${v === la ? ' aria-current="page"' : ""}>${ic(i, 26)}</a>` : `<button data-a="ajouter" aria-label="${t()}">${ic(i, 28)}</button>`).join("")}</nav>`; };
 // Recettes : toutes, favoris, cuisinées, Ma table, Découvrir, et Parler.
-export const rayons = (ici, n = 0) => `<div class="rayons" data-rang="ray">${[["accueil", T("Toutes", "All", "Alle") + (n ? ` (${n})` : "")], ["favoris", ic("coeur", 22), T("Favoris", "Favourites", "Favoriten")], ["cuisinees", T("Cuisinées", "Cooked", "Gekocht")], ["decouvrir", T("Découvrir", "Discover", "Entdecken")], ["", "Ma table"]].map(([v, t, nom]) => `<a href="#/${v}"${nom ? ` aria-label="${nom}"` : ""}${v === ici ? ' aria-current="true"' : ""}>${t}</a>`).join("")}</div>`;
+export const rayons = (ici, n = 0) => `<div class="rayons" data-rang="ray">${[["accueil", T("Toutes", "All", "Alle") + (n ? ` (${n})` : "")], ["favoris", ic("coeur", 22), T("Favoris", "Favourites", "Favoriten")], ["cuisinees", T("Cuisinées", "Cooked", "Gekocht")], ["decouvrir", T("Découvrir", "Discover", "Entdecken")], ["", T("Ma table", "My table", "Mein Tisch")]].map(([v, t, nom]) => `<a href="#/${v}"${nom ? ` aria-label="${nom}"` : ""}${v === ici ? ' aria-current="true"' : ""}>${t}</a>`).join("")}</div>`;
 
 // ---------- Carnet ----------
 const CLE = "mijote.carnet.v1", SYNC = "mijote.famille.v1";
@@ -212,9 +212,9 @@ export const surTable = () => carnet.filter((r) => !r.horsTable);
 export const trouver = (id) => carnet.find((r) => r.id === id);
 export const memoire = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 function ecrire(liste) {
-  if (illisible) { dire("Restaure d’abord ta sauvegarde : le carnet de ce téléphone est illisible."); return false; }
+  if (illisible) { dire(T("Restaure d’abord ta sauvegarde : le carnet de ce téléphone est illisible.", "Restore your backup first: the recipe book on this phone can’t be read.", "Stelle zuerst deine Sicherung wieder her: Das Rezeptbuch auf diesem Handy ist nicht lesbar.")); return false; }
   try { localStorage.setItem(CLE, JSON.stringify(liste)); carnet = liste; return true; }
-  catch { dire("Plus de place sur ce téléphone. Exporte ton carnet, puis supprime des recettes."); return false; }
+  catch { dire(T("Plus de place sur ce téléphone. Exporte ton carnet, puis supprime des recettes.", "No space left on this phone. Export your recipe book, then delete some recipes.", "Kein Platz mehr auf diesem Handy. Exportiere dein Rezeptbuch und lösche dann Rezepte.")); return false; }
 }
 const parDate = (l) => [...l].sort((a, b) => (b.cree || 0) - (a.cree || 0));
 export async function ouvrirCarnet() {
@@ -265,7 +265,7 @@ const AIMES = "mijote.aimes.v1";
 export let aimes = memoire(AIMES, []);
 if (!Array.isArray(aimes)) aimes = [];
 function noterAimes(l) {
-  try { localStorage.setItem(AIMES, JSON.stringify(l)); } catch { dire("Plus de place sur ce téléphone."); return false; }
+  try { localStorage.setItem(AIMES, JSON.stringify(l)); } catch { dire(T("Plus de place sur ce téléphone.", "No space left on this phone.", "Kein Platz mehr auf diesem Handy.")); return false; }
   const reste = new Set(l.map((x) => x.id)); jeterImages(aimes.filter((x) => !reste.has(x.id) && x.photo?.startsWith("idb:aime:")).map((x) => "aime:" + x.id));
   aimes = l; return true;
 }
@@ -424,7 +424,7 @@ async function echanger() {
     const encore = carnet !== apres || attente().length > 0; // changé pendant l'envoi : un tour de plus
     famille.etat = "partage"; famille.a = Date.now();
     if (change) dispatchEvent(new Event("carnet"));
-    if (muse.length) dire(muse.length === 1 ? `Muse a ajouté « ${muse[0]} ».` : `Muse a ajouté ${muse.length} recettes.`);
+    if (muse.length) dire(muse.length === 1 ? T(`Muse a ajouté « ${muse[0]} ».`, `Muse added “${muse[0]}”.`, `Muse hat „${muse[0]}“ hinzugefügt.`) : T(`Muse a ajouté ${muse.length} recettes.`, `Muse added ${muse.length} recipes.`, `Muse hat ${muse.length} Rezepte hinzugefügt.`));
     return encore ? echanger() : true;
   } catch { famille.etat = "attente"; return false; }
 }
@@ -450,6 +450,6 @@ export async function lireMuse() {
       if (!doublon(r) && (await garder(r))) n++;
     }
     localStorage.setItem(MUSE, JSON.stringify([...vus]));
-    if (n) { dire(n === 1 ? "Muse a ajouté une recette." : `Muse a ajouté ${n} recettes.`); dispatchEvent(new Event("carnet")); }
+    if (n) { dire(n === 1 ? T("Muse a ajouté une recette.", "Muse added a recipe.", "Muse hat ein Rezept hinzugefügt.") : T(`Muse a ajouté ${n} recettes.`, `Muse added ${n} recipes.`, `Muse hat ${n} Rezepte hinzugefügt.`)); dispatchEvent(new Event("carnet")); }
   } catch { /* hors ligne */ }
 }

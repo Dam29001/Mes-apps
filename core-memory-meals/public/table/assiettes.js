@@ -6,7 +6,7 @@ import { partage } from "./partage.js";
 import { docs, session } from "./nuage.js";
 import { aujourdhui, choisirPlat, platDu } from "./semaine.js";
 import { titre } from "./langue.js";
-import { T, langueUI } from "./textes.js";
+import { T, langueUI, libelle } from "./textes.js";
 
 const P = partage("recettes_plats"), COLL = "recettes_plats_photos", ATTENTE = "mijote.plats.attente", IMG = new Map();
 let redessiner = () => {}; export const brancherAssiettes = (f) => { redessiner = f; };
@@ -82,17 +82,17 @@ export function vuePlat(id) {
   return `<header class="haut a8 ajout"><a class="rond plein" href="${r ? "#/recette/" + encodeURIComponent(r.id) : "#/accueil"}" aria-label="${T("Annuler", "Cancel", "Abbrechen")}">${ic("x", 24)}</a><b>${T("Ajouter un plat", "Add a dish", "Gericht hinzufügen")}</b><button class="rond valide" data-a="pgarder" aria-label="${T("Garder", "Keep", "Behalten")}">${ic("ok", 24)}</button></header>
   <div class="accueil atelier"><div class="scene-p" id="atelier"><span class="assiette bord"><span class="mets"><span class="taille f-${K.f}"><img id="metsv" src="${K.url}" alt="${T("Ta photo", "Your photo", "Dein Foto")}" draggable="false" style="${style()}"></span></span></span></div>
   <label class="zoom-p">${ic("moins", 20)}<input type="range" id="pzoom" min="0" max="100" value="${zoom()}" aria-label="${T("Agrandir la photo", "Zoom photo", "Foto vergrößern")}">${ic("plus", 20)}</label>
-  <div class="deplacer" aria-label="Déplacer le cadrage">${[["g","←","Gauche"],["h","↑","Haut"],["b","↓","Bas"],["d","→","Droite"]].map(([v,s,t])=>`<button data-a="pcadre" data-v="${v}" aria-label="${t}">${s}</button>`).join("")}</div>
-  <section><h2 class="lab">Plat</h2>${!r?`<input class="nom-p" type="text" data-photo-champ="nom" maxlength="80" value="${esc(K.nom)}" placeholder="Nom de ton plat" aria-label="Nom du plat">`:""}
-  ${carnet.length?`<button class="nom-p" data-a="pquel">${r?esc(titre(r)):"Choisir dans mes recettes"}${ic("bas",20)}</button>`:""}</section>
+  <div class="deplacer" aria-label="${T("Déplacer le cadrage", "Move the framing", "Ausschnitt verschieben")}">${[["g","←",T("Gauche", "Left", "Links")],["h","↑",T("Haut", "Up", "Hoch")],["b","↓",T("Bas", "Down", "Runter")],["d","→",T("Droite", "Right", "Rechts")]].map(([v,s,t])=>`<button data-a="pcadre" data-v="${v}" aria-label="${t}">${s}</button>`).join("")}</div>
+  <section><h2 class="lab">${T("Plat", "Dish", "Gericht")}</h2>${!r?`<input class="nom-p" type="text" data-photo-champ="nom" maxlength="80" value="${esc(K.nom)}" placeholder="${T("Nom de ton plat", "Name of your dish", "Name deines Gerichts")}" aria-label="${T("Nom du plat", "Dish name", "Name des Gerichts")}">`:""}
+  ${carnet.length?`<button class="nom-p" data-a="pquel">${r?esc(titre(r)):T("Choisir dans mes recettes", "Choose from my recipes", "Aus meinen Rezepten wählen")}${ic("bas",20)}</button>`:""}</section>
   <section><h2 class="lab">${T("Forme", "Shape", "Form")}</h2><div class="choix-p">${Object.entries(FORMES).map(([k, t]) => `<button data-a="pforme" data-v="${k}" aria-pressed="${K.f === k}" aria-label="${t()}"><i class="f-${k}"></i></button>`).join("")}</div></section>
   ${!r?`<div class="details-photo">
-    <label>Catégorie<select class="nom-p" data-photo-champ="categorie">${["Plat principal","Petit déjeuner","Goûter","Entrée","Dessert","Accompagnement"].map(s=>`<option ${K.categorie===s?"selected":""}>${s}</option>`).join("")}</select></label>
-    <label>Ingrédients<input class="nom-p" data-photo-champ="produits" maxlength="480" value="${esc(K.produits)}" placeholder="Riz, carottes, poulet"></label>
-    <label>Note familiale<textarea class="nom-p" data-photo-champ="note" maxlength="1200" rows="2" placeholder="Pour la prochaine fois">${esc(K.note)}</textarea></label>
+    <label>${T("Catégorie", "Category", "Kategorie")}<select class="nom-p" data-photo-champ="categorie">${["Plat principal","Petit déjeuner","Goûter","Entrée","Dessert","Accompagnement"].map(s=>`<option value="${s}" ${K.categorie===s?"selected":""}>${libelle(s)}</option>`).join("")}</select></label>
+    <label>${T("Ingrédients", "Ingredients", "Zutaten")}<input class="nom-p" data-photo-champ="produits" maxlength="480" value="${esc(K.produits)}" placeholder="${T("Riz, carottes, poulet", "Rice, carrots, chicken", "Reis, Karotten, Poulet")}"></label>
+    <label>${T("Note familiale", "Family note", "Familiennotiz")}<textarea class="nom-p" data-photo-champ="note" maxlength="1200" rows="2" placeholder="${T("Pour la prochaine fois", "For next time", "Für das nächste Mal")}">${esc(K.note)}</textarea></label>
   </div>`:""}
-  ${!platDu(aujourdhui(),"soir")?`<label class="diner-p"><input type="checkbox" data-photo-champ="diner" ${K.diner?"checked":""}> Ajouter au dîner de ce soir</label>`:""}
-  <button data-a="pgarder" class="go plein-l">${ic("ok",22)}Enregistrer</button></div><div class="pied court"></div>`;
+  ${!platDu(aujourdhui(),"soir")?`<label class="diner-p"><input type="checkbox" data-photo-champ="diner" ${K.diner?"checked":""}> ${T("Ajouter au dîner de ce soir", "Add to tonight’s dinner", "Zum heutigen Abendessen")}</label>`:""}
+  <button data-a="pgarder" class="go plein-l">${ic("ok",22)}${T("Enregistrer", "Save", "Speichern")}</button></div><div class="pied court"></div>`;
 }
 // ---------- L'appareil photo rond, ouvert par le + ----------
 let FLUX = null, POUR = "", FACE = "environment";
@@ -105,7 +105,7 @@ async function filmer() {
 }
 export async function ouvrirAppareil(id = "") {
   POUR = id;
-  volet(`<div class="appareil"><div class="vtete"><h2>${id?"Photo de mon plat":"Ajouter un plat"}</h2><button data-a="fermer" class="rond" aria-label="Fermer">${ic("x",22)}</button></div><div class="oeil"><video id="viseur" playsinline muted></video><button data-a="filmer">${ic("photo", 40)}<span>${T("Ouvrir l’appareil photo", "Open camera", "Kamera öffnen")}</span></button></div>
+  volet(`<div class="appareil"><div class="vtete"><h2>${id?T("Photo de mon plat", "Photo of my dish", "Foto meines Gerichts"):T("Ajouter un plat", "Add a dish", "Gericht hinzufügen")}</h2><button data-a="fermer" class="rond" aria-label="${T("Fermer", "Close", "Schließen")}">${ic("x",22)}</button></div><div class="oeil"><video id="viseur" playsinline muted></video><button data-a="filmer">${ic("photo", 40)}<span>${T("Ouvrir l’appareil photo", "Open camera", "Kamera öffnen")}</span></button></div>
   <div class="declenche"><label class="rond plein" aria-label="${T("Choisir une photo", "Pick a photo", "Foto wählen")}">${ic("galerie", 24)}<input type="file" accept="image/*" data-plat-photo="${esc(id || "neuf")}" hidden></label><button class="obturateur" data-a="declencher" aria-label="${T("Photographier", "Take photo", "Fotografieren")}"></button><button class="rond plein" data-a="retourner" aria-label="${T("Changer de caméra", "Switch camera", "Kamera wechseln")}">${ic("change", 24)}</button></div>
   ${id ? "" : `<div class="autres"><button data-a="versimporter">${ic("lien", 22)}${T("Lien de recette", "Recipe link", "Rezeptlink")}</button><button data-a="parler">${ic("mic", 22)}${T("Parler", "Speak", "Sprechen")}</button></div>`}</div>`);
   // L'appareil s'ouvre seul si Damien l'a déjà autorisé. Sinon il attend son appui.
@@ -116,7 +116,7 @@ function declencher() {
   const n = Math.min(v.videoWidth, v.videoHeight), c = document.createElement("canvas"); c.width = c.height = n; c.getContext("2d").drawImage(v, (v.videoWidth - n) / 2, (v.videoHeight - n) / 2, n, n, 0, 0, n, n);
   navigator.vibrate?.(15); const id = POUR; c.toBlob((b) => { fermer(); photoPlat(b, id); }, "image/jpeg", 0.92);
 }
-const quelPlat = () => montrer(`${tete(T("Quel plat ?", "Which dish?", "Welches Gericht?"))}<button class="second plein-l" data-a="pnouveau">${ic("plus",20)}Créer un nouveau plat</button><div class="vscroll grille-3">${[...carnet].sort((a, b) => titre(a).localeCompare(titre(b), "fr")).map((r) => `<button class="choix-j" data-a="pplat" data-v="${esc(r.id)}" aria-pressed="${K.id === r.id}">${rond(r)}<span>${esc(titre(r) || "Sans titre")}</span></button>`).join("")}</div>`);
+const quelPlat = () => montrer(`${tete(T("Quel plat ?", "Which dish?", "Welches Gericht?"))}<button class="second plein-l" data-a="pnouveau">${ic("plus",20)}${T("Créer un nouveau plat", "Create a new dish", "Neues Gericht erstellen")}</button><div class="vscroll grille-3">${[...carnet].sort((a, b) => titre(a).localeCompare(titre(b), "fr")).map((r) => `<button class="choix-j" data-a="pplat" data-v="${esc(r.id)}" aria-pressed="${K.id === r.id}">${rond(r)}<span>${esc(titre(r) || T("Sans titre", "Untitled", "Ohne Titel"))}</span></button>`).join("")}</div>`);
 document.addEventListener("input",e=>{
   const cle=e.target.dataset.photoChamp;
   if(K && ["nom","produits","categorie","note","diner"].includes(cle)) K[cle]=cle==="diner"?e.target.checked:e.target.value;
@@ -125,17 +125,17 @@ let enregistrement=false;
 async function enregistrerPhoto() {
   if(!K || enregistrement)return;
   enregistrement=true;
-  try { await garder(); }catch { dire("Enregistrement impossible. Réessaie sans fermer la photo."); }
+  try { await garder(); }catch { dire(T("Enregistrement impossible. Réessaie sans fermer la photo.", "Couldn’t save. Try again without closing the photo.", "Speichern nicht möglich. Versuch es nochmals, ohne das Foto zu schließen.")); }
   finally { enregistrement=false; }
 }
 async function garder() {
   const k=K;
   let cree;
   if(!trouver(k.id)){
-    if(!k.nom.trim()){dire("Donne un nom à ton plat ou sélectionne une recette.");$('[data-photo-champ="nom"]')?.focus();return}
+    if(!k.nom.trim()){dire(T("Donne un nom à ton plat ou sélectionne une recette.", "Name your dish or select a recipe.", "Gib deinem Gericht einen Namen oder wähle ein Rezept."));$('[data-photo-champ="nom"]')?.focus();return}
     const r={...blank(),title:k.nom.trim(),source:"Cuisine familiale",category:k.categorie,
       ingredients:k.produits.split(/[,;\n]/).map(x=>x.trim()).filter(Boolean),notes:k.note.trim()};
-    if(doublon(r,carnet)){dire("Ce nom existe déjà. Choisis la recette ou précise le nom.");return}
+    if(doublon(r,carnet)){dire(T("Ce nom existe déjà. Choisis la recette ou précise le nom.", "This name already exists. Choose the recipe or change the name.", "Diesen Namen gibt es schon. Wähle das Rezept oder ändere den Namen."));return}
     const enregistre=await garderRecette(r);if(!enregistre)return;
     k.id=enregistre.id; cree=enregistre;
   }
@@ -143,7 +143,7 @@ async function garder() {
   const src = c.toDataURL("image/jpeg", 0.82), d = aujourdhui(), l = platsCuisines().find((x) => x.r === k.id && x.d === d) || { id: ligneDe(k.id, d), r: k.id, d }, p = l.id.replace(/[^\w-]/g, "").slice(0, 60) + "-" + crypto.randomUUID();
   await garderImage(p, src); noterAttente([...attente(), p]); const defaire = P.ecrire({ [l.id]: { r: l.r, d: l.d, f: k.f, p } }); const planifier=k.diner&&!platDu(d,"soir"); const retirer=planifier?choisirPlat(d,k.id,"soir"):null; K = null; navigator.vibrate?.(20);
   location.replace(k.creation?"#/accueil":"#/recette/"+encodeURIComponent(k.id));
-  const confirmation = planifier ? "Plat ajouté au dîner." : k.diner ? "Photo gardée. Le dîner est déjà prévu." : cree ? "Plat ajouté au carnet." : "Photo enregistrée.";
+  const confirmation = planifier ? T("Plat ajouté au dîner.", "Dish added to dinner.", "Gericht zum Abendessen hinzugefügt.") : k.diner ? T("Photo gardée. Le dîner est déjà prévu.", "Photo saved. Dinner is already planned.", "Foto gespeichert. Das Abendessen ist schon geplant.") : cree ? T("Plat ajouté au carnet.", "Dish added to your recipe book.", "Gericht im Rezeptbuch gespeichert.") : T("Photo enregistrée.", "Photo saved.", "Foto gespeichert.");
   setTimeout(()=>dire(confirmation,()=>{
     defaire(); retirer?.();
     if (cree && trouver(k.id)?.maj===cree.maj && !platsCuisines().some(x=>x.r===k.id)) supprimer(k.id);

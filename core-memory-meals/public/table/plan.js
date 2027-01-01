@@ -1,6 +1,7 @@
 // Combo : ranger les étapes de plusieurs recettes dans un seul ordre, pour tout servir ensemble.
 // Aucun texte n'est réécrit : seules la place et l'heure de chaque étape changent.
 import { minuteur, enMinutes, minutes, mots, ingredient, ingredientsDe } from "./recette.js";
+import { T } from "./textes.js";
 
 // Une étape « seule » cuit ou repose sans toi : on glisse les gestes d'un autre plat dedans.
 const SEULE = /mijot|repos|gonfl|refroid|au frais|au four|enfourn|marin|infus|\bl[eè]ve(?:r|nt)?\b|petit feu|feu doux|couvre|cong[eé]l|bouillir|cui[st]\b.*\beau\b/i;
@@ -62,7 +63,7 @@ export function court(t) {
   const m = String(t || "").trim().split(/\s+/), stop = m.map((x, i) => (i && /^(?:avec|et|aux?|à|facile|\(.*|[-–:,])$/i.test(x) ? i : 0)).filter(Boolean);
   const fin = stop[0] === 1 ? stop[1] || m.length : stop[0] || m.length, l = m.slice(0, Math.min(fin, 4));
   while (l.length > 1 && /^(?:de|du|des|la|le|les|en|au|aux|à|et)$/i.test(l.at(-1))) l.pop();
-  return l.join(" ").replace(/[\s:,.-]+$/, "") || "Plat";
+  return l.join(" ").replace(/[\s:,.-]+$/, "") || T("Plat", "Dish", "Gericht");
 }
 
 // Lignes retirées et ajoutées entre deux listes, dans l'ordre d'affichage.
@@ -74,7 +75,9 @@ export function ecarts(avant, apres) {
 // ---------- Mixer deux recettes ----------
 // Sans IA : ce que la phrase demande de retirer, repéré par les mots. L'aperçu permet de corriger.
 export function choisirLignes(a, b, demande) {
-  const t = String(demande).replace(/[’]/g, "'"), m = t.match(/(?:à|a) la place\s*(?:de |d'|du |des |:)?\s*:?\s*(.+?)(?:,|\s+mets\b|\s+je\b|\s+on\b|\s+avec\b|$)/i) || t.match(/rempla\w+\s+(.+?)\s+par\b/i) || t.match(/(?:retire|enl[èe]ve|sans)\s+(.+?)(?:,|\s+et\b|\s+mets\b|$)/i);
+  const t = String(demande).replace(/[’]/g, "'"), m = t.match(/(?:à|a) la place\s*(?:de |d'|du |des |:)?\s*:?\s*(.+?)(?:,|\s+mets\b|\s+je\b|\s+on\b|\s+avec\b|$)/i) || t.match(/rempla\w+\s+(.+?)\s+par\b/i) || t.match(/(?:retire|enl[èe]ve|sans)\s+(.+?)(?:,|\s+et\b|\s+mets\b|$)/i)
+    || t.match(/instead of\s*(?:the )?(.+?)(?:,|\s+put\b|\s+use\b|\s+with\b|$)/i) || t.match(/(?:replace|swap)\s+(?:the )?(.+?)\s+(?:with|by|for)\b/i) || t.match(/(?:remove|without)\s+(?:the )?(.+?)(?:,|\s+and\b|$)/i)
+    || t.match(/(?:statt|anstelle von)\s+(?:der |die |das |dem |des )?(.+?)(?:,|\s+nimm\b|\s+mit\b|$)/i) || t.match(/ersetze\s+(?:die |den |das )?(.+?)\s+durch\b/i) || t.match(/ohne\s+(.+?)(?:,|\s+und\b|$)/i);
   const w = new Set(m ? mots(m[1]) : []), dit = (l) => mots(l).some((x) => w.has(x)), retireIngredients = a.ingredients.map((l, i) => (dit(l) ? i : -1)).filter((i) => i >= 0);
   const reste = a.ingredients.filter((_, i) => !retireIngredients.includes(i)), PUB = /commente|comment [“"«]|kommentiere|follow @|abonne|link in bio|livre de recettes/i, tout = (l) => l.map((x, i) => (PUB.test(x) ? -1 : i)).filter((i) => i >= 0);
   return { retireIngredients, retireEtapes: a.steps.map((l, i) => (dit(l) && !ingredientsDe(l, reste).length ? i : -1)).filter((i) => i >= 0), ajouteIngredients: tout(b.ingredients), ajouteEtapes: tout(b.steps) };
