@@ -1,10 +1,11 @@
 // Le planning familial : qui mange, une semaine proposée, et la prépa d'un groupe de jours.
-import { $, esc, ic, carnet, trouver, photo, volet, fermer, dire, hautA8, dock, lie } from "./noyau.js";
+import { $, esc, ic, carnet, trouver, volet, fermer, dire, hautA8, dock, lie } from "./noyau.js";
 import { aujourdhui, groupes, platDu, poserPlats, foyer, reglerFoyer, REPAS, repasActifs, portionsDe } from "./semaine.js";
 import { proposer, ordre, communs, garde, risquesEnfant, SOURCE_FROID, SOURCE_ENFANT } from "./prepa.js";
 import { enReserve, tete, platsPrevus, courseSemaine } from "./reserves.js";
 import { minutes, dureeCourte } from "./recette.js";
 import { titre } from "./langue.js";
+import { rond } from "./assiettes.js";
 import { visuel } from "./visuels.js";
 import { docs } from "./nuage.js";
 import { T, langueUI } from "./textes.js";
@@ -32,7 +33,7 @@ let P = null; // { jours, repas, avant, choix, dit, pas }
 const lundiVendredi = () => groupes(aujourdhui()).ordre.flatMap((x) => x.jours).filter((d) => d >= aujourdhui()).sort();
 function calculer() { const r = proposer(P.jours, P.avant, carnet.filter((x) => !x.combo), enReserve(), portionsDe(P.repas)); P.choix = r.choix; P.dit = r.dit; }
 function peindreP() {
-  volet(`${tete(T("Une idée de semaine", "A week idea", "Eine Wochenidee"))}<div class="vscroll">${P.jours.map((d) => { const r = trouver(P.choix[d]), x = P.dit[d]; return `<div class="propo${x ? "" : " fixe"}"><b>${nomJour(d)}</b>${r ? photo(r) : ""}<span>${esc(r ? titre(r) : "–")}${x ? `<small class="stock" aria-label="${x.as} / ${x.sur} ${T("en réserve", "in stock", "vorrätig")}">${ic("frigo", 18)}${x.as} / ${x.sur}</small>` : `<small>${T("Déjà choisi", "Already set", "Schon gewählt")}</small>`}</span>${x ? `<button class="carre" data-a="pautre" data-v="${d}" aria-label="${T("Autre plat", "Other dish", "Anderes Gericht")}, ${nomJour(d, true)}">${ic("tour", 22)}</button>` : ""}</div>`; }).join("")}</div><button class="go plein-l" data-a="pok" ${Object.keys(P.dit).length ? "" : "disabled"}>${ic("ok", 22)}${T("Poser sur ma semaine", "Put on my week", "In meine Woche")}</button>`);
+  volet(`${tete(T("Une idée de semaine", "A week idea", "Eine Wochenidee"))}<div class="vscroll">${P.jours.map((d) => { const r = trouver(P.choix[d]), x = P.dit[d]; return `<div class="propo${x ? "" : " fixe"}"><b>${nomJour(d)}</b>${r ? rond(r) : ""}<span>${esc(r ? titre(r) : "–")}${x ? `<small class="stock" aria-label="${x.as} / ${x.sur} ${T("en réserve", "in stock", "vorrätig")}">${ic("frigo", 18)}${x.as} / ${x.sur}</small>` : `<small>${T("Déjà choisi", "Already set", "Schon gewählt")}</small>`}</span>${x ? `<button class="carre" data-a="pautre" data-v="${d}" aria-label="${T("Autre plat", "Other dish", "Anderes Gericht")}, ${nomJour(d, true)}">${ic("tour", 22)}</button>` : ""}</div>`; }).join("")}</div><button class="go plein-l" data-a="pok" ${Object.keys(P.dit).length ? "" : "disabled"}>${ic("ok", 22)}${T("Poser sur ma semaine", "Put on my week", "In meine Woche")}</button>`);
 }
 
 // ---------- Prépa ----------
@@ -43,7 +44,7 @@ export function vuePrepa(k) {
   const froid = (p) => { const j = [...new Set(p.jours)], par = (ou) => j.filter((d) => garde(p.r, d).ou === ou).map((d) => nomJour(d)).join(", "), f = par("frigo"), s = par("congelateur"); return `${f ? `<i class="b-g">${ic("frigo", 20)}${f}</i>` : ""}${s ? `<i class="b-g plein">${ic("surgele", 20)}${s}</i>` : ""}`; };
   return `${hautA8("#/planning")}<div class="accueil"><h1>${x.k === "dim" ? T("Prépa dimanche", "Sunday prep", "Prep Sonntag") : T("Prépa mercredi", "Wednesday prep", "Prep Mittwoch")}</h1>
   <div class="rayons serre">${["dim", "mer"].map((y) => `<a href="#/prepa/${y}" ${y === x.k ? 'aria-current="page"' : ""}>${y === "dim" ? T("Lun à mer", "Mon to Wed", "Mo bis Mi") : T("Jeu et ven", "Thu and Fri", "Do und Fr")}</a>`).join("")}</div>
-  ${plats.length ? `<ol class="prep">${plats.map((p, i) => { const t = dureeCourte(minutes(p.r)); return `<li><a href="#/recette/${encodeURIComponent(p.r.id)}">${photo(p.r)}<span class="num">${i + 1}</span></a><div><h3>${esc(p.nom)}</h3><p><i class="b-g">${ic("minuterie", 20)}${t || "?"}</i><i class="b-g">${ic("famille", 20)}${p.portions}</i>${froid(p)}</p></div></li>`; }).join("")}</ol>
+  ${plats.length ? `<ol class="prep">${plats.map((p, i) => { const t = dureeCourte(minutes(p.r)); return `<li><a href="#/recette/${encodeURIComponent(p.r.id)}">${rond(p.r)}<span class="num">${i + 1}</span></a><div><h3>${esc(p.nom)}</h3><p><i class="b-g">${ic("minuterie", 20)}${t || "?"}</i><i class="b-g">${ic("famille", 20)}${p.portions}</i>${froid(p)}</p></div></li>`; }).join("")}</ol>
   ${c.length ? `<section><div class="titre"><h2>${T("À préparer une fois", "Prep once", "Einmal vorbereiten")}</h2></div><ul class="puces-i">${c.map((b) => `<li>${visuel(b.nom, 22)}${b.q ? `<strong>${lie(b.q)}</strong>` : ""}${esc(b.nom)}</li>`).join("")}</ul></section>` : ""}
   ${risques.length ? `<p class="notice-a">${ic("famille", 22)}<span><b>${esc(e.nom)}, ${T("moins de 3 ans", "under 3", "unter 3")}</b> : ${T("jamais entiers", "never whole", "nie ganz")} : ${esc(risques.join(", "))}. ${src(SOURCE_ENFANT, "HUG")}</span></p>` : ""}
   <p class="notice-a">${ic("frigo", 22)}<span>${T("Plat cuit : environ 2 jours sous 5 °C. Au-delà, congelé. Riz, champignons, épinards : à refroidir vite.", "Cooked food: about 2 days below 5 °C. Longer: freeze. Rice, mushrooms, spinach: cool fast.", "Gekochtes: etwa 2 Tage unter 5 °C. Länger: einfrieren. Reis, Pilze, Spinat: schnell kühlen.")} ${src(SOURCE_FROID, "Migros iMpuls")}</span></p>

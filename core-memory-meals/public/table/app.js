@@ -10,6 +10,7 @@ import { synchroniserPartages } from "./partage.js";
 import { vueReserves, vueCourses, actionsReserves, brancherReserves, saisieReserves, photoReserves, enregistrerAliment, lireAjout, cocherCourse, ecrireCourse, modifierAliment, courseRecette, proposerRetrait, aRemplacer, remplacants } from "./reserves.js";
 import { vuePrepa, actionsFamille, brancherFamille, saisieFoyer } from "./famille.js";
 import { vueTicket, vueBudget, actionsTickets, brancherTickets, saisieTicket, photoTicket, lireColle, enregistrerLigne, enregistrerProduit } from "./tickets.js";
+import { vuePlat, vueMois, actionsAssiettes, brancherAssiettes, brancherVolet, ouvrirPlats, synchroniserPlats, noterPlat, photoPlat, zoomer } from "./assiettes.js";
 import { vueLearning, actionsLearning, brancherLearning, connaitre } from "./learning.js";
 import { actionsAdapter, saisieAdapter, brancher } from "./adapter.js";
 import * as K from "./cuisson.js";
@@ -29,7 +30,7 @@ import { vueMuse, etatMuse, actionsMuse } from "./muse.js";
 
 const doux = matchMedia("(prefers-reduced-motion:reduce)");
 let vue = "", id = "", portions = 0, coches = new Set(), charge = false, attente = null;
-const LISTES = ["", "accueil", "planning", "reserves", "courses", "budget", "prepa", "learning", "decouvrir", "createur", "bibliotheque", "favoris", "cuisinees"], BIBLIO = ["bibliotheque", "favoris", "cuisinees"], hauts = new Map(), otees = new Map();
+const LISTES = ["", "accueil", "planning", "mois", "reserves", "courses", "budget", "prepa", "learning", "decouvrir", "createur", "bibliotheque", "favoris", "cuisinees"], BIBLIO = ["bibliotheque", "favoris", "cuisinees"], hauts = new Map(), otees = new Map();
 Object.assign(S, { choix: null, dq: "", dcherche: false, trouve: null });
 const idee = (i) => [...(S.trouve || []), ...createurs().flatMap(recettesDe), ...aimes.map((x) => ({ ...blank(), ...x }))].find((y) => y.id === i) || otees.get(i);
 const plat = (i) => (i === "combo" ? recetteCombo() : versionDe(trouver(i))); // le combo en cours se cuisine sans être gardé
@@ -59,6 +60,8 @@ function html() {
     case "reserves": return vueReserves();
     case "learning": return vueLearning();
     case "courses": return vueCourses();
+    case "mois": return vueMois(id);
+    case "plat": return vuePlat(id);
     case "budget": return vueBudget();
     case "ticket": return vueTicket(id);
     case "prepa": return vuePrepa(id);
@@ -86,7 +89,7 @@ S.rendu = () => {
   if (vue === "parler") peindre();
   if (vue === "modifier") cadrer();
 };
-const NOMS = { accueil: "Accueil", planning: "Planning", reserves: "Réserves", learning: "Learning", courses: "Courses", budget: "Budget", ticket: "Ticket", prepa: "Prépa", cuisinees: "Cuisinées", recette: "Recette", cuisine: "En cuisine", verifier: "À garder", modifier: "Modifier", decouvrir: "Découvrir", idee: "Découvrir", createur: "Découvrir", bibliotheque: "Bibliothèque", favoris: "Favoris", combo: "Combo", mixer: "Mixer", suivre: "Nouveau créateur", muse: "Muse", parler: "Parler", importer: "Importer", reglages: "Réglages" };
+const NOMS = { accueil: "Accueil", planning: "Planning", reserves: "Réserves", learning: "Learning", courses: "Courses", budget: "Budget", ticket: "Ticket", prepa: "Prépa", mois: "Ce qu’on a mangé", plat: "Ton plat", cuisinees: "Cuisinées", recette: "Recette", cuisine: "En cuisine", verifier: "À garder", modifier: "Modifier", decouvrir: "Découvrir", idee: "Découvrir", createur: "Découvrir", bibliotheque: "Bibliothèque", favoris: "Favoris", combo: "Combo", mixer: "Mixer", suivre: "Nouveau créateur", muse: "Muse", parler: "Parler", importer: "Importer", reglages: "Réglages" };
 
 // Passage d'un écran à l'autre. L'assiette touchée grandit jusqu'à la fiche.
 function naviguer() {
@@ -197,7 +200,7 @@ function lireForme() {
 
 // ---------- Actions ----------
 const A = {
-  ...actionsParler, ...actionsImporter, ...actionsCreateurs, ...actionsCombo, ...actionsMixer, ...actionsCollections, ...actionsExtraits, ...actionsMuse, ...actionsAccueil, ...actionsAdapter, ...actionsReserves, ...actionsFamille, ...actionsTickets, ...actionsLearning,
+  ...actionsParler, ...actionsImporter, ...actionsCreateurs, ...actionsCombo, ...actionsMixer, ...actionsCollections, ...actionsExtraits, ...actionsMuse, ...actionsAccueil, ...actionsAdapter, ...actionsReserves, ...actionsFamille, ...actionsTickets, ...actionsLearning, ...actionsAssiettes,
   courserecette(v) { const r = plat(v); if (r) courseRecette(r, portions); },
   // Il manque un ingrédient : Adapter s'ouvre dessus, avec ce que tu as déjà en réserve.
   remplacer(i) { const x = aRemplacer(i); if (!x || !trouver(id)) return; actionsAdapter["adapter-a8"](id, null, portions); actionsAdapter.admode("ingredient"); const l = (plat(id).ingredients || []).find((y) => y === x.ligne || normalize(y).includes(normalize(x.nom))); if (l) actionsAdapter.adquoi(l); const p = remplacants(x.nom), c = $("#adpar"); if (p.length && c) c.closest(".champ").insertAdjacentHTML("afterend", `<div class="jetons">${p.map((n) => `<button data-a="adavec" data-v="${esc(n)}">${esc(n)}</button>`).join("")}</div>`); },
@@ -283,14 +286,14 @@ const A = {
   // Dernière étape : une note pour la prochaine fois, puis la recette est comptée comme cuisinée. « Quitter » ne compte rien.
   terminercuisson(_, b) {
     if (id === "combo") return A.fini(_, b); const n = K.C.minuteurs.filter((m) => m.marche).length;
-    volet(`<div class="vtete"><h2>${T("Repas terminé", "Meal finished", "Fertig gekocht")}</h2><button class="rond" data-a="fermer" aria-label="${T("Continuer à cuisiner", "Keep cooking", "Weiterkochen")}">${ic("x")}</button></div>${n ? `<p class="notice-a">${ic("minuterie", 20)}<span>${n} ${T(n > 1 ? "minuteurs tournent encore : ils seront arrêtés." : "minuteur tourne encore : il sera arrêté.", "timer(s) still running: they will stop.", "Timer laufen noch: sie werden gestoppt.")}</span></p>` : ""}<label class="champ">${T("Une amélioration pour la prochaine fois ?", "Anything to improve next time?", "Was nächstes Mal verbessern?")}<textarea id="mnote" rows="3" placeholder="${T("Facultatif", "Optional", "Freiwillig")}">${esc(perso(id).note)}</textarea></label><button class="go plein-l" data-a="fini">${ic("ok", 22)}${T("Enregistrer", "Save", "Speichern")}</button>`);
+    volet(`<div class="vtete"><h2>${T("Repas terminé", "Meal finished", "Fertig gekocht")}</h2><button class="rond" data-a="fermer" aria-label="${T("Continuer à cuisiner", "Keep cooking", "Weiterkochen")}">${ic("x")}</button></div>${n ? `<p class="notice-a">${ic("minuterie", 20)}<span>${n} ${T(n > 1 ? "minuteurs tournent encore : ils seront arrêtés." : "minuteur tourne encore : il sera arrêté.", "timer(s) still running: they will stop.", "Timer laufen noch: sie werden gestoppt.")}</span></p>` : ""}<label class="photo-fin">${ic("photo", 34)}<b>${T("Photo de mon plat", "Photo of my dish", "Foto von meinem Gericht")}</b><input type="file" accept="image/*" id="photofin" hidden></label><label class="champ">${T("Une amélioration pour la prochaine fois ?", "Anything to improve next time?", "Was nächstes Mal verbessern?")}<textarea id="mnote" rows="3" placeholder="${T("Facultatif", "Optional", "Freiwillig")}">${esc(perso(id).note)}</textarea></label><button class="second plein-l" data-a="fini">${ic("ok", 22)}${T("Terminer sans photo", "Finish without photo", "Ohne Foto beenden")}</button>`);
   },
-  async fini(_, b) {
+  async fini(_, b, ensuite) {
     if (b) b.disabled = true; const cuisine = plat(id), parts = K.C?.portions || Number(cuisine?.servings) || 0; let ids = [id]; const fiche = "#/recette/" + encodeURIComponent(id);
     if (id === "combo") { const r = await creerCombo(); if (!r) { if (b) b.disabled = false; return; } ids = [...new Set([r.id, ...r.combo.plats.map((p) => p.id)])].filter(trouver); K.finir(); }
     else { const note = $("#mnote")?.value.trim(); if (note !== undefined && note !== (perso(id).note || "")) noterPerso(id, { note }); K.finir(); fermer(); remplacerAdresse(fiche); }
-    const defaire = cuisinee(ids); navigator.vibrate?.(20);
-    const fete = (rendre = () => {}) => dire(T("Bon appétit ! Rangée dans Cuisinées.", "Enjoy! Added to Cooked.", "Guten Appetit! Unter Gekocht gespeichert."), () => { defaire(); rendre(); if (vue === "recette" || LISTES.includes(vue)) garderVue(); });
+    const a1 = cuisinee(ids), a2 = noterPlat(ids.filter((i) => !trouver(i)?.combo)), defaire = () => { a1(); a2(); }; navigator.vibrate?.(20);
+    const fete = (rendre = () => {}) => ensuite ? ensuite() : dire(T("Bon appétit ! Rangée dans Cuisinées.", "Enjoy! Added to Cooked.", "Guten Appetit! Unter Gekocht gespeichert."), () => { defaire(); rendre(); if (vue === "recette" || LISTES.includes(vue)) garderVue(); });
     setTimeout(() => { if (!cuisine || !proposerRetrait(cuisine, parts, fete)) fete(); }, 260); // après le changement d'écran
   },
   cuisiner(v) { fermer(); if (K.C && K.C.id !== v) return demanderCuisson(v); ouvrirCuisson(v); },
@@ -360,7 +363,7 @@ const A = {
   async ouirestaurer() { const l = attente; attente = null; if (await restaurer(l)) { recevoirCollections(l.collections); aller("#/"); dire("Carnet restauré."); } }, nonrestaurer() { attente = null; S.rendu(); },
 };
 brancher((maj) => { if (maj && vue === "recette") portions = perso(id).portions || Number(trouver(id)?.servings) || 0; garderVue(); });
-brancherAccueil(() => garderVue()); [brancherReserves, brancherTickets, brancherLearning].forEach((f) => f(() => garderVue())); brancherFamille(() => garderVue(), poserVol);
+brancherAccueil(() => garderVue()); brancherAssiettes(() => garderVue()); brancherVolet(volet); [brancherReserves, brancherTickets, brancherLearning].forEach((f) => f(() => garderVue())); brancherFamille(() => garderVue(), poserVol);
 function chercherPlat(q) { A.bvider(); S.b.q = q.trim(); if (vue === "bibliotheque") S.rendu(); else aller("#/bibliotheque"); document.activeElement?.blur(); }
 const battreCoeur = (b, on) => { b.setAttribute("aria-pressed", !!on); if (!doux.matches) b.firstElementChild.animate([{ scale: 1 }, { scale: 1.35 }, { scale: 1 }], { duration: 320, easing: "cubic-bezier(.34,1.56,.64,1)" }); };
 const garderVue = () => { const y = scrollY; S.rendu(); scrollTo(0, y); };
@@ -403,7 +406,7 @@ document.addEventListener("submit", (e) => { e.preventDefault(); const f = e.tar
 document.addEventListener("paste", (e) => { if (!["lien", "lienfond"].includes(e.target.id)) return; const t = e.clipboardData?.getData("text/plain") || ""; if (/https?:\/\//.test(t)) { e.preventDefault(); if (e.target.id === "lien") envoyerLien(t); else { e.target.value = t.trim(); lancerFond(t); } } });
 document.addEventListener("input", (e) => {
   const el = e.target;
-  if (el.id === "tq") $("#tliste").innerHTML = V.choixTable(el.value); if (el.id === "jq") $("#jliste").innerHTML = listeJour(el.value); if (el.id === "adpar") saisieAdapter(el); if (el.dataset.vi) saisieReserves(el); if (el.dataset.pi) saisieFoyer(el); if (el.dataset.tc) saisieTicket(el);
+  if (el.id === "tq") $("#tliste").innerHTML = V.choixTable(el.value); if (el.id === "jq") $("#jliste").innerHTML = listeJour(el.value); if (el.id === "adpar") saisieAdapter(el); if (el.dataset.vi) saisieReserves(el); if (el.dataset.pi) saisieFoyer(el); if (el.dataset.tc) saisieTicket(el); if (el.id === "pzoom") zoomer(el);
   if (el.id === "q") { S.q = el.value; $("#table").innerHTML = V.corpsTable(); }
   else if (el.id === "dq") { S.dq = el.value; S.trouve = null; $("#idees").innerHTML = V.corpsDecouvrir(); }
   else if (el.id === "bq") { S.b.q = el.value; $("#biblio").innerHTML = V.corpsBiblio(); }
@@ -414,6 +417,8 @@ document.addEventListener("change", async (e) => {
   const el = e.target;
   if (el.dataset.coche !== undefined) return el.checked ? coches.add(+el.dataset.coche) : coches.delete(+el.dataset.coche);
   if (el.dataset.course !== undefined) return cocherCourse(el);
+  if (el.dataset.platPhoto && el.files[0]) return photoPlat(el.files[0], el.dataset.platPhoto);
+  if (el.id === "photofin" && el.files[0]) { const f = el.files[0], i = id; return A.fini(null, null, () => photoPlat(f, i)); }
   if (el.id === "photofrigo" && el.files[0]) return photoReserves(el.files[0]);
   if (el.id === "phototicket" && el.files[0]) return photoTicket(el.files[0]);
   if (el.id === "joindre") return joindre(el.files);
@@ -445,7 +450,7 @@ addEventListener("traduit", () => { if ([...LISTES, "recette", "idee", "cuisine"
 addEventListener("carnet", () => { fermerFaits(); if ([...LISTES, "reglages", "muse"].includes(vue) && !/^(?:q|dq|bq|hq|profil|sonsite)$/.test(document.activeElement?.id || "")) garderVue(); });
 let L0 = document.documentElement.clientWidth;
 addEventListener("resize", () => { if (document.documentElement.clientWidth === L0) return; L0 = document.documentElement.clientWidth; if (["", "cuisine"].includes(vue)) garderVue(); });
-const reveil = () => { if (document.hidden) return; pomper(); peindreLogo(); synchroniser().then(() => vue === "reglages" && S.rendu()); lireMuse(); etatMuse(); synchroniserLectures(); synchroniserFaites(); synchroniserPerso(); synchroniserPartages(); connaitre(); synchroniserCollections(); verifierJour(); compter(); synchroniserCreateurs().then(() => ["createur", "decouvrir"].includes(vue) && relireAnciens()); if (vue === "cuisine") veiller(true); };
+const reveil = () => { if (document.hidden) return; pomper(); peindreLogo(); synchroniser().then(() => vue === "reglages" && S.rendu()); lireMuse(); etatMuse(); synchroniserLectures(); synchroniserFaites(); synchroniserPerso(); synchroniserPartages().then(synchroniserPlats); connaitre(); synchroniserCollections(); verifierJour(); compter(); synchroniserCreateurs().then(() => ["createur", "decouvrir"].includes(vue) && relireAnciens()); if (vue === "cuisine") veiller(true); };
 document.addEventListener("visibilitychange", reveil); addEventListener("online", reveil);
 
 // Partage Android (?title=…&text=…&url=…) : traité une seule fois, puis retiré de l'adresse.
@@ -453,7 +458,7 @@ document.addEventListener("visibilitychange", reveil); addEventListener("online"
 // L'app s'ouvre sur l'Accueil.
 if (!location.hash) history.replaceState(null, "", location.pathname + location.search + "#/accueil");
 peindreLogo();
-await ouvrirCarnet();
+await ouvrirCarnet(); await ouvrirPlats();
 document.fonts?.load('700 17px "DM Sans"').then(() => vue === "" && garderVue());
 setInterval(() => { if (!document.hidden) verifierJour(); }, 30_000); // minuit à Zurich : la prépa du moment passe devant
 await rattraper().catch(() => {});

@@ -63,7 +63,7 @@ const ouvrir = () => (base ||= new Promise((ok, ko) => {
   r.onupgradeneeded = () => { r.result.createObjectStore("photos"); r.result.createObjectStore("copies"); };
   r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error);
 }));
-const magasin = async (nom, mode, fn) => {
+export const magasin = async (nom, mode, fn) => {
   const db = await ouvrir();
   return new Promise((ok, ko) => { const t = db.transaction(nom, mode), q = fn(t.objectStore(nom)); t.oncomplete = () => ok(q?.result); t.onerror = t.onabort = () => ko(t.error); });
 };

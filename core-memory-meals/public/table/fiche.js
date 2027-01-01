@@ -8,6 +8,7 @@ import { etapesCombo, ingredientsCombo } from "./combo.js";
 import { chiffres, origine } from "./vues.js";
 import { perso } from "./perso.js";
 import { C } from "./cuisson.js";
+import { mesPhotos } from "./assiettes.js";
 import { visuel } from "./visuels.js";
 import { T } from "./textes.js";
 import { manquants, enReserve } from "./reserves.js";
@@ -55,6 +56,7 @@ export function vueFiche(r, { portions, coches, neuf, film: ouvert }) {
   <div class="titre"><h2>${T("Ingrédients", "Ingredients", "Zutaten")}</h2></div>
   ${r.combo ? ingredientsCombo(r, portions, coches) : `<ul class="ing">${r.ingredients.map((l, i) => `<li><label><input type="checkbox" data-coche="${i}" ${coches.has(i) ? "checked" : ""}>${visuel(partager(o.ingredients.length === r.ingredients.length ? o.ingredients[i] : l).nom, 26)}${ligneIng(l, base, portions)}</label></li>`).join("") || `<li>${T("À compléter", "Missing", "Fehlt")}</li>`}</ul>`}
   ${neuf ? "" : `<div class="outils">${r.combo || !r.steps.length ? "" : `<button class="bouton" data-a="adapter-a8" data-v="${id}">${ic("adapter", 22)}${T("Adapter", "Adapt", "Anpassen")}</button>`}${r.ingredients.length ? `<button class="bouton" data-a="courserecette" data-v="${id}">${ic("panier", 22)}${T("Courses", "Shopping", "Einkauf")}${enReserve().length ? ` · ${manquants(o, portions).length}` : ""}</button>` : ""}<button class="bouton" data-a="poser" data-v="${id}" aria-pressed="${!r.horsTable}">${ic(r.horsTable ? "assiette" : "moins", 20)}${r.horsTable ? T("Mettre sur Ma table", "Add to Ma table", "Auf Ma table") : T("Retirer de Ma table", "Remove from Ma table", "Von Ma table")}</button>${p.note ? "" : `<button class="bouton" data-a="noteperso" data-v="${id}">${ic("crayon", 20)}${T("Ma note", "My note", "Meine Notiz")}</button>`}</div>`}
+  ${neuf ? "" : mesPhotos(r)}
   <div class="titre"><h2>${T("Étapes", "Steps", "Schritte")}</h2></div>${r.steps.length ? motPhotosEtapes(o) : ""}${r.combo ? etapesCombo(r) : etapes(r, o)}
   ${r.notes ? `<p class="note">${esc(r.notes)}</p>` : ""}
   ${col ? `<button class="ligne vers" data-a="colfiche" data-v="${neuf ? "" : id}">${ic("dossier", 20)}<span>Collection</span><b>${esc(nomCol(r.collection) || "Aucune")}</b>${ic("bas", 16)}</button>` : ""}

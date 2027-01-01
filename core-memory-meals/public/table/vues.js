@@ -10,6 +10,7 @@ import { nomCol, collections } from "./collections.js";
 import { enFile } from "./importer.js";
 import { etatTexte } from "./muse.js";
 import { T } from "./textes.js";
+import { rond, aSaPhoto } from "./assiettes.js";
 import { heros, cadreFilm, jouer, versPhoto, lienOrigine, motGarder } from "./fiche.js";
 export { enTete, croix };
 
@@ -86,12 +87,12 @@ export const origine = (r) => { const t = String(r.source || "").split(/\s+sur I
 // ---------- Les cartes : de grandes photos, un cœur, deux lignes de texte ----------
 export const qui = (r) => origine(r).replace(/^Instagram\s*·\s*/, "").replace(/\s+·\s+[^·]*$/, "");
 export const estAime = (r) => !!(trouver(r.id) || deja(r))?.favorite || aimes.some((x) => x.id === r.id);
-const fait = (r) => fois((trouver(r.id) || deja(r))?.id);
+const fait = (r) => { const id = (trouver(r.id) || deja(r))?.id; return fois(id) || aSaPhoto(id); }; // terminée, ou photographiée par toi
 // `une` : une grande photo toutes les 5 recettes. `h` = hauteur / largeur des autres.
-export function cartes(items, { lien, une = false, h = 1.2, nom = true }) {
-  return `<div class="cartes">${items.map((r, i) => {
+export function cartes(items, { lien, une = false, h = 1.2, nom = true, assiettes = false }) {
+  return `<div class="cartes${assiettes ? " rondes" : ""}">${items.map((r, i) => {
     const g = une && i % 5 === 0, t = titre(r) || "Sans titre", temps = dureeCourte(minutes(r)), q = nom ? qui(r) : "", on = estAime(r);
-    return `<article class="carte${g ? " grand" : ""}"><a href="${lien(r)}" data-plat="${esc(r.id)}">${photo(r, g ? 0.72 : h)}<b>${esc(t)}</b>${q || temps ? `<span class="sous-t">${q ? `<span>${esc(q)}</span>` : ""}${temps ? `<i>${temps}</i>` : ""}</span>` : ""}</a><button class="aime" data-a="coeur" data-v="${esc(r.id)}" aria-pressed="${on}" aria-label="Favori : ${esc(t)}">${ic("coeur", 24)}</button>${trouver(r.id) && aRevoir(r) ? `<i class="photos-m" role="img" aria-label="${photosEtapes(r).bonnes} étapes sur ${r.steps.length} ont leur photo">${ic("photo", 18)}${photosEtapes(r).bonnes}/${r.steps.length}</i>` : ""}${fait(r) ? `<i class="faite" role="img" aria-label="Déjà cuisinée">${ic("ok", 16)}</i>` : ""}</article>`;
+    return `<article class="carte${g ? " grand" : ""}"><a href="${lien(r)}" data-plat="${esc(r.id)}">${assiettes ? rond(r) : photo(r, g ? 0.72 : h)}<b>${esc(t)}</b>${q || temps ? `<span class="sous-t">${q ? `<span>${esc(q)}</span>` : ""}${temps ? `<i>${temps}</i>` : ""}</span>` : ""}</a><button class="aime" data-a="coeur" data-v="${esc(r.id)}" aria-pressed="${on}" aria-label="Favori : ${esc(t)}">${ic("coeur", 24)}</button>${trouver(r.id) && aRevoir(r) ? `<i class="photos-m" role="img" aria-label="${photosEtapes(r).bonnes} étapes sur ${r.steps.length} ont leur photo">${ic("photo", 18)}${photosEtapes(r).bonnes}/${r.steps.length}</i>` : ""}${fait(r) ? `<i class="faite" role="img" aria-label="Déjà cuisinée">${ic("ok", 16)}</i>` : ""}</article>`;
   }).join("")}</div>`;
 }
 const versFiche = (r) => { const d = trouver(r.id) || deja(r); return d ? "#/recette/" + encodeURIComponent(d.id) : "#/idee/" + encodeURIComponent(r.id); };
@@ -138,7 +139,9 @@ export const aRevoir = (r) => { const p = photosEtapes(r); return p.total > 0 &&
 const passe = (r, sauf = "") => { const b = S.b, q = normalize(b.q.trim()); return (!b.fav || estAime(r)) && (!b.fait || !!fait(r) === (b.fait === "oui")) && (!b.photos || aRevoir(r)) && Object.entries(FACETTES).every(([k, [, f]]) => k === sauf || !b[k] || f(r).includes(b[k])) && contient(q, [r.title, titreVu(r), r.category, r.source, ...r.ingredients]); };
 export function corpsBiblio() {
   const l = gardees().filter((r) => passe(r)), b = S.b, filtre = b.q || b.fait || b.photos || Object.keys(FACETTES).some((k) => b[k]);
-  if (l.length) return cartes(l, { lien: versFiche, h: 1 });
+  const o = { lien: versFiche, assiettes: true }, oui = l.filter(fait), non = l.filter((r) => !fait(r)), bloc = (t, x) => `<div class="titre t-b"><h2>${t}</h2><span>${x.length}</span></div>${cartes(x, o)}`;
+  if (l.length && !b.fav && b.vue !== "cuisinees" && oui.length && non.length) return bloc(T("Déjà cuisinées", "Already cooked", "Schon gekocht"), oui) + bloc(T("À essayer", "To try", "Probieren"), non);
+  if (l.length) return cartes(l, o);
   return `<div class="rien">${ic(b.fav ? "coeur" : "livres", 40)}<p>${b.fav && !gardees().some(estAime) ? "Aucun favori. Touche le cœur d’une recette." : b.fait === "oui" && !gardees().some(fait) ? "Rien de cuisiné encore. Touche « Terminé » à la dernière étape." : filtre ? "Aucune recette trouvée." : "Colle le lien d’une recette : elle arrive ici."}</p>${filtre ? `<button class="texte" data-a="btout">Tout revoir</button>` : b.fav ? "" : `<button class="go" data-a="versimporter">${ic("lien", 20)}Coller un lien</button>`}</div>`;
 }
 export function vueBiblio() {
