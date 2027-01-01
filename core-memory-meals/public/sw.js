@@ -1,19 +1,19 @@
 const scope = self.registration.scope;
 const cachePrefix = "core-memory-meals-" + scope;
-const cacheName = cachePrefix + "v41";
+const cacheName = cachePrefix + "v45";
 const assets = [
   "./",
   "./index.html",
-  "./table/app.js?v=t31",
-  ...["noyau.js", "vues.js", "fiche.js", "cuisine.js", "accueil.js", "adapter.js", "cuisson.js", "perso.js", "appareils.js", "semaine.js", "textes.js", "plan.js", "lectures.js", "mixer.js", "combo.js", "createurs.js", "parler.js", "importer.js", "collections.js", "suivi.js", "extraits.js", "muse.js", "langue.js", "nuage.js", "recette.js", "etapes.js"].map((n) => "./table/" + n + "?v=t31"),
-  ...["theme.css", "style.css", "a8.css"].map((n) => "./table/" + n + "?v=t31"),
-  "./pages.js?v=t31",
+  "./table/app.js?v=t35",
+  ...["noyau.js", "vues.js", "fiche.js", "cuisine.js", "accueil.js", "adapter.js", "cuisson.js", "perso.js", "appareils.js", "semaine.js", "textes.js", "partage.js", "aliments.js", "prepa.js", "ticket.js", "reserves.js", "assiettes.js", "visuels.js", "famille.js", "tickets.js", "learning.js", "plan.js", "lectures.js", "mixer.js", "combo.js", "createurs.js", "parler.js", "importer.js", "collections.js", "suivi.js", "extraits.js", "muse.js", "langue.js", "nuage.js", "recette.js", "etapes.js"].map((n) => "./table/" + n + "?v=t35"),
+  ...["theme.css", "style.css", "a8.css", "maison.css", "epure.css"].map((n) => "./table/" + n + "?v=t35"),
+  "./pages.js?v=t35",
   "./samples.js",
   "./manifest.webmanifest",
   "./assets/icon-192.png",
   "./assets/icon-512.png",
-  "../../shared/fonts/ma-table.css",
-  ...["fraunces-latin-400", "fraunces-latin-ext-400", "dm-sans-latin-400", "dm-sans-latin-ext-400", "dm-sans-latin-700", "dm-sans-latin-ext-700"].map((n) => "../../shared/fonts/" + n + "-normal.woff2"),
+  "../../shared/fonts/figtree.css",
+  ...["figtree-latin-wght", "figtree-latin-ext-wght"].map((n) => "../../shared/fonts/" + n + "-normal.woff2"),
 ].map(path => new URL(path, scope).href);
 self.addEventListener("install", (event) =>
   event.waitUntil(

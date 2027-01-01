@@ -6,8 +6,9 @@
   --fond:var(--ivoire); --encre:var(--chocolat);
   --doux:color-mix(in srgb,var(--encre) 88%,transparent);   /* texte secondaire */
   --pale:color-mix(in srgb,var(--encre) 80%,transparent);   /* texte discret */
-  --trait:color-mix(in srgb,var(--encre) 20%,transparent);  /* filets et contours */
+  --trait:color-mix(in srgb,var(--encre) 12%,transparent);  /* filets et contours */
   --teinte:color-mix(in srgb,var(--encre) 5%,transparent);  /* fond d'un encadré */
+  --beige:color-mix(in srgb,var(--encre) 26%,var(--ivoire)); /* choix actif */
   --creux:color-mix(in srgb,var(--encre) 11%,transparent);  /* place d'une photo */
   --ombre:color-mix(in srgb,var(--encre) 20%,transparent);
   --voile:color-mix(in srgb,var(--encre) 34%,transparent);  /* derrière un panneau */
@@ -15,10 +16,10 @@
   /* Anciens noms, encore utilisés par style.css : même deux couleurs */
   --or:var(--encre); --feu:var(--encre); --ok:var(--encre);
   /* Polices */
-  --titres:Fraunces,Georgia,serif; --texte:"DM Sans",system-ui,sans-serif;
+  --titres:Figtree,system-ui,sans-serif; --texte:Figtree,system-ui,sans-serif;
   --t-texte:17px; --t-h1:32px; --t-h2:26px; --t-h3:21px;
   /* Formes et espacements : grille de 4 px */
-  --r:12px; --r-photo:12px; --r-grand:16px; --cible:48px; --bord:16px;
+  --r:16px; --r-photo:18px; --r-grand:28px; --cible:48px; --bord:16px;
   --barre-h:72px;  /* navigation du bas */
   /* Mouvement */
   --motion:180ms; --insertion:200ms; --decalage:45ms;

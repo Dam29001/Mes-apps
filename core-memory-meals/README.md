@@ -7,8 +7,23 @@ Barre : Accueil, Recettes, Planning, Réserves, Learning. L’app s’ouvre sur 
 ## A8 : où changer quoi
 
 - **Style** : `table/theme.css` porte toutes les couleurs, polices, tailles, rayons et durées. `table/a8.css` dessine les écrans A8, `table/style.css` les écrans plus anciens. Aucune couleur ailleurs, sauf la porcelaine des assiettes.
-- **Accueil** : cuisine à reprendre et minuteurs, plat du jour (sinon une idée de la Bibliothèque), semaine, derniers imports. Pas de réserves ni de courses avant le lot 2.
-- **Semaine** (`semaine.js`) : heure de Zurich. Mardi à jeudi, la prépa de mercredi passe devant ; vendredi à lundi, celle de dimanche. Un groupe passé montre ses prochaines dates. Lot 1 : sur ce téléphone seulement (`mijote.semaine.v1`).
+- **Accueil** : cuisine à reprendre et minuteurs, plat du jour (sinon une idée de la Bibliothèque), semaine, derniers imports. Avec au moins trois aliments en réserve : jusqu’à trois plats dont tu as déjà la moitié, avec ce qui manque.
+- **Semaine** (`semaine.js`) : heure de Zurich. Mardi à jeudi, la prépa de mercredi passe devant ; vendredi à lundi, celle de dimanche. Un groupe passé montre ses prochaines dates. Commun à la famille (`recettes_planning`, une ligne par jour et un plat par repas ; l’ancien `mijote.semaine.v1` est repris sans être modifié).semaine.v1`).
+- **Planning** (`famille.js`, `prepa.js`) : quatre repas activables par personne, part réglable, restes du midi. « Proposer » remplit les jours vides (réserves, ingrédients communs, protéine et féculent variés) et ne pose rien sans accord. « Prépa » : ordre (le plus long d’abord), bases communes, frigo ou congélateur. Conservation : Migros iMpuls ; enfant de moins de 3 ans : HUG. Aucun autre conseil n’est écrit.
+- **Réserves et courses** (`reserves.js`, `aliments.js`) : un aliment est là ou pas ; quantité et date facultatives. À la main, à la voix, en photo ou par ticket : toujours vérifié avant d’entrer. Courses : chaque source (recette, semaine, toi) garde sa part, la redemander ne double pas. Unités incompatibles : les deux quantités restent écrites. Après la cuisson, le retrait est proposé, jamais automatique.
+- **Utilisé** : un appui sur un aliment l’archive en bas, dans « Utilisés » (`utilise`, il ne compte plus nulle part) ; un autre appui le remet avec sa quantité et sa date. Appui long : modifier, à racheter.
+- **Doublons d’un ticket** : le même article écrit deux fois devient une ligne, prix et rabais additionnés. Un autre format reste à part.
+- **Mes plats** (`assiettes.js`) : à la fin de la cuisson ou avec le +, la photo du plat remplace celle de la recette. On la glisse, on l’agrandit, on choisit sa forme. Aucune assiette ajoutée (choix de Damien). Tout se fait sur le téléphone.
+- **Ce qu’on a mangé** (`#/mois`) : un calendrier des plats cuisinés. Collections ajoutées : `recettes_plats` (une ligne par plat et par jour) et `recettes_plats_photos` (les photos, réservées à la famille, jamais dans le dépôt).
+- **Mise en page épurée** (`epure.css`, chargée en dernier) : plats ronds trois par ligne, puces pleines, barre flottante à icônes. Accueil et Recettes ne font qu’un écran, « Ma cuisine ». Police Figtree.
+- **Le +** : appareil photo rond (il s’ouvre seul s’il est déjà autorisé), galerie, lien de recette ou Parler. Ensuite : quel plat, quelle forme (ronde, naturelle, fleur, carrée).
+- **Planning** : deux semaines en ronds à glisser, puis les repas du jour touché. Mois et année dans `#/mois`.
+- **Photo du frigo** : envoyée à la fonction `ask` déjà en service (IA, famille seulement), non gardée.
+- **Visuels des aliments** (`visuels.js`) : emojis du téléphone (gratuits, hors ligne). Sans image fidèle, le picto du rayon reste. Exception voulue par Damien aux deux couleurs.
+- **Œufs** : prix à la pièce, d’après le nombre par boîte (demandé une fois, retenu). Sans ce nombre, aucun prix unitaire.
+- **Tickets et budget** (`ticket.js`, `tickets.js`) : lecture sur le téléphone (OCR), photo non gardée, somme des lignes comparée au total, doublon = même magasin, date et total. Un nom corrigé est retenu (`recettes_produits`). 30 jours d’observation sans plafond, puis la moyenne par semaine de ce mois sert de repère. Payé, mangé (prix réparti sur la durée d’un achat) et prévu sont séparés ; ce qui n’est pas connu est compté à part, jamais estimé.
+- **Learning** (`learning.js`) : 12 gestes en vidéos YouTube intégrées (lecture au toucher), limites des appareils d’après les notices, SOS avec source. En cuisine, un bouton ouvre le geste de l’étape.
+- **Partage** (`partage.js`) : collections ajoutées `recettes_reserves`, `recettes_courses`, `recettes_planning`, `recettes_foyer`, `recettes_tickets`, `recettes_produits`, `recettes_gestes`. Une ligne par élément, la dernière modification gagne, une ligne retirée est marquée `supprime`. Aucune table ni règle modifiée.
 - **Fiche** : quantité à droite (`partager` ; une ligne ambiguë reste entière), recette écrite et vidéo originale, note perso, étapes sans photo ou à photo répétée signalées (`photosEtapes`). Filtre « Photos à compléter » dans Recettes.
 - **Adapter** : panneau du bas, avant et après, « Annuler » et « Revenir à l’original ». Note, portions et ingrédient remplacé vont dans `perso.js`, jamais dans la recette.
 - **Cuisine** : l’étape, les portions, l’appareil et les minuteurs sont gardés (`mijote.cuisson.v1`). Un minuteur garde son heure de fin : une fermeture ne le décale pas. Une seule cuisson à la fois, l’app demande avant de la remplacer.
@@ -49,9 +64,12 @@ Barre : Accueil, Recettes, Planning, Réserves, Learning. L’app s’ouvre sur 
 |---|---|
 | `index.html`, `table/style.css` | page et style des écrans plus anciens |
 | `table/theme.css`, `table/a8.css` | réglages du style A8 · écrans A8 |
-| `table/accueil.js`, `table/semaine.js` | Accueil, Planning, pages en attente · calcul de la semaine (testé) |
+| `table/accueil.js`, `table/semaine.js` | Accueil, Planning · calcul de la semaine (testé) |
 | `table/fiche.js`, `table/adapter.js`, `table/perso.js` | fiche · panneau Adapter · note et version de chacun |
 | `table/cuisine.js`, `table/cuisson.js`, `table/appareils.js` | écran de cuisine · session et minuteurs (testé) · réglages des appareils (testé) |
+| `table/partage.js` | listes communes à la famille |
+| `table/aliments.js`, `table/prepa.js`, `table/ticket.js` | aliments et quantités · proposer et préparer · lire et compter les tickets (calcul seul, testés) |
+| `table/reserves.js`, `table/famille.js`, `table/tickets.js`, `table/learning.js`, `table/maison.css` | écrans des lots 2 et 3 |
 | `table/textes.js` | textes FR, EN, DE des écrans A8 |
 | `table/app.js` | navigation, gestes, minuteurs, cadrage de la photo |
 | `table/vues.js` | écrans : table, découvrir, bibliothèque, modifier, réglages |

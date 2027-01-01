@@ -7,6 +7,13 @@ import { T, langueUI } from "./textes.js";
 export const $ = (s, el = document) => el.querySelector(s);
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const TRAITS = {
+  legume: '<path d="M14 10c-3-3-6 0-8 4l-3 7 7-3c4-2 7-5 4-8zM14 10l3-3M15 3c0 3 1 4 2 4s3 1 4 2M9 12l2 2"/>', fruit: '<path d="M12 8c-2-2-8-1-8 5 0 5 4 9 6 8q2-1 4 0c2 1 6-3 6-8 0-6-6-7-8-5zM12 8q0-4 3-5"/>',
+  viande: '<path d="M13 4c4-3 9 2 7 6-2 5-7 6-10 5l-3 3a2.500 2.500 0 1 1-3-1 2.500 2.500 0 1 1 1-3l3-3c-1-2 1-5 5-7z"/>', poisson: '<path d="M2 12c4-7 11-7 15-1l5-4v10l-5-4c-4 6-11 6-15-1zM7 11v1"/>',
+  frais: '<path d="M8 2h8v4l2 4v11H6V10l2-4zM8 6h8M6 14h12"/>', epicerie: '<path d="M7 3h10v4H7zM6 7h12v14H6zM6 12h12v5H6z"/>', feculent: '<path d="M12 22V8M12 8q-3-2 0-6 3 4 0 6zM12 13q-5 0-5-5 5 0 5 5zM12 13q5 0 5-5-5 0-5 5zM12 18q-5 0-5-5 5 0 5 5zM12 18q5 0 5-5-5 0-5 5z"/>',
+  pain: '<path d="M4 9a4 4 0 0 1 4-4h8a4 4 0 0 1 2 7.500V20H6v-7.500A4 4 0 0 1 4 9zM10 9v3m4-3v3"/>', surgele: '<path d="M12 2v20M3.500 7l17 10M20.500 7l-17 10M9 3.500l3 3 3-3M9 20.500l3-3 3 3"/>', boisson: '<path d="M10 2h4v5l2 4v11H8V11l2-4zM8 14h8"/>',
+  menage: '<path d="M9 3h7l2 3h-6v4M9 3v7h3M8 10h6l2 5v6H6v-6zM20 6h1"/>', panier: '<path d="M3 9h18l-2 11H5zM8 9l3-6m5 6-3-6M9 13v3m6-3v3"/>', placard: '<path d="M4 3h16v18H4zM12 3v18M9 11v2m6-2v2"/>', ticket: '<path d="M5 2h14v20l-2.500-2-2 2-2.500-2-2.500 2-2-2L5 22zM9 7h6m-6 4h6m-6 4h3"/>',
+  couteau: '<path d="M3 21 14 10M14 10l-2-2 9-6q1 7-5 10zM5 15l4 4"/>', flamme: '<path d="M12 22c-5 0-7-3-7-7 0-5 5-6 5-13 5 3 9 8 9 13 0 4-2 7-7 7zM12 22c-3 0-3-4 0-7 3 3 3 7 0 7z"/>', goutte: '<path d="M12 2c5 6 7 9 7 13a7 7 0 0 1-14 0c0-4 2-7 7-13z"/>', sel: '<path d="M8 8h8l2 14H6zM8 8q0-6 4-6t4 6M11 5h.100M13 5h.100"/>', piment: '<path d="M17 7c2 7-4 14-14 14 7-3 8-7 9-12 1-3 4-4 5-2zM16 6q0-3 3-4"/>', fouet: '<path d="M3 21l7-7M10 14c-2-5 3-12 10-11 1 7-6 12-10 11zM10 14c1-4 5-8 10-11"/>',
+  famille: '<circle cx="8" cy="7" r="3.500"/><circle cx="17" cy="10" r="2.500"/><path d="M2 21c0-9 12-9 12 0M14 21c0-3 .500-5 3-5s5 1 5 5"/>',
   mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4"/>',
   lien: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.700 1.700M14 11a5 5 0 0 0-7.500-.5l-3 3a5 5 0 0 0 7 7l1.700-1.700"/>',
   boussole: '<circle cx="12" cy="12" r="10"/><path d="m16 8-2 6-6 2 2-6z"/>',
@@ -17,6 +24,7 @@ const TRAITS = {
   frigo: '<path d="M5 3h14v18H5ZM5 11h14M8 7v1m0 6v2"/>', ecole: '<path d="M1 9l11-6 11 6-11 6ZM6 12v6q6 5 12 0v-6m4-8v8"/>', bol: '<path d="M2 11h20q-1 9-10 9T2 11M9 7Q6 5 9 2M15 7Q12 5 15 2"/>',
   fleche: '<path d="M20 12H4m7-7-7 7 7 7"/>', cadenas: '<path d="M5 11h14v10H5ZM8 11V7a4 4 0 0 1 8 0v4"/>', adapter: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>', minuterie: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
   retour: '<path d="m15 18-6-6 6-6"/>', suite: '<path d="m9 18 6-6-6-6"/>',
+  galerie: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.500" cy="9.500" r="1.500"/><path d="m21 16-5-5L6 20"/>', filtre: '<path d="M4 7h10m4 0h2M4 17h2m4 0h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>', bilan: '<path d="M5 20v-7m7 7V5m7 15v-10"/>',
   loupe: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.500-3.500"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>',
   ok: '<path d="M20 6 9 17l-5-5"/>', plus: '<path d="M12 5v14M5 12h14"/>', moins: '<path d="M5 12h14"/>',
   trombone: '<path d="m21 11-9 9a6 6 0 0 1-8.500-8.500l9-9a4 4 0 0 1 5.700 5.700l-9 9a2 2 0 0 1-2.800-2.800l8.200-8.200"/>',
@@ -56,7 +64,7 @@ const ouvrir = () => (base ||= new Promise((ok, ko) => {
   r.onupgradeneeded = () => { r.result.createObjectStore("photos"); r.result.createObjectStore("copies"); };
   r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error);
 }));
-const magasin = async (nom, mode, fn) => {
+export const magasin = async (nom, mode, fn) => {
   const db = await ouvrir();
   return new Promise((ok, ko) => { const t = db.transaction(nom, mode), q = fn(t.objectStore(nom)); t.oncomplete = () => ok(q?.result); t.onerror = t.onabort = () => ko(t.error); });
 };
@@ -185,12 +193,14 @@ export const famillelien = `<a class="retour" href="../../">${ic("retour", 20)}F
 export const importerlien = `<a class="rond" href="#/importer" aria-label="Importer une recette">${ic("lien")}</a>`;
 export const reglageslien = `<a class="rond" href="#/reglages" aria-label="Réglages">${ic("reglages")}</a>`;
 export const croix = (h, nom = "Fermer") => `<a class="rond" href="${h}" aria-label="${nom}">${ic("x")}</a>`;
-// En-tête A8 : la marque, Importer et la langue. `retour` : la flèche qui ramène à la liste.
-export const hautA8 = (retour = "") => `<header class="haut a8"><span class="marque">${retour ? `<a class="rond" href="${esc(retour)}" aria-label="${T("Retour", "Back", "Zurück")}">${ic("fleche", 24)}</a>` : `<i>${ic("bol", 24)}</i>`}Ma table</span><span class="dr"><a class="bouton" href="#/importer">${ic("plus", 22)}${T("Importer", "Import", "Import")}</a><a class="rond" href="#/reglages" aria-label="${T("Langue et réglages", "Language and settings", "Sprache und Einstellungen")}">${langueUI().toUpperCase()}</a></span></header>`;
-const ONGLETS = [["accueil", "maison", () => T("Accueil", "Home", "Start")], ["bibliotheque", "livre", () => T("Recettes", "Recipes", "Rezepte")], ["planning", "agenda", () => T("Planning", "Plan", "Plan")], ["reserves", "frigo", () => T("Réserves", "Pantry", "Vorrat")], ["learning", "ecole", () => T("Learning", "Learning", "Lernen")]];
-export const dock = (ici) => { const la = ONGLETS.some(([v]) => v === ici) ? ici : "bibliotheque"; return `<nav class="dock nav" aria-label="Navigation">${ONGLETS.map(([v, i, t]) => `<a href="#/${v}"${v === la ? ' aria-current="page"' : ""}>${ic(i, 24)}<span>${t()}</span></a>`).join("")}</nav>`; };
+// En-tête épuré : le titre de l'écran et ses outils. `retour` : une flèche ronde à la place.
+const langueLien = () => `<a class="rond" href="#/reglages" aria-label="${T("Langue et réglages", "Language and settings", "Sprache und Einstellungen")}">${langueUI().toUpperCase()}</a>`;
+export const hautA8 = (retour = "") => `<header class="haut a8${retour ? "" : " nu"}">${retour ? `<a class="rond" href="${esc(retour)}" aria-label="${T("Retour", "Back", "Zurück")}">${ic("fleche", 24)}</a>` : "<i></i>"}<span class="dr">${langueLien()}</span></header>`;
+export const titreEcran = (t, outils = "") => `<header class="ecran"><h1>${t}</h1><span>${outils}${langueLien()}</span></header>`;
+const ONGLETS = [["accueil", "livre", () => T("Mes recettes", "My recipes", "Meine Rezepte")], ["planning", "agenda", () => T("Planning", "Plan", "Plan")], ["", "plus", () => T("Ajouter", "Add", "Neu")], ["reserves", "frigo", () => T("Réserves", "Pantry", "Vorrat")], ["learning", "ecole", () => T("Learning", "Learning", "Lernen")]];
+export const dock = (ici) => { const la = ici && ONGLETS.some(([v]) => v === ici) ? ici : "accueil"; return `<nav class="dock nav" aria-label="Navigation">${ONGLETS.map(([v, i, t]) => v ? `<a href="#/${v}" aria-label="${t()}"${v === la ? ' aria-current="page"' : ""}>${ic(i, 26)}</a>` : `<button data-a="ajouter" aria-label="${t()}">${ic(i, 28)}</button>`).join("")}</nav>`; };
 // Recettes : toutes, favoris, cuisinées, Ma table, Découvrir, et Parler.
-export const rayons = (ici) => `<div class="rayons" data-rang="ray">${[["bibliotheque", T("Toutes", "All", "Alle")], ["favoris", T("Favoris", "Favourites", "Favoriten")], ["cuisinees", T("Cuisinées", "Cooked", "Gekocht")], ["", "Ma table"], ["decouvrir", T("Découvrir", "Discover", "Entdecken")]].map(([v, t]) => `<a href="#/${v}"${v === ici ? ' aria-current="true"' : ""}>${t}</a>`).join("")}<a href="#/parler" data-a="parler">${ic("mic", 20)}${T("Parler", "Speak", "Sprechen")}</a></div>`;
+export const rayons = (ici, n = 0) => `<div class="rayons" data-rang="ray">${[["accueil", T("Toutes", "All", "Alle") + (n ? ` (${n})` : "")], ["favoris", ic("coeur", 22), T("Favoris", "Favourites", "Favoriten")], ["cuisinees", T("Cuisinées", "Cooked", "Gekocht")], ["decouvrir", T("Découvrir", "Discover", "Entdecken")], ["", "Ma table"]].map(([v, t, nom]) => `<a href="#/${v}"${nom ? ` aria-label="${nom}"` : ""}${v === ici ? ' aria-current="true"' : ""}>${t}</a>`).join("")}</div>`;
 
 // ---------- Carnet ----------
 const CLE = "mijote.carnet.v1", SYNC = "mijote.famille.v1";
