@@ -4,6 +4,7 @@ import { $, esc, ic, S, carnet, trouver, assiette, image, garder, dire, aller, v
 import { blank, scaled, normalize, ingredient, dureeCourte } from "./recette.js";
 import { planifier, moments, court, ecarts } from "./plan.js";
 import { cloudImport } from "./nuage.js";
+import { C as cuisson, finir as finirCuisson } from "./cuisson.js";
 
 const CLE = "mijote.combo.v1"; // le combo en cours survit à une fermeture de l'app en pleine cuisine
 let C = null; // { plats: [copies de recettes] }
@@ -57,7 +58,7 @@ export function vueCombo(coches) {
   <div class="voies" aria-hidden="true">${barres}<p><i></i>tu cuisines<i class="seul"></i>ça cuit seul</p></div>
   <div class="titre"><h3>Les étapes, dans l’ordre</h3></div>${etapesCombo(r)}
   <details><summary>Ingrédients${r.servings ? ` pour ${r.servings}` : ""}</summary>${ingredientsCombo(r, 0, coches)}</details>${r.notes ? `<p class="note">${esc(r.notes)}</p>` : ""}</section>
-  <div class="barre"><button class="second" data-a="gardercombo">Enregistrer</button><a class="go" href="#/cuisine/combo">Cuisiner</a></div>`;
+  <div class="barre"><button class="second" data-a="gardercombo">Enregistrer</button><button class="go" data-a="cuisiner" data-v="combo">Cuisiner</button></div>`;
 }
 
 // ---------- Remplacer ----------
@@ -116,7 +117,7 @@ export const actionsCombo = {
     if (i >= 0) S.choix.splice(i, 1); else if (S.choix.length >= 4) return dire("4 plats au plus."); else S.choix.push(v);
     const y = scrollY; S.rendu(); scrollTo(0, y);
   },
-  regrouper() { C = { plats: S.choix.map((v) => structuredClone(trouver(v))) }; S.choix = null; noter(); aller("#/combo"); },
+  regrouper() { if (cuisson?.id === "combo") finirCuisson(); C = { plats: S.choix.map((v) => structuredClone(trouver(v))) }; S.choix = null; noter(); aller("#/combo"); },
   remplacer(v) { R = { p: +v, quoi: "", par: "", etat: "choix", r: null, erreur: "" }; peindre(); },
   quoi(v) { R.quoi = v; R.par = ""; R.erreur = ""; const x = $(".puces")?.scrollLeft; peindre(); $(".puces").scrollLeft = x; if (v) $("#parquoi").focus(); },
   adapter, autrechoix() { R.etat = "choix"; peindre(); },

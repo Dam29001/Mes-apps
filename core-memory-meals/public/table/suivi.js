@@ -29,14 +29,14 @@ export function noter() {
   } catch { /* plus de place : le suivi reste en mémoire */ }
 }
 export async function noterPhoto(x) { if (x.r?.etapesPhotos) await rangerEtapes(x.r, (_, k) => `imp:${x.id}:${k}`); if (/^data:/.test(x.r?.photo || "")) try { await rangerImage("imp:" + x.id, x.r.photo); } catch { /* sans photo */ } }
-// Trop de lignes : celles déjà rangées partent d'abord. Une recette à compléter ou à voir reste (7 jours).
+// Trop de lignes : celles déjà rangées partent d'abord. Une recette à compléter reste.
 export function ajouterLigne(x) { L.push(x); while (L.length > MAX) { const v = L.find((y) => ["table", "deja"].includes(statut(y))); if (!v) break; oter(v); } noter(); }
 export function oter(x) { L = L.filter((y) => y !== x); jeterImages(["imp:" + x.id, ...Object.keys(x.r?.etapesPhotos || {}).map((k) => `imp:${x.id}:${k}`)]); noter(); }
 export const parLien = (u) => { const k = cleDoublon(u); return L.find((x) => cleDoublon(x.lien) === k); };
-// À l'ouverture de l'app : ce qui était en lecture reprend, ce qui est fini depuis un jour s'efface.
+// À l'ouverture de l'app : ce qui était en lecture reprend, ce qui est fini depuis un jour s'efface. Un lien incomplet reste jusqu'à ce que tu le complètes ou le retires.
 try {
   const l = JSON.parse(localStorage.getItem(CLE)), t = Date.now();
-  if (Array.isArray(l)) L = l.filter((x) => x?.id && (lienSur(x.lien) || x.etat === "partiel" && x.r) && t - x.t < (x.fini || x.etat === "deja" ? JOUR : 7 * JOUR)).map((x) => ({ ...x, checks: x.checks || {}, manque: x.manque || [], coupes: 0, apres: 0, etat: x.etat === "lecture" ? "attente" : x.etat }));
+  if (Array.isArray(l)) L = l.filter((x) => x?.id && (lienSur(x.lien) || x.etat === "partiel" && x.r) && (x.etat === "partiel" || t - x.t < (x.fini || x.etat === "deja" ? JOUR : 7 * JOUR))).map((x) => ({ ...x, checks: x.checks || {}, manque: x.manque || [], coupes: 0, apres: 0, etat: x.etat === "lecture" ? "attente" : x.etat }));
 } catch { L = []; }
 
 export const court = (u) => { try { const x = new URL(u), h = x.hostname.replace(/^www\./, ""), c = x.pathname.match(/\/(?:p|reels?|tv|shorts)\/([\w-]+)/)?.[1]; return c ? (/instagram/.test(h) ? "Reel " : "Vidéo ") + c.slice(0, 11) : h; } catch { return "Lien"; } };

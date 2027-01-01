@@ -64,13 +64,13 @@ export function vueImporter() {
     <div class="barre haute">${ajout("go")}<div class="liens"><button class="texte danger" data-a="jeterpartiel">${ic("x", 18)}Supprimer</button></div></div>`;
     return `${enTete(sortir, "", boutonOrigine(lienSur(I.lien)))}${p ? `<img class="reel" src="${esc(p)}" alt="">` : ""}
     <section class="fiche ${p ? "sous" : ""}">${I.auteur ? `<p class="src">${esc(I.auteur)}</p>` : ""}${dans(I.col)}<h2 class="nom">${esc(I.manque.length ? "Il manque " + [...I.manque, ...(sans ? ["une photo"] : [])].join(" et ") : a ? "Recette introuvable" : I.erreur || "Recette introuvable")}</h2>${a ? `<p class="raison">Arrêt à l’étape <b>${esc(a.nom)}</b> : ${esc(a.note)}</p>` : I.manque.length && I.erreur ? `<p>${esc(I.erreur)}</p>` : ""}${Object.keys(I.checks).length ? verifs() : ""}</section>
-    <div class="barre haute"><p>${I.dm ? `Commente <b>${esc(I.dm)}</b> sur Instagram, puis joins le DM reçu.` : "Joins la recette reçue ou des captures."}</p>${nul ? `<button class="go rouge" data-a="jeterpartiel">${ic("x", 20)}Supprimer cet import</button>` : ""}${fichiers(I.dm ? "Joindre le DM" : "Joindre un fichier", nul ? "second" : "go")}<div class="liens"><button class="texte" data-a="coller">Coller du texte</button>${social(I.lien) ? `<button class="texte" data-a="demandermuse" data-v="${esc(I.lien)}">Demander à Muse</button>` : ""}${sans ? ajout("texte") : qq ? `<button class="texte" data-a="quandmeme">Garder ainsi</button>` : `<button class="texte" data-a="relancer">Réessayer</button>`}${nul ? "" : `<button class="texte danger" data-a="jeterpartiel">${ic("x", 18)}Supprimer</button>`}</div></div>`;
+    <div class="barre haute"><p>${I.dm ? `Commente <b>${esc(I.dm)}</b> sur Instagram, puis joins le DM reçu.` : "Joins la recette reçue ou des captures."}</p>${social(I.lien) ? `<a class="second" href="${esc(lienSur(I.lien))}" target="_blank" rel="noreferrer">${ic("video", 20)}Vidéo originale</a>` : ""}${fichiers(I.dm ? "Joindre le DM" : "Joindre un fichier", nul ? "second" : "go")}<button class="second" data-a="completermain">${ic("crayon", 20)}Compléter à la main</button><div class="liens"><button class="texte" data-a="coller">Coller du texte</button>${social(I.lien) ? `<button class="texte" data-a="demandermuse" data-v="${esc(I.lien)}">Demander à Muse</button>` : ""}${sans ? ajout("texte") : qq ? `<button class="texte" data-a="quandmeme">Garder ainsi</button>` : `<button class="texte" data-a="relancer">Réessayer</button>`}<button class="texte danger" data-a="jeterpartiel">${ic("x", 18)}Supprimer</button></div></div>`;
   }
   return `${tete}<section class="fiche saisie"><h2 class="nom">Colle un lien</h2><button class="ligne vers" data-a="colvers">${ic("dossier", 20)}<span>Collection</span><b>${esc(nomCol(I.col || vers) || "Aucune")}</b>${ic("bas", 16)}</button><form id="lire"><input id="lien" type="text" inputmode="url" autocomplete="off" value="${esc(I.lien)}" placeholder="Instagram, YouTube, site de recettes" aria-label="Lien de la recette"><button class="go">Lire la recette</button></form>
   <p class="aide">Plusieurs liens d’un coup ? Colle-les ensemble.</p>
   ${vueFile()}
   <div id="suivis">${lignes()}</div>
-  <div class="titre"><h3>Pas de lien ?</h3></div><label class="ligne">${ic("trombone", 20)}Captures, PDF ou vidéo<input type="file" id="joindre" multiple accept="image/*,application/pdf,video/mp4,video/webm,video/quicktime,text/plain"></label>
+  <div class="titre"><h3>Pas de lien ?</h3></div><a class="ligne" href="#/parler" data-a="parler">${ic("mic", 20)}Dicter une recette</a><label class="ligne">${ic("trombone", 20)}Captures, PDF ou vidéo<input type="file" id="joindre" multiple accept="image/*,application/pdf,video/mp4,video/webm,video/quicktime,text/plain"></label>
   ${I.ecrire ? `<label class="champ">Texte de la recette<textarea id="texte" rows="7">${esc(I.texte)}</textarea></label><button class="go" data-a="liretexte">Ranger ce texte</button>` : `<button class="ligne" data-a="coller">${ic("crayon", 20)}Coller un texte</button>`}</section>${enFile() ? `<div class="barre"><button class="go" data-a="importertout">${ic("lien", 20)}Importer tout · ${enFile()}</button></div>` : ""}`;
 }
 
@@ -101,7 +101,7 @@ async function etapesDuSite(steps, instructions, url) {
 }
 // Sans le service : lecture directe du site par le navigateur, quand le site l'autorise.
 async function surTelephone(url) {
-  const { importInBrowser } = await import("../pages.js?v=t29");
+  const { importInBrowser } = await import("../pages.js?v=t31");
   const lu = await importInBrowser("import", JSON.stringify({ url }), AbortSignal.timeout(25000)), r = fromStructured(lu, url);
   const l = await etapesDuSite(r.steps, lu.instructions, url); r.steps = l.map((x) => x.t); r.etapesPhotos = relier(r.steps, l.map((x) => x.photo));
   if (r.photo) r.photo = await photoDuLien(r.photo); return r;
@@ -132,7 +132,7 @@ export function peindreLogo() {
   peindreSuivi();
 }
 const debuter = (X) => { X.n = ++tour; cours.add(X); peindreLogo(); return X.n; };
-const montrerRecette = (X) => { S.brouillon = enClair(X.r); S.origine = "importer"; aller("#/verifier"); };
+const montrerRecette = (X) => { S.saisie = null; S.brouillon = enClair(X.r); S.origine = "importer"; aller("#/verifier"); };
 // Fin d'une lecture : sur sa page, on montre ; ailleurs, on prévient sans déranger.
 function terminer(X) {
   cours.delete(X);
@@ -332,6 +332,12 @@ export function fermerFaits() {
   if (n) { noter(); peindreLogo(); }
 }
 export const actionsImporter = {
+  // Saisie assistée : ce qui a été lu est déjà rempli, le lien et la vidéo restent, tu complètes le reste.
+  completermain() {
+    const X = I, u = lienSur(X.lien), r = X.r ? enClair(X.r) : { ...blank(), source: X.auteur || hote(u), category: "Plat principal" };
+    if (u) { if (social(u)) r.video ||= u; r.url ||= u; } if (X.col) r.collection = X.col;
+    S.saisie = { manque: X.manque.length ? X.manque : manque(r), lien: u }; S.brouillon = r; S.origine = "importer"; I = vide(); aller("#/modifier");
+  },
   coller() { I.ecrire = true; if (I.etat === "partiel") { const { r, lien, auteur, dm, col } = I; I = { ...vide(), r, lien, auteur, dm, col, ecrire: true, de: I.id || I.de }; } S.rendu(); $("#texte")?.focus(); },
   liretexte() { const t = $("#texte").value.trim(); if (t.length < 20) dire("Colle d’abord le texte de la recette."); else { avecCol(); lireTexte(t); } },
   // Quantités absentes, mais tu la gardes : d'abord une photo à chaque étape, comme les autres.

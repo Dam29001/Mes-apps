@@ -350,3 +350,23 @@ export function legende(t) {
   r.texte = reste.join("\n").slice(0, 900);
   return r;
 }
+
+// ---------- A8 : quantité à droite, durées d'une étape ----------
+const MESURES = "c(?:uill[èe]res?|\\.)?\\s*à\\s*(?:soupe|café|[sc]\\.?)|cs|cc|tbsp|tsp|EL|TL|millilitres?|centilitres?|litres?|kilogrammes?|grammes?|ml|cl|dl|kg|mg|g|l|cups?|pinc[ée]es?|gousses?|bo[îi]tes?|sachets?|tranches?|bottes?|bouquets?|branches?|brins?|filets?|verres?|tasses?|poign[ée]es?|cloves?|pinch|Prisen?|Zehen?|Dosen?|Stück|Bund";
+const SUITE = new RegExp(`^\\s*(?:(${MESURES})(?![\\p{L}]))?\\s*(.*)$`, "iu");
+// « 800 g de butternut » → { q: "800 g", nom: "butternut" }. Doute (fourchette, pas de nombre) : la ligne entière reste à gauche.
+export function partager(l) {
+  const x = ingredient(l); if (!x.quantity || x.ambiguous) return { q: "", nom: l };
+  if (x.prefix) return { q: (x.quantity + x.remaining).trim(), nom: x.name };
+  const m = x.remaining.match(SUITE), nom = m[2].replace(/^(?:de\s+|d['’]\s*|of\s+)/i, "").trim();
+  return nom ? { q: [x.quantity.trim(), m[1]].filter(Boolean).join(" "), nom } : { q: "", nom: l };
+}
+// Toutes les durées écrites dans une étape, en secondes. « 3 à 4 min » → 3 min, comme `minuteur`. Rien n'est inventé.
+export function durees(etape) {
+  const out = []; let t = String(etape || "");
+  for (let i = 0; i < 6; i++) {
+    const m = t.match(/\d+(?:[.,]\d+)?(?:\s*(?:à|to|bis|-|–)\s*\d+(?:[.,]\d+)?)?\s*(?:heures?|hours?|stunden?|h|minute[ns]?|mins?|sekunden?|secondes?|seconds?|sec|s)(?![a-zà-ÿ])(?:\s*\d{1,2}(?!\s*(?:°|g\b|ml|cl|dl|min|h\b|s\b|sec|(?:à|-|–)\s*\d+\s*(?:min|h|s)|\d)))?/i);
+    if (!m) break; const s = minuteur(m[0]); if (s && !out.includes(s)) out.push(s); t = t.slice(m.index + m[0].length);
+  }
+  return out;
+}
