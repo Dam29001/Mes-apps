@@ -1,6 +1,6 @@
 // Créateurs : tu suis quelqu'un avec son lien Instagram, ses recettes arrivent dans Découvrir.
 // La liste est commune à la famille (docs, household/recettes_createurs) ; chaque téléphone lit les recettes lui-même.
-import { $, esc, ic, S, carnet, aimes, image, rangerImage, jeterImages, dire, aller, lienSur, doublon, trouver, enTete, croix, dock, hautA8, rayons, volet, bulle, fermer } from "./noyau.js";
+import { $, esc, ic, S, carnet, aimes, image, rangerImage, jeterImages, dire, aller, lienSur, doublon, trouver, enTete, croix, dock, titreEcran, rayons, volet, bulle, fermer } from "./noyau.js";
 import { blank, mots, legende } from "./recette.js";
 import { langue, LANGUES } from "./langue.js";
 import { cloudCreateur, session, docs, smallPhoto, categories, guessCategory } from "./nuage.js";
@@ -196,7 +196,7 @@ const filtre = (a, nom, v) => `<button data-a="${a}" aria-haspopup="dialog" clas
 S.pt = ""; S.retour = "#/decouvrir";
 export function vueCreateurs(cartes, c) {
   if (c) return vueCreateur(cartes, c);
-  const tete = `${hautA8()}<div class="tete"><h1>Découvrir</h1><span>${loupe}${plusLien}</span></div>${rayons("decouvrir")}`, { tout, r: vus } = tri();
+  const tete = `${titreEcran("Découvrir", loupe + plusLien)}${rayons("decouvrir")}`, { tout, r: vus } = tri();
   const rien = nouveautes().length ? "" : `<div class="rien">${ic("toque", 40)}${E.liste.length ? vide(E.liste.find((x) => x.erreur) || E.liste.find((x) => x.vu) || E.liste[0]) : `<p>Ajoute un créateur que tu aimes : ses recettes arrivent ici.</p><button class="go" data-a="ajouterlien" data-v="createur">Ajouter un créateur</button>`}</div>`;
   if (!tout.length) return `${tete}${rien}${dock("decouvrir")}`;
   // Sans filtre : les 3 dernières arrivées, 5 suggestions, puis le reste. Avec un filtre : tout, la plus récente d'abord.

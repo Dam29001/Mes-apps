@@ -101,7 +101,7 @@ async function etapesDuSite(steps, instructions, url) {
 }
 // Sans le service : lecture directe du site par le navigateur, quand le site l'autorise.
 async function surTelephone(url) {
-  const { importInBrowser } = await import("../pages.js?v=t33");
+  const { importInBrowser } = await import("../pages.js?v=t34");
   const lu = await importInBrowser("import", JSON.stringify({ url }), AbortSignal.timeout(25000)), r = fromStructured(lu, url);
   const l = await etapesDuSite(r.steps, lu.instructions, url); r.steps = l.map((x) => x.t); r.etapesPhotos = relier(r.steps, l.map((x) => x.photo));
   if (r.photo) r.photo = await photoDuLien(r.photo); return r;

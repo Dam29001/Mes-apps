@@ -24,6 +24,7 @@ const TRAITS = {
   frigo: '<path d="M5 3h14v18H5ZM5 11h14M8 7v1m0 6v2"/>', ecole: '<path d="M1 9l11-6 11 6-11 6ZM6 12v6q6 5 12 0v-6m4-8v8"/>', bol: '<path d="M2 11h20q-1 9-10 9T2 11M9 7Q6 5 9 2M15 7Q12 5 15 2"/>',
   fleche: '<path d="M20 12H4m7-7-7 7 7 7"/>', cadenas: '<path d="M5 11h14v10H5ZM8 11V7a4 4 0 0 1 8 0v4"/>', adapter: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>', minuterie: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
   retour: '<path d="m15 18-6-6 6-6"/>', suite: '<path d="m9 18 6-6-6-6"/>',
+  galerie: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.500" cy="9.500" r="1.500"/><path d="m21 16-5-5L6 20"/>', filtre: '<path d="M4 7h10m4 0h2M4 17h2m4 0h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>', bilan: '<path d="M5 20v-7m7 7V5m7 15v-10"/>',
   loupe: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.500-3.500"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>',
   ok: '<path d="M20 6 9 17l-5-5"/>', plus: '<path d="M12 5v14M5 12h14"/>', moins: '<path d="M5 12h14"/>',
   trombone: '<path d="m21 11-9 9a6 6 0 0 1-8.500-8.500l9-9a4 4 0 0 1 5.700 5.700l-9 9a2 2 0 0 1-2.800-2.800l8.200-8.200"/>',
@@ -192,12 +193,14 @@ export const famillelien = `<a class="retour" href="../../">${ic("retour", 20)}F
 export const importerlien = `<a class="rond" href="#/importer" aria-label="Importer une recette">${ic("lien")}</a>`;
 export const reglageslien = `<a class="rond" href="#/reglages" aria-label="Réglages">${ic("reglages")}</a>`;
 export const croix = (h, nom = "Fermer") => `<a class="rond" href="${h}" aria-label="${nom}">${ic("x")}</a>`;
-// En-tête A8 : la marque, Importer et la langue. `retour` : la flèche qui ramène à la liste.
-export const hautA8 = (retour = "") => `<header class="haut a8"><span class="marque">${retour ? `<a class="rond" href="${esc(retour)}" aria-label="${T("Retour", "Back", "Zurück")}">${ic("fleche", 24)}</a>` : `<i>${ic("bol", 24)}</i>`}Ma table</span><span class="dr"><a class="bouton" href="#/importer">${ic("plus", 22)}${T("Importer", "Import", "Import")}</a><a class="rond" href="#/reglages" aria-label="${T("Langue et réglages", "Language and settings", "Sprache und Einstellungen")}">${langueUI().toUpperCase()}</a></span></header>`;
-const ONGLETS = [["accueil", "maison", () => T("Accueil", "Home", "Start")], ["bibliotheque", "livre", () => T("Recettes", "Recipes", "Rezepte")], ["planning", "agenda", () => T("Planning", "Plan", "Plan")], ["reserves", "frigo", () => T("Réserves", "Pantry", "Vorrat")], ["learning", "ecole", () => T("Learning", "Learning", "Lernen")]];
-export const dock = (ici) => { const la = ONGLETS.some(([v]) => v === ici) ? ici : "bibliotheque"; return `<nav class="dock nav" aria-label="Navigation">${ONGLETS.map(([v, i, t]) => `<a href="#/${v}"${v === la ? ' aria-current="page"' : ""}>${ic(i, 24)}<span>${t()}</span></a>`).join("")}</nav>`; };
+// En-tête épuré : le titre de l'écran et ses outils. `retour` : une flèche ronde à la place.
+const langueLien = () => `<a class="rond" href="#/reglages" aria-label="${T("Langue et réglages", "Language and settings", "Sprache und Einstellungen")}">${langueUI().toUpperCase()}</a>`;
+export const hautA8 = (retour = "") => `<header class="haut a8${retour ? "" : " nu"}">${retour ? `<a class="rond" href="${esc(retour)}" aria-label="${T("Retour", "Back", "Zurück")}">${ic("fleche", 24)}</a>` : "<i></i>"}<span class="dr">${langueLien()}</span></header>`;
+export const titreEcran = (t, outils = "") => `<header class="ecran"><h1>${t}</h1><span>${outils}${langueLien()}</span></header>`;
+const ONGLETS = [["accueil", "livre", () => T("Mes recettes", "My recipes", "Meine Rezepte")], ["planning", "agenda", () => T("Planning", "Plan", "Plan")], ["", "plus", () => T("Ajouter", "Add", "Neu")], ["reserves", "frigo", () => T("Réserves", "Pantry", "Vorrat")], ["learning", "ecole", () => T("Learning", "Learning", "Lernen")]];
+export const dock = (ici) => { const la = ici && ONGLETS.some(([v]) => v === ici) ? ici : "accueil"; return `<nav class="dock nav" aria-label="Navigation">${ONGLETS.map(([v, i, t]) => v ? `<a href="#/${v}" aria-label="${t()}"${v === la ? ' aria-current="page"' : ""}>${ic(i, 26)}</a>` : `<button data-a="ajouter" aria-label="${t()}">${ic(i, 28)}</button>`).join("")}</nav>`; };
 // Recettes : toutes, favoris, cuisinées, Ma table, Découvrir, et Parler.
-export const rayons = (ici) => `<div class="rayons" data-rang="ray">${[["bibliotheque", T("Toutes", "All", "Alle")], ["favoris", T("Favoris", "Favourites", "Favoriten")], ["cuisinees", T("Cuisinées", "Cooked", "Gekocht")], ["", "Ma table"], ["decouvrir", T("Découvrir", "Discover", "Entdecken")]].map(([v, t]) => `<a href="#/${v}"${v === ici ? ' aria-current="true"' : ""}>${t}</a>`).join("")}<a href="#/parler" data-a="parler">${ic("mic", 20)}${T("Parler", "Speak", "Sprechen")}</a></div>`;
+export const rayons = (ici, n = 0) => `<div class="rayons" data-rang="ray">${[["accueil", T("Toutes", "All", "Alle") + (n ? ` (${n})` : "")], ["favoris", ic("coeur", 22), T("Favoris", "Favourites", "Favoriten")], ["cuisinees", T("Cuisinées", "Cooked", "Gekocht")], ["decouvrir", T("Découvrir", "Discover", "Entdecken")], ["", "Ma table"]].map(([v, t, nom]) => `<a href="#/${v}"${nom ? ` aria-label="${nom}"` : ""}${v === ici ? ' aria-current="true"' : ""}>${t}</a>`).join("")}</div>`;
 
 // ---------- Carnet ----------
 const CLE = "mijote.carnet.v1", SYNC = "mijote.famille.v1";

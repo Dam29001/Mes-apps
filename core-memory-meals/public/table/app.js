@@ -5,12 +5,12 @@ import { smallPhoto, cloudCreateur } from "./nuage.js";
 import * as V from "./vues.js";
 import { vueFiche } from "./fiche.js";
 import { vueCuisine, voletRobot } from "./cuisine.js";
-import { vueAccueil, vuePlanning, listeJour, actionsAccueil, brancherAccueil, verifierJour, poserVol } from "./accueil.js";
+import { vuePlanning, listeJour, actionsAccueil, brancherAccueil, verifierJour, poserVol } from "./accueil.js";
 import { synchroniserPartages } from "./partage.js";
 import { vueReserves, vueCourses, actionsReserves, brancherReserves, saisieReserves, photoReserves, enregistrerAliment, lireAjout, cocherCourse, ecrireCourse, modifierAliment, courseRecette, proposerRetrait, aRemplacer, remplacants } from "./reserves.js";
 import { vuePrepa, actionsFamille, brancherFamille, saisieFoyer } from "./famille.js";
 import { vueTicket, vueBudget, actionsTickets, brancherTickets, saisieTicket, photoTicket, lireColle, enregistrerLigne, enregistrerProduit } from "./tickets.js";
-import { vuePlat, vueMois, actionsAssiettes, brancherAssiettes, brancherVolet, ouvrirPlats, synchroniserPlats, noterPlat, photoPlat, zoomer } from "./assiettes.js";
+import { vuePlat, vueMois, actionsAssiettes, brancherAssiettes, brancherVolet, ouvrirAppareil, ouvrirPlats, synchroniserPlats, noterPlat, photoPlat, zoomer } from "./assiettes.js";
 import { vueLearning, actionsLearning, brancherLearning, connaitre } from "./learning.js";
 import { actionsAdapter, saisieAdapter, brancher } from "./adapter.js";
 import * as K from "./cuisson.js";
@@ -30,7 +30,7 @@ import { vueMuse, etatMuse, actionsMuse } from "./muse.js";
 
 const doux = matchMedia("(prefers-reduced-motion:reduce)");
 let vue = "", id = "", portions = 0, coches = new Set(), charge = false, attente = null;
-const LISTES = ["", "accueil", "planning", "mois", "reserves", "courses", "budget", "prepa", "learning", "decouvrir", "createur", "bibliotheque", "favoris", "cuisinees"], BIBLIO = ["bibliotheque", "favoris", "cuisinees"], hauts = new Map(), otees = new Map();
+const LISTES = ["", "accueil", "planning", "mois", "reserves", "courses", "budget", "prepa", "learning", "decouvrir", "createur", "bibliotheque", "favoris", "cuisinees"], BIBLIO = ["accueil", "bibliotheque", "favoris", "cuisinees"], hauts = new Map(), otees = new Map();
 Object.assign(S, { choix: null, dq: "", dcherche: false, trouve: null });
 const idee = (i) => [...(S.trouve || []), ...createurs().flatMap(recettesDe), ...aimes.map((x) => ({ ...blank(), ...x }))].find((y) => y.id === i) || otees.get(i);
 const plat = (i) => (i === "combo" ? recetteCombo() : versionDe(trouver(i))); // le combo en cours se cuisine sans être gardé
@@ -54,8 +54,7 @@ function html() {
     case "decouvrir": return S.dcherche ? V.vueDecouvrir() : vueCreateurs(V.cartes);
     case "idee": { const x = idee(id); return x ? V.vueIdee(x, { charge, film: film === id, ...lecture(x) }) : null; }
     case "createur": { const c = createur(id); return c ? vueCreateurs(V.cartes, c) : null; }
-    case "bibliotheque": case "favoris": case "cuisinees": Object.assign(S.b, { vue, fav: vue === "favoris", fait: vue === "cuisinees" ? "oui" : S.b.fait === "oui" ? "" : S.b.fait }); return V.vueBiblio();
-    case "accueil": return vueAccueil();
+    case "accueil": case "bibliotheque": case "favoris": case "cuisinees": Object.assign(S.b, { vue, fav: vue === "favoris", fait: vue === "cuisinees" ? "oui" : S.b.fait === "oui" ? "" : S.b.fait }); return V.vueBiblio();
     case "planning": return vuePlanning();
     case "reserves": return vueReserves();
     case "learning": return vueLearning();
@@ -235,6 +234,7 @@ const A = {
     navigator.vibrate?.(10); garderVue();
     dire(r ? "Recette supprimée pour la famille." : "Retirée de tes favoris.", async () => { if (r) await remettre(garde); else if (!aimes.some((a) => a.id === v)) await aimerIdee(garde); if (LISTES.includes(vue)) garderVue(); });
   },
+  bloupe() { S.b.cherche = !(S.b.cherche || S.b.q); if (!S.b.cherche) S.b.q = ""; S.rendu(); if (S.b.cherche) $("#bq")?.focus(); }, bplus() { const on = S.b.plus || S.b.ouvert; A.bvider(); S.b.plus = !on; S.rendu(); },
   bvider() { Object.assign(S.b, { q: "", photos: false, fait: "", ouvert: "", col: "", cat: "", qui: "", temps: "", app: "" }); }, btout() { A.bvider(); if (vue === "cuisinees") aller("#/bibliotheque"); else S.rendu(); },
   bfait(v) { S.b.fait = S.b.fait === v ? "" : v; S.rendu(); }, bouvre(v) { S.b.ouvert = S.b.ouvert === v ? "" : v; S.rendu(); },
   bchoix(v) { const b = S.b; b[b.ouvert] = b[b.ouvert] === v ? "" : v; if (b[b.ouvert]) b.ouvert = ""; S.rendu(); },
@@ -329,6 +329,7 @@ const A = {
     navigator.vibrate?.(10); Object.assign(S, { q: "", cat: "", fav: false, appareil: "" }); garderVue();
     dire("Table vidée. Tes recettes restent dans la Bibliothèque.", () => { if (poserTout(ids, true)) garderVue(); });
   },
+  ajouter() { ouvrirAppareil(); }, parlerici() { fermer(); aller("#/parler"); },
   plustable() { volet(V.voletTable()); },
   // Poser ou retirer : la recette reste toujours dans la Bibliothèque.
   poser(v, b) {
@@ -364,7 +365,7 @@ const A = {
 };
 brancher((maj) => { if (maj && vue === "recette") portions = perso(id).portions || Number(trouver(id)?.servings) || 0; garderVue(); });
 brancherAccueil(() => garderVue()); brancherAssiettes(() => garderVue()); brancherVolet(volet); [brancherReserves, brancherTickets, brancherLearning].forEach((f) => f(() => garderVue())); brancherFamille(() => garderVue(), poserVol);
-function chercherPlat(q) { A.bvider(); S.b.q = q.trim(); if (vue === "bibliotheque") S.rendu(); else aller("#/bibliotheque"); document.activeElement?.blur(); }
+function chercherPlat(q) { A.bvider(); S.b.q = q.trim(); if (BIBLIO.includes(vue)) S.rendu(); else aller("#/accueil"); document.activeElement?.blur(); }
 const battreCoeur = (b, on) => { b.setAttribute("aria-pressed", !!on); if (!doux.matches) b.firstElementChild.animate([{ scale: 1 }, { scale: 1.35 }, { scale: 1 }], { duration: 320, easing: "cubic-bezier(.34,1.56,.64,1)" }); };
 const garderVue = () => { const y = scrollY; S.rendu(); scrollTo(0, y); };
 document.addEventListener("click", (e) => {
@@ -459,7 +460,7 @@ document.addEventListener("visibilitychange", reveil); addEventListener("online"
 if (!location.hash) history.replaceState(null, "", location.pathname + location.search + "#/accueil");
 peindreLogo();
 await ouvrirCarnet(); await ouvrirPlats();
-document.fonts?.load('700 17px "DM Sans"').then(() => vue === "" && garderVue());
+document.fonts?.load('700 17px Figtree').then(() => vue === "" && garderVue());
 setInterval(() => { if (!document.hidden) verifierJour(); }, 30_000); // minuit à Zurich : la prépa du moment passe devant
 await rattraper().catch(() => {});
 naviguer(); reveil();

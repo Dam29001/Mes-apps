@@ -15,6 +15,9 @@ Barre : Accueil, Recettes, Planning, Réserves, Learning. L’app s’ouvre sur 
 - **Doublons d’un ticket** : le même article écrit deux fois devient une ligne, prix et rabais additionnés. Un autre format reste à part.
 - **Nos assiettes** (`assiettes.js`, `assets/assiette-*.webp`) : elles servent uniquement pour un plat cuisiné et photographié par la famille. Une recette à essayer reste une photo ronde, sans assiette. À la fin de la cuisson, « Photo de mon plat » ouvre l’atelier : glisser, agrandir, puis creuse, plate ou « Ma photo » (coupée au bord si le plat est déjà servi dans l’une d’elles, reconnue seule). Tout se fait sur le téléphone.
 - **Ce qu’on a mangé** (`#/mois`) : un calendrier des plats cuisinés. Collections ajoutées : `recettes_plats` (une ligne par plat et par jour) et `recettes_plats_photos` (les photos, réservées à la famille, jamais dans le dépôt).
+- **Mise en page épurée** (`epure.css`, chargée en dernier) : plats ronds trois par ligne, puces pleines, barre flottante à icônes. Accueil et Recettes ne font qu’un écran, « Ma cuisine ». Police Figtree.
+- **Le +** : appareil photo rond (il s’ouvre seul s’il est déjà autorisé), galerie, lien de recette ou Parler. Ensuite : quel plat, quelle forme (ronde, naturelle, fleur, carrée), quelle assiette.
+- **Planning** : deux semaines en ronds à glisser, puis les repas du jour touché. Mois et année dans `#/mois`.
 - **Photo du frigo** : envoyée à la fonction `ask` déjà en service (IA, famille seulement), non gardée.
 - **Visuels des aliments** (`visuels.js`) : emojis du téléphone (gratuits, hors ligne). Sans image fidèle, le picto du rayon reste. Exception voulue par Damien aux deux couleurs.
 - **Œufs** : prix à la pièce, d’après le nombre par boîte (demandé une fois, retenu). Sans ce nombre, aucun prix unitaire.

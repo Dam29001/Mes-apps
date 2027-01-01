@@ -1,5 +1,5 @@
 // Mes réserves et mes courses, communes à la famille. Un aliment est là ou n'est pas là ; quantité et date sont facultatives.
-import { $, esc, ic, volet, fermer, dire, hautA8, dock, trouver, lie } from "./noyau.js";
+import { $, esc, ic, volet, fermer, dire, hautA8, titreEcran, dock, trouver, lie } from "./noyau.js";
 import { partage } from "./partage.js";
 import { cleDe, rayonDe, meme, besoins, face, ajouterQ, ecrireQ, regrouper, propre, lireListe } from "./aliments.js";
 import { achats } from "./prepa.js";
@@ -31,7 +31,7 @@ function tuile(x) {
 }
 export function vueReserves() {
   const tous = enReserve(), faits = utilises(), l = tous.filter((x) => x.lieu === lieu).sort((a, b) => (a.date || "9") < (b.date || "9") ? -1 : (a.date || "9") > (b.date || "9") ? 1 : a.nom.localeCompare(b.nom, "fr")), n = aAcheter().length;
-  return `${hautA8()}<div class="accueil"><h1>${T("Mes réserves", "My pantry", "Mein Vorrat")}</h1>
+  return `${titreEcran(T("Mes réserves", "My pantry", "Mein Vorrat"))}<div class="accueil">
   <div class="rayons serre lieux">${LIEUX.map((x) => { const c = tous.filter((y) => y.lieu === x).length; return `<button data-a="lieu" data-v="${x}" aria-pressed="${x === lieu}">${nomLieu(x)}${c ? ` ${c}` : ""}</button>`; }).join("")}</div>
   <div class="choix-3"><button data-a="resajout">${ic("plus", 28)}${T("Ajouter", "Add", "Neu")}</button><button data-a="resdicter">${ic("mic", 28)}${T("Dicter", "Dictate", "Diktat")}</button><button data-a="resphoto">${ic("photo", 28)}Photo</button></div>
   ${l.length ? `<div class="alims">${l.map(tuile).join("")}</div>` : `<div class="bientot petit">${ic(icLieu[lieu], 44)}<p>${T("Rien ici pour l’instant.", "Nothing here yet.", "Noch leer.")}</p></div>`}
