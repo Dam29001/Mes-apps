@@ -1,12 +1,10 @@
-// Nos assiettes : elles ne servent que pour un plat cuisiné et photographié. Une recette à essayer reste une photo ronde, sans assiette.
+// Mes plats : la photo prise par la famille remplace celle de la recette, dans la forme choisie.
 // Une ligne par plat et par jour (`recettes_plats`) ; la photo est à part (`recettes_plats_photos`), gardée sur le téléphone, jamais dans le dépôt.
 import { $, esc, ic, carnet, trouver, image, dire, aller, hautA8, titreEcran, dock, magasin, volet, fermer } from "./noyau.js";
 import { partage } from "./partage.js";
 import { docs, session } from "./nuage.js";
 import { aujourdhui } from "./semaine.js";
 import { titre } from "./langue.js";
-import { noyauDe } from "./aliments.js";
-import { partager } from "./recette.js";
 import { T, langueUI } from "./textes.js";
 
 const P = partage("recettes_plats"), COLL = "recettes_plats_photos", ATTENTE = "mijote.plats.attente", IMG = new Map();
@@ -34,8 +32,8 @@ export const platsCuisines = () => P.tous().filter((x) => x.d && x.r).sort((a, b
 const derniere = (id) => platsCuisines().find((x) => x.r === id && IMG.has(x.p));
 // La photo garde la forme choisie : ronde, naturelle (bord doux, comme servi), fleur ou carrée.
 const FORMES = { rond: () => T("Ronde", "Round", "Rund"), nature: () => T("Naturelle", "Natural", "Natürlich"), fleur: () => T("Fleur", "Flower", "Blume"), carre: () => T("Carrée", "Square", "Quadrat") }, forme = (x) => "f-" + (FORMES[x.f] ? x.f : "rond");
-const servie = (x) => x.a === "bord" ? `<span class="assiette bord"><img class="${forme(x)}" src="${esc(IMG.get(x.p))}" alt="" decoding="async"></span>` : `<span class="assiette ${x.a}"><img class="fa" src="./assets/assiette-${x.a}.webp" alt="" decoding="async"><span class="mets"><img class="${forme(x)}" src="${esc(IMG.get(x.p))}" alt="" decoding="async"></span></span>`;
-// Cuisiné et photographié : dans l'assiette. Sinon : la photo de la recette, ronde, sans assiette.
+const servie = (x) => `<span class="assiette bord"><img class="${forme(x)}" src="${esc(IMG.get(x.p))}" alt="" decoding="async"></span>`;
+// Cuisiné et photographié : ta photo. Sinon : celle de la recette, en rond.
 export function rond(r) {
   const x = r && derniere(r.id); if (x) return servie(x);
   const src = image(r), c = r?.cadre, parts = r?.combo?.plats; if (!src && parts?.length) { const s = parts.map((p) => trouver(p.id)).find((p) => p && image(p)); if (s) return rond({ ...s, id: "" }); }
@@ -47,15 +45,9 @@ export const aSaPhoto = (id) => !!derniere(id);
 
 // ---------- Cuisiné aujourd'hui ----------
 export function noterPlat(ids) { const d = aujourdhui(), x = {}; for (const r of ids) if (!P.lire(ligneDe(r, d))) x[ligneDe(r, d)] = { r, d }; return Object.keys(x).length ? P.ecrire(x) : () => {}; }
-// Soupe, curry, mijoté : creuse. Le reste : plate. Une proposition, à changer d'un appui.
-export function conseillee(r) {
-  const t = noyauDe([r?.title, r?.category].join(" ")).join(" "), ing = (r?.ingredients || []).map((l) => partager(l).nom).join(" ");
-  return /soupe|suppe|soup|veloute|curry|potage|bouillon|ramen|chili|ragout|mijot|risotto|dal|daal|porridge|bowl|stew|eintopf/.test(t) || /lait de coco|bouillon|brühe/i.test(ing) ? "creuse" : "plate";
-}
-
 // ---------- L'atelier : ta photo, puis ton assiette ----------
 let K = null, geste = null; // { id, img, url, x, y, r, a } ; x, y, r : cercle gardé, en pixels de la photo
-// Une assiette ronde et verte comme les tiennes remplit la photo ? On la trouve seul.
+// Une assiette ronde et verte remplit la photo ? On centre le cercle dessus, seul.
 function trouverAssiette(img) {
   const n = 160, k = n / Math.max(img.width, img.height), w = Math.round(img.width * k), h = Math.round(img.height * k), c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0, w, h);
   const d = g.getImageData(0, 0, w, h).data, col = new Uint16Array(w), lig = new Uint16Array(h); let tot = 0;
@@ -72,7 +64,7 @@ export async function photoPlat(f, id) {
   if (!f) return; const r = trouver(id);
   try {
     const b = await createImageBitmap(f, { imageOrientation: "from-image" }), q = Math.min(1, 1400 / Math.max(b.width, b.height)), c = document.createElement("canvas"); c.width = Math.round(b.width * q); c.height = Math.round(b.height * q); c.getContext("2d").drawImage(b, 0, 0, c.width, c.height); b.close();
-    const v = trouverAssiette(c); K = { id: r ? id : "", f: v || conseillee(r) === "creuse" ? "rond" : "nature", img: c, url: c.toDataURL("image/jpeg", 0.86), a: v ? "bord" : conseillee(r), trouvee: !!v, ...(v || { x: c.width / 2, y: c.height / 2, r: Math.min(c.width, c.height) * 0.42 }) }; aller("#/plat/" + (r ? encodeURIComponent(id) : "neuf"));
+    const v = trouverAssiette(c); K = { id: r ? id : "", f: "rond", img: c, url: c.toDataURL("image/jpeg", 0.86), trouvee: !!v, ...(v || { x: c.width / 2, y: c.height / 2, r: Math.min(c.width, c.height) * 0.42 }) }; aller("#/plat/" + (r ? encodeURIComponent(id) : "neuf"));
   } catch { dire(T("Photo illisible. Essaie une autre.", "Unreadable photo. Try another.", "Foto nicht lesbar. Nimm ein anderes.")); }
 }
 const style = () => { const k = 50 / K.r; return `width:${(K.img.width * k).toFixed(2)}%;height:auto;left:${(50 - K.x * k).toFixed(2)}%;top:${(50 - K.y * k).toFixed(2)}%`; };
@@ -82,13 +74,12 @@ const zoom = () => Math.round(100 * (1 - (K.r / Math.min(K.img.width, K.img.heig
 export function vuePlat(id) {
   const neuf = id === "neuf" && K, r = trouver(neuf ? K.id : id); if (!r && !neuf) return null;
   if (!K || (!neuf && K.id !== id)) return `${hautA8("#/recette/" + encodeURIComponent(id))}<div class="accueil"><h1>${esc(titre(r))}</h1><div class="scene-p">${rond(r)}</div><button class="go plein-l" data-a="photoplat" data-v="${esc(id)}">${ic("photo", 24)}${T("Photo de mon plat", "Photo of my dish", "Foto von meinem Gericht")}</button></div><div class="pied"></div>${dock("accueil")}`;
-  borner(); const fa = K.a === "bord" ? "" : `<img class="fa" src="./assets/assiette-${K.a}.webp" alt="">`, nom = { creuse: T("Assiette creuse", "Deep plate", "Tiefer Teller"), plate: T("Assiette plate", "Flat plate", "Flacher Teller"), bord: T("Sans assiette", "No plate", "Ohne Teller") };
+  borner();
   return `<header class="haut a8 ajout"><a class="rond plein" href="${r ? "#/recette/" + encodeURIComponent(r.id) : "#/accueil"}" aria-label="${T("Annuler", "Cancel", "Abbrechen")}">${ic("x", 24)}</a><b>${T("Ajouter un plat", "Add a dish", "Gericht hinzufügen")}</b><button class="rond valide" data-a="pgarder" aria-label="${T("Garder", "Keep", "Behalten")}">${ic("ok", 24)}</button></header>
-  <div class="accueil atelier"><div class="scene-p" id="atelier"><span class="assiette ${K.a}">${fa}<span class="mets"><span class="taille f-${K.f}"><img id="metsv" src="${K.url}" alt="${T("Ta photo", "Your photo", "Dein Foto")}" draggable="false" style="${style()}"></span></span></span></div>
+  <div class="accueil atelier"><div class="scene-p" id="atelier"><span class="assiette bord"><span class="mets"><span class="taille f-${K.f}"><img id="metsv" src="${K.url}" alt="${T("Ta photo", "Your photo", "Dein Foto")}" draggable="false" style="${style()}"></span></span></span></div>
   <label class="zoom-p">${ic("moins", 20)}<input type="range" id="pzoom" min="0" max="100" value="${zoom()}" aria-label="${T("Agrandir la photo", "Zoom photo", "Foto vergrößern")}">${ic("plus", 20)}</label>
   <section><h2 class="lab">${T("Plat", "Dish", "Gericht")}</h2><button class="nom-p" data-a="pquel">${r ? esc(titre(r)) : `<i>${T("Quel plat ?", "Which dish?", "Welches Gericht?")}</i>`}${ic("bas", 20)}</button></section>
-  <section><h2 class="lab">${T("Forme", "Shape", "Form")}</h2><div class="choix-p">${Object.entries(FORMES).map(([k, t]) => `<button data-a="pforme" data-v="${k}" aria-pressed="${K.f === k}" aria-label="${t()}"><i class="f-${k}"></i></button>`).join("")}</div></section>
-  <section><h2 class="lab">${T("Assiette", "Plate", "Teller")}</h2><div class="choix-p">${["bord", "creuse", "plate"].map((a) => `<button data-a="passiette" data-v="${a}" aria-pressed="${K.a === a}" aria-label="${nom[a]}">${a === "bord" ? ic("x", 30) : `<img src="./assets/assiette-${a}.webp" alt="">`}</button>`).join("")}</div></section></div><div class="pied court"></div>`;
+  <section><h2 class="lab">${T("Forme", "Shape", "Form")}</h2><div class="choix-p">${Object.entries(FORMES).map(([k, t]) => `<button data-a="pforme" data-v="${k}" aria-pressed="${K.f === k}" aria-label="${t()}"><i class="f-${k}"></i></button>`).join("")}</div></section></div><div class="pied court"></div>`;
 }
 // ---------- L'appareil photo rond, ouvert par le + ----------
 let FLUX = null, POUR = "", FACE = "environment";
@@ -115,7 +106,7 @@ const quelPlat = () => montrer(`${tete(T("Quel plat ?", "Which dish?", "Welches 
 async function garder() {
   const k = K; if (!trouver(k.id)) return quelPlat(); const c = document.createElement("canvas"); c.width = c.height = 520; c.getContext("2d").drawImage(k.img, k.x - k.r, k.y - k.r, 2 * k.r, 2 * k.r, 0, 0, 520, 520);
   const src = c.toDataURL("image/jpeg", 0.82), d = aujourdhui(), l = platsCuisines().find((x) => x.r === k.id && !x.p) || { id: ligneDe(k.id, d), r: k.id, d }, p = l.id.replace(/[^\w-]/g, "").slice(0, 60) + "-" + Date.now().toString(36);
-  await garderImage(p, src); noterAttente([...attente(), p]); const defaire = P.ecrire({ [l.id]: { r: l.r, d: l.d, a: k.a, f: k.f, p } }); synchroniserPlats(); K = null; navigator.vibrate?.(20);
+  await garderImage(p, src); noterAttente([...attente(), p]); const defaire = P.ecrire({ [l.id]: { r: l.r, d: l.d, f: k.f, p } }); synchroniserPlats(); K = null; navigator.vibrate?.(20);
   location.replace("#/recette/" + encodeURIComponent(k.id)); setTimeout(() => dire(T("Ton plat est servi.", "Your dish is served.", "Dein Gericht ist serviert."), () => { defaire(); redessiner(); }), 200);
 }
 export const zoomer = (el) => { if (!K) return; const m = Math.min(K.img.width, K.img.height); K.r = m * (0.12 + 0.38 * (1 - el.value / 100)); placer(); };
@@ -153,7 +144,7 @@ export function vueMois(m) {
 let montrer = () => {}; export const brancherVolet = (f) => { montrer = f; };
 const tete = (t) => `<div class="vtete"><h2>${t}</h2><button class="rond" data-a="fermer" aria-label="${T("Fermer", "Close", "Schließen")}">${ic("x")}</button></div>`;
 export const actionsAssiettes = {
-  passiette(a) { K.a = a; redessiner(); }, pforme(f) { K.f = f; redessiner(); }, pgarder() { garder(); }, pquel() { quelPlat(); },
+  pforme(f) { K.f = f; redessiner(); }, pgarder() { garder(); }, pquel() { quelPlat(); },
   pplat(id) { K.id = id; fermer(); history.replaceState(null, "", "#/plat/neuf"); redessiner(); }, photoplat(id) { ouvrirAppareil(id); }, filmer() { filmer(); }, declencher() { declencher(); }, retourner() { FACE = FACE === "user" ? "environment" : "user"; filmer(); },
   mjour(d) { const l = platsCuisines().filter((x) => x.d === d && trouver(x.r)); montrer(`${tete(fmt(d, { weekday: "long", day: "numeric", month: "long" }).replace(/^./, (c) => c.toUpperCase()))}<div class="jour-m">${l.map((x) => `<a href="#/recette/${encodeURIComponent(x.r)}">${IMG.has(x.p) ? servie(x) : rond({ ...trouver(x.r), id: "" })}<b>${esc(titre(trouver(x.r)))}</b></a>`).join("")}</div>`); },
   pvoir(v) { const x = P.lire(v); if (!x) return; montrer(`${tete(joli(x.d))}<div class="scene-p">${servie(x)}</div><button class="second plein-l danger" data-a="poter" data-v="${esc(v)}">${ic("corbeille", 22)}${T("Retirer cette photo", "Remove this photo", "Foto entfernen")}</button>`); },
