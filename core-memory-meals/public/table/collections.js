@@ -1,5 +1,6 @@
 // Collections : un dossier facultatif par recette (`collection` = son id), commun à la famille.
 // Une ligne par collection dans docs (household / recettes_collections). Supprimer ne touche à aucune recette.
+import { dater } from "./heure.js";
 import { $, esc, ic, S, carnet, trouver, garder, volet, fermer, dire, cleTitre, memoire } from "./noyau.js";
 import { session, docs } from "./nuage.js";
 import { nomCollection, fusionner } from "./recette.js";
@@ -32,7 +33,7 @@ export async function synchroniserCollections() {
 // Copie de sécurité : ses collections reviennent, sauf si elles ont changé depuis.
 export function recevoirCollections(l) { if (Array.isArray(l)) { ecrire(fusionner(toutes, l).liste); synchroniserCollections(); } }
 
-const noter = (c) => { const neuf = { ...c, maj: Date.now() }; if (!ecrire([...toutes.filter((x) => x.id !== c.id), neuf])) return false; pousser(neuf); return true; };
+const noter = (c) => { const neuf = { ...c, maj: dater(c.maj) }; if (!ecrire([...toutes.filter((x) => x.id !== c.id), neuf])) return false; pousser(neuf); return true; };
 const pareille = (nom, sauf = "") => collections().find((c) => c.id !== sauf && cleNom(c.nom) === cleNom(nom));
 // Rend l'id de la collection ; celle qui porte déjà ce nom est reprise.
 function creer(s) {

@@ -1,5 +1,6 @@
 // Import « en ligne » : la fonction Supabase lit la page (Instagram compris) ou les captures
 // et renvoie une fiche réduite à l'essentiel. En cas d'échec, l'appli lit sur l'appareil.
+import { dater, maintenant, reglerHeure } from "./heure.js";
 const SUPA = "https://pktyosdnzdxybnsdzhle.supabase.co";
 const ENDPOINT = SUPA + "/functions/v1/recipe-import";
 export const ADRESSE_MUSE = SUPA + "/functions/v1/muse-recettes";
@@ -89,10 +90,12 @@ export async function accesFoyer() {
   return s ? membre(s,true) : false;
 }
 async function verifier(s){
+  const depart=Date.now();
   const r=await fetch(SUPA+"/rest/v1/rpc/is_member",{
     method:"POST", headers:{apikey:KEY,Authorization:"Bearer "+s.token,"Content-Type":"application/json"},
     body:JSON.stringify({a:"household"}),signal:AbortSignal.timeout(12000)
   });
+  reglerHeure(r.headers.get("date"),depart);
   if(!r.ok)throw new CloudError("Accès au foyer indisponible.");
   return (await r.json()) === true;
 }
@@ -100,7 +103,7 @@ export const docs = {
   // Un contrôle peu coûteux entre deux synchronisations, sans rapatrier les photos.
   derniere: async () => (await rest("?app=eq.household&coll=like.recettes*&select=updated_at&order=updated_at.desc&limit=1"))[0]?.updated_at || "",
   async comparer(coll,id,data,avant){
-    const updated_at=new Date(Math.max(Date.now(),(Date.parse(avant)||0)+1)).toISOString();
+    const updated_at=new Date(dater(Date.parse(avant))).toISOString();
     const retour=avant
       ? await rest(`?app=eq.household&coll=eq.${coll}&id=eq.${encodeURIComponent(id)}&updated_at=eq.${encodeURIComponent(avant)}&select=id`,{
         method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({data,updated_at})
@@ -122,7 +125,7 @@ export const docs = {
   lireIds: (coll, ids) => rest(`?app=eq.household&coll=eq.${coll}&id=in.(${ids.map((i) => '"' + encodeURIComponent(i) + '"').join(",")})&select=id,data`),
   ecrire: (lignes) => rest("?on_conflict=app,coll,id", {
     method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-    body: JSON.stringify(lignes.map((l) => ({ app: "household", ...l, updated_at: new Date().toISOString() }))),
+    body: JSON.stringify(lignes.map((l) => ({ app: "household", ...l, updated_at: new Date(maintenant()).toISOString() }))),
   }),
   effacer: (coll, id) => rest(`?app=eq.household&coll=eq.${coll}&id=eq.${encodeURIComponent(id)}`, { method: "DELETE", headers: { Prefer: "return=minimal" } }),
 };

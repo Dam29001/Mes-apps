@@ -1,4 +1,5 @@
 // Cœur de l'app : carnet local, photos, partage en famille, outils d'affichage.
+import { dater, maintenant } from "./heure.js";
 import { samples } from "../samples.js";
 import { validRecipe, normalize, blank } from "./recette.js";
 import { session, docs, categories, guessCategory } from "./nuage.js";
@@ -236,7 +237,7 @@ export async function ouvrirCarnet() {
 }
 export async function garder(r) {
   const utiles = r.etapesPhotos && Object.fromEntries(r.steps.map(cleEtape).filter((k) => r.etapesPhotos[k]).map((k) => [k, r.etapesPhotos[k]]));
-  const neuf = await rangerPhoto({ ...r, ...(utiles && { etapesPhotos: utiles }), cree: r.cree || Date.now(), maj: Date.now() });
+  const neuf = await rangerPhoto({ ...r, ...(utiles && { etapesPhotos: utiles }), cree: r.cree || Date.now(), maj: dater(r.maj, trouver(r.id)?.maj) });
   // Une recette aimée dans Découvrir garde son cœur quand elle arrive dans le carnet.
   const aimee = !trouver(r.id) && aimes.find((x) => doublon(neuf, [x]));
   if (aimee) neuf.favorite = true;
@@ -248,12 +249,12 @@ export async function garder(r) {
   return neuf;
 }
 export function poser(id, oui) {
-  if (!ecrire(carnet.map((r) => (r.id === id ? { ...r, horsTable: !oui, maj: Date.now() } : r)))) return false;
+  if (!ecrire(carnet.map((r) => (r.id === id ? { ...r, horsTable: !oui, maj: dater(r.maj) } : r)))) return false;
   pousser(trouver(id)); return true;
 }
 // Toute la table d'un coup : les recettes restent dans la Bibliothèque. Rend ce qui a bougé, pour pouvoir annuler.
 export function poserTout(ids, oui) {
-  const l = new Set(ids); if (!l.size || !ecrire(carnet.map((r) => (l.has(r.id) ? { ...r, horsTable: !oui, maj: Date.now() } : r)))) return false;
+  const l = new Set(ids); if (!l.size || !ecrire(carnet.map((r) => (l.has(r.id) ? { ...r, horsTable: !oui, maj: dater(r.maj) } : r)))) return false;
   for (const id of l) if (trouver(id)) pousser(trouver(id)); return true;
 }
 export function aimer(id) {
@@ -278,22 +279,23 @@ export async function aimerIdee(x) {
   pousserFavoris(); return true;
 }
 export function supprimer(id) {
+  const t = dater(trouver(id)?.maj);
   if (!ecrire(carnet.filter((r) => r.id !== id))) return false;
   PHOTOS.delete(id); magasin("photos", "readwrite", (s) => s.delete(id)).catch(() => {}); trierEtapes(id);
-  effaces.add(id); noterSync({ supprimes: { ...memoire(SYNC, {}).supprimes, [id]: Date.now() } });
+  effaces.add(id); noterSync({ supprimes: { ...memoire(SYNC, {}).supprimes, [id]: t } });
   synchroniser();
   return true;
 }
 // Suppression annulée : la recette revient telle quelle, ici et dans la famille.
 export function remettre(r) {
-  const { [r.id]: _, ...supprimes } = memoire(SYNC, {}).supprimes || {}; effaces.delete(r.id); noterSync({ supprimes });
-  return garder(r);
+  const { [r.id]: t, ...supprimes } = memoire(SYNC, {}).supprimes || {}; effaces.delete(r.id); noterSync({ supprimes });
+  return garder({ ...r, maj: Math.max(r.maj || 0, t || 0) });
 }
 export const exporter = () => ({ format: "mijote", version: 1, recipes: carnet.map(enClair) });
 export async function restaurer(l) {
   illisible = false;
   const t = Date.now();
-  const prets = await Promise.all(l.map((r, i) => rangerPhoto({ ...r, cree: r.cree || t - i * 1000, maj: t })));
+  const prets = await Promise.all(l.map((r, i) => rangerPhoto({ ...r, cree: r.cree || t - i * 1000, maj: dater(trouver(r.id)?.maj) })));
   if (ecrire(parDate(prets))) { synchroniser(); return true; }
 }
 
@@ -332,10 +334,10 @@ async function pousser(r, verifier = false) {
     const e = Object.entries(r.etapesPhotos || {}), l = e.map(([k, p]) => [k, image({ photo: p })]).filter(([, p]) => p.startsWith("data:"));
     if (l.length && !e.some(([, p]) => p === "doc")) await docs.ecrire([{ coll: "recettes_etapes", id: r.id, data: { photos: Object.fromEntries(l) } }]);
     await docs.ecrire([{ coll: "recettes", id: r.id, data: nu(r) }]);
-    if (effaces.has(r.id) && !trouver(r.id)) { noterSync({ supprimes: { ...memoire(SYNC, {}).supprimes, [r.id]: Date.now() } }); synchroniser(); }
+    if (effaces.has(r.id) && !trouver(r.id)) { noterSync({ supprimes: { ...memoire(SYNC, {}).supprimes, [r.id]: dater(r.maj) } }); synchroniser(); }
   } catch (e) { if(verifier) throw e; dispatchEvent(new Event("partage-local")); }
 }
-async function pousserFavoris(maj = Date.now()) {
+async function pousserFavoris(maj = dater(memoire(SYNC, {}).favoris)) {
   noterSync({ favoris: maj });
   try { const s = await session(); if (s) await docs.ecrire([{ coll: "recettes_favoris", id: s.id, data: { ids: carnet.filter((r) => r.favorite).map((r) => r.id), idees: aimes.map((x) => ({ ...x, photo: /^idb:/.test(x.photo || "") ? "" : x.photo })), maj } }]); } catch { /* idem */ }
 }
@@ -349,8 +351,8 @@ const pousserFaites = async () => { try { const s = await session(); if (s) awai
 // « Terminé » : compte une fois de plus. Rend de quoi l'annuler.
 export function cuisinee(ids) {
   const t = Date.now(), avant = ids.map((id) => [id, faites[id]]);
-  noterFaites({ ...faites, ...Object.fromEntries(ids.map((id) => [id, { n: fois(id) + 1, t, maj: t }])) }); pousserFaites();
-  return () => { noterFaites({ ...faites, ...Object.fromEntries(avant.map(([id, x]) => [id, { n: x?.n || 0, t: x?.t || 0, maj: Date.now() }])) }); pousserFaites(); };
+  noterFaites({ ...faites, ...Object.fromEntries(ids.map((id) => [id, { n: fois(id) + 1, t, maj: dater(faites[id]?.maj) }])) }); pousserFaites();
+  return () => { noterFaites({ ...faites, ...Object.fromEntries(avant.map(([id, x]) => [id, { n: x?.n || 0, t: x?.t || 0, maj: dater(faites[id]?.maj) }])) }); pousserFaites(); };
 }
 export async function synchroniserFaites() { // recette par recette, la dernière modification gagne
   try {
@@ -420,7 +422,7 @@ async function echanger() {
     noterSync({ supprimes: Object.fromEntries(attente().filter(([id, maj]) => faits[id] !== maj && !trouver(id))) });
     // Tes cœurs plus récents que ceux en ligne, ou jamais envoyés, repartent avec leur date.
     const coeurs = memoire(SYNC, {}).favoris || 0;
-    if (mien ? coeurs > (mien.maj || 0) : coeurs || aimes.length || carnet.some((r) => r.favorite)) await pousserFavoris(coeurs || Date.now());
+    if (mien ? coeurs > (mien.maj || 0) : coeurs || aimes.length || carnet.some((r) => r.favorite)) await pousserFavoris(coeurs || maintenant());
     const encore = carnet !== apres || attente().length > 0; // changé pendant l'envoi : un tour de plus
     famille.etat = "partage"; famille.a = Date.now();
     if (change) dispatchEvent(new Event("carnet"));

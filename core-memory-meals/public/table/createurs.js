@@ -1,5 +1,6 @@
 // Créateurs : tu suis quelqu'un avec son lien Instagram, ses recettes arrivent dans Découvrir.
 // La liste est commune à la famille (docs, household/recettes_createurs) ; chaque téléphone lit les recettes lui-même.
+import { dater } from "./heure.js";
 import { $, esc, ic, S, carnet, aimes, image, rangerImage, jeterImages, dire, aller, lienSur, doublon, trouver, enTete, croix, dock, titreEcran, rayons, volet, bulle, fermer } from "./noyau.js";
 import { blank, mots, legende } from "./recette.js";
 import { langue, LANGUES } from "./langue.js";
@@ -60,7 +61,7 @@ async function ranger(id, d, avant) {
   jeterImages(tout.slice(MAX).map((r) => `c:${id}:${r.id}`));
   let portrait = avant?.portrait || "";
   if (/^data:image\//.test(d.portrait || "")) { try { portrait = await smallPhoto(d.portrait, 220, 0.82); } catch { /* on garde l'ancien */ } }
-  return { id, nom: d.nom || avant?.nom || id, handle: d.handle || avant?.handle || "", site: d.site || avant?.site || "", portrait, cree: avant?.cree || Date.now(), maj: Date.now(), vu: Date.now(), lu: 2, recettes: tout.slice(0, MAX) };
+  return { id, nom: d.nom || avant?.nom || id, handle: d.handle || avant?.handle || "", site: d.site || avant?.site || "", portrait, cree: avant?.cree || dater(E.supprimes?.[id]), maj: dater(avant?.maj), vu: Date.now(), lu: 2, recettes: tout.slice(0, MAX) };
 }
 const partage = (c) => { const { recettes, vu, lu, erreur, ...d } = c; return { coll: "recettes_createurs", id: c.id, data: d }; };
 const envoyer = async (l) => { try { if (l.length && (await session())) await docs.ecrire(l); } catch { /* prochaine fois */ } };
@@ -142,7 +143,7 @@ export const actionsCreateurs = {
   },
   ouiretirer(id) {
     const c = createur(id); fermer(); if (!c) return;
-    jeterImages(c.recettes.map((r) => `c:${id}:${r.id}`)); const t = Date.now();
+    jeterImages(c.recettes.map((r) => `c:${id}:${r.id}`)); const t = dater(c.cree, c.maj);
     noter(E.liste.filter((x) => x.id !== id), { ...E.supprimes, [id]: t }); envoyer([{ coll: "recettes_createurs", id, data: { supprime: true, maj: t } }]);
     if (location.hash === "#/reglages") S.rendu(); else aller(S.retour); dire(`${c.nom} ${T("est retiré.", "removed.", "entfernt.")}`);
   },

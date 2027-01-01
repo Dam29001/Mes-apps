@@ -71,6 +71,7 @@ Barre : Accueil, Recettes, Planning, Réserves, Learning. L’app s’ouvre sur 
 | `table/partage.js` | listes communes à la famille |
 | `table/aliments.js`, `table/prepa.js`, `table/ticket.js` | aliments et quantités · proposer et préparer · lire et compter les tickets (calcul seul, testés) |
 | `table/reserves.js`, `table/famille.js`, `table/tickets.js`, `table/learning.js`, `table/maison.css` | écrans des lots 2 et 3 |
+| `table/heure.js` | heure commune : celle du serveur, gardée hors ligne ; toute date `maj` partagée passe par `dater()` |
 | `table/textes.js` | langue de l’app, `T(fr, en, de)`, traduction des messages d’erreur et des mots enregistrés en français |
 | `table/app.js` | navigation, gestes, minuteurs, cadrage de la photo |
 | `table/vues.js` | écrans : table, découvrir, bibliothèque, modifier, réglages |

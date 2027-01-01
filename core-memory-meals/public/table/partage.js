@@ -1,5 +1,6 @@
 // Une ligne indépendante par aliment, ticket, plat, jour… Les retraits restent des tombes.
 // Hors ligne, le document local est remis en file à l'ouverture ou au retour du réseau.
+import { maintenant } from "./heure.js";
 import { docs, session } from "./nuage.js";
 const bonne = x => x && typeof x === "object" && !Array.isArray(x);
 const toutes = [], repas = ["matin", "midi", "gouter", "soir"];
@@ -52,7 +53,7 @@ export function partage(coll) {
   const l = {
     lire: id => (M[id] && !M[id].supprime ? M[id] : null),
     tous: () => Object.entries(M).filter(([, x]) => !x.supprime).map(([id, x]) => ({ ...x, id })),
-    ecrire(x, t = Date.now()) {
+    ecrire(x, t = maintenant()) {
       const avant = Object.fromEntries(Object.keys(x).map(id => [id, M[id]])), y = { ...M };
       for (const [id, d] of Object.entries(x)) {
         const maj=Math.max(t, (M[id]?.maj||0)+1);
@@ -74,7 +75,7 @@ export function partage(coll) {
             retour[id]=repas.some(r=>copie[r])?copie:null;
           }else if(M[id]?.maj===y[id]?.maj)retour[id]=d&&!d.supprime?d:null;
         }
-        if(Object.keys(retour).length)l.ecrire(retour, Math.max(Date.now(),t+1));
+        if(Object.keys(retour).length)l.ecrire(retour, Math.max(maintenant(),t+1));
       };
     },
     amorcer(x) { const y = { ...x, ...M }; if (Object.keys(y).length > Object.keys(M).length) noter(y); },
