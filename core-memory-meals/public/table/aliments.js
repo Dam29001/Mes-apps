@@ -40,7 +40,7 @@ export function ajouterQ(a, b, signe = 1) { // null : pas la même unité, rien 
 const R = (k, lieu, s) => [k, lieu, new RegExp("(?:^|[^a-z])(?:" + s + ")", "i")];
 // Français et allemand : les tickets suisses mélangent les deux. L'ordre compte.
 const RAYONS = [
-  R("maison", "placards", "lessive|waschmittel|papier|sac |sacs|tragtasche|shampo|savon|seife|couche|windel|lingette|feuchttuch|fleur[s ]|blumen|bouquet|eponge|schwamm|dentifrice|zahnpasta|deo|bougie|kerze|pile[s ]|batterie|detergent|spulmittel|abfall|creme mains|rasoir|chaussette|socken|vetement|jouet"),
+  R("maison", "placards", "lessive|essuie|haushaltspapier|toilettenpapier|liquide vaisselle|waschmittel|papier|sac |sacs|tragtasche|shampo|savon|seife|couche|windel|lingette|feuchttuch|fleur[s ]|blumen|bouquet|eponge|schwamm|dentifrice|zahnpasta|deo|bougie|kerze|pile[s ]|batterie|detergent|spulmittel|abfall|creme mains|rasoir|chaussette|socken|vetement|jouet"),
   R("surgele", "congelateur", "surgel|tiefkuhl|\\btk\\b|glace vanille|glaces|eiscreme|frozen"),
   R("boisson", "placards", "boisson|lait d.amande|lait d.avoine"),
   R("frais", "frigo", "tortell|ravioli|gnocchi frais|protein drink|drink protein|protein shake"),

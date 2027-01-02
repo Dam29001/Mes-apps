@@ -425,8 +425,8 @@ document.addEventListener("change", async (e) => {
   if (el.dataset.course !== undefined) return cocherCourse(el);
   if (el.dataset.platPhoto && el.files[0]) return photoPlat(el.files[0], el.dataset.platPhoto);
   if (el.id === "photofin" && el.files[0]) { const f = el.files[0], i = id; return A.fini(null, null, () => photoPlat(f, i)); }
-  if (el.id === "photofrigo" && el.files[0]) return photoReserves(el.files[0]);
-  if (el.id === "phototicket" && el.files[0]) return photoTicket(el.files[0]);
+  if ("photofrigo" in el.dataset && el.files[0]) return photoReserves(el.files[0]);
+  if ("phototicket" in el.dataset && el.files[0]) return photoTicket(el.files[0]);
   if (el.id === "joindre") return joindre(el.files);
   if (el.id === "photoimport" || el.dataset.photoimport !== undefined) return photoImport(el.files[0]);
   if (el.dataset.photoetape !== undefined) return photoEtape(+el.dataset.photoetape, el.files[0]);
