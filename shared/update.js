@@ -114,6 +114,8 @@
     document.body.append(t); setTimeout(() => t.remove(), 3000);
   }
 
+  // Une app traduite peut donner ses propres mots (window.majTexte). Sans elle, rien ne change.
+  const mot = (cle, fr, ia) => (window.majTexte && window.majTexte(cle, ia)) || fr;
   const bar = document.createElement('div');
   bar.className = 'upd';
   bar.innerHTML = '<button class="pen" type="button" aria-expanded="false" aria-label="Mettre à jour cette page avec une IA">' + PEN + '</button>' +
@@ -123,6 +125,8 @@
     bar.classList.toggle('on', on);
     pen.setAttribute('aria-expanded', on);
     bar.querySelectorAll('.ai').forEach(b => b.tabIndex = on || MOUNT ? 0 : -1);
+    pen.setAttribute('aria-label', mot('page', 'Mettre à jour cette page avec une IA'));
+    bar.querySelectorAll('.ai').forEach(b => b.setAttribute('aria-label', mot('ia', 'Modifier cette page avec ' + b.dataset.ai, b.dataset.ai)));
     if (on) preload(files(page())[0]);
   };
   pen.onclick = () => toggle(!bar.classList.contains('on'));
@@ -131,11 +135,11 @@
     const request=prompt(ai,page()), paste=ai==='Grok'||ai==='Gemini';
     if(paste){
       try{await navigator.clipboard.writeText(request)}
-      catch{window.prompt('Copie cette demande pour '+ai,request);return}
+      catch{window.prompt(mot('copie','Copie cette demande pour '+ai,ai),request);return}
     }
     window.open(AIS[ai].open(encodeURIComponent(request)), '_blank', 'noopener');
     toggle(false);
-    toast(paste?'Demande copiée · colle-la dans '+ai:'Ouverture de ' + ai + ' · écris ce que tu veux changer');
+    toast(paste?mot('colle','Demande copiée · colle-la dans '+ai,ai):mot('ouvre','Ouverture de ' + ai + ' · écris ce que tu veux changer',ai));
   });
   document.addEventListener('pointerdown', e => { if (!bar.contains(e.target)) toggle(false); }, true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape') toggle(false); });

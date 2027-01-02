@@ -8,7 +8,8 @@ import { versionDe } from "./perso.js";
 import { titre } from "./langue.js";
 import { visuel } from "./visuels.js";
 import { cloudVoir } from "./nuage.js";
-import { T, langueUI } from "./textes.js";
+import { T, langueUI, locale, message } from "./textes.js";
+import { cartesScans, scan, oterScan } from "./scans.js";
 
 const R = partage("recettes_reserves"), C = partage("recettes_courses");
 let redessiner = () => {}; export const brancherReserves = (f) => { redessiner = f; };
@@ -31,9 +32,9 @@ function tuile(x) {
 }
 export function vueReserves() {
   const tous = enReserve(), faits = utilises(), l = tous.filter((x) => x.lieu === lieu).sort((a, b) => (a.date || "9") < (b.date || "9") ? -1 : (a.date || "9") > (b.date || "9") ? 1 : a.nom.localeCompare(b.nom, "fr")), n = aAcheter().length;
-  return `${titreEcran(T("Mes réserves", "My pantry", "Mein Vorrat"))}<div class="accueil">
+  return `${titreEcran(T("Mes réserves", "My pantry", "Mein Vorrat"))}<div class="accueil">${cartesScans()}
   <div class="rayons serre lieux">${LIEUX.map((x) => { const c = tous.filter((y) => y.lieu === x).length; return `<button data-a="lieu" data-v="${x}" aria-pressed="${x === lieu}">${nomLieu(x)}${c ? ` ${c}` : ""}</button>`; }).join("")}</div>
-  <div class="choix-3"><button data-a="resajout">${ic("plus", 28)}${T("Ajouter", "Add", "Neu")}</button><button data-a="resdicter">${ic("mic", 28)}${T("Dicter", "Dictate", "Diktat")}</button><button data-a="resphoto">${ic("photo", 28)}Photo</button></div>
+  <div class="choix-3"><button data-a="resajout">${ic("plus", 28)}${T("Ajouter", "Add", "Neu")}</button><button data-a="resdicter">${ic("mic", 28)}${T("Dicter", "Dictate", "Diktat")}</button><button data-a="resphoto">${ic("photo", 28)}${T("Photo", "Photo", "Foto")}</button></div>
   ${l.length ? `<div class="alims">${l.map(tuile).join("")}</div>` : `<div class="bientot petit">${ic(icLieu[lieu], 44)}<p>${T("Rien ici pour l’instant.", "Nothing here yet.", "Noch leer.")}</p></div>`}
   ${l.length ? `<p class="aide geste-r">${T("Toucher : utilisé · Appui long : modifier", "Tap: used · Long press: edit", "Tippen: verbraucht · Lang: ändern")}</p>` : ""}
   ${faits.length ? `<section class="faits"><div class="titre"><h2>${T("Utilisés", "Used", "Verbraucht")} ${faits.length}</h2><button class="texte" data-a="alimvider">${ic("corbeille", 20)}${T("Vider", "Clear", "Leeren")}</button></div><div class="alims">${faits.map(tuile).join("")}</div></section>` : ""}
@@ -67,6 +68,8 @@ export function mettreEnReserve(l) {
 }
 
 // ---------- Ajouter : à la main, à la voix, en photo. Toujours vérifié avant d'entrer ----------
+// « Photographier » ouvre l'appareil photo ; « Choisir » ouvre les photos du téléphone. Sans capture, Android ne montre que les fichiers.
+export const choixPhoto = (k) => `<label class="app-l">${ic("photo", 34)}${T("Photographier", "Take a photo", "Fotografieren")}<input type="file" accept="image/*" capture="environment" data-${k} hidden></label><label class="app-l">${ic("galerie", 34)}${T("Choisir une photo", "Choose a photo", "Foto wählen")}<input type="file" accept="image/*" data-${k} hidden></label>`;
 let V = null; // { titre, lignes: [{ nom, q, lieu, oui }], fin }
 export function verifier(l, fin = () => () => {}, note = "") {
   V = { fin, note, lignes: l.map((x) => ({ nom: x.nom, q: x.q || "", lieu: x.lieu || rayonDe(x.nom).lieu, oui: x.oui !== false })) }; peindreV();
@@ -78,25 +81,25 @@ function peindreV() {
 }
 export function saisieReserves(el) { if (el.dataset.vi !== undefined && V) V.lignes[+el.dataset.vi][el.dataset.c] = el.value; }
 function voletAjout() {
-  volet(`${tete(T("Ajouter des aliments", "Add food", "Lebensmittel hinzufügen"))}<form id="fajout"><label class="champ"><textarea id="ajliste" rows="3" placeholder="${T("lait, 6 œufs, 500 g de pâtes", "lait, 6 œufs, 500 g de pâtes", "lait, 6 œufs, 500 g de pâtes")}" aria-label="${T("Aliments, séparés par une virgule", "Items, separated by commas", "Lebensmittel, mit Komma getrennt")}"></textarea></label><div class="deux"><button type="button" class="second" data-a="ajmicro">${ic("mic", 22)}${T("Dicter", "Dictate", "Diktat")}</button><button class="go">${T("Vérifier", "Check", "Prüfen")}</button></div></form>`);
+  volet(`${tete(T("Ajouter des aliments", "Add food", "Lebensmittel hinzufügen"))}<form id="fajout"><label class="champ"><textarea id="ajliste" rows="3" placeholder="${T("lait, 6 œufs, 500 g de pâtes", "milk, 6 eggs, 500 g pasta", "Milch, 6 Eier, 500 g Pasta")}" aria-label="${T("Aliments, séparés par une virgule", "Items, separated by commas", "Lebensmittel, mit Komma getrennt")}"></textarea></label><div class="deux"><button type="button" class="second" data-a="ajmicro">${ic("mic", 22)}${T("Dicter", "Dictate", "Diktat")}</button><button class="go">${T("Vérifier", "Check", "Prüfen")}</button></div></form>`);
   $("#ajliste").focus();
 }
 export function lireAjout() { const l = lireListe($("#ajliste").value).map((x) => ({ ...x, lieu: rayonDe(x.nom).lieu === "placards" && rayonDe(x.nom).rayon === "autre" ? lieu : rayonDe(x.nom).lieu })); if (l.length) verifier(l); }
 export function ecouter(champ, b) { // sans reconnaissance vocale, le micro du clavier fait pareil
   const Rec = window.SpeechRecognition || window.webkitSpeechRecognition, el = $(champ); el.focus(); if (!Rec) return dire(T("Utilise le micro du clavier.", "Use the keyboard mic.", "Nutze das Mikrofon der Tastatur."));
-  const r = new Rec(); r.lang = "fr-CH"; b?.setAttribute("aria-pressed", "true");
+  const r = new Rec(); r.lang = locale(); b?.setAttribute("aria-pressed", "true");
   r.onresult = (e) => { const x = $(champ); if (x) x.value = [x.value.trim(), e.results[0][0].transcript].filter(Boolean).join(", "); };
   r.onerror = (e) => { if (e.error !== "aborted" && e.error !== "no-speech") dire(T("Micro refusé. Utilise celui du clavier.", "Mic refused. Use the keyboard mic.", "Mikrofon abgelehnt. Nutze das der Tastatur.")); }; r.onend = () => b?.setAttribute("aria-pressed", "false");
   try { r.start(); } catch { /* déjà lancé */ }
 }
 const CONSIGNE = "Regarde cette photo d'un frigo, d'un placard ou de courses. Liste uniquement les aliments que tu vois clairement, en français, au singulier ou au pluriel naturel. N'invente rien. Quantité seulement si elle est comptable ou écrite, sinon vide. Réponds seulement en JSON : [{\"nom\":\"Lait\",\"q\":\"1 l\"}]";
 export async function photoReserves(f) {
-  volet(`${tete("Photo")}<div class="lit">${ic("tour", 40)}</div><p class="aide centre" role="status">${T("Je regarde ta photo…", "Looking at your photo…", "Ich sehe mir dein Foto an…")}</p>`);
+  volet(`${tete(T("Photo", "Photo", "Foto"))}<div class="lit">${ic("tour", 40)}</div><p class="aide centre" role="status">${T("Je regarde ta photo…", "Looking at your photo…", "Ich sehe mir dein Foto an…")}</p>`);
   try {
     const l = (await cloudVoir(f, CONSIGNE)); if (!$("#volet").open) return;
     const ok = (Array.isArray(l) ? l : []).filter((x) => x && typeof x.nom === "string" && x.nom.trim()).slice(0, 40).map((x) => ({ nom: x.nom.trim().slice(0, 60), q: String(x.q || "").slice(0, 20), lieu: rayonDe(x.nom).rayon === "autre" ? lieu : rayonDe(x.nom).lieu })); if (!ok.length) throw Error(T("Aucun aliment reconnu.", "No food recognised.", "Nichts erkannt."));
     verifier(ok, undefined, T("Lu par l’IA : corrige ou décoche.", "Read by AI: fix or untick.", "Von KI gelesen: korrigieren oder abwählen."));
-  } catch (e) { if ($("#volet").open) volet(`${tete("Photo")}<p class="alerte" role="alert">${esc(e.message)}</p><button class="go plein-l" data-a="resajout">${T("Écrire la liste", "Type the list", "Liste schreiben")}</button>`); }
+  } catch (e) { if ($("#volet").open) volet(`${tete(T("Photo", "Photo", "Foto"))}<p class="alerte" role="alert">${esc(message(e.message))}</p><button class="go plein-l" data-a="resajout">${T("Écrire la liste", "Type the list", "Liste schreiben")}</button>`); }
 }
 
 // ---------- Courses ----------
@@ -122,7 +125,7 @@ export function vueCourses() {
   const l = C.tous().map((x) => ({ ...x, q: qAchat(x), rayon: rayonDe(x.nom).rayon })), reste = l.filter((x) => !x.pris), pris = l.filter((x) => x.pris);
   const ligne = (x) => `<li><label><input type="checkbox" data-course="${esc(x.id)}" ${x.pris ? "checked" : ""}>${visuel(x.nom, 28)}<span class="nom-i">${esc(x.nom)}${pourQui(x) ? `<small>${esc(pourQui(x))}</small>` : ""}</span>${x.q ? `<strong>${lie(x.q)}</strong>` : ""}</label><button class="carre nu" data-a="courseoter" data-v="${esc(x.id)}" aria-label="${T("Retirer", "Remove", "Entfernen")} ${esc(x.nom)}">${ic("x", 18)}</button></li>`;
   return `${hautA8("#/reserves")}<div class="accueil"><h1>${T("Mes courses", "Shopping list", "Einkaufsliste")}</h1>
-  <form class="recherche" id="fcourse"><input id="cq" autocomplete="off" enterkeyhint="done" placeholder="${T("lait, pain, 6 œufs", "lait, pain, 6 œufs", "lait, pain, 6 œufs")}" aria-label="${T("Ajouter à la liste", "Add to list", "Zur Liste hinzufügen")}"><button type="button" data-a="cmicro" aria-label="${T("Dicter", "Dictate", "Diktat")}">${ic("mic", 22)}</button><button aria-label="${T("Ajouter", "Add", "Hinzufügen")}">${ic("plus", 24)}</button></form>
+  <form class="recherche" id="fcourse"><input id="cq" autocomplete="off" enterkeyhint="done" placeholder="${T("lait, pain, 6 œufs", "milk, bread, 6 eggs", "Milch, Brot, 6 Eier")}" aria-label="${T("Ajouter à la liste", "Add to list", "Zur Liste hinzufügen")}"><button type="button" data-a="cmicro" aria-label="${T("Dicter", "Dictate", "Diktat")}">${ic("mic", 22)}</button><button aria-label="${T("Ajouter", "Add", "Hinzufügen")}">${ic("plus", 24)}</button></form>
   ${reste.length ? ORDRE.filter((r) => reste.some((x) => x.rayon === r)).map((r) => `<section class="ray"><h3>${ic(r === "maison" ? "menage" : r === "autre" ? "panier" : r, 26)}${nomRayon(r)}</h3><ul class="ing">${reste.filter((x) => x.rayon === r).map(ligne).join("")}</ul></section>`).join("") : `<div class="bientot petit">${ic("panier", 44)}<p>${pris.length ? T("Tout est dans le panier.", "Everything is in the cart.", "Alles ist im Korb.") : T("Rien à acheter.", "Nothing to buy.", "Nichts zu kaufen.")}</p></div>`}
   ${pris.length ? `<section class="ray"><h3>${ic("ok", 26)}${T("Dans le panier", "In the cart", "Im Korb")}</h3><ul class="ing">${pris.map(ligne).join("")}</ul></section>` : ""}
   <button class="second plein-l" data-a="coursesemaine">${ic("agenda", 22)}${T("Ajouter ma semaine", "Add my week", "Meine Woche hinzufügen")}</button></div><div class="pied"></div>
@@ -163,7 +166,9 @@ export const actionsReserves = {
   alimlieu(v, b) { b.parentElement.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); },
   alimracheter(v) { const x = R.lire(v), { maj, ...y } = x, a = R.ecrire({ [v]: { ...y, utilise: x.utilise || Date.now() } }), b = ajouterCourses("moi", [{ nom: x.nom, q: "" }]); fermer(); retour(`${x.nom} : ${T("dans tes courses.", "on your list.", "auf der Liste.")}`, () => { a(); b(); }); },
   resajout() { voletAjout(); }, resdicter() { voletAjout(); ecouter("#ajliste", $("[data-a=ajmicro]")); }, ajmicro(_, b) { ecouter("#ajliste", b); }, cmicro(_, b) { ecouter("#cq", b); },
-  resphoto() { volet(`${tete("Photo")}<div class="apps"><label class="app-l">${ic("frigo", 34)}${T("Frigo, placard", "Fridge, cupboard", "Kühlschrank")}<input type="file" accept="image/*" id="photofrigo" hidden></label><a class="app-l" href="#/ticket">${ic("ticket", 34)}${T("Ticket", "Receipt", "Beleg")}</a></div><p class="aide">${T("La photo du frigo est lue en ligne par l’IA, puis oubliée.", "The fridge photo is read online by AI, then forgotten.", "Das Foto wird online von der KI gelesen und nicht gespeichert.")}</p>`); },
+  resphoto() { volet(`${tete(T("Frigo ou placard", "Fridge or cupboard", "Kühlschrank, Vorrat"))}<div class="apps">${choixPhoto("photofrigo")}</div><a class="ligne" href="#/ticket">${ic("ticket", 24)}<span>${T("C’est un ticket de caisse", "It’s a receipt", "Es ist ein Kassenzettel")}</span>${ic("suite", 18)}</a><p class="aide">${T("La photo du frigo est lue en ligne par l’IA, puis oubliée.", "The fridge photo is read online by AI, then forgotten.", "Das Foto wird online von der KI gelesen und nicht gespeichert.")}</p>`); },
+  scanfrigo(v) { const x = scan(v); if (x?.aliments) verifier(x.aliments, () => oterScan(v), T("Envoyé depuis le chat : corrige ou décoche.", "Sent from the chat: fix or untick.", "Aus dem Chat gesendet: korrigieren oder abwählen.")); },
+  scanoter(v) { const d = oterScan(v); retour(T("Scan ignoré.", "Scan dismissed.", "Scan verworfen."), d); },
   voui(v) { V.lignes[+v].oui = !V.lignes[+v].oui; peindreV(); }, vlieu(v) { const x = V.lignes[+v]; x.lieu = LIEUX[(LIEUX.indexOf(x.lieu) + 1) % 3]; peindreV(); },
   vok() { const l = V.lignes.filter((x) => x.oui && x.nom.trim()).map((x) => ({ ...x, nom: x.nom.trim(), q: x.q.trim() })), a = mettreEnReserve(l), b = V.fin() || (() => {}); lieu = l[0].lieu; V = null; fermer(); retour(`${l.length} ${T(l.length > 1 ? "aliments rangés." : "aliment rangé.", "stored.", "eingeräumt.")}`, () => { a(); b(); }); },
   courseoter(v) { const x = C.lire(v), d = C.ecrire({ [v]: null }); retour(`${x.nom} : ${T("retiré.", "removed.", "entfernt.")}`, d); },

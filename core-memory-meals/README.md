@@ -23,12 +23,14 @@ Barre : Accueil, Recettes, Planning, Réserves, Learning. L’app s’ouvre sur 
 - **Œufs** : prix à la pièce, d’après le nombre par boîte (demandé une fois, retenu). Sans ce nombre, aucun prix unitaire.
 - **Tickets et budget** (`ticket.js`, `tickets.js`) : lecture sur le téléphone (OCR), photo non gardée, somme des lignes comparée au total, doublon = même magasin, date et total. Un nom corrigé est retenu (`recettes_produits`). 30 jours d’observation sans plafond, puis la moyenne par semaine de ce mois sert de repère. Payé, mangé (prix réparti sur la durée d’un achat) et prévu sont séparés ; ce qui n’est pas connu est compté à part, jamais estimé.
 - **Learning** (`learning.js`) : 12 gestes en vidéos YouTube intégrées (lecture au toucher), limites des appareils d’après les notices, SOS avec source. En cuisine, un bouton ouvre le geste de l’étape.
+- **Scans du chat** (`scans.js`) : l’IA lit la photo dans le chat et écrit une ligne dans `docs` (`household`, `recettes_scans`). L’app montre une carte dans Réserves et un chiffre sur l’onglet. Rien n’entre dans les réserves ni le budget avant l’appui sur « Confirmer et ranger ». Un ticket déjà compté redemande. Format : `{ type: "ticket", par, magasin, date: "AAAA-MM-JJ", total, lignes: [{ nom, n, prix, remise, poids_g, maison, doute }], maj }` (`prix` = montant de la ligne avant rabais ; `maison: true` = ne se mange pas ; `doute: true` = mal lu) ou `{ type: "frigo", par, aliments: [{ nom, q, lieu }], maj }` (`lieu` : `frigo`, `placards`, `congelateur`). `id` neuf à chaque envoi (`scan-` + date et heure), `maj` en millisecondes.
 - **Partage** (`partage.js`) : collections ajoutées `recettes_reserves`, `recettes_courses`, `recettes_planning`, `recettes_foyer`, `recettes_tickets`, `recettes_produits`, `recettes_gestes`. Une ligne par élément, la dernière modification gagne, une ligne retirée est marquée `supprime`. Aucune table ni règle modifiée.
 - **Fiche** : quantité à droite (`partager` ; une ligne ambiguë reste entière), recette écrite et vidéo originale, note perso, étapes sans photo ou à photo répétée signalées (`photosEtapes`). Filtre « Photos à compléter » dans Recettes.
 - **Adapter** : panneau du bas, avant et après, « Annuler » et « Revenir à l’original ». Note, portions et ingrédient remplacé vont dans `perso.js`, jamais dans la recette.
 - **Cuisine** : l’étape, les portions, l’appareil et les minuteurs sont gardés (`mijote.cuisson.v1`). Un minuteur garde son heure de fin : une fermeture ne le décale pas. Une seule cuisson à la fois, l’app demande avant de la remplacer.
 - **Appareils** (`appareils.js`) : un réglage n’est affiché que si la source l’écrit pour cet appareil et s’il tient dans la notice ; sinon il est barré avec la raison. Notices lues : Monsieur Cuisine Smart SKMS 1200 A1, HYSapientia HYS-AFO-01A. Cookeo Touch Mini CE922110 : réglages toujours bloqués. Rice cooker : modèle inconnu. Les modèles exacts de Damien restent à confirmer.
-- **Langue** : VO, FR, EN ou DE pour les recettes ; l’Accueil, la fiche, la cuisine et Adapter suivent (`textes.js`). Les autres écrans restent en français.
+- **Langue de l’app** : anglais au départ, quelle que soit la langue du téléphone, puis English, Français ou Deutsch dans Réglages. Tous les écrans, messages et aides suivent (`textes.js`, `T(fr, en, de)`). Choix gardé sur le téléphone (`mijote.interface.v1`), aussi hors ligne. Recettes, notes et données de la famille ne changent pas. Une phrase ajoutée doit avoir ses trois langues (`tests/langues.mjs`).
+- **Langue des recettes** : réglage à part, VO, FR, EN ou DE (`langue.js`).
 
 ## Ce que fait l’app
 
@@ -70,7 +72,9 @@ Barre : Accueil, Recettes, Planning, Réserves, Learning. L’app s’ouvre sur 
 | `table/partage.js` | listes communes à la famille |
 | `table/aliments.js`, `table/prepa.js`, `table/ticket.js` | aliments et quantités · proposer et préparer · lire et compter les tickets (calcul seul, testés) |
 | `table/reserves.js`, `table/famille.js`, `table/tickets.js`, `table/learning.js`, `table/maison.css` | écrans des lots 2 et 3 |
-| `table/textes.js` | textes FR, EN, DE des écrans A8 |
+| `table/scans.js` | scans envoyés par l’IA depuis le chat, à confirmer |
+| `table/heure.js` | heure commune : celle du serveur, gardée hors ligne ; toute date `maj` partagée passe par `dater()` |
+| `table/textes.js` | langue de l’app, `T(fr, en, de)`, traduction des messages d’erreur et des mots enregistrés en français |
 | `table/app.js` | navigation, gestes, minuteurs, cadrage de la photo |
 | `table/vues.js` | écrans : table, découvrir, bibliothèque, modifier, réglages |
 | `table/muse.js` | relier Muse : demande à copier, clé, état, déconnexion |

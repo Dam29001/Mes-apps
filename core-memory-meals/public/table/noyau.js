@@ -1,8 +1,9 @@
 // Cœur de l'app : carnet local, photos, partage en famille, outils d'affichage.
+import { dater, maintenant } from "./heure.js";
 import { samples } from "../samples.js";
 import { validRecipe, normalize, blank } from "./recette.js";
 import { session, docs, categories, guessCategory } from "./nuage.js";
-import { T, langueUI } from "./textes.js";
+import { T, langueUI, message } from "./textes.js";
 
 export const $ = (s, el = document) => el.querySelector(s);
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -50,8 +51,8 @@ export function placerMessage() { const b = $(".barre") || $(".dock"); $("#notic
 let fin;
 // `annuler` : un geste qui se défait. Le message reste alors plus longtemps, avec son bouton.
 export function dire(t, annuler) {
-  const el = $("#notice"); placerMessage(); el.textContent = t; el.classList.add("on");
-  if (annuler) { const b = document.createElement("button"); b.textContent = "Annuler"; b.onclick = () => { el.classList.remove("on"); annuler(); }; el.append(b); }
+  const el = $("#notice"); placerMessage(); el.textContent = message(t); el.classList.add("on");
+  if (annuler) { const b = document.createElement("button"); b.textContent = T("Annuler", "Cancel", "Abbrechen"); b.onclick = () => { el.classList.remove("on"); annuler(); }; el.append(b); }
   clearTimeout(fin); fin = setTimeout(() => el.classList.remove("on"), annuler ? 7000 : 3200);
 }
 export const aller = (h) => { if (location.hash === h) dispatchEvent(new HashChangeEvent("hashchange")); else location.hash = h; };
@@ -183,24 +184,25 @@ export const large = () => Math.min(document.documentElement.clientWidth, 560);
 export const enTete = (g, m = "", d = "") => `<header class="haut">${g}<b class="mil">${m}</b><span class="dr">${d}</span></header>`;
 // Un film se reconnaît à son triangle ; les autres liens gardent la flèche.
 const estFilm = (u) => /(?:instagram\.com\/(?:[\w.]+\/)?(?:reels?|tv)|youtube\.com|youtu\.be|tiktok\.com)\//i.test(u);
-export const boutonOrigine = (u) => (u ? `<a class="rond" href="${esc(u)}" target="_blank" rel="noreferrer" aria-label="${estFilm(u) ? "Voir la vidéo" : "Ouvrir l’original"}">${ic(estFilm(u) ? "lecture" : "sortie", estFilm(u) ? 24 : 20)}</a>` : "");
+export const boutonOrigine = (u) => (u ? `<a class="rond" href="${esc(u)}" target="_blank" rel="noreferrer" aria-label="${estFilm(u) ? T("Voir la vidéo", "Watch the video", "Video ansehen") : T("Ouvrir l’original", "Open the original", "Original öffnen")}">${ic(estFilm(u) ? "lecture" : "sortie", estFilm(u) ? 24 : 20)}</a>` : "");
 // La vidéo lue dans l'app : adresse du lecteur d'Instagram ou de YouTube, sinon rien.
 export function lecteur(r) {
   const u = lienSur(r?.video) || (estFilm(r?.url || "") ? lienSur(r.url) : ""), i = r?.insta || u.match(/instagram\.com\/(?:[\w.]+\/)?(?:p|reels?|tv)\/([\w-]+)/i)?.[1], y = u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/))([\w-]{6,})/i)?.[1];
   return i ? `https://www.instagram.com/reel/${encodeURIComponent(i)}/embed/` : y ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(y)}?playsinline=1` : "";
 }
-export const famillelien = `<a class="retour" href="../../">${ic("retour", 20)}Famille</a>`;
-export const importerlien = `<a class="rond" href="#/importer" aria-label="Importer une recette">${ic("lien")}</a>`;
-export const reglageslien = `<a class="rond" href="#/reglages" aria-label="Réglages">${ic("reglages")}</a>`;
-export const croix = (h, nom = "Fermer") => `<a class="rond" href="${h}" aria-label="${nom}">${ic("x")}</a>`;
+export const famillelien = `<a class="retour" href="../../">${ic("retour", 20)}${T("Famille", "Family", "Familie")}</a>`;
+export const importerlien = `<a class="rond" href="#/importer" aria-label="${T("Importer une recette", "Import a recipe", "Rezept importieren")}">${ic("lien")}</a>`;
+export const reglageslien = `<a class="rond" href="#/reglages" aria-label="${T("Réglages", "Settings", "Einstellungen")}">${ic("reglages")}</a>`;
+export const croix = (h, nom = T("Fermer", "Close", "Schließen")) => `<a class="rond" href="${h}" aria-label="${nom}">${ic("x")}</a>`;
 // En-tête épuré : le titre de l'écran et ses outils. `retour` : une flèche ronde à la place.
 const langueLien = () => `<a class="rond" href="#/reglages" aria-label="${T("Langue et réglages", "Language and settings", "Sprache und Einstellungen")}">${langueUI().toUpperCase()}</a>`;
 export const hautA8 = (retour = "") => `<header class="haut a8${retour ? "" : " nu"}">${retour ? `<a class="rond" href="${esc(retour)}" aria-label="${T("Retour", "Back", "Zurück")}">${ic("fleche", 24)}</a>` : "<i></i>"}<span class="dr">${langueLien()}</span></header>`;
 export const titreEcran = (t, outils = "") => `<header class="ecran"><h1>${t}</h1><span>${outils}${langueLien()}</span></header>`;
-const ONGLETS = [["accueil", "livre", () => T("Mes recettes", "My recipes", "Meine Rezepte")], ["planning", "agenda", () => T("Planning", "Plan", "Plan")], ["", "plus", () => T("Ajouter", "Add", "Neu")], ["reserves", "frigo", () => T("Réserves", "Pantry", "Vorrat")], ["learning", "ecole", () => T("Learning", "Learning", "Lernen")]];
-export const dock = (ici) => { const la = ici && ONGLETS.some(([v]) => v === ici) ? ici : "accueil"; return `<nav class="dock nav" aria-label="Navigation">${ONGLETS.map(([v, i, t]) => v ? `<a href="#/${v}" aria-label="${t()}"${v === la ? ' aria-current="page"' : ""}>${ic(i, 26)}</a>` : `<button data-a="ajouter" aria-label="${t()}">${ic(i, 28)}</button>`).join("")}</nav>`; };
+const ONGLETS = [["accueil", "livre", () => T("Mes recettes", "My recipes", "Meine Rezepte")], ["planning", "agenda", () => T("Planning", "Plan", "Plan")], ["", "plus", () => T("Ajouter", "Add", "Neu")], ["reserves", "frigo", () => T("Réserves", "Pantry", "Vorrat")], ["learning", "ecole", () => T("Apprendre", "Learning", "Lernen")]];
+export const pastille = { reserves: () => 0 }; // ce qui attend ton accord, compté sur l’onglet
+export const dock = (ici) => { const la = ici && ONGLETS.some(([v]) => v === ici) ? ici : "accueil"; return `<nav class="dock nav" aria-label="Navigation">${ONGLETS.map(([v, i, t]) => v ? `<a href="#/${v}" aria-label="${t()}${pastille[v]?.() ? `, ${pastille[v]()} ${T("à confirmer", "to confirm", "zu bestätigen")}` : ""}"${v === la ? ' aria-current="page"' : ""}>${ic(i, 26)}${pastille[v]?.() ? `<i class="pastille" aria-hidden="true">${pastille[v]()}</i>` : ""}</a>` : `<button data-a="ajouter" aria-label="${t()}">${ic(i, 28)}</button>`).join("")}</nav>`; };
 // Recettes : toutes, favoris, cuisinées, Ma table, Découvrir, et Parler.
-export const rayons = (ici, n = 0) => `<div class="rayons" data-rang="ray">${[["accueil", T("Toutes", "All", "Alle") + (n ? ` (${n})` : "")], ["favoris", ic("coeur", 22), T("Favoris", "Favourites", "Favoriten")], ["cuisinees", T("Cuisinées", "Cooked", "Gekocht")], ["decouvrir", T("Découvrir", "Discover", "Entdecken")], ["", "Ma table"]].map(([v, t, nom]) => `<a href="#/${v}"${nom ? ` aria-label="${nom}"` : ""}${v === ici ? ' aria-current="true"' : ""}>${t}</a>`).join("")}</div>`;
+export const rayons = (ici, n = 0) => `<div class="rayons" data-rang="ray">${[["accueil", T("Toutes", "All", "Alle") + (n ? ` (${n})` : "")], ["favoris", ic("coeur", 22), T("Favoris", "Favourites", "Favoriten")], ["cuisinees", T("Cuisinées", "Cooked", "Gekocht")], ["decouvrir", T("Découvrir", "Discover", "Entdecken")], ["", T("Ma table", "My table", "Mein Tisch")]].map(([v, t, nom]) => `<a href="#/${v}"${nom ? ` aria-label="${nom}"` : ""}${v === ici ? ' aria-current="true"' : ""}>${t}</a>`).join("")}</div>`;
 
 // ---------- Carnet ----------
 const CLE = "mijote.carnet.v1", SYNC = "mijote.famille.v1";
@@ -212,9 +214,9 @@ export const surTable = () => carnet.filter((r) => !r.horsTable);
 export const trouver = (id) => carnet.find((r) => r.id === id);
 export const memoire = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 function ecrire(liste) {
-  if (illisible) { dire("Restaure d’abord ta sauvegarde : le carnet de ce téléphone est illisible."); return false; }
+  if (illisible) { dire(T("Restaure d’abord ta sauvegarde : le carnet de ce téléphone est illisible.", "Restore your backup first: the recipe book on this phone can’t be read.", "Stelle zuerst deine Sicherung wieder her: Das Rezeptbuch auf diesem Handy ist nicht lesbar.")); return false; }
   try { localStorage.setItem(CLE, JSON.stringify(liste)); carnet = liste; return true; }
-  catch { dire("Plus de place sur ce téléphone. Exporte ton carnet, puis supprime des recettes."); return false; }
+  catch { dire(T("Plus de place sur ce téléphone. Exporte ton carnet, puis supprime des recettes.", "No space left on this phone. Export your recipe book, then delete some recipes.", "Kein Platz mehr auf diesem Handy. Exportiere dein Rezeptbuch und lösche dann Rezepte.")); return false; }
 }
 const parDate = (l) => [...l].sort((a, b) => (b.cree || 0) - (a.cree || 0));
 export async function ouvrirCarnet() {
@@ -236,7 +238,7 @@ export async function ouvrirCarnet() {
 }
 export async function garder(r) {
   const utiles = r.etapesPhotos && Object.fromEntries(r.steps.map(cleEtape).filter((k) => r.etapesPhotos[k]).map((k) => [k, r.etapesPhotos[k]]));
-  const neuf = await rangerPhoto({ ...r, ...(utiles && { etapesPhotos: utiles }), cree: r.cree || Date.now(), maj: Date.now() });
+  const neuf = await rangerPhoto({ ...r, ...(utiles && { etapesPhotos: utiles }), cree: r.cree || Date.now(), maj: dater(r.maj, trouver(r.id)?.maj) });
   // Une recette aimée dans Découvrir garde son cœur quand elle arrive dans le carnet.
   const aimee = !trouver(r.id) && aimes.find((x) => doublon(neuf, [x]));
   if (aimee) neuf.favorite = true;
@@ -248,12 +250,12 @@ export async function garder(r) {
   return neuf;
 }
 export function poser(id, oui) {
-  if (!ecrire(carnet.map((r) => (r.id === id ? { ...r, horsTable: !oui, maj: Date.now() } : r)))) return false;
+  if (!ecrire(carnet.map((r) => (r.id === id ? { ...r, horsTable: !oui, maj: dater(r.maj) } : r)))) return false;
   pousser(trouver(id)); return true;
 }
 // Toute la table d'un coup : les recettes restent dans la Bibliothèque. Rend ce qui a bougé, pour pouvoir annuler.
 export function poserTout(ids, oui) {
-  const l = new Set(ids); if (!l.size || !ecrire(carnet.map((r) => (l.has(r.id) ? { ...r, horsTable: !oui, maj: Date.now() } : r)))) return false;
+  const l = new Set(ids); if (!l.size || !ecrire(carnet.map((r) => (l.has(r.id) ? { ...r, horsTable: !oui, maj: dater(r.maj) } : r)))) return false;
   for (const id of l) if (trouver(id)) pousser(trouver(id)); return true;
 }
 export function aimer(id) {
@@ -265,7 +267,7 @@ const AIMES = "mijote.aimes.v1";
 export let aimes = memoire(AIMES, []);
 if (!Array.isArray(aimes)) aimes = [];
 function noterAimes(l) {
-  try { localStorage.setItem(AIMES, JSON.stringify(l)); } catch { dire("Plus de place sur ce téléphone."); return false; }
+  try { localStorage.setItem(AIMES, JSON.stringify(l)); } catch { dire(T("Plus de place sur ce téléphone.", "No space left on this phone.", "Kein Platz mehr auf diesem Handy.")); return false; }
   const reste = new Set(l.map((x) => x.id)); jeterImages(aimes.filter((x) => !reste.has(x.id) && x.photo?.startsWith("idb:aime:")).map((x) => "aime:" + x.id));
   aimes = l; return true;
 }
@@ -278,22 +280,23 @@ export async function aimerIdee(x) {
   pousserFavoris(); return true;
 }
 export function supprimer(id) {
+  const t = dater(trouver(id)?.maj);
   if (!ecrire(carnet.filter((r) => r.id !== id))) return false;
   PHOTOS.delete(id); magasin("photos", "readwrite", (s) => s.delete(id)).catch(() => {}); trierEtapes(id);
-  effaces.add(id); noterSync({ supprimes: { ...memoire(SYNC, {}).supprimes, [id]: Date.now() } });
+  effaces.add(id); noterSync({ supprimes: { ...memoire(SYNC, {}).supprimes, [id]: t } });
   synchroniser();
   return true;
 }
 // Suppression annulée : la recette revient telle quelle, ici et dans la famille.
 export function remettre(r) {
-  const { [r.id]: _, ...supprimes } = memoire(SYNC, {}).supprimes || {}; effaces.delete(r.id); noterSync({ supprimes });
-  return garder(r);
+  const { [r.id]: t, ...supprimes } = memoire(SYNC, {}).supprimes || {}; effaces.delete(r.id); noterSync({ supprimes });
+  return garder({ ...r, maj: Math.max(r.maj || 0, t || 0) });
 }
 export const exporter = () => ({ format: "mijote", version: 1, recipes: carnet.map(enClair) });
 export async function restaurer(l) {
   illisible = false;
   const t = Date.now();
-  const prets = await Promise.all(l.map((r, i) => rangerPhoto({ ...r, cree: r.cree || t - i * 1000, maj: t })));
+  const prets = await Promise.all(l.map((r, i) => rangerPhoto({ ...r, cree: r.cree || t - i * 1000, maj: dater(trouver(r.id)?.maj) })));
   if (ecrire(parDate(prets))) { synchroniser(); return true; }
 }
 
@@ -323,7 +326,7 @@ const enDoc = (p) => (/^(?:idb|data):/.test(p || "") ? "doc" : p);
 const effaces = new Set(); // supprimées depuis l'ouverture : un envoi parti juste avant ne doit pas les faire revenir
 const noterSync = (x) => localStorage.setItem(SYNC, JSON.stringify({ ...memoire(SYNC, {}), ...x }));
 const nu = ({ favorite, ...r }) => ({ ...r, photo: enDoc(r.photo), ...(r.etapesPhotos && { etapesPhotos: Object.fromEntries(Object.entries(r.etapesPhotos).map(([k, p]) => [k, enDoc(p)])) }) });
-async function pousser(r) {
+async function pousser(r, verifier = false) {
   try {
     if (!(await session())) return;
     const p = image(r);
@@ -332,10 +335,10 @@ async function pousser(r) {
     const e = Object.entries(r.etapesPhotos || {}), l = e.map(([k, p]) => [k, image({ photo: p })]).filter(([, p]) => p.startsWith("data:"));
     if (l.length && !e.some(([, p]) => p === "doc")) await docs.ecrire([{ coll: "recettes_etapes", id: r.id, data: { photos: Object.fromEntries(l) } }]);
     await docs.ecrire([{ coll: "recettes", id: r.id, data: nu(r) }]);
-    if (effaces.has(r.id) && !trouver(r.id)) { noterSync({ supprimes: { ...memoire(SYNC, {}).supprimes, [r.id]: Date.now() } }); synchroniser(); }
-  } catch { /* hors ligne : renvoyé à la prochaine synchronisation */ }
+    if (effaces.has(r.id) && !trouver(r.id)) { noterSync({ supprimes: { ...memoire(SYNC, {}).supprimes, [r.id]: dater(r.maj) } }); synchroniser(); }
+  } catch (e) { if(verifier) throw e; dispatchEvent(new Event("partage-local")); }
 }
-async function pousserFavoris(maj = Date.now()) {
+async function pousserFavoris(maj = dater(memoire(SYNC, {}).favoris)) {
   noterSync({ favoris: maj });
   try { const s = await session(); if (s) await docs.ecrire([{ coll: "recettes_favoris", id: s.id, data: { ids: carnet.filter((r) => r.favorite).map((r) => r.id), idees: aimes.map((x) => ({ ...x, photo: /^idb:/.test(x.photo || "") ? "" : x.photo })), maj } }]); } catch { /* idem */ }
 }
@@ -349,8 +352,8 @@ const pousserFaites = async () => { try { const s = await session(); if (s) awai
 // « Terminé » : compte une fois de plus. Rend de quoi l'annuler.
 export function cuisinee(ids) {
   const t = Date.now(), avant = ids.map((id) => [id, faites[id]]);
-  noterFaites({ ...faites, ...Object.fromEntries(ids.map((id) => [id, { n: fois(id) + 1, t, maj: t }])) }); pousserFaites();
-  return () => { noterFaites({ ...faites, ...Object.fromEntries(avant.map(([id, x]) => [id, { n: x?.n || 0, t: x?.t || 0, maj: Date.now() }])) }); pousserFaites(); };
+  noterFaites({ ...faites, ...Object.fromEntries(ids.map((id) => [id, { n: fois(id) + 1, t, maj: dater(faites[id]?.maj) }])) }); pousserFaites();
+  return () => { noterFaites({ ...faites, ...Object.fromEntries(avant.map(([id, x]) => [id, { n: x?.n || 0, t: x?.t || 0, maj: dater(faites[id]?.maj) }])) }); pousserFaites(); };
 }
 export async function synchroniserFaites() { // recette par recette, la dernière modification gagne
   try {
@@ -406,11 +409,12 @@ async function echanger() {
     const mien = fav[0]?.data, recu = !!mien && (mien.maj || 0) > (memoire(SYNC, {}).favoris || 0);
     if (recu) { l = l.map((r) => ({ ...r, favorite: mien.ids.includes(r.id) })); change = true; }
     const ecrit = !change || ecrire(parDate(l)), apres = carnet;
+    if(!ecrit) throw Error("Carnet local indisponible");
     if (recu && ecrit) {
       if (Array.isArray(mien.idees)) noterAimes(mien.idees.filter((x) => x?.id && x.title && lienSur(x.url)).map((x) => ({ ...x, photo: x.photo || aimes.find((a) => a.id === x.id)?.photo || "" })));
       noterSync({ favoris: mien.maj });
     }
-    for (const { id } of envoyer) if (trouver(id)) await pousser(trouver(id));
+    for (const { id } of envoyer) if (trouver(id)) await pousser(trouver(id),true);
     // Suppressions relues maintenant : une annulée n'est pas envoyée, une nouvelle attend le tour suivant si elle arrive pendant l'envoi.
     const attente = () => Object.entries(memoire(SYNC, {}).supprimes || {});
     const morts = attente().filter(([id, maj]) => regle[id] !== maj && !trouver(id));
@@ -419,11 +423,11 @@ async function echanger() {
     noterSync({ supprimes: Object.fromEntries(attente().filter(([id, maj]) => faits[id] !== maj && !trouver(id))) });
     // Tes cœurs plus récents que ceux en ligne, ou jamais envoyés, repartent avec leur date.
     const coeurs = memoire(SYNC, {}).favoris || 0;
-    if (mien ? coeurs > (mien.maj || 0) : coeurs || aimes.length || carnet.some((r) => r.favorite)) await pousserFavoris(coeurs || Date.now());
+    if (mien ? coeurs > (mien.maj || 0) : coeurs || aimes.length || carnet.some((r) => r.favorite)) await pousserFavoris(coeurs || maintenant());
     const encore = carnet !== apres || attente().length > 0; // changé pendant l'envoi : un tour de plus
     famille.etat = "partage"; famille.a = Date.now();
     if (change) dispatchEvent(new Event("carnet"));
-    if (muse.length) dire(muse.length === 1 ? `Muse a ajouté « ${muse[0]} ».` : `Muse a ajouté ${muse.length} recettes.`);
+    if (muse.length) dire(muse.length === 1 ? T(`Muse a ajouté « ${muse[0]} ».`, `Muse added “${muse[0]}”.`, `Muse hat „${muse[0]}“ hinzugefügt.`) : T(`Muse a ajouté ${muse.length} recettes.`, `Muse added ${muse.length} recipes.`, `Muse hat ${muse.length} Rezepte hinzugefügt.`));
     return encore ? echanger() : true;
   } catch { famille.etat = "attente"; return false; }
 }
@@ -431,7 +435,7 @@ async function echanger() {
 // ---------- Muse : dépôt public muse.json (inchangé) ----------
 const MUSE = CLE + ".muse.v1";
 export async function lireMuse() {
-  if (illisible || document.hidden) return;
+  if (!navigator.onLine || illisible || document.hidden) return;
   try {
     const rep = await fetch("./muse.json", { cache: "no-store", signal: AbortSignal.timeout(12000) });
     const flux = rep.ok ? await rep.json() : [];
@@ -449,6 +453,6 @@ export async function lireMuse() {
       if (!doublon(r) && (await garder(r))) n++;
     }
     localStorage.setItem(MUSE, JSON.stringify([...vus]));
-    if (n) { dire(n === 1 ? "Muse a ajouté une recette." : `Muse a ajouté ${n} recettes.`); dispatchEvent(new Event("carnet")); }
+    if (n) { dire(n === 1 ? T("Muse a ajouté une recette.", "Muse added a recipe.", "Muse hat ein Rezept hinzugefügt.") : T(`Muse a ajouté ${n} recettes.`, `Muse added ${n} recipes.`, `Muse hat ${n} Rezepte hinzugefügt.`)); dispatchEvent(new Event("carnet")); }
   } catch { /* hors ligne */ }
 }

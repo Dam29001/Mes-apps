@@ -1,13 +1,13 @@
 const scope = self.registration.scope;
 const cachePrefix = "core-memory-meals-" + scope;
-const cacheName = cachePrefix + "v45";
+const cacheName = cachePrefix + "v49";
 const assets = [
   "./",
   "./index.html",
-  "./table/app.js?v=t35",
-  ...["noyau.js", "vues.js", "fiche.js", "cuisine.js", "accueil.js", "adapter.js", "cuisson.js", "perso.js", "appareils.js", "semaine.js", "textes.js", "partage.js", "aliments.js", "prepa.js", "ticket.js", "reserves.js", "assiettes.js", "visuels.js", "famille.js", "tickets.js", "learning.js", "plan.js", "lectures.js", "mixer.js", "combo.js", "createurs.js", "parler.js", "importer.js", "collections.js", "suivi.js", "extraits.js", "muse.js", "langue.js", "nuage.js", "recette.js", "etapes.js"].map((n) => "./table/" + n + "?v=t35"),
-  ...["theme.css", "style.css", "a8.css", "maison.css", "epure.css"].map((n) => "./table/" + n + "?v=t35"),
-  "./pages.js?v=t35",
+  "./table/app.js?v=t39",
+  ...["noyau.js", "vues.js", "fiche.js", "cuisine.js", "accueil.js", "adapter.js", "cuisson.js", "perso.js", "appareils.js", "semaine.js", "textes.js", "heure.js", "partage.js", "liaison.js", "aliments.js", "prepa.js", "ticket.js", "reserves.js", "assiettes.js", "visuels.js", "famille.js", "tickets.js", "scans.js", "learning.js", "plan.js", "lectures.js", "mixer.js", "combo.js", "createurs.js", "parler.js", "importer.js", "collections.js", "suivi.js", "extraits.js", "muse.js", "langue.js", "nuage.js", "recette.js", "etapes.js"].map((n) => "./table/" + n + "?v=t39"),
+  ...["theme.css", "style.css", "a8.css", "maison.css", "epure.css"].map((n) => "./table/" + n + "?v=t39"),
+  "./pages.js?v=t39",
   "./samples.js",
   "./manifest.webmanifest",
   "./assets/icon-192.png",
@@ -42,6 +42,12 @@ self.addEventListener("fetch", (event) => {
   if (url.origin === self.location.origin && url.href === new URL("partager", scope).href &&
       event.request.method === "POST" && event.request.mode === "navigate") {
     event.respondWith(openSharedRecipe(event.request));
+    return;
+  }
+  // Le panneau de mise à jour reste facultatif. Il reprend la version en ligne à la reconnexion.
+  if (event.request.method === "GET" && url.href === new URL("../../shared/update.js?v=langue1", scope).href) {
+    const vide = () => new Response("", { headers: { "Content-Type": "application/javascript" } });
+    event.respondWith(self.navigator.onLine ? fetch(event.request).catch(vide) : vide());
     return;
   }
   // Ouverture de l'appli (y compris via le partage Android ?text=…) : réseau, sinon copie hors ligne.

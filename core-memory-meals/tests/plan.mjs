@@ -1,6 +1,8 @@
 // node core-memory-meals/tests/plan.mjs
 import assert from "node:assert/strict";
 import { planifier, moments, court, ecarts, durees, choisirLignes, adapterEtape } from "../public/table/plan.js";
+import { choisirLangueUI } from "../public/table/textes.js";
+choisirLangueUI("fr");
 const riz = { total: "50 min", steps: ["Ajoute le bouillon. Mijote 30 min.", "Rince le riz.", "Couvre, laisse gonfler 15 min.", "Dresse."] };
 const poulet = { total: "30 min", steps: ["Assaisonne le poulet.", "Saisis le poulet 10 min.", "Laisse reposer 5 min.", "Ajoute la coriandre."] };
 assert.deepEqual(durees(riz)[0], { mains: 2, attente: 30 }); assert.deepEqual(durees(poulet)[1], { mains: 10, attente: 0 });
@@ -26,3 +28,6 @@ assert.deepEqual(choisirLignes(viande, mf, "ajoute le mille-feuille à côté").
 assert.equal(adapterEtape(viande.steps[2], ["200 g de polenta"], ["400 g de bœuf"], "Mille-feuille"), "Sers le bœuf sur la polenta (ici : Mille-feuille)."); assert.equal(adapterEtape(viande.steps[0], ["200 g de polenta"], [], "x"), viande.steps[0]);
 { const Q = planifier([{ steps: [viande.steps[0], viande.steps[2]] }, mf], true), fin = Q.etapes.at(-1), four = Q.etapes.find((x) => x.p === 1 && x.e === 1); assert.ok(fin.p === 0 && fin.e === 1 && fin.debut >= four.debut + four.mains + four.attente); } // on dresse quand le four a fini
 console.log("Combo : tout est bon.");
+// La demande de mix se comprend aussi en anglais et en allemand, sans IA.
+{ const a = { ingredients: ["200 g de polenta", "1 oignon"], steps: ["Cuire la polenta."] }, b = { ingredients: ["500 g de riz"], steps: ["Cuire le riz."] };
+  for (const d of ["À la place de « polenta », mets « riz »", "Instead of “polenta”, put “rice”", "Statt „Polenta“ nimm „Reis“", "Replace the polenta with rice"]) assert.deepEqual(choisirLignes(a, b, d).retireIngredients, [0], d); }

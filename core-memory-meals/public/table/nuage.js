@@ -1,5 +1,6 @@
 // Import « en ligne » : la fonction Supabase lit la page (Instagram compris) ou les captures
 // et renvoie une fiche réduite à l'essentiel. En cas d'échec, l'appli lit sur l'appareil.
+import { dater, maintenant, reglerHeure } from "./heure.js";
 const SUPA = "https://pktyosdnzdxybnsdzhle.supabase.co";
 const ENDPOINT = SUPA + "/functions/v1/recipe-import";
 export const ADRESSE_MUSE = SUPA + "/functions/v1/muse-recettes";
@@ -66,19 +67,65 @@ export async function session() {
 async function rest(chemin, init = {}) {
   const s = await session();
   if (!s) throw new CloudError("Pas connecté.");
+  if (!navigator.onLine || !await membre(s)) throw new CloudError("Partage familial indisponible.");
   const r = await fetch(SUPA + "/rest/v1/docs" + chemin, {
     ...init, signal: AbortSignal.timeout(20000),
     headers: { apikey: KEY, Authorization: "Bearer " + s.token, "Content-Type": "application/json", ...init.headers },
   });
   if (!r.ok) throw new CloudError("Partage indisponible (" + r.status + ").");
-  return r.status === 201 || r.status === 204 ? [] : r.json();
+  return r.status === 204 || (r.status === 201 && !init.headers?.Prefer?.includes("representation")) ? [] : r.json();
+}
+// Un GET vide peut simplement signifier que les droits du foyer ont été retirés.
+let verification;
+async function membre(s, forcer=false) {
+  // Le contrôle est partagé entre les requêtes d'un cycle. Les règles RLS restent actives sur chaque ligne.
+  if (!verification || verification.token!==s.token || verification.fin<Date.now() || (forcer && verification.termine)) {
+    const v=verification={token:s.token,fin:Date.now()+25000,termine:false};
+    v.reponse=verifier(s).catch(e=>{v.fin=0;throw e}).finally(()=>{v.termine=true});
+  }
+  return verification.reponse;
+}
+export async function accesFoyer() {
+  const s=await session();
+  return s ? membre(s,true) : false;
+}
+async function verifier(s){
+  const depart=Date.now();
+  const r=await fetch(SUPA+"/rest/v1/rpc/is_member",{
+    method:"POST", headers:{apikey:KEY,Authorization:"Bearer "+s.token,"Content-Type":"application/json"},
+    body:JSON.stringify({a:"household"}),signal:AbortSignal.timeout(12000)
+  });
+  reglerHeure(r.headers.get("date"),depart);
+  if(!r.ok)throw new CloudError("Accès au foyer indisponible.");
+  return (await r.json()) === true;
 }
 export const docs = {
-  lire: (coll, id) => rest(`?app=eq.household&coll=eq.${coll}${id ? "&id=eq." + encodeURIComponent(id) : ""}&select=id,data`),
+  // Un contrôle peu coûteux entre deux synchronisations, sans rapatrier les photos.
+  derniere: async () => (await rest("?app=eq.household&coll=like.recettes*&select=updated_at&order=updated_at.desc&limit=1"))[0]?.updated_at || "",
+  async comparer(coll,id,data,avant){
+    const updated_at=new Date(dater(Date.parse(avant))).toISOString();
+    const retour=avant
+      ? await rest(`?app=eq.household&coll=eq.${coll}&id=eq.${encodeURIComponent(id)}&updated_at=eq.${encodeURIComponent(avant)}&select=id`,{
+        method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({data,updated_at})
+      })
+      : await rest("?on_conflict=app,coll,id&select=id",{
+        method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=representation"},body:JSON.stringify([{app:"household",coll,id,data,updated_at}])
+      });
+    return retour.some(x=>x.id===id);
+  },
+  async lire(coll,id){
+    const rows=[];
+    for(let offset=0;;){
+      const page=await rest(`?app=eq.household&coll=eq.${coll}${id ? "&id=eq." + encodeURIComponent(id) : ""}&select=id,data,updated_at&order=id&limit=250&offset=${offset}`);
+      rows.push(...page);
+      if(id||page.length<250)return rows;
+      offset+=page.length;
+    }
+  },
   lireIds: (coll, ids) => rest(`?app=eq.household&coll=eq.${coll}&id=in.(${ids.map((i) => '"' + encodeURIComponent(i) + '"').join(",")})&select=id,data`),
   ecrire: (lignes) => rest("?on_conflict=app,coll,id", {
     method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-    body: JSON.stringify(lignes.map((l) => ({ app: "household", ...l, updated_at: new Date().toISOString() }))),
+    body: JSON.stringify(lignes.map((l) => ({ app: "household", ...l, updated_at: new Date(maintenant()).toISOString() }))),
   }),
   effacer: (coll, id) => rest(`?app=eq.household&coll=eq.${coll}&id=eq.${encodeURIComponent(id)}`, { method: "DELETE", headers: { Prefer: "return=minimal" } }),
 };
@@ -103,7 +150,7 @@ export async function repriseImport(id, debut, suivre) {
   }
 }
 
-const LOGIN = "Connecte-toi une fois sur le Dashboard : la lecture en ligne est réservée à la famille.";
+const LOGIN = "Connecte-toi une fois sur le tableau de bord : la lecture en ligne est réservée à la famille.";
 
 // Envoie un lien, un texte, des fichiers ou une dictée. `suivre` reçoit chaque vérification dès qu'elle est faite.
 export async function cloudImport(payload, signal, suivre) {
@@ -161,19 +208,19 @@ export async function cloudExtraits(url, steps, clip = "", fichier = null) {
 // Un créateur (lien Instagram, @nom ou site), ou un plat cherché dans les sites des créateurs suivis.
 export async function cloudCreateur(payload) {
   const token = await accessToken();
-  if (!token) throw new CloudError("Connecte-toi une fois sur le Dashboard pour suivre un créateur.", { login: true });
+  if (!token) throw new CloudError("Connecte-toi une fois sur le tableau de bord pour suivre un créateur.", { login: true });
   let res, d = {};
   try { res = await fetch(SUPA + "/functions/v1/recipe-createurs", { method: "POST", headers: { "Content-Type": "application/json", apikey: KEY, Authorization: "Bearer " + token }, body: JSON.stringify(payload), signal: AbortSignal.timeout(90000) }); }
   catch (e) { throw new CloudError(e.name === "TimeoutError" ? "La lecture a pris trop de temps. Réessaie." : "Pas de connexion. Réessaie avec du réseau."); }
   try { d = await res.json(); } catch { /* réponse vide */ }
   if (res.ok) return d;
-  throw Object.assign(new CloudError(res.status === 401 ? "Connecte-toi une fois sur le Dashboard pour suivre un créateur." : d.error || "Lecture des créateurs indisponible.", { login: res.status === 401, checks: d.checks }), { handle: d.handle });
+  throw Object.assign(new CloudError(res.status === 401 ? "Connecte-toi une fois sur le tableau de bord pour suivre un créateur." : d.error || "Lecture des créateurs indisponible.", { login: res.status === 401, checks: d.checks }), { handle: d.handle });
 }
 
 // Des lignes de recettes dans une autre langue. Rend autant de lignes, dans le même ordre.
 export async function cloudTraduire(langue, lignes) {
   const token = await accessToken();
-  if (!token) throw new CloudError("Connecte-toi une fois sur le Dashboard pour traduire.", { login: true });
+  if (!token) throw new CloudError("Connecte-toi une fois sur le tableau de bord pour traduire.", { login: true });
   let res, d = {};
   try { res = await fetch(SUPA + "/functions/v1/recipe-traduire", { method: "POST", headers: { "Content-Type": "application/json", apikey: KEY, Authorization: "Bearer " + token }, body: JSON.stringify({ langue, lignes }), signal: AbortSignal.timeout(90000) }); }
   catch { throw new CloudError("Pas de connexion pour traduire."); }

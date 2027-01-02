@@ -1,22 +1,22 @@
 // Core Memory Meals, « Ma table » A8 : navigation, gestes et minuteurs.
-import { $, S, placerMessage, carnet, illisible, trouver, ouvrirCarnet, garder, poser, poserTout, surTable, aimes, aimer, aimerIdee, supprimer, remettre, exporter, restaurer, synchroniser, synchroniserFaites, cuisinee, lireMuse, doublon, dire, aller, lienSur, image, esc, ic, assiette, volet, bulle, fermer, enClair, suivrePhotos } from "./noyau.js";
+import { $, S, placerMessage, carnet, illisible, trouver, ouvrirCarnet, garder, poser, poserTout, surTable, aimes, aimer, aimerIdee, supprimer, remettre, exporter, restaurer, synchroniserFaites, cuisinee, lireMuse, doublon, dire, aller, lienSur, image, esc, ic, assiette, volet, bulle, fermer, enClair, suivrePhotos } from "./noyau.js";
 import { validRecipe, chrono, blank, normalize } from "./recette.js";
 import { smallPhoto, cloudCreateur } from "./nuage.js";
 import * as V from "./vues.js";
 import { vueFiche } from "./fiche.js";
 import { vueCuisine, voletRobot } from "./cuisine.js";
 import { vuePlanning, listeJour, actionsAccueil, brancherAccueil, verifierJour, poserVol } from "./accueil.js";
-import { synchroniserPartages } from "./partage.js";
+import { actualiserFamille, suivreFamille } from "./liaison.js";
 import { vueReserves, vueCourses, actionsReserves, brancherReserves, saisieReserves, photoReserves, enregistrerAliment, lireAjout, cocherCourse, ecrireCourse, modifierAliment, courseRecette, proposerRetrait, aRemplacer, remplacants } from "./reserves.js";
 import { vuePrepa, actionsFamille, brancherFamille, saisieFoyer } from "./famille.js";
-import { vueTicket, vueBudget, actionsTickets, brancherTickets, saisieTicket, photoTicket, lireColle, enregistrerLigne, enregistrerProduit } from "./tickets.js";
-import { vuePlat, vueMois, actionsAssiettes, brancherAssiettes, brancherVolet, ouvrirAppareil, ouvrirPlats, synchroniserPlats, noterPlat, photoPlat, zoomer } from "./assiettes.js";
+import { vueTicket, vueBudget, actionsTickets, brancherTickets, saisieTicket, photoTicket, photoACote, lireColle, enregistrerLigne, enregistrerProduit } from "./tickets.js";
+import { vuePlat, vueMois, actionsAssiettes, brancherAssiettes, brancherVolet, ouvrirAppareil, ouvrirPlats, noterPlat, photoPlat, zoomer } from "./assiettes.js";
 import { vueLearning, actionsLearning, brancherLearning, connaitre } from "./learning.js";
 import { actionsAdapter, saisieAdapter, brancher } from "./adapter.js";
 import * as K from "./cuisson.js";
 import { perso, noterPerso, versionDe, synchroniserPerso } from "./perso.js";
 import { cite } from "./appareils.js";
-import { T, langueUI } from "./textes.js";
+import { T, langueUI, choisirLangueUI, locale, canonique } from "./textes.js";
 import { choisirLangue } from "./langue.js";
 import { vueParler, peindre, taire, vider, saisieParler, photoParler, actionsParler } from "./parler.js";
 import { vueCreateurs, vueSuivre, createur, createurs, deja, recettesDe, nouveau, suivre, relireAnciens, synchroniserCreateurs, actionsCreateurs } from "./createurs.js";
@@ -45,7 +45,7 @@ function lireAdresse() {
 }
 function html() {
   const r = vue === "cuisine" ? plat(id) : trouver(id);
-  if (illisible && vue !== "reglages") return `<div class="rien depart"><h2>Carnet illisible</h2><p>Restaure ta copie de sécurité pour le retrouver.</p><a class="go" href="#/reglages">Restaurer</a></div>`;
+  if (illisible && vue !== "reglages") return `<div class="rien depart"><h2>${T("Carnet illisible", "Recipe book unreadable", "Rezeptbuch nicht lesbar")}</h2><p>${T("Restaure ta copie de sécurité pour le retrouver.", "Restore your backup to get it back.", "Stelle deine Sicherung wieder her, um es zurückzuholen.")}</p><a class="go" href="#/reglages">${T("Restaurer", "Restore", "Wiederherstellen")}</a></div>`;
   switch (vue) {
     case "recette": return r ? vueFiche(versionDe(r), { portions, coches, film: film === id }) : null;
     case "cuisine": return r?.steps.length ? vueCuisine(r, etapeDe(r), { portions: K.C?.portions || 0, o: id === "combo" ? r : trouver(id), alertes: alertes() }) : null;
@@ -82,13 +82,15 @@ S.rendu = () => {
   const lue = $("#extrait");
   $("#app").innerHTML = h; if (vue === "cuisine") { const r = plat(id), o = id === "combo" ? r : trouver(id); if (o.steps.length === r.steps.length) boucler(lue, extrait(o, etapeDe(r))); }
   document.documentElement.lang = langueUI(); document.body.dataset.vue = vue || "table";
-  const la = $(".rayons [aria-current]"); if (la && !rangs.some(([k]) => k === "ray")) la.parentElement.scrollLeft = la.offsetLeft - 72;
+  const la = $(".rayons [aria-current]"); if (la && !rangs.some(([k]) => k === "ray")) la.parentElement.scrollLeft = la.previousElementSibling ? la.offsetLeft - 72 : 0;
   for (const [k, x] of rangs) { const el = document.querySelector(`[data-rang="${k}"]`); if (el) el.scrollLeft = x; }
+  if (la && (la.offsetLeft < la.parentElement.scrollLeft || la.offsetLeft+la.offsetWidth > la.parentElement.scrollLeft+la.parentElement.clientWidth))
+    la.parentElement.scrollLeft = la.offsetLeft - 16;
   $("#maj").hidden = vue !== "reglages"; placerMessage();
   if (vue === "parler") peindre();
   if (vue === "modifier") cadrer();
 };
-const NOMS = { accueil: "Accueil", planning: "Planning", reserves: "Réserves", learning: "Learning", courses: "Courses", budget: "Budget", ticket: "Ticket", prepa: "Prépa", mois: "Ce qu’on a mangé", plat: "Ton plat", cuisinees: "Cuisinées", recette: "Recette", cuisine: "En cuisine", verifier: "À garder", modifier: "Modifier", decouvrir: "Découvrir", idee: "Découvrir", createur: "Découvrir", bibliotheque: "Bibliothèque", favoris: "Favoris", combo: "Combo", mixer: "Mixer", suivre: "Nouveau créateur", muse: "Muse", parler: "Parler", importer: "Importer", reglages: "Réglages" };
+const NOMS = { accueil: T("Accueil", "Home", "Start"), planning: T("Planning", "Planner", "Wochenplan"), reserves: T("Réserves", "Pantry", "Vorrat"), learning: T("Apprendre", "Learn", "Lernen"), courses: T("Courses", "Shopping", "Einkaufen"), budget: "Budget", ticket: T("Ticket", "Receipt", "Kassenzettel"), prepa: T("Prépa", "Prep", "Vorbereiten"), mois: T("Ce qu’on a mangé", "What we ate", "Was wir gegessen haben"), plat: T("Ton plat", "Your dish", "Dein Gericht"), cuisinees: T("Cuisinées", "Cooked", "Gekocht"), recette: T("Recette", "Recipe", "Rezept"), cuisine: T("En cuisine", "Cooking", "Am Kochen"), verifier: T("À garder", "To keep", "Zum Behalten"), modifier: T("Modifier", "Edit", "Bearbeiten"), decouvrir: T("Découvrir", "Discover", "Entdecken"), idee: T("Découvrir", "Discover", "Entdecken"), createur: T("Découvrir", "Discover", "Entdecken"), bibliotheque: T("Bibliothèque", "Library", "Bibliothek"), favoris: T("Favoris", "Favourites", "Favoriten"), combo: "Combo", mixer: T("Mixer", "Mix", "Mixen"), suivre: T("Nouveau créateur", "New creator", "Neuer Creator"), muse: "Muse", parler: T("Parler", "Speak", "Sprechen"), importer: T("Importer", "Import", "Importieren"), reglages: T("Réglages", "Settings", "Einstellungen") };
 
 // Passage d'un écran à l'autre. L'assiette touchée grandit jusqu'à la fiche.
 function naviguer() {
@@ -116,7 +118,7 @@ function naviguer() {
     if (vue === "cuisine" && avant !== "cuisine") { if (!K.C && plat(id)?.steps.length) K.demarrer(id, perso(id).portions || Number(plat(id).servings) || 0); veiller(true); preparer(id === "combo" ? plat(id) : trouver(id)); }
     if (avant === "cuisine" && vue !== "cuisine") veiller(false); // l'étape et les minuteurs restent (cuisson.js)
     S.rendu();
-    document.title = (NOMS[vue] || "Ma table") + " · Core Memory Meals";
+    document.title = (NOMS[vue] || T("Ma table", "My table", "Mein Tisch")) + " · Ma Table";
     // Une recette sans étapes se complète toute seule, une fois. En cas d'échec, le bouton reste.
     if (vue === "idee" && navigator.onLine) { const x = idee(id), l = x && lecture(x); if (x?.insta && !l.lu && !l.lit && !l.erreur && !x.steps.length && !deja(x)) A.etapes(); }
     scrollTo(0, !vue || LISTES.includes(vue) && ["idee", "recette"].includes(avant) ? hauts.get(vue + "/" + id) || 0 : 0);
@@ -150,7 +152,7 @@ function battre() {
   const finis = K.battre();
   for (const m of finis) {
     const mot = `${nomMinuteur(m)} : ${T("c’est prêt.", "ready.", "fertig.")}`; dire(mot);
-    if (document.hidden && "Notification" in window && Notification.permission === "granted") navigator.serviceWorker?.ready.then((s) => s.showNotification("Ma table", { body: mot, tag: "mn-" + m.i, icon: "./assets/icon-192.png", vibrate: [300, 150, 600] })).catch(() => {});
+    if (document.hidden && "Notification" in window && Notification.permission === "granted") navigator.serviceWorker?.ready.then((s) => s.showNotification(T("Ma table", "My table", "Mein Tisch"), { body: mot, tag: "mn-" + m.i, icon: "./assets/icon-192.png", vibrate: [300, 150, 600] })).catch(() => {});
   }
   if (finis.length) { sonner(); if (["cuisine", "accueil"].includes(vue)) garderVue(); }
   for (const m of K.actifs()) if (m.marche) for (const b of document.querySelectorAll(`[data-mn="${m.i}"]`)) b.textContent = chrono(Math.ceil(m.reste));
@@ -194,11 +196,12 @@ function cadrer() {
   if (img.complete && img.naturalWidth) pret(); else img.onload = pret;
 }
 function lireForme() {
-  for (const el of $("#forme").elements) if (el.name) edite[el.name] = ["ingredients", "steps", "equipment"].includes(el.name) ? el.value.split("\n").map((s) => s.trim()).filter(Boolean) : el.value.trim();
+  for (const el of $("#forme").elements) if (el.name) edite[el.name] = ["ingredients", "steps", "equipment"].includes(el.name) ? el.value.split("\n").map((s) => s.trim()).filter(Boolean).map((s) => (el.name === "equipment" ? canonique(s) : s)) : el.name === "source" ? canonique(el.value.trim()) : el.value.trim();
 }
 
 // ---------- Actions ----------
 const A = {
+  actualiserFamille() { actualiserFamille(true); },
   ...actionsParler, ...actionsImporter, ...actionsCreateurs, ...actionsCombo, ...actionsMixer, ...actionsCollections, ...actionsExtraits, ...actionsMuse, ...actionsAccueil, ...actionsAdapter, ...actionsReserves, ...actionsFamille, ...actionsTickets, ...actionsLearning, ...actionsAssiettes,
   courserecette(v) { const r = plat(v); if (r) courseRecette(r, portions); },
   // Il manque un ingrédient : Adapter s'ouvre dessus, avec ce que tu as déjà en réserve.
@@ -208,10 +211,10 @@ const A = {
   "adapter-a8"(v, b) { actionsAdapter["adapter-a8"](v, b, portions); },
   // Dicter une recherche. Sans reconnaissance vocale, le micro du clavier fait la même chose.
   dicter(v, b) {
-    const Rec = window.SpeechRecognition || window.webkitSpeechRecognition, el = $("#" + v); el.focus(); if (!Rec) return dire("Utilise le micro du clavier.");
-    const r = new Rec(); r.lang = "fr-CH"; b.setAttribute("aria-pressed", "true");
+    const Rec = window.SpeechRecognition || window.webkitSpeechRecognition, el = $("#" + v); el.focus(); if (!Rec) return dire(T("Utilise le micro du clavier.", "Use the keyboard’s microphone.", "Nutze das Mikrofon der Tastatur."));
+    const r = new Rec(); r.lang = locale(); b.setAttribute("aria-pressed", "true");
     r.onresult = (e) => { const x = $("#" + v); if (x) { x.value = e.results[0][0].transcript; chercherPlat(x.value); } };
-    r.onerror = (e) => { if (e.error !== "aborted" && e.error !== "no-speech") dire("Micro refusé. Utilise celui du clavier."); }; r.onend = () => b.setAttribute("aria-pressed", "false");
+    r.onerror = (e) => { if (e.error !== "aborted" && e.error !== "no-speech") dire(T("Micro refusé. Utilise celui du clavier.", "Microphone blocked. Use the keyboard’s one.", "Mikrofon blockiert. Nutze das der Tastatur.")); }; r.onend = () => b.setAttribute("aria-pressed", "false");
     try { r.start(); } catch { /* déjà lancé */ }
   },
   // Ta note : à toi seul, la recette de la famille ne change pas.
@@ -223,7 +226,7 @@ const A = {
     const x = idee(v), r = trouver(v) || (x && deja(x)); if (!r && !x) return;
     if (!r && aimes.some((a) => a.id === v)) otees.set(v, x); // retouchable tant que la carte est à l'écran
     const on = r ? aimer(r.id) : await aimerIdee(x);
-    battreCoeur(b, on); if (on && !r) dire("Dans ta Bibliothèque.");
+    battreCoeur(b, on); if (on && !r) dire(T("Dans ta Bibliothèque.", "In your Library.", "In deiner Bibliothek."));
   },
   // La croix, sortie par un appui long : supprimée tout de suite, « Annuler » la remet comme avant.
   async otercarte(v, b) {
@@ -232,7 +235,7 @@ const A = {
     if (!doux.matches) await carte.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: 0.9 }], { duration: 160, easing: "ease-in", fill: "forwards" }).finished.catch(() => {});
     if (r) { if (!supprimer(v)) return garderVue(); } else if (aimes.some((a) => a.id === v)) await aimerIdee(x);
     navigator.vibrate?.(10); garderVue();
-    dire(r ? "Recette supprimée pour la famille." : "Retirée de tes favoris.", async () => { if (r) await remettre(garde); else if (!aimes.some((a) => a.id === v)) await aimerIdee(garde); if (LISTES.includes(vue)) garderVue(); });
+    dire(r ? T("Recette supprimée pour la famille.", "Recipe deleted for the family.", "Rezept für die Familie gelöscht.") : T("Retirée de tes favoris.", "Removed from your favourites.", "Aus deinen Favoriten entfernt."), async () => { if (r) await remettre(garde); else if (!aimes.some((a) => a.id === v)) await aimerIdee(garde); if (LISTES.includes(vue)) garderVue(); });
   },
   bloupe() { S.b.cherche = !(S.b.cherche || S.b.q); if (!S.b.cherche) S.b.q = ""; S.rendu(); if (S.b.cherche) $("#bq")?.focus(); }, bplus() { const on = S.b.plus || S.b.ouvert; A.bvider(); S.b.plus = !on; S.rendu(); },
   bvider() { Object.assign(S.b, { q: "", photos: false, fait: "", ouvert: "", col: "", cat: "", qui: "", temps: "", app: "" }); }, btout() { A.bvider(); if (vue === "cuisinees") aller("#/bibliotheque"); else S.rendu(); },
@@ -240,9 +243,9 @@ const A = {
   bchoix(v) { const b = S.b; b[b.ouvert] = b[b.ouvert] === v ? "" : v; if (b[b.ouvert]) b.ouvert = ""; S.rendu(); },
   dchercher() { S.dcherche = !S.dcherche; S.dq = ""; S.trouve = null; S.rendu(); $("#dq")?.focus(); },
   async chezeux(_, b) {
-    if (S.dq.trim().length < 3) return dire("Écris d’abord un plat."); if (b) { b.disabled = true; b.textContent = "Je cherche…"; }
+    if (S.dq.trim().length < 3) return dire(T("Écris d’abord un plat.", "Type a dish first.", "Gib zuerst ein Gericht ein.")); if (b) { b.disabled = true; b.textContent = T("Je cherche…", "Searching…", "Ich suche…"); }
     const c = createurs().filter((x) => x.site);
-    try { const d = await cloudCreateur({ chercher: S.dq, sites: c.map((x) => ({ id: x.id, site: x.site })) }); S.trouve = d.recettes.map((r) => { const q = createur(r.qui); return recettesDe({ ...q, recettes: [r] })[0]; }); if (!S.trouve.length) dire("Rien de plus dans leurs sites."); }
+    try { const d = await cloudCreateur({ chercher: S.dq, sites: c.map((x) => ({ id: x.id, site: x.site })) }); S.trouve = d.recettes.map((r) => { const q = createur(r.qui); return recettesDe({ ...q, recettes: [r] })[0]; }); if (!S.trouve.length) dire(T("Rien de plus dans leurs sites.", "Nothing more on their sites.", "Nichts Weiteres auf ihren Seiten.")); }
     catch (e) { dire(e.message); }
     if (vue === "decouvrir") S.rendu();
   },
@@ -253,35 +256,35 @@ const A = {
   aimer(_, b) { battreCoeur(b, aimer(id)); garderVue(); },
   plus() { portions++; garderVue(); }, moins() { portions = Math.max(1, portions - 1); garderVue(); },
   // Appui long sur Ma table, ou bouton de la fiche : même volet, même confirmation.
-  supprimer(v) { const r = trouver(v); if (r) volet(`${teteVolet(r)}<p class="aide">La supprimer ? Elle disparaît pour toute la famille.</p><div class="deux"><button class="second" data-a="fermer">Garder</button><button class="go rouge" data-a="ouisupprimer" data-v="${esc(v)}">${ic("corbeille", 20)}Supprimer</button></div>`); },
-  ouisupprimer(v) { if (!supprimer(v)) return; fermer(); if (vue === "recette") aller(S.liste); else garderVue(); dire("Recette supprimée."); },
+  supprimer(v) { const r = trouver(v); if (r) volet(`${teteVolet(r)}<p class="aide">${T("La supprimer ? Elle disparaît pour toute la famille.", "Delete it? It disappears for the whole family.", "Löschen? Es verschwindet für die ganze Familie.")}</p><div class="deux"><button class="second" data-a="fermer">${T("Garder", "Keep", "Behalten")}</button><button class="go rouge" data-a="ouisupprimer" data-v="${esc(v)}">${ic("corbeille", 20)}${T("Supprimer", "Delete", "Löschen")}</button></div>`); },
+  ouisupprimer(v) { if (!supprimer(v)) return; fermer(); if (vue === "recette") aller(S.liste); else garderVue(); dire(T("Recette supprimée.", "Recipe deleted.", "Rezept gelöscht.")); },
   fermer, versmodifier(v) { aller("#/modifier/" + encodeURIComponent(v)); },
   // Bouton + : que veux-tu ajouter ? Puis le champ, dans la même bulle.
   ajouterlien(v, b) {
     if (v) return A.champplus(v, b);
-    bulle(b, `${[["recette", "lien", "Lien de recette"], ["createur", "toque", "Créateur"]].map(([k, i, t]) => `<button data-a="champplus" data-v="${k}"><span>${ic(i, 20)}</span><b>${t}</b></button>`).join("")}<label><span>${ic("photo", 20)}</span><b>Photo ou PDF</b><input type="file" id="joindrefond" multiple accept="image/*,application/pdf,video/mp4,video/webm,video/quicktime,text/plain"></label>`);
+    bulle(b, `${[["recette", "lien", T("Lien de recette", "Recipe link", "Rezept-Link")], ["createur", "toque", T("Créateur", "Creator", "Creator")]].map(([k, i, t]) => `<button data-a="champplus" data-v="${k}"><span>${ic(i, 20)}</span><b>${t}</b></button>`).join("")}<label><span>${ic("photo", 20)}</span><b>${T("Photo ou PDF", "Photo or PDF", "Foto oder PDF")}</b><input type="file" id="joindrefond" multiple accept="image/*,application/pdf,video/mp4,video/webm,video/quicktime,text/plain"></label>`);
   },
   champplus(v, b) {
     const c = v === "createur";
-    bulle(b.closest("#bulle") ? null : b, `<form id="fond"><input id="lienfond" type="text" inputmode="url" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${c ? "@nom ou lien Instagram" : "Colle le lien"}" aria-label="${c ? "Créateur : son @nom ou son lien" : "Lien de la recette"}"><button aria-label="Ajouter">${ic("plus", 24)}</button><p id="fondmot" role="alert" hidden></p></form>`, "ajout-b"); $("#lienfond")?.focus();
+    bulle(b.closest("#bulle") ? null : b, `<form id="fond"><input id="lienfond" type="text" inputmode="url" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${c ? T("@nom ou lien Instagram", "@name or Instagram link", "@Name oder Instagram-Link") : T("Colle le lien", "Paste the link", "Link einfügen")}" aria-label="${c ? T("Créateur : son @nom ou son lien", "Creator: their @name or link", "Creator: @Name oder Link") : T("Lien de la recette", "Recipe link", "Link zum Rezept")}"><button aria-label="${T("Ajouter", "Add", "Hinzufügen")}">${ic("plus", 24)}</button><p id="fondmot" role="alert" hidden></p></form>`, "ajout-b"); $("#lienfond")?.focus();
   },
   logo() { ouvrirPret(); },
   jeter() { jeterImport(S.brouillon?.id); S.brouillon = null; aller(S.liste); },
   corriger() { aller("#/modifier"); },
-  async garder(_, b) { b.disabled = true; const biblio = S.origine === "importer", r = await garder({ ...S.brouillon, horsTable: biblio }); b.disabled = false; if (!r) return; S.brouillon = null; if (S.origine === "parler") vider(); history.replaceState(null, "", S.liste); aller("#/recette/" + encodeURIComponent(r.id)); dire(biblio ? "Dans ta Bibliothèque." : "Sur ta table."); },
+  async garder(_, b) { b.disabled = true; const biblio = S.origine === "importer", r = await garder({ ...S.brouillon, horsTable: biblio }); b.disabled = false; if (!r) return; S.brouillon = null; if (S.origine === "parler") vider(); history.replaceState(null, "", S.liste); aller("#/recette/" + encodeURIComponent(r.id)); dire(biblio ? T("Dans ta Bibliothèque.", "In your Library.", "In deiner Bibliothek.") : T("Sur ta table.", "On your table.", "Auf deinem Tisch.")); },
   annuler() { edite = null; aller(id ? "#/recette/" + encodeURIComponent(id) : S.origine === "parler" ? "#/parler" : S.saisie ? "#/importer" : "#/verifier"); },
   async enregistrer(_, b) {
     lireForme();
-    if (!edite.title) { $("#forme").title.focus(); return dire("Donne un nom au plat."); }
-    if (edite.servings && !/^[1-9]\d?$/.test(edite.servings)) { $("#forme").servings.focus(); return dire("Personnes : un nombre entre 1 et 99."); }
-    for (const k of ["url", "video"]) if (edite[k] && !lienSur(edite[k])) return dire("Vérifie le lien, ou laisse-le vide.");
-    if (!validRecipe(edite)) return dire("Un champ n’est pas lisible. Vérifie la recette.");
-    const j = !id && doublon(edite); if (j && !confirm(`« ${j.title} » est déjà dans ta Bibliothèque. L’ajouter quand même ?`)) return;
+    if (!edite.title) { $("#forme").title.focus(); return dire(T("Donne un nom au plat.", "Give the dish a name.", "Gib dem Gericht einen Namen.")); }
+    if (edite.servings && !/^[1-9]\d?$/.test(edite.servings)) { $("#forme").servings.focus(); return dire(T("Personnes : un nombre entre 1 et 99.", "People: a number from 1 to 99.", "Personen: eine Zahl von 1 bis 99.")); }
+    for (const k of ["url", "video"]) if (edite[k] && !lienSur(edite[k])) return dire(T("Vérifie le lien, ou laisse-le vide.", "Check the link, or leave it empty.", "Prüfe den Link oder lass ihn leer."));
+    if (!validRecipe(edite)) return dire(T("Un champ n’est pas lisible. Vérifie la recette.", "One field can’t be read. Check the recipe.", "Ein Feld ist nicht lesbar. Prüfe das Rezept."));
+    const j = !id && doublon(edite); if (j && !confirm(T(`« ${j.title} » est déjà dans ta Bibliothèque. L’ajouter quand même ?`, `“${j.title}” is already in your Library. Add it anyway?`, `„${j.title}“ ist schon in deiner Bibliothek. Trotzdem hinzufügen?`))) return;
     suivrePhotos(edite, id ? trouver(id) : S.brouillon); if (id) edite = revoir(edite, trouver(id));
     const biblio = !id && S.origine === "importer"; if (!id) edite.horsTable = biblio;
     b.disabled = true; const r = await garder(edite); b.disabled = false; if (!r) return;
     if (!id && S.origine === "parler") vider();
-    if (S.saisie) { S.saisie = null; fermerFaits(); } edite = null; S.brouillon = null; history.replaceState(null, "", S.liste); aller("#/recette/" + encodeURIComponent(r.id)); dire(id ? "Enregistré." : biblio ? "Dans ta Bibliothèque." : "Sur ta table.");
+    if (S.saisie) { S.saisie = null; fermerFaits(); } edite = null; S.brouillon = null; history.replaceState(null, "", S.liste); aller("#/recette/" + encodeURIComponent(r.id)); dire(id ? T("Enregistré.", "Saved.", "Gespeichert.") : biblio ? T("Dans ta Bibliothèque.", "In your Library.", "In deiner Bibliothek.") : T("Sur ta table.", "On your table.", "Auf deinem Tisch."));
   },
   // Dernière étape : une note pour la prochaine fois, puis la recette est comptée comme cuisinée. « Quitter » ne compte rien.
   terminercuisson(_, b) {
@@ -304,30 +307,32 @@ const A = {
   // Plusieurs minuteurs tournent ensemble ; chacun se met en pause ou s'arrête seul.
   lancer(v) { son ||= new (window.AudioContext || window.webkitAudioContext)(); son.resume?.(); K.lancer(etapeDe(plat(id)), +v); compter(); garderVue(); },
   mnpause(v) { K.basculer(v); compter(); garderVue(); }, mnstop(v) { K.arreter(v); garderVue(); },
-  autreduree() { volet(`<div class="vtete"><h2>${T("Autre durée", "Other time", "Andere Zeit")}</h2><button class="rond" data-a="fermer" aria-label="${T("Fermer", "Close", "Schließen")}">${ic("x")}</button></div><form id="fduree"><label class="champ">Minutes<input id="mduree" type="number" inputmode="numeric" min="1" max="600" required></label><button class="go plein-l">${T("Lancer", "Start", "Starten")}</button></form>`); $("#mduree").focus(); },
+  autreduree() { volet(`<div class="vtete"><h2>${T("Autre durée", "Other time", "Andere Zeit")}</h2><button class="rond" data-a="fermer" aria-label="${T("Fermer", "Close", "Schließen")}">${ic("x")}</button></div><form id="fduree"><label class="champ">${T("Minutes", "Minutes", "Minuten")}<input id="mduree" type="number" inputmode="numeric" min="1" max="600" required></label><button class="go plein-l">${T("Lancer", "Start", "Starten")}</button></form>`); $("#mduree").focus(); },
   async alertes() { const p = await Notification.requestPermission().catch(() => ""); dire(p === "granted" ? T("Alertes activées.", "Notifications on.", "Benachrichtigungen an.") : T("Alertes refusées par le téléphone.", "Notifications blocked by the phone.", "Vom Handy blockiert.")); garderVue(); },
   appareil(v) { const la = K.C.appareil ?? (Object.keys({ mc: 1, hys: 1, cookeo: 1 }).find((k) => cite(k, plat(id))) || ""); K.changer({ appareil: la === v ? "" : v }); garderVue(); A.robot(); },
   robot() { const r = plat(id); volet(voletRobot(r, etapeDe(r))); },
   langue(v) { choisirLangue(v); fermer(); garderVue(); },
+  // L'app se recharge : chaque écran, minuteur et message repart dans la langue choisie. Marche aussi hors ligne.
+  interface(v) { if (v === langueUI()) return; if (choisirLangueUI(v)) location.reload(); else dire(T("Ce téléphone ne garde pas ce choix.", "This phone can’t save this choice.", "Dieses Handy kann die Wahl nicht speichern.")); },
   film() { const k = id || vue; film = film === k ? "" : k; S.rendu(); scrollTo(0, 0); },
   async etapes() { // lire la recette complète sans la mettre sur la table
     const x = idee(id); if (!x || lecture(x).lit) return;
     const p = lireEtapes(x).catch(() => {}); garderVue(); await p; if (vue === "idee" && id === x.id) garderVue();
   },
   async completer() { // la recette est sur la table, sans étapes : on les cherche et on les enregistre
-    const v = id, p = completer(v).then((r) => dire(r ? "Étapes ajoutées." : "Recette introuvable."), (e) => dire(e.message)); garderVue(); await p; if (vue === "recette" && id === v) garderVue();
+    const v = id, p = completer(v).then((r) => dire(r ? T("Étapes ajoutées.", "Steps added.", "Schritte hinzugefügt.") : T("Recette introuvable.", "Recipe not found.", "Rezept nicht gefunden.")), (e) => dire(e.message)); garderVue(); await p; if (vue === "recette" && id === v) garderVue();
   },
   // Le + d'une recette : elle est choisie en premier, les autres s'ajoutent d'un appui.
   cumuler(v) { const y = scrollY; navigator.vibrate?.(10); A.combo(v); scrollTo(0, y); },
   // Vider la table : la table est partagée, on demande d'abord. Rien n'est supprimé, et un appui remet tout.
   toutoter() {
     const l = surTable(), n = l.length; if (!n) return;
-    volet(`<div class="vtete"><h2>Vider Ma table ?</h2><button class="rond" data-a="fermer" aria-label="Fermer">${ic("x")}</button></div><div class="plats-v" aria-hidden="true">${l.slice(0, 4).map((r) => `<span class="plato">${assiette(r)}</span>`).join("")}${n > 4 ? `<b>+${n - 4}</b>` : ""}</div><p class="aide">${n > 1 ? `Les ${n} plats seront retirés` : "Le plat sera retiré"} pour <b>toute la famille</b>. ${n > 1 ? "Les recettes restent" : "La recette reste"} dans la Bibliothèque.</p><div class="deux"><button class="second" data-a="fermer">Garder</button><button class="go rouge" data-a="ouitoutoter">Tout effacer</button></div>`);
+    volet(`<div class="vtete"><h2>${T("Vider Ma table ?", "Clear My table?", "Mein Tisch leeren?")}</h2><button class="rond" data-a="fermer" aria-label="${T("Fermer", "Close", "Schließen")}">${ic("x")}</button></div><div class="plats-v" aria-hidden="true">${l.slice(0, 4).map((r) => `<span class="plato">${assiette(r)}</span>`).join("")}${n > 4 ? `<b>+${n - 4}</b>` : ""}</div><p class="aide">${n > 1 ? T(`Les ${n} plats seront retirés pour <b>toute la famille</b>. Les recettes restent dans la Bibliothèque.`, `The ${n} dishes will be removed for <b>the whole family</b>. The recipes stay in the Library.`, `Die ${n} Gerichte werden für <b>die ganze Familie</b> entfernt. Die Rezepte bleiben in der Bibliothek.`) : T("Le plat sera retiré pour <b>toute la famille</b>. La recette reste dans la Bibliothèque.", "The dish will be removed for <b>the whole family</b>. The recipe stays in the Library.", "Das Gericht wird für <b>die ganze Familie</b> entfernt. Das Rezept bleibt in der Bibliothek.")}</p><div class="deux"><button class="second" data-a="fermer">${T("Garder", "Keep", "Behalten")}</button><button class="go rouge" data-a="ouitoutoter">${T("Tout effacer", "Clear all", "Alles löschen")}</button></div>`);
   },
   ouitoutoter() {
     const ids = surTable().map((r) => r.id); fermer(); if (!poserTout(ids, false)) return;
     navigator.vibrate?.(10); Object.assign(S, { q: "", cat: "", fav: false, appareil: "" }); garderVue();
-    dire("Table vidée. Tes recettes restent dans la Bibliothèque.", () => { if (poserTout(ids, true)) garderVue(); });
+    dire(T("Table vidée. Tes recettes restent dans la Bibliothèque.", "Table cleared. Your recipes stay in the Library.", "Tisch geleert. Deine Rezepte bleiben in der Bibliothek."), () => { if (poserTout(ids, true)) garderVue(); });
   },
   ajouter() { ouvrirAppareil(); }, parlerici() { fermer(); aller("#/parler"); },
   plustable() { volet(V.voletTable()); },
@@ -336,7 +341,7 @@ const A = {
     const r = trouver(v), on = !!r?.horsTable; if (!r || !poser(v, on)) return;
     navigator.vibrate?.(10); garderVue();
     if (b.closest("#tliste")) return b.setAttribute("aria-pressed", on);
-    fermer(); dire(on ? "Sur ta table." : "Retirée de ta table. Elle reste dans ta Bibliothèque.");
+    fermer(); dire(on ? T("Sur ta table.", "On your table.", "Auf deinem Tisch.") : T("Retirée de ta table. Elle reste dans ta Bibliothèque.", "Removed from your table. It stays in your Library.", "Vom Tisch entfernt. Es bleibt in deiner Bibliothek."));
   },
   poseraimee(v) { fermer(); A.prendre(v); }, // une recette aimée, pas encore lue
   versimporter() { fermer(); aller("#/importer"); },
@@ -346,22 +351,22 @@ const A = {
     if (lu && x.insta) { // déjà lue : pas de deuxième lecture, seulement une photo à chaque étape
       const { texte, date, createur: c, insta, aime, ...y } = completee(x, lu);
       const r = { ...y, id: crypto.randomUUID(), photo: image(x) || x.photo, video: x.url, category: lu.category || x.category };
-      dire("Je prends une photo de chaque étape."); await recevoirLue(x.url, { r, manque: [], film: true }); return garderVue();
+      dire(T("Je prends une photo de chaque étape.", "Taking a photo of each step.", "Ich mache ein Foto von jedem Schritt.")); await recevoirLue(x.url, { r, manque: [], film: true }); return garderVue();
     }
     if (x.insta) { const mot = enFond(x.url, true); return mot ? dire(mot) : 0; } // un Reel passe par les 5 vérifications, sans bloquer l'app
     const parti = () => vue !== "idee" || id !== x.id;
-    charge = true; if (parti()) dire("Je lis la recette…"); else S.rendu();
+    charge = true; if (parti()) dire(T("Je lis la recette…", "Reading the recipe…", "Ich lese das Rezept…")); else S.rendu();
     try {
       const { r, film, manque } = await pendant(lireLien(x.url));
       Object.assign(r, { photo: image(x) || r.photo, cadre: x.photo ? x.cadre : r.cadre, source: x.source, kcal: r.kcal || String(x.kcal || ""), proteines: r.proteines || String(x.proteines || ""), total: r.total || x.total });
       const X = await recevoirLue(x.url, { r, film, manque }); charge = false; if (!parti()) ouvrirLigne(X);
-    } catch (e) { charge = false; if (!parti()) S.rendu(); dire(e.login ? e.message : "Lecture impossible. Ouvre l’original en haut à droite."); }
+    } catch (e) { charge = false; if (!parti()) S.rendu(); dire(e.login ? e.message : T("Lecture impossible. Ouvre l’original en haut à droite.", "Can’t read it. Open the original, top right.", "Nicht lesbar. Öffne das Original oben rechts.")); }
   },
   exporter() {
     const u = URL.createObjectURL(new Blob([JSON.stringify({ ...exporter(), collections: toutesCollections() }, null, 2)], { type: "application/json" })), a = document.createElement("a");
     a.href = u; a.download = "core-memory-meals-" + new Date().toISOString().slice(0, 10) + ".json"; a.click(); setTimeout(() => URL.revokeObjectURL(u), 10000);
   },
-  async ouirestaurer() { const l = attente; attente = null; if (await restaurer(l)) { recevoirCollections(l.collections); aller("#/"); dire("Carnet restauré."); } }, nonrestaurer() { attente = null; S.rendu(); },
+  async ouirestaurer() { const l = attente; attente = null; if (await restaurer(l)) { recevoirCollections(l.collections); aller("#/"); dire(T("Carnet restauré.", "Recipe book restored.", "Rezeptbuch wiederhergestellt.")); } }, nonrestaurer() { attente = null; S.rendu(); },
 };
 brancher((maj) => { if (maj && vue === "recette") portions = perso(id).portions || Number(trouver(id)?.servings) || 0; garderVue(); });
 brancherAccueil(() => garderVue()); brancherAssiettes(() => garderVue()); brancherVolet(volet); [brancherReserves, brancherTickets, brancherLearning].forEach((f) => f(() => garderVue())); brancherFamille(() => garderVue(), poserVol);
@@ -373,7 +378,7 @@ document.addEventListener("click", (e) => {
   if (b.tagName === "A") e.preventDefault();
   A[b.dataset.a]?.(b.dataset.v, b);
 });
-const teteVolet = (r) => `<div class="vtete plat-v"><span class="plato">${assiette(r)}</span><h2>${esc(r.title || "Sans titre")}</h2><button class="rond" data-a="fermer" aria-label="Fermer">${ic("x")}</button></div>`;
+const teteVolet = (r) => `<div class="vtete plat-v"><span class="plato">${assiette(r)}</span><h2>${esc(r.title || T("Sans titre", "Untitled", "Ohne Titel"))}</h2><button class="rond" data-a="fermer" aria-label="${T("Fermer", "Close", "Schließen")}">${ic("x")}</button></div>`;
 const lancerFond = (t) => { const mot = enFond(t), p = $("#fondmot"); if (!mot) return fermer(); p.textContent = mot; p.hidden = false; };
 $("#volet").addEventListener("click", (e) => { if (e.target.id === "volet") fermer(); }); // toucher à côté ferme
 
@@ -381,14 +386,14 @@ $("#volet").addEventListener("click", (e) => { if (e.target.id === "volet") ferm
 let tenu = null, avale = false;
 function voletPlat(v) {
   const r = trouver(v); if (!r) return; navigator.vibrate?.(15);
-  volet(`${teteVolet(r)}<div class="choix-v">${r.horsTable ? "" : `<button data-a="poser" data-v="${esc(v)}">${ic("moins", 24)}Retirer de ma table</button>`}<button data-a="versmodifier" data-v="${esc(v)}">${ic("crayon", 24)}Modifier</button>${r.steps.length && !r.combo ? `<button data-a="mixer" data-v="${esc(v)}">${ic("combo", 24)}Mixer avec une autre</button><button data-a="combo" data-v="${esc(v)}">${ic("couverts", 24)}Cuisiner avec un autre plat</button>` : ""}<button class="danger" data-a="supprimer" data-v="${esc(v)}">${ic("corbeille", 24)}Supprimer la recette</button></div>`);
+  volet(`${teteVolet(r)}<div class="choix-v">${r.horsTable ? "" : `<button data-a="poser" data-v="${esc(v)}">${ic("moins", 24)}${T("Retirer de ma table", "Remove from my table", "Vom Tisch nehmen")}</button>`}<button data-a="versmodifier" data-v="${esc(v)}">${ic("crayon", 24)}${T("Modifier", "Edit", "Bearbeiten")}</button>${r.steps.length && !r.combo ? `<button data-a="mixer" data-v="${esc(v)}">${ic("combo", 24)}${T("Mixer avec une autre", "Mix with another", "Mit anderem mixen")}</button><button data-a="combo" data-v="${esc(v)}">${ic("couverts", 24)}${T("Cuisiner avec un autre plat", "Cook with another dish", "Mit anderem Gericht kochen")}</button>` : ""}<button class="danger" data-a="supprimer" data-v="${esc(v)}">${ic("corbeille", 24)}${T("Supprimer la recette", "Delete the recipe", "Rezept löschen")}</button></div>`);
 }
 // Appui long sur une carte de la Bibliothèque ou des Favoris : la croix paraît sur la photo. Toucher ailleurs la range.
 let croisee = null;
 const rangerCroix = () => { croisee?.classList.remove("ote"); croisee?.querySelector(".jette")?.remove(); croisee = null; };
 function sortirCroix(carte) {
   const a = carte?.querySelector("[data-plat]"); if (!a) return; rangerCroix(); navigator.vibrate?.(15); croisee = carte; carte.classList.add("ote");
-  carte.insertAdjacentHTML("beforeend", `<button class="jette" data-a="otercarte" data-v="${esc(a.dataset.plat)}" aria-label="Supprimer : ${esc(a.querySelector("b")?.textContent)}"><i>${ic("x", 30)}</i></button>`);
+  carte.insertAdjacentHTML("beforeend", `<button class="jette" data-a="otercarte" data-v="${esc(a.dataset.plat)}" aria-label="${T("Supprimer", "Delete", "Löschen")} : ${esc(a.querySelector("b")?.textContent)}"><i>${ic("x", 30)}</i></button>`);
 }
 const TENIR = "#table .plat[data-plat],#biblio .carte a,.alim", tenirSur = (el) => (el.matches(".alim") ? modifierAliment(el.dataset.v) : el.closest("#biblio") ? sortirCroix(el.closest(".carte")) : voletPlat(el.dataset.plat));
 const lacher = () => { if (!tenu) return; clearTimeout(tenu.t); tenu.el.classList.remove("tenu"); tenu = null; };
@@ -420,20 +425,21 @@ document.addEventListener("change", async (e) => {
   if (el.dataset.course !== undefined) return cocherCourse(el);
   if (el.dataset.platPhoto && el.files[0]) return photoPlat(el.files[0], el.dataset.platPhoto);
   if (el.id === "photofin" && el.files[0]) { const f = el.files[0], i = id; return A.fini(null, null, () => photoPlat(f, i)); }
-  if (el.id === "photofrigo" && el.files[0]) return photoReserves(el.files[0]);
-  if (el.id === "phototicket" && el.files[0]) return photoTicket(el.files[0]);
+  if ("photofrigo" in el.dataset && el.files[0]) return photoReserves(el.files[0]);
+  if ("photocote" in el.dataset && el.files[0]) return photoACote(el.files[0]);
+  if ("phototicket" in el.dataset && el.files[0]) return photoTicket(el.files[0]);
   if (el.id === "joindre") return joindre(el.files);
   if (el.id === "photoimport" || el.dataset.photoimport !== undefined) return photoImport(el.files[0]);
   if (el.dataset.photoetape !== undefined) return photoEtape(+el.dataset.photoetape, el.files[0]);
-  if (el.id === "joindrefond") { const f = [...el.files]; fermer(); if (f.length) { joindreEnFond(f); dire("Lecture lancée. Continue ta visite."); } return; }
+  if (el.id === "joindrefond") { const f = [...el.files]; fermer(); if (f.length) { joindreEnFond(f); dire(T("Lecture lancée. Continue ta visite.", "Reading started. Keep browsing.", "Lesen gestartet. Stöbere ruhig weiter.")); } return; }
   if (el.id === "photoparler" && el.files[0]) return photoParler(el.files[0]);
-  if (el.dataset.photo !== undefined && el.files[0]) { try { lireForme(); edite.photo = await smallPhoto(el.files[0], 900); delete edite.cadre; garderVue(); } catch { dire("Photo illisible. Essaie un fichier JPEG ou PNG."); } }
+  if (el.dataset.photo !== undefined && el.files[0]) { try { lireForme(); edite.photo = await smallPhoto(el.files[0], 900); delete edite.cadre; garderVue(); } catch { dire(T("Photo illisible. Essaie un fichier JPEG ou PNG.", "Photo unreadable. Try a JPEG or PNG file.", "Foto nicht lesbar. Versuche JPEG oder PNG.")); } }
   if (el.id === "restaurer" && el.files[0]) {
     try {
       const b = JSON.parse(await el.files[0].text());
       if (b.format !== "mijote" || b.version !== 1 || !Array.isArray(b.recipes) || !b.recipes.every(validRecipe) || new Set(b.recipes.map((r) => r.id)).size !== b.recipes.length) throw 0;
       attente = Object.assign(b.recipes, { collections: b.collections }); S.rendu();
-    } catch { dire("Ce fichier n’est pas une copie de Core Memory Meals."); }
+    } catch { dire(T("Ce fichier ne contient pas de sauvegarde Ma Table.", "This file has no Ma Table backup.", "Diese Datei enthält keine Ma-Table-Sicherung.")); }
   }
 });
 // Photo d'étape introuvable (site hors ligne, lien mort) : la place reste, et le dit.
@@ -451,17 +457,24 @@ addEventListener("traduit", () => { if ([...LISTES, "recette", "idee", "cuisine"
 addEventListener("carnet", () => { fermerFaits(); if ([...LISTES, "reglages", "muse"].includes(vue) && !/^(?:q|dq|bq|hq|profil|sonsite)$/.test(document.activeElement?.id || "")) garderVue(); });
 let L0 = document.documentElement.clientWidth;
 addEventListener("resize", () => { if (document.documentElement.clientWidth === L0) return; L0 = document.documentElement.clientWidth; if (["", "cuisine"].includes(vue)) garderVue(); });
-const reveil = () => { if (document.hidden) return; pomper(); peindreLogo(); synchroniser().then(() => vue === "reglages" && S.rendu()); lireMuse(); etatMuse(); synchroniserLectures(); synchroniserFaites(); synchroniserPerso(); synchroniserPartages().then(synchroniserPlats); connaitre(); synchroniserCollections(); verifierJour(); compter(); synchroniserCreateurs().then(() => ["createur", "decouvrir"].includes(vue) && relireAnciens()); if (vue === "cuisine") veiller(true); };
+const reveil = () => { if (document.hidden) return; pomper(); peindreLogo(); actualiserFamille(); lireMuse(); etatMuse(); synchroniserLectures(); synchroniserFaites(); synchroniserPerso(); connaitre(); synchroniserCollections(); verifierJour(); compter(); synchroniserCreateurs().then(() => ["createur", "decouvrir"].includes(vue) && relireAnciens()); if (vue === "cuisine") veiller(true); };
 document.addEventListener("visibilitychange", reveil); addEventListener("online", reveil);
 
 // Partage Android (?title=…&text=…&url=…) : traité une seule fois, puis retiré de l'adresse.
 { const q = new URLSearchParams(location.search); if (["title", "text", "url"].some((k) => q.get(k))) { const p = new URLSearchParams(); for (const k of ["title", "text", "url"]) if (q.get(k)) p.set(k, q.get(k)); history.replaceState(null, "", location.pathname + "#partage?" + p); } }
 // L'app s'ouvre sur l'Accueil.
 if (!location.hash) history.replaceState(null, "", location.pathname + location.search + "#/accueil");
+// Les textes posés hors des écrans : panneaux, suivi, et le panneau de mise à jour commun aux apps.
+$("#volet").setAttribute("aria-label", T("Choix", "Options", "Auswahl")); $("#bulle").setAttribute("aria-label", T("Choix", "Options", "Auswahl"));
+$("#suivi").setAttribute("aria-label", T("Suivi des imports", "Imports in progress", "Laufende Importe"));
+window.majTexte = (cle, ia = "") => ({
+  page: T("Mettre à jour cette page avec une IA", "Update this page with an AI", "Diese Seite mit einer KI ändern"), ia: T("Modifier cette page avec ", "Edit this page with ", "Diese Seite ändern mit ") + ia,
+  copie: T("Copie cette demande pour ", "Copy this request for ", "Kopiere diese Anfrage für ") + ia, colle: T("Demande copiée · colle-la dans ", "Request copied · paste it into ", "Anfrage kopiert · füge sie ein in ") + ia,
+  ouvre: T(`Ouverture de ${ia} · écris ce que tu veux changer`, `Opening ${ia} · write what you want to change`, `${ia} wird geöffnet · schreib, was du ändern willst`) })[cle];
 peindreLogo();
 await ouvrirCarnet(); await ouvrirPlats();
 document.fonts?.load('700 17px Figtree').then(() => vue === "" && garderVue());
 setInterval(() => { if (!document.hidden) verifierJour(); }, 30_000); // minuit à Zurich : la prépa du moment passe devant
 await rattraper().catch(() => {});
-naviguer(); reveil();
+suivreFamille(); naviguer(); reveil();
 navigator.serviceWorker?.register("./sw.js").catch(() => {});

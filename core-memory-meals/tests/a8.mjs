@@ -1,6 +1,6 @@
 // Calculs de Ma Table A8 : quantités à droite, durées, cuisson reprise, réglages de robot, semaine.
 import assert from "node:assert/strict";
-const D = new URL("../public/table/", import.meta.url), m = {}; globalThis.localStorage = { d: {}, getItem(k) { return this.d[k] ?? null; }, setItem(k, v) { this.d[k] = v; }, removeItem(k) { delete this.d[k]; } };
+const D = new URL("../public/table/", import.meta.url), m = {}; globalThis.dispatchEvent ||= () => true; globalThis.localStorage = { d: {}, getItem(k) { return this.d[k] ?? null; }, setItem(k, v) { this.d[k] = v; }, removeItem(k) { delete this.d[k]; } };
 const { partager, durees } = await import(new URL("recette.js", D)), K = await import(new URL("cuisson.js", D)), A = await import(new URL("appareils.js", D)), S = await import(new URL("semaine.js", D));
 
 // Quantités : à droite, sans perdre un mot

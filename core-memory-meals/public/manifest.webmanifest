@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Core Memory Meals",
-  "short_name": "Core Memory Meals",
-  "lang": "fr",
+  "name": "Ma Table",
+  "short_name": "Ma Table",
+  "lang": "en",
   "start_url": "./",
   "scope": "./",
   "share_target": {
@@ -31,5 +31,5 @@
       "purpose": "any maskable"
     }
   ],
-  "description": "Le carnet de recettes de la famille : parler, importer, cuisiner."
+  "description": "The family recipe book: speak, import, cook."
 }

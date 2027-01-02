@@ -1,4 +1,5 @@
 // Ta version d'une recette : note, portions, ingrédient remplacé. Une ligne par personne ; la recette d'origine n'est jamais touchée.
+import { dater } from "./heure.js";
 import { cleEtape, memoire } from "./noyau.js";
 import { docs, session } from "./nuage.js";
 
@@ -10,8 +11,8 @@ const envoyer = async () => { try { const s = await session(); if (s) await docs
 export const perso = (id) => P[id] || {};
 // Rend de quoi annuler.
 export function noterPerso(id, x) {
-  const avant = P[id]; ecrire({ ...P, [id]: { ...avant, ...x, maj: Date.now() } }); envoyer();
-  return () => { ecrire({ ...P, [id]: { note: "", portions: 0, adapte: null, ...avant, maj: Date.now() } }); envoyer(); };
+  const avant = P[id]; ecrire({ ...P, [id]: { ...avant, ...x, maj: dater(avant?.maj) } }); envoyer();
+  return () => { ecrire({ ...P, [id]: { note: "", portions: 0, adapte: null, ...avant, maj: dater(P[id]?.maj) } }); envoyer(); };
 }
 export async function synchroniserPerso() { // recette par recette, la dernière modification gagne
   try {

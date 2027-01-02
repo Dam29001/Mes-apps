@@ -52,6 +52,35 @@ export function lireTicket(texte) {
   }
   return t;
 }
+// Ce que l'IA a lu, remis au propre : rien d'illisible n'entre, une ligne douteuse reste marquée.
+const sou = (x) => (Number.isFinite(+x) ? cts(+x) : 0);
+export const deLecture = (d) => ({ magasin: String(d.magasin || "").slice(0, 40), date: /^20\d{2}-\d{2}-\d{2}$/.test(d.date) && !isNaN(Date.parse(d.date)) ? d.date : "", heure: "", total: sou(d.total), lignes: (Array.isArray(d.lignes) ? d.lignes : []).filter((x) => x?.nom && sou(x.prix)).slice(0, 120).map((x) => ({ nom: joli(x.nom).slice(0, 80), prix: sou(x.prix), n: Math.max(1, Math.round(+x.n) || 1), poids: Math.max(0, Math.round(+x.poids_g) || 0), remise: Math.max(0, sou(x.remise)), doute: x.doute === true, ...(x.maison === true && { maison: true }) })) });
+// Un scan venu du chat : { type: "ticket", magasin, date, total, lignes } (ou { type: "ticket", texte }), ou { type: "frigo", aliments: [{ nom, q, lieu }] }.
+export function lireScan(x) {
+  if (x.type === "ticket") { const t = Array.isArray(x.lignes) ? deLecture(x) : lireTicket(x.texte); return t.lignes.length ? { type: "ticket", ticket: t } : { type: "illisible" }; }
+  const aliments = (x.type === "frigo" && Array.isArray(x.aliments) ? x.aliments : []).filter((y) => typeof y?.nom === "string" && y.nom.trim()).slice(0, 60).map((y) => ({ nom: joli(y.nom).slice(0, 60), q: String(y.q || "").slice(0, 20), lieu: ["frigo", "placards", "congelateur"].includes(y.lieu) ? y.lieu : rayonDe(y.nom).lieu }));
+  return aliments.length ? { type: "frigo", aliments } : { type: "illisible" };
+}
+// Chaque article retrouvé sur la photo : sa bande va de sa ligne à l'article suivant (quantité et rabais compris). Jamais retrouvé : null.
+const lettres = (s) => normalize(s).replace(/[^a-z]+/g, ""), paires = (s) => { const l = []; for (let i = 0; i + 1 < s.length; i++) l.push(s.slice(i, i + 2)); return l; };
+function proches(a, b) { const x = paires(lettres(a)), y = paires(lettres(b)), n = x.length + y.length; let m = 0; for (const p of x) { const i = y.indexOf(p); if (i >= 0) { y.splice(i, 1); m++; } } return n ? 2 * m / n : 0; }
+export function aligner(articles, photo) {
+  const fin = photo.findIndex((l, i) => i > 1 && TOTAL.test(l.t)), ls = (fin < 0 ? photo : photo.slice(0, fin)).filter((l) => l.y1 > l.y0), N = articles.length, M = ls.length;
+  const note = (x, l) => { const s = proches(x.brut || x.nom, l.t.replace(/[\d.,]+\s*\S?$/, "")), p = [...l.t.matchAll(/\d{1,4}[.,]\d{2}(?!\d)/g)].at(-1), ok = p && proche(nombre(p[0]), x.prix, 0.001); return s >= 0.55 || (ok && s >= 0.25) ? s * 2 + (ok ? 1 : 0) : 0; };
+  const S = Array.from({ length: N + 1 }, () => new Float64Array(M + 1)), G = articles.map((x) => ls.map((l) => note(x, l)));
+  for (let i = N - 1; i >= 0; i--) for (let j = M - 1; j >= 0; j--) S[i][j] = Math.max(S[i + 1][j], S[i][j + 1], G[i][j] ? G[i][j] + S[i + 1][j + 1] : 0);
+  const ou = Array(N).fill(-1); for (let i = 0, j = 0; i < N && j < M;) { if (G[i][j] && S[i][j] === G[i][j] + S[i + 1][j + 1]) ou[i++] = j++; else if (S[i][j] === S[i][j + 1]) j++; else i++; }
+  const vus = ou.filter((j) => j >= 0); if (!vus.length) return { bandes: ou.map(() => null), vus: 0, morceaux: [] };
+  const zone = ls.slice(vus[0]), x0 = Math.min(...zone.map((l) => l.x0)), x1 = Math.max(...zone.map((l) => l.x1));
+  // Le blanc entre les noms et les prix est retiré : le texte du ticket s'affiche plus gros.
+  const mots = zone.flatMap((l) => l.mots?.length ? l.mots : [[l.x0, l.x1]]).sort((a, b) => a[0] - b[0]); let au = x0, vide = [0, 0]; for (const [a, b] of mots) { if (a - au > vide[1] - vide[0]) vide = [au, a]; au = Math.max(au, b); }
+  const r = (x1 - x0) * 0.015, g = Math.max(0, x0 - r), d = x1 + r, morceaux = vide[1] - vide[0] > (x1 - x0) * 0.08 ? [[g, vide[0] + r], [vide[1] - r, d]] : [[g, d]];
+  return { vus: vus.length, morceaux, bandes: ou.map((j) => {
+    if (j < 0) return null;
+    const k = vus.find((v) => v > j) ?? M, marge = Math.round((ls[j].y1 - ls[j].y0) * 0.25), y0 = ls[j].y0, y1 = Math.max(...ls.slice(j, k).map((l) => l.y1)), avant = ls[j - 1]?.y1 ?? -1, apres = (k < M ? ls[k] : photo[fin])?.y0 ?? Infinity;
+    return { y0: Math.max(0, y0 - marge, Math.min(y0, avant + 1)), y1: Math.min(y1 + marge, Math.max(y0 + marge * 3, apres - 1)) }; // jamais un bout de la ligne voisine
+  }) };
+}
 export const net = (x) => cts(x.prix - (x.remise || 0));
 export const somme = (t) => cts(t.lignes.reduce((s, x) => s + net(x), 0));
 export const ecart = (t) => (t.total ? cts(t.total - somme(t)) : 0);
@@ -59,7 +88,7 @@ export const ecart = (t) => (t.total ? cts(t.total - somme(t)) : 0);
 export const numero = (t) => normalize(`${t.magasin}-${t.date}-${Number(t.total || somme(t)).toFixed(2)}`).replace(/[^a-z0-9.-]+/g, "") + (t.bis ? "-" + t.bis : "");
 // Ce que tu as corrigé une fois est repris au ticket suivant : { nom, alimentaire, lieu, duree, contenance }.
 export function reconnaitre(t, produits) {
-  return { ...t, lignes: t.lignes.map((x) => { const brut = x.brut || x.nom, cle = cleDe(brut), p = produits(cle), r = rayonDe(p?.nom || brut); return { ...x, brut, cle, nom: p?.nom || x.nom, alimentaire: p?.alimentaire ?? r.rayon !== "maison", lieu: p?.lieu || r.lieu, contenance: x.contenance || p?.contenance || contenance(brut) || null }; }) };
+  return { ...t, lignes: t.lignes.map((x) => { const brut = x.brut || x.nom, cle = cleDe(brut), p = produits(cle), r = rayonDe(p?.nom || brut); return { ...x, brut, cle, nom: p?.nom || x.nom, alimentaire: p?.alimentaire ?? (!x.maison && r.rayon !== "maison"), lieu: p?.lieu || r.lieu, contenance: x.contenance || p?.contenance || contenance(brut) || null }; }) };
 }
 // Le même article écrit deux fois sur le ticket : une seule ligne, tout est additionné.
 export function cumuler(t) {

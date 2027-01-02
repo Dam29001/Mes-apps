@@ -79,6 +79,7 @@ b,strong{font-weight:700}button,a{touch-action:manipulation}
 .nom{font-size:var(--t-h1);letter-spacing:-.8px}.a8 h1.nom{padding:20px 0 4px}.src{font-weight:400;color:var(--pale)}
 .sources{display:flex;flex-wrap:wrap;gap:0 20px}.sources a,.lien-v{display:inline-flex;align-items:center;gap:8px;min-height:var(--cible);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 .langues{margin:4px 0 0 -12px}.langues button{min-width:var(--cible);height:var(--cible)}.nums i{font:400 17px var(--texte)}.nums b{font:700 26px var(--titres)}
+.langues.interface{gap:4px}.langues.interface button{padding:0 12px;white-space:nowrap}
 .ing label,.a8 .ing li:not(:has(label)),.cuis8 .ing li{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 0}.nom-i{flex:1;min-width:0;overflow-wrap:anywhere}.ing strong{max-width:45%;text-align:right;font-variant-numeric:tabular-nums}.ing li{border-top:0;border-bottom:1px solid var(--trait)}
 .outils{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .etapes.a8 li{align-items:flex-start;gap:12px}.etapes.a8 li::before{font:700 21px/1.1 var(--titres);width:22px}.etapes.a8 .vide-p,.etapes li.vu>:is(img,label){flex:none;width:96px;height:96px;border-radius:var(--r-photo)}.vide-p{display:grid;place-items:center;border:1px dashed var(--pale);color:var(--pale)}

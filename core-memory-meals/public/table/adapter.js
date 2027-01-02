@@ -5,7 +5,7 @@ import { ecarts } from "./plan.js";
 import { cloudImport } from "./nuage.js";
 import { nomDe } from "./combo.js";
 import { perso, noterPerso, versionDe } from "./perso.js";
-import { T } from "./textes.js";
+import { T, message } from "./textes.js";
 
 let A = null, redessiner = () => {}; // { id, mode, n, quoi, par, etat, r, erreur }
 export const brancher = (f) => { redessiner = f; };
@@ -26,7 +26,7 @@ function ingredientHtml(r) {
   }
   const noms = r.ingredients.filter((l) => !/^\s*(?:sel|poivre|salt|salz)\b/i.test(l));
   return `<p class="aide">${T("Quel ingrédient remplacer ?", "Which ingredient to replace?", "Welche Zutat ersetzen?")}</p><div class="jetons">${noms.map((l) => `<button data-a="adquoi" data-v="${esc(l)}" aria-pressed="${A.quoi === l}">${esc(nomDe(l))}</button>`).join("")}</div>
-  ${A.quoi ? `<label class="champ">${esc(nomDe(A.quoi))} → ${T("par quoi ?", "replace with?", "womit ersetzen?")}<input id="adpar" autocomplete="off" enterkeyhint="done" value="${esc(A.par)}" placeholder="${T("yaourt nature", "plain yoghurt", "Naturjoghurt")}"></label>` : ""}${A.erreur ? `<p class="alerte" role="alert">${esc(A.erreur)}</p>` : ""}
+  ${A.quoi ? `<label class="champ">${esc(nomDe(A.quoi))} → ${T("par quoi ?", "replace with?", "womit ersetzen?")}<input id="adpar" autocomplete="off" enterkeyhint="done" value="${esc(A.par)}" placeholder="${T("yaourt nature", "plain yoghurt", "Naturjoghurt")}"></label>` : ""}${A.erreur ? `<p class="alerte" role="alert">${esc(message(A.erreur))}</p>` : ""}
   <button class="go plein-l" id="adgo" data-a="adlancer" ${A.quoi && A.par.trim().length > 1 ? "" : "disabled"}>${T("Voir avant / après", "See before / after", "Vorher / nachher")}</button>`;
 }
 function peindre() {
