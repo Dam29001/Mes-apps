@@ -12,4 +12,10 @@ assert.deepEqual(c.aliments.map((x) => x.lieu), ["frigo", "congelateur", "placar
 for (const x of [{}, { type: "ticket" }, { type: "ticket", lignes: [] }, { type: "frigo", aliments: "lait" }, { type: "recette" }]) assert.equal(lireScan(x).type, "illisible");
 const { reconnaitre } = await import("../public/table/ticket.js"), r = reconnaitre(lireScan({ type: "ticket", lignes: [{ nom: "Essuie-tout", prix: 4 }, { nom: "Xyz 3000", prix: 2, maison: true }, { nom: "Lait", prix: 2 }] }).ticket, () => null);
 assert.deepEqual(r.lignes.map((x) => x.alimentaire), [false, false, true], "ce qui ne se mange pas ne va pas dans les réserves");
+// La photo à côté : chaque article en face de sa ligne, rabais et quantité compris
+const { aligner } = await import("../public/table/ticket.js"), photo = ["EPICERIE ESSAI", "Pommes 3.20 A", "2 x 1.60", "Rabais -0.50", "Savon doux 4.00 A", "Fromage rape 2.99 A", "Pain 2.50 A", "Pain 2.50 A", "TOTAL 15.19", "Carte 15.19"].map((t, i) => ({ t, x0: 10, x1: 400, y0: i * 40, y1: i * 40 + 30 }));
+const al = aligner([{ nom: "Pommes", prix: 3.2 }, { nom: "Chewing-gum", prix: 1 }, { nom: "Fromage râpé", brut: "Fromage râpé", prix: 2.99 }, { nom: "Pain", prix: 5 }], photo);
+assert.equal(al.vus, 3); assert.equal(al.bandes[1], null, "un article absent de la photo est dit absent");
+assert.deepEqual([al.bandes[0].y0 < 40, al.bandes[0].y1 > 190 - 1, al.bandes[3].y1 > 310 && al.bandes[3].y1 < 320], [true, true, true], "la bande va jusqu'à l'article suivant, jamais dans le total");
+assert.equal(aligner([{ nom: "Lait", prix: 2 }], []).vus, 0);
 console.log("scans : ok");

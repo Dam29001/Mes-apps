@@ -9,8 +9,12 @@ async function recognize(image) {
     gzip: false,
   });
   try {
-    const { data } = await worker.recognize(image);
-    return { text: data.text };
+    const { data } = await worker.recognize(image, {}, { text: true, blocks: true });
+    // La place de chaque ligne sur la photo : le ticket peut être montré en face de ce qui est lu.
+    const lignes = (data.blocks || []).flatMap(b => b.paragraphs.flatMap(p => p.lines.map(l => ({ t: l.text.trim(), ...l.bbox, mots: (l.words || []).map(m => [m.bbox.x0, m.bbox.x1]) }))));
+    // De combien la photo penche, en radians : la ligne du milieu parmi les plus longues.
+    const pentes = (data.blocks || []).flatMap(b => b.paragraphs.flatMap(p => p.lines)).map(l => l.baseline).filter(b => b && b.x1 - b.x0 > 60).sort((a, b) => (b.x1 - b.x0) - (a.x1 - a.x0)).slice(0, 25).map(b => Math.atan2(b.y1 - b.y0, b.x1 - b.x0)).sort((a, b) => a - b);
+    return { text: data.text, lignes, penche: pentes[pentes.length >> 1] || 0 };
   } finally {
     await worker.terminate();
   }

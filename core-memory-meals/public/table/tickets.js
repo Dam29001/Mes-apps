@@ -1,7 +1,7 @@
 // Tickets de caisse et budget. Lu sur le téléphone, vérifié par toi, puis compté. La photo n'est jamais gardée.
 import { $, esc, ic, volet, fermer, dire, hautA8, dock, aller } from "./noyau.js";
 import { partage } from "./partage.js";
-import { lireTicket, sontOeufs, cumuler, reconnaitre, somme, ecart, net, numero, prixUnitaire, depenses, repere, produitsDe, consomme, prevoir, meilleur, joli, contenance, deLecture } from "./ticket.js";
+import { lireTicket, sontOeufs, cumuler, reconnaitre, somme, ecart, net, numero, prixUnitaire, depenses, repere, produitsDe, consomme, prevoir, meilleur, joli, contenance, deLecture, aligner } from "./ticket.js";
 import { cleDe, rayonDe } from "./aliments.js";
 import { tete, verifier, mettreEnReserve, choixPhoto, aAcheter, LIEUX, nomLieu } from "./reserves.js";
 import { visuel } from "./visuels.js";
@@ -20,7 +20,7 @@ const tickets = () => L.tous().map((t) => cumuler(reconnaitre(t, produit))).sort
 
 // ---------- Lire et vérifier ----------
 let K = null, ouvert = ""; // le ticket sur l'établi : { t, etat, mot, id }
-const neuf = () => ({ t: null, etat: "", mot: "", id: "", scan: "" }); // scan : venu du chat
+const neuf = () => ({ t: null, etat: "", mot: "", id: "", scan: "", vue: null }); // scan : venu du chat ; vue : la photo à côté, gardée le temps de vérifier
 export function vueTicket(id) {
   if (id && (!K || K.id !== id)) { const t = L.lire(id); K = t ? { t: cumuler(reconnaitre(structuredClone(t), produit)), etat: "", mot: "", id } : neuf(); } if (!id && (!K || K.id || (K.scan && !scan(K.scan)))) K = neuf();
   const t = K.t, haut = `${hautA8("#/budget")}<div class="accueil"><h1>${t ? t.magasin || T("Ticket", "Receipt", "Beleg") : T("Un ticket", "A receipt", "Ein Beleg")}</h1>`;
@@ -30,30 +30,62 @@ export function vueTicket(id) {
   const ranges = t.lignes.filter((x) => x.alimentaire !== false).length;
   return `${haut}${K.scan ? `<p class="aide">${T("Envoyé depuis le chat. Touche une ligne pour la corriger.", "Sent from the chat. Tap a line to fix it.", "Aus dem Chat gesendet. Zeile antippen zum Korrigieren.")}</p>` : ""}<div class="entete-t"><label class="champ">${T("Magasin", "Shop", "Laden")}<input data-tc="magasin" value="${esc(t.magasin)}"></label><label class="champ">${T("Date", "Date", "Datum")}<input type="date" data-tc="date" value="${esc(t.date)}" max="${aujourdhui()}"></label><label class="champ">Total CHF<input inputmode="decimal" data-tc="total" value="${t.total ? chf(t.total) : ""}"></label></div>
   <p class="notice-a" id="tecart">${motEcart(t)}</p>
-  <ul class="lignes-t">${t.lignes.map((x, i) => { const u = prixUnitaire(x); return `<li class="${x.doute ? "doute" : ""}"><button class="carre" data-a="tligne" data-v="${i}" aria-label="${T("Corriger", "Edit", "Korrigieren")} ${esc(x.nom)}">${x.alimentaire === false ? ic("menage", 24) : visuel(x.nom, 28)}</button><button class="n-t" data-a="tligne" data-v="${i}">${esc(x.nom)}<small>${[x.n > 1 && "× " + x.n, u && `${chf(u.chf)} / ${parU(u.u)}`, x.remise && `${T("promo", "offer", "Aktion")} −${chf(x.remise)}`, !u && sontOeufs(x.nom) && T("combien d’œufs ?", "how many eggs?", "wie viele Eier?"), x.doute && T("à vérifier", "check", "prüfen")].filter(Boolean).join(" · ")}</small></button><strong>${chf(net(x))}</strong></li>`; }).join("")}</ul>
+  ${K.vue ? "" : K.cale ? `<p class="aide centre" role="status">${T("Je place ta photo à côté…", "Placing your photo alongside…", "Ich lege dein Foto daneben…")}</p>` : `<label class="second plein-l">${ic("galerie", 22)}${T("Mettre la photo à côté", "Show the photo alongside", "Foto daneben zeigen")}<input type="file" accept="image/*" data-photocote hidden></label>`}
+  ${listeTicket(t)}
   <button class="second plein-l" data-a="tajout">${ic("plus", 22)}${T("Un article oublié", "A missing item", "Fehlender Artikel")}</button>${K.fichier && (e || douteux) ? `<button class="second plein-l" data-a="tenligne">${ic("photo", 22)}${T("Relire en ligne avec l’IA", "Read online with AI", "Online mit KI lesen")}</button>` : ""}
   ${K.id ? `<button class="second plein-l danger" data-a="tsupprimer">${ic("corbeille", 22)}${T("Supprimer ce ticket", "Delete this receipt", "Beleg löschen")}</button>` : ""}</div><div class="pied"></div><div class="barre sur-dock"><button class="go" data-a="tgarder" ${t.date && t.lignes.length ? "" : "disabled"}>${motGarder(t, ranges)}</button></div>${dock("reserves")}`;
 }
 const motGarder = (t, n = t.lignes.filter((x) => x.alimentaire !== false).length) => !t.date ? T("Il manque la date", "Date missing", "Datum fehlt") : K.scan && n ? `${T("Confirmer et ranger", "Confirm and store", "Bestätigen, einräumen")} ${n}` : T("Enregistrer", "Save", "Speichern");
 const motEcart = (t) => { const e = ecart(t); return !t.total ? `${ic("ticket", 22)}<span>${T("Total non lu. Somme des lignes", "Total not read. Sum of lines", "Total nicht gelesen. Summe")} : <b>${chf(somme(t))}</b></span>` : Math.abs(e) < 0.03 ? `${ic("ok", 22)}<span>${T("Les lignes font bien le total.", "Lines match the total.", "Die Zeilen ergeben das Total.")}</span>` : `${ic("cloche", 22)}<span><b>${chf(Math.abs(e))} CHF ${e > 0 ? T("manquent", "missing", "fehlen") : T("en trop", "too much", "zu viel")}</b> ${T("dans les lignes.", "in the lines.", "in den Zeilen.")}</span>`; };
 export function saisieTicket(el) { const k = el.dataset.tc; if (!k || !K?.t) return; K.t[k] = k === "total" ? +el.value.replace(",", ".") || 0 : el.value; $("#tecart").innerHTML = motEcart(K.t); if (k === "date") { const b = $("[data-a=tgarder]"); b.disabled = !el.value; b.textContent = motGarder(K.t); } }
-function poser(t, fichier) { K = t.lignes.length ? { t: cumuler(reconnaitre(t, produit)), etat: "", mot: "", id: "", fichier } : { ...neuf(), fichier, mot: T("Je n’arrive pas à lire ce ticket. Reprends la photo bien à plat, ou colle le texte.", "I can’t read this receipt. Retake it flat, or paste the text.", "Beleg nicht lesbar. Flach neu fotografieren oder Text einfügen.") }; redessiner(); }
+function poser(t, fichier, vue = null) { K = t.lignes.length ? { ...neuf(), t: cumuler(reconnaitre(t, produit)), fichier, vue } : { ...neuf(), fichier, mot: T("Je n’arrive pas à lire ce ticket. Reprends la photo bien à plat, ou colle le texte.", "I can’t read this receipt. Retake it flat, or paste the text.", "Beleg nicht lesbar. Flach neu fotografieren oder Text einfügen.") }; redessiner(); }
 export async function photoTicket(f) {
   K = { ...neuf(), etat: "lecture" }; redessiner(); const moi = K;
-  try { const { importInBrowser } = await import("../pages.js?v=t38"); const { text } = await importInBrowser("ocr", f); if (K === moi) poser(lireTicket(text), f); }
+  try { const { text, vue } = await lirePhoto(f); if (K === moi) poser(lireTicket(text), f, vue); }
   catch { if (K === moi) { K = { ...neuf(), fichier: f, mot: T("Lecture impossible sur ce téléphone.", "Cannot read on this phone.", "Lesen auf diesem Handy nicht möglich.") }; redessiner(); } }
 }
 const CONSIGNE = "Lis ce ticket de caisse suisse. N'invente rien : une valeur illisible reste vide. Réponds seulement en JSON : {\"magasin\":\"Lidl\",\"date\":\"AAAA-MM-JJ\",\"total\":0.00,\"lignes\":[{\"nom\":\"...\",\"n\":1,\"prix\":0.00,\"remise\":0.00,\"poids_g\":0}]}. prix = montant de la ligne avant rabais, remise = rabais positif de cette ligne.";
 async function enLigne() {
-  const f = K.fichier; K = { ...neuf(), etat: "lecture", fichier: f }; redessiner(); const moi = K;
-  try { const d = await cloudVoir(f, CONSIGNE); if (K !== moi) return; poser(deLecture(d), f); }
+  const f = K.fichier, vue = K.vue; K = { ...neuf(), etat: "lecture", fichier: f }; redessiner(); const moi = K;
+  try { const d = await cloudVoir(f, CONSIGNE); if (K !== moi) return; poser(deLecture(d), f, vue); }
   catch (e) { if (K === moi) { K = { ...neuf(), fichier: f, mot: e.message }; redessiner(); } }
 }
 export function lireColle() { const t = lireTicket($("#ttexte").value); fermer(); poser(t); }
+// ---------- La photo à côté : à gauche le vrai ticket, à droite ce qui est lu ----------
+// Une photo droite et de taille raisonnable : la même image sert à lire et à montrer.
+async function redresser(f, angle = 0) {
+  try {
+    const b = await createImageBitmap(f, { imageOrientation: "from-image" }), k = Math.min(1, Math.sqrt(12e6 / (b.width * b.height))), c = document.createElement("canvas"); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k);
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); if (angle) { g.translate(c.width / 2, c.height / 2); g.rotate(-angle); g.translate(-c.width / 2, -c.height / 2); } g.drawImage(b, 0, 0, c.width, c.height); b.close(); const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.92)); return { blob, l: c.width, h: c.height };
+  } catch { return { blob: f, l: 0, h: 0 }; }
+}
+async function lirePhoto(f) {
+  const { importInBrowser } = await import("../pages.js?v=t39"), lire = (x) => importInBrowser("ocr", x.blob); let p = await redresser(f), r = await lire(p);
+  if (p.l && Math.abs(r.penche) > 0.006 && Math.abs(r.penche) < 0.3) { const droit = await redresser(f, r.penche), r2 = await lire(droit); if (r2.lignes.length >= r.lignes.length * 0.7) { p = droit; r = r2; } } // de travers : remise droite, puis relue
+  const { text, lignes } = r;
+  return { text, vue: p.l ? { url: URL.createObjectURL(p.blob), l: p.l, h: p.h, lignes: lignes || [] } : null };
+}
+export async function photoACote(f) {
+  const moi = K; if (!moi?.t) return; moi.cale = true; redessiner();
+  try { const { vue } = await lirePhoto(f); if (!vue) throw 0; moi.vue = vue; } catch { if (K === moi) dire(T("Photo illisible. Essaie une autre.", "Unreadable photo. Try another one.", "Foto nicht lesbar. Versuch ein anderes.")); }
+  moi.cale = false; if (K === moi) redessiner();
+}
+const pc = (n) => (n * 100).toFixed(3) + "%";
+// Le morceau de photo est calé sur la photo elle-même, jamais sur la hauteur de la case.
+function bande(a, b) { const v = K.vue, h = b.y1 - b.y0; return `<span class="tk-bout">${a.morceaux.map(([x0, x1]) => { const l = x1 - x0; return `<span style="flex:${l.toFixed(1)} 1 0;aspect-ratio:${l.toFixed(1)}/${h}"><img src="${v.url}" alt="" style="width:${pc(v.l / l)};left:${pc(-x0 / l)};transform:translateY(${pc(-b.y0 / v.h)})"></span>`; }).join("")}</span>`; }
+const details = (x) => { const u = prixUnitaire(x); return [x.n > 1 && "× " + x.n, u && `${chf(u.chf)} / ${parU(u.u)}`, x.remise && `${T("promo", "offer", "Aktion")} −${chf(x.remise)}`, !u && sontOeufs(x.nom) && T("combien d’œufs ?", "how many eggs?", "wie viele Eier?"), x.alimentaire === false && T("maison", "home", "Haushalt"), x.doute && T("à vérifier", "check", "prüfen")].filter(Boolean).join(" · "); };
+function listeTicket(t) {
+  const a = K.vue && aligner(t.lignes, K.vue.lignes);
+  if (!a) return `<ul class="lignes-t">${t.lignes.map((x, i) => `<li class="${x.doute ? "doute" : ""}"><button class="carre" data-a="tligne" data-v="${i}" aria-label="${T("Corriger", "Edit", "Korrigieren")} ${esc(x.nom)}">${x.alimentaire === false ? ic("menage", 24) : visuel(x.nom, 28)}</button><button class="n-t" data-a="tligne" data-v="${i}">${esc(x.nom)}<small>${details(x)}</small></button><strong>${chf(net(x))}</strong></li>`).join("")}</ul>`;
+  const droite = (x, i, b = "") => `<li class="${x.doute ? "doute" : ""}"><button data-a="tligne" data-v="${i}" aria-label="${T("Corriger", "Edit", "Korrigieren")} ${esc(x.nom)}, ${chf(net(x))}">${b}<span class="tk-lu"><b>${esc(x.nom)}</b><small>${details(x)}</small><strong>${chf(net(x))}</strong></span></button></li>`, titres = `<div class="tk-tetes"><span>${T("Ton ticket", "Your receipt", "Dein Beleg")}</span><span>${T("Dans l’app", "In the app", "In der App")}</span></div>`;
+  // Trop peu d'articles retrouvés : le ticket entier à gauche, qui défile tout seul.
+  if (a.vus < t.lignes.length / 2) return `${titres}<div class="tk-cote tk-entier"><div class="tk-photo" tabindex="0" role="img" aria-label="${T("Photo du ticket", "Receipt photo", "Foto des Belegs")}"><img src="${K.vue.url}" alt=""></div><ul>${t.lignes.map((x, i) => droite(x, i)).join("")}</ul></div>`;
+  return `${titres}<ul class="tk-cote">${t.lignes.map((x, i) => droite(x, i, a.bandes[i] ? bande(a, a.bandes[i]) : `<span class="tk-bout tk-vide">${T("Pas vu sur la photo", "Not seen on the photo", "Nicht auf dem Foto")}</span>`)).join("")}</ul>`;
+}
 let I = -1;
 function voletLigne(i) {
   I = i; const x = i < 0 ? { nom: "", prix: 0, n: 1, poids: 0, remise: 0, alimentaire: true, lieu: "frigo" } : K.t.lignes[i], c = x.contenance || {};
-  volet(`${tete(i < 0 ? T("Un article", "An item", "Ein Artikel") : T("Corriger", "Edit", "Korrigieren"))}<form id="fligne"><label class="champ">${T("Produit", "Product", "Produkt")}<input id="ln" value="${esc(x.nom)}" autocomplete="off" required></label><div class="deux"><label class="champ">${T("Prix payé", "Price paid", "Bezahlt")}<input id="lp" inputmode="decimal" value="${x.prix ? chf(net(x)) : ""}" required></label><label class="champ">${T("Promo", "Offer", "Aktion")}<input id="lr" inputmode="decimal" value="${x.remise ? chf(x.remise) : ""}" placeholder="0"></label></div>
+  volet(`${tete(i < 0 ? T("Un article", "An item", "Ein Artikel") : T("Corriger", "Edit", "Korrigieren"))}${i >= 0 && K.vue ? (() => { const a = aligner(K.t.lignes, K.vue.lignes); return a.bandes[i] ? `<div class="tk-loupe">${bande(a, a.bandes[i])}</div>` : ""; })() : ""}<form id="fligne"><label class="champ">${T("Produit", "Product", "Produkt")}<input id="ln" value="${esc(x.nom)}" autocomplete="off" required></label><div class="deux"><label class="champ">${T("Prix payé", "Price paid", "Bezahlt")}<input id="lp" inputmode="decimal" value="${x.prix ? chf(net(x)) : ""}" required></label><label class="champ">${T("Promo", "Offer", "Aktion")}<input id="lr" inputmode="decimal" value="${x.remise ? chf(x.remise) : ""}" placeholder="0"></label></div>
   <div class="deux"><label class="champ">${T("Achetés", "Bought", "Gekauft")}<input id="lq" inputmode="numeric" value="${x.n || 1}"></label>${sontOeufs(x.nom) ? `<label class="champ">${T("Œufs par boîte", "Eggs per box", "Eier pro Packung")}<input id="lc" inputmode="numeric" value="${c.u === "oeuf" ? c.n : ""}" placeholder="?"></label>` : `<label class="champ">${T("Poids, volume", "Weight, volume", "Gewicht, Volumen")}<input id="lc" value="${x.poids ? x.poids + " g" : c.n && c.u !== "oeuf" ? c.n + " " + c.u : ""}" placeholder="500 g"></label>`}</div>
   <div class="rayons serre"><button type="button" data-a="lfood" data-v="1" aria-pressed="${x.alimentaire !== false}">${ic("couverts", 20)}${T("À manger", "Food", "Essen")}</button><button type="button" data-a="lfood" data-v="" aria-pressed="${x.alimentaire === false}">${ic("menage", 20)}${T("Maison", "Home", "Haushalt")}</button></div>
   <div class="deux">${i < 0 ? "" : `<button type="button" class="second" data-a="lsuppr">${T("Retirer", "Remove", "Entfernen")}</button>`}<button class="go">${T("OK", "OK", "OK")}</button></div></form>`);
@@ -105,7 +137,7 @@ export function enregistrerProduit(f) {
   const cle = f.dataset.cle, { maj, ...a } = P.lire(cle) || {}, d = Math.min(730, Math.max(0, parseInt($("#pd").value) || 0)), y = { ...a, nom: $("#pn").value.trim() || a.nom, duree: d }, defaire = P.ecrire({ [cle]: y }); fermer(); redessiner(); dire(T("Enregistré.", "Saved.", "Gespeichert."), () => { defaire(); redessiner(); });
 }
 export const actionsTickets = {
-  scanticket(v) { const x = scan(v); if (!x?.ticket) return; K = { ...neuf(), t: cumuler(reconnaitre(x.ticket, produit)), scan: v }; aller("#/ticket"); },
+  scanticket(v) { const x = scan(v); if (!x?.ticket) return; if (K?.scan !== v) K = { ...neuf(), t: cumuler(reconnaitre(x.ticket, produit)), scan: v }; aller("#/ticket"); },
   tcoller() { volet(`${tete(T("Coller le texte", "Paste text", "Text einfügen"))}<form id="fcolle"><label class="champ"><textarea id="ttexte" rows="8" aria-label="${T("Texte du ticket", "Receipt text", "Belegtext")}" placeholder="LIDL …"></textarea></label><button class="go plein-l">${T("Lire", "Read", "Lesen")}</button></form>`); $("#ttexte").focus(); },
   tligne(v) { voletLigne(+v); }, tajout() { voletLigne(-1); }, lfood(v, b) { b.parentElement.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); },
   lsuppr() { const x = K.t.lignes[I], i = I; K.t.lignes.splice(i, 1); fermer(); redessiner(); const t = K.t; dire(T("Ligne retirée.", "Line removed.", "Zeile entfernt."), () => { t.lignes.splice(i, 0, x); redessiner(); }); },

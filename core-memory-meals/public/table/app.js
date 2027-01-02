@@ -9,7 +9,7 @@ import { vuePlanning, listeJour, actionsAccueil, brancherAccueil, verifierJour, 
 import { actualiserFamille, suivreFamille } from "./liaison.js";
 import { vueReserves, vueCourses, actionsReserves, brancherReserves, saisieReserves, photoReserves, enregistrerAliment, lireAjout, cocherCourse, ecrireCourse, modifierAliment, courseRecette, proposerRetrait, aRemplacer, remplacants } from "./reserves.js";
 import { vuePrepa, actionsFamille, brancherFamille, saisieFoyer } from "./famille.js";
-import { vueTicket, vueBudget, actionsTickets, brancherTickets, saisieTicket, photoTicket, lireColle, enregistrerLigne, enregistrerProduit } from "./tickets.js";
+import { vueTicket, vueBudget, actionsTickets, brancherTickets, saisieTicket, photoTicket, photoACote, lireColle, enregistrerLigne, enregistrerProduit } from "./tickets.js";
 import { vuePlat, vueMois, actionsAssiettes, brancherAssiettes, brancherVolet, ouvrirAppareil, ouvrirPlats, noterPlat, photoPlat, zoomer } from "./assiettes.js";
 import { vueLearning, actionsLearning, brancherLearning, connaitre } from "./learning.js";
 import { actionsAdapter, saisieAdapter, brancher } from "./adapter.js";
@@ -426,6 +426,7 @@ document.addEventListener("change", async (e) => {
   if (el.dataset.platPhoto && el.files[0]) return photoPlat(el.files[0], el.dataset.platPhoto);
   if (el.id === "photofin" && el.files[0]) { const f = el.files[0], i = id; return A.fini(null, null, () => photoPlat(f, i)); }
   if ("photofrigo" in el.dataset && el.files[0]) return photoReserves(el.files[0]);
+  if ("photocote" in el.dataset && el.files[0]) return photoACote(el.files[0]);
   if ("phototicket" in el.dataset && el.files[0]) return photoTicket(el.files[0]);
   if (el.id === "joindre") return joindre(el.files);
   if (el.id === "photoimport" || el.dataset.photoimport !== undefined) return photoImport(el.files[0]);
