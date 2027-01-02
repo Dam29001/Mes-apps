@@ -1,13 +1,13 @@
 const scope = self.registration.scope;
 const cachePrefix = "core-memory-meals-" + scope;
-const cacheName = cachePrefix + "v47";
+const cacheName = cachePrefix + "v48";
 const assets = [
   "./",
   "./index.html",
-  "./table/app.js?v=t37",
-  ...["noyau.js", "vues.js", "fiche.js", "cuisine.js", "accueil.js", "adapter.js", "cuisson.js", "perso.js", "appareils.js", "semaine.js", "textes.js", "heure.js", "partage.js", "liaison.js", "aliments.js", "prepa.js", "ticket.js", "reserves.js", "assiettes.js", "visuels.js", "famille.js", "tickets.js", "learning.js", "plan.js", "lectures.js", "mixer.js", "combo.js", "createurs.js", "parler.js", "importer.js", "collections.js", "suivi.js", "extraits.js", "muse.js", "langue.js", "nuage.js", "recette.js", "etapes.js"].map((n) => "./table/" + n + "?v=t37"),
-  ...["theme.css", "style.css", "a8.css", "maison.css", "epure.css"].map((n) => "./table/" + n + "?v=t37"),
-  "./pages.js?v=t37",
+  "./table/app.js?v=t38",
+  ...["noyau.js", "vues.js", "fiche.js", "cuisine.js", "accueil.js", "adapter.js", "cuisson.js", "perso.js", "appareils.js", "semaine.js", "textes.js", "heure.js", "partage.js", "liaison.js", "aliments.js", "prepa.js", "ticket.js", "reserves.js", "assiettes.js", "visuels.js", "famille.js", "tickets.js", "scans.js", "learning.js", "plan.js", "lectures.js", "mixer.js", "combo.js", "createurs.js", "parler.js", "importer.js", "collections.js", "suivi.js", "extraits.js", "muse.js", "langue.js", "nuage.js", "recette.js", "etapes.js"].map((n) => "./table/" + n + "?v=t38"),
+  ...["theme.css", "style.css", "a8.css", "maison.css", "epure.css"].map((n) => "./table/" + n + "?v=t38"),
+  "./pages.js?v=t38",
   "./samples.js",
   "./manifest.webmanifest",
   "./assets/icon-192.png",
