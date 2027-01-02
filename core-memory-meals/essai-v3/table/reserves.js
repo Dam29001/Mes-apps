@@ -9,6 +9,7 @@ import { titre } from "./langue.js";
 import { visuel } from "./visuels.js";
 import { cloudVoir } from "./nuage.js";
 import { T, langueUI, locale, message } from "./textes.js";
+import { cartesScans, scan, oterScan } from "./scans.js";
 
 const R = partage("recettes_reserves"), C = partage("recettes_courses");
 let redessiner = () => {}; export const brancherReserves = (f) => { redessiner = f; };
@@ -31,7 +32,7 @@ function tuile(x) {
 }
 export function vueReserves() {
   const tous = enReserve(), faits = utilises(), l = tous.filter((x) => x.lieu === lieu).sort((a, b) => (a.date || "9") < (b.date || "9") ? -1 : (a.date || "9") > (b.date || "9") ? 1 : a.nom.localeCompare(b.nom, "fr")), n = aAcheter().length;
-  return `${titreEcran(T("Mes réserves", "My pantry", "Mein Vorrat"))}<div class="accueil">
+  return `${titreEcran(T("Mes réserves", "My pantry", "Mein Vorrat"))}<div class="accueil">${cartesScans()}
   <div class="rayons serre lieux">${LIEUX.map((x) => { const c = tous.filter((y) => y.lieu === x).length; return `<button data-a="lieu" data-v="${x}" aria-pressed="${x === lieu}">${nomLieu(x)}${c ? ` ${c}` : ""}</button>`; }).join("")}</div>
   <div class="choix-3"><button data-a="resajout">${ic("plus", 28)}${T("Ajouter", "Add", "Neu")}</button><button data-a="resdicter">${ic("mic", 28)}${T("Dicter", "Dictate", "Diktat")}</button><button data-a="resphoto">${ic("photo", 28)}${T("Photo", "Photo", "Foto")}</button></div>
   ${l.length ? `<div class="alims">${l.map(tuile).join("")}</div>` : `<div class="bientot petit">${ic(icLieu[lieu], 44)}<p>${T("Rien ici pour l’instant.", "Nothing here yet.", "Noch leer.")}</p></div>`}
@@ -67,6 +68,8 @@ export function mettreEnReserve(l) {
 }
 
 // ---------- Ajouter : à la main, à la voix, en photo. Toujours vérifié avant d'entrer ----------
+// « Photographier » ouvre l'appareil photo ; « Choisir » ouvre les photos du téléphone. Sans capture, Android ne montre que les fichiers.
+export const choixPhoto = (k) => `<label class="app-l">${ic("photo", 34)}${T("Photographier", "Take a photo", "Fotografieren")}<input type="file" accept="image/*" capture="environment" data-${k} hidden></label><label class="app-l">${ic("galerie", 34)}${T("Choisir une photo", "Choose a photo", "Foto wählen")}<input type="file" accept="image/*" data-${k} hidden></label>`;
 let V = null; // { titre, lignes: [{ nom, q, lieu, oui }], fin }
 export function verifier(l, fin = () => () => {}, note = "") {
   V = { fin, note, lignes: l.map((x) => ({ nom: x.nom, q: x.q || "", lieu: x.lieu || rayonDe(x.nom).lieu, oui: x.oui !== false })) }; peindreV();
@@ -163,7 +166,9 @@ export const actionsReserves = {
   alimlieu(v, b) { b.parentElement.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); },
   alimracheter(v) { const x = R.lire(v), { maj, ...y } = x, a = R.ecrire({ [v]: { ...y, utilise: x.utilise || Date.now() } }), b = ajouterCourses("moi", [{ nom: x.nom, q: "" }]); fermer(); retour(`${x.nom} : ${T("dans tes courses.", "on your list.", "auf der Liste.")}`, () => { a(); b(); }); },
   resajout() { voletAjout(); }, resdicter() { voletAjout(); ecouter("#ajliste", $("[data-a=ajmicro]")); }, ajmicro(_, b) { ecouter("#ajliste", b); }, cmicro(_, b) { ecouter("#cq", b); },
-  resphoto() { volet(`${tete(T("Photo", "Photo", "Foto"))}<div class="apps"><label class="app-l">${ic("frigo", 34)}${T("Frigo, placard", "Fridge, cupboard", "Kühlschrank")}<input type="file" accept="image/*" id="photofrigo" hidden></label><a class="app-l" href="#/ticket">${ic("ticket", 34)}${T("Ticket", "Receipt", "Beleg")}</a></div><p class="aide">${T("La photo du frigo est lue en ligne par l’IA, puis oubliée.", "The fridge photo is read online by AI, then forgotten.", "Das Foto wird online von der KI gelesen und nicht gespeichert.")}</p>`); },
+  resphoto() { volet(`${tete(T("Frigo ou placard", "Fridge or cupboard", "Kühlschrank, Vorrat"))}<div class="apps">${choixPhoto("photofrigo")}</div><a class="ligne" href="#/ticket">${ic("ticket", 24)}<span>${T("C’est un ticket de caisse", "It’s a receipt", "Es ist ein Kassenzettel")}</span>${ic("suite", 18)}</a><p class="aide">${T("La photo du frigo est lue en ligne par l’IA, puis oubliée.", "The fridge photo is read online by AI, then forgotten.", "Das Foto wird online von der KI gelesen und nicht gespeichert.")}</p>`); },
+  scanfrigo(v) { const x = scan(v); if (x?.aliments) verifier(x.aliments, () => oterScan(v), T("Envoyé depuis le chat : corrige ou décoche.", "Sent from the chat: fix or untick.", "Aus dem Chat gesendet: korrigieren oder abwählen.")); },
+  scanoter(v) { const d = oterScan(v); retour(T("Scan ignoré.", "Scan dismissed.", "Scan verworfen."), d); },
   voui(v) { V.lignes[+v].oui = !V.lignes[+v].oui; peindreV(); }, vlieu(v) { const x = V.lignes[+v]; x.lieu = LIEUX[(LIEUX.indexOf(x.lieu) + 1) % 3]; peindreV(); },
   vok() { const l = V.lignes.filter((x) => x.oui && x.nom.trim()).map((x) => ({ ...x, nom: x.nom.trim(), q: x.q.trim() })), a = mettreEnReserve(l), b = V.fin() || (() => {}); lieu = l[0].lieu; V = null; fermer(); retour(`${l.length} ${T(l.length > 1 ? "aliments rangés." : "aliment rangé.", "stored.", "eingeräumt.")}`, () => { a(); b(); }); },
   courseoter(v) { const x = C.lire(v), d = C.ecrire({ [v]: null }); retour(`${x.nom} : ${T("retiré.", "removed.", "entfernt.")}`, d); },

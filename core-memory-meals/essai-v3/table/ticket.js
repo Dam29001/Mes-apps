@@ -52,6 +52,15 @@ export function lireTicket(texte) {
   }
   return t;
 }
+// Ce que l'IA a lu, remis au propre : rien d'illisible n'entre, une ligne douteuse reste marquée.
+const sou = (x) => (Number.isFinite(+x) ? cts(+x) : 0);
+export const deLecture = (d) => ({ magasin: String(d.magasin || "").slice(0, 40), date: /^20\d{2}-\d{2}-\d{2}$/.test(d.date) && !isNaN(Date.parse(d.date)) ? d.date : "", heure: "", total: sou(d.total), lignes: (Array.isArray(d.lignes) ? d.lignes : []).filter((x) => x?.nom && sou(x.prix)).slice(0, 120).map((x) => ({ nom: joli(x.nom).slice(0, 80), prix: sou(x.prix), n: Math.max(1, Math.round(+x.n) || 1), poids: Math.max(0, Math.round(+x.poids_g) || 0), remise: Math.max(0, sou(x.remise)), doute: x.doute === true, ...(x.maison === true && { maison: true }) })) });
+// Un scan venu du chat : { type: "ticket", magasin, date, total, lignes } (ou { type: "ticket", texte }), ou { type: "frigo", aliments: [{ nom, q, lieu }] }.
+export function lireScan(x) {
+  if (x.type === "ticket") { const t = Array.isArray(x.lignes) ? deLecture(x) : lireTicket(x.texte); return t.lignes.length ? { type: "ticket", ticket: t } : { type: "illisible" }; }
+  const aliments = (x.type === "frigo" && Array.isArray(x.aliments) ? x.aliments : []).filter((y) => typeof y?.nom === "string" && y.nom.trim()).slice(0, 60).map((y) => ({ nom: joli(y.nom).slice(0, 60), q: String(y.q || "").slice(0, 20), lieu: ["frigo", "placards", "congelateur"].includes(y.lieu) ? y.lieu : rayonDe(y.nom).lieu }));
+  return aliments.length ? { type: "frigo", aliments } : { type: "illisible" };
+}
 export const net = (x) => cts(x.prix - (x.remise || 0));
 export const somme = (t) => cts(t.lignes.reduce((s, x) => s + net(x), 0));
 export const ecart = (t) => (t.total ? cts(t.total - somme(t)) : 0);
@@ -59,7 +68,7 @@ export const ecart = (t) => (t.total ? cts(t.total - somme(t)) : 0);
 export const numero = (t) => normalize(`${t.magasin}-${t.date}-${Number(t.total || somme(t)).toFixed(2)}`).replace(/[^a-z0-9.-]+/g, "") + (t.bis ? "-" + t.bis : "");
 // Ce que tu as corrigé une fois est repris au ticket suivant : { nom, alimentaire, lieu, duree, contenance }.
 export function reconnaitre(t, produits) {
-  return { ...t, lignes: t.lignes.map((x) => { const brut = x.brut || x.nom, cle = cleDe(brut), p = produits(cle), r = rayonDe(p?.nom || brut); return { ...x, brut, cle, nom: p?.nom || x.nom, alimentaire: p?.alimentaire ?? r.rayon !== "maison", lieu: p?.lieu || r.lieu, contenance: x.contenance || p?.contenance || contenance(brut) || null }; }) };
+  return { ...t, lignes: t.lignes.map((x) => { const brut = x.brut || x.nom, cle = cleDe(brut), p = produits(cle), r = rayonDe(p?.nom || brut); return { ...x, brut, cle, nom: p?.nom || x.nom, alimentaire: p?.alimentaire ?? (!x.maison && r.rayon !== "maison"), lieu: p?.lieu || r.lieu, contenance: x.contenance || p?.contenance || contenance(brut) || null }; }) };
 }
 // Le même article écrit deux fois sur le ticket : une seule ligne, tout est additionné.
 export function cumuler(t) {
